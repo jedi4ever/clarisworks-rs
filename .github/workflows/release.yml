@@ -1,0 +1,81 @@
+# Release builds (ADR 0020). Runs only when a version tag is pushed, or by hand, so it does not
+# spend Actions minutes on every push: a private repository pays for them, and macOS runner
+# minutes count ten times Linux minutes.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    # Native build on a Mac: proves the binary runs and the tests pass there.
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - name: Unit tests
+        run: cargo test --workspace --quiet --locked
+      - name: Universal binary
+        env:
+          MACOSX_DEPLOYMENT_TARGET: "11.0"
+        run: |
+          cargo build --release --locked -p cwk-cli --target aarch64-apple-darwin
+          cargo build --release --locked -p cwk-cli --target x86_64-apple-darwin
+          mkdir -p target/dist
+          lipo -create -output target/dist/cwk-macos-universal \
+            target/aarch64-apple-darwin/release/cwk target/x86_64-apple-darwin/release/cwk
+          codesign --force --sign - target/dist/cwk-macos-universal
+      - name: Smoke test
+        run: |
+          lipo -info target/dist/cwk-macos-universal
+          codesign --verify --verbose target/dist/cwk-macos-universal
+          # cwk has no --help: without arguments it prints the usage and exits 2.
+          out=$(target/dist/cwk-macos-universal 2>&1 || true)
+          grep -q "usage:" <<<"$out"
+          if arch -x86_64 /usr/bin/true 2>/dev/null; then
+            out=$(arch -x86_64 target/dist/cwk-macos-universal 2>&1 || true)
+            grep -q "usage:" <<<"$out"
+          else
+            echo "no Rosetta on this runner; x86_64 slice not run"
+          fi
+      - name: Package
+        run: scripts/package-dist.sh target/dist/cwk-macos-universal "cwk-${GITHUB_REF_NAME}-macos-universal"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cwk-macos-universal
+          path: target/dist/*.tar.gz
+
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup target add x86_64-unknown-linux-musl
+          sudo apt-get install -y musl-tools
+      - name: Unit tests
+        run: cargo test --workspace --quiet --locked
+      - name: Static binary
+        run: |
+          cargo build --release --locked -p cwk-cli --target x86_64-unknown-linux-musl
+          mkdir -p target/dist
+          cp target/x86_64-unknown-linux-musl/release/cwk target/dist/cwk-linux-x86_64
+          out=$(target/dist/cwk-linux-x86_64 2>&1 || true)
+          grep -q "usage:" <<<"$out"
+      - name: Package
+        run: scripts/package-dist.sh target/dist/cwk-linux-x86_64 "cwk-${GITHUB_REF_NAME}-linux-x86_64"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cwk-linux-x86_64
+          path: target/dist/*.tar.gz
