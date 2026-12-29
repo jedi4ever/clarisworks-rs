@@ -102,6 +102,14 @@ To look at many documents by eye, `tools/viewer/cwk_viewer.py` serves a folder a
   `text` is a byte array on purpose (no lossy decoding).
 - Oracle files: libmwaw's UTF-8 text, one file per corpus file.
 
+## Release builds
+
+`make macos` cross-compiles a universal macOS `cwk` from Linux with cargo-zigbuild and Zig (no
+Apple SDK: every dependency is pure Rust and links only `libSystem`); `make dist-linux` builds a
+static musl binary. Both land in `target/dist/` with a tarball of the README and licences.
+Tagged releases are also built and tested natively on macOS by
+`.github/workflows/release.yml`. Details: [building.md](building.md), ADR 0020.
+
 ## Troubleshooting
 
 - `cwk text` prints nothing: the document has no body frame (letterheads, drawings). `cwk info`
