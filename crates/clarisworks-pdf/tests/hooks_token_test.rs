@@ -132,5 +132,6 @@ fn footers_number_their_pages() {
         texts(&pages[0])
     );
     assert!(texts(&pages[1]).contains(&"Page 2 of 2".to_string()));
-    assert!(texts(&pages[1]).contains(&"See[1] and[2]. \u{ab}Name\u{bb}".to_string()));
+    let body = "See[1] and[2].2 \u{ab}Name\u{bb}".to_string();
+    assert!(texts(&pages[1]).contains(&body), "the body field shows its page");
 }

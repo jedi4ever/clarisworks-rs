@@ -24,6 +24,7 @@ fn stop(position: f32, alignment: TabAlignment) -> ParagraphFormat {
             position,
             alignment,
             decimal: '.',
+            leader: None,
         }],
         ..ParagraphFormat::default()
     }
@@ -112,4 +113,20 @@ fn indents_wider_than_the_block_still_leave_room() {
     let lines = break_paragraph(&paragraph("abc def", format), 200.0, &HalfEm);
     assert_eq!(lines.len(), 1, "not one character per line");
     assert!(lines[0].segments[0].x + lines[0].segments[0].width <= 200.0 + 0.01);
+}
+
+#[test]
+fn a_tab_leader_fills_the_gap_up_to_the_text() {
+    let mut format = stop(50.0, TabAlignment::Left);
+    format.tabs[0].leader = Some('.');
+    let lines = break_paragraph(&paragraph("a\tb", format), 200.0, &HalfEm);
+    // "a" ends at 5; nine 5 pt dots end at the stop (50), where "b" starts.
+    assert_eq!(
+        pieces(&lines[0]),
+        [
+            ("a".to_string(), 0.0, 5.0),
+            (".........".to_string(), 5.0, 45.0),
+            ("b".to_string(), 50.0, 5.0)
+        ]
+    );
 }

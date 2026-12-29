@@ -2,10 +2,12 @@
 //!
 //! The rules follow the plain-text output (`docs/format/text-tokens.md`): a footnote anchor
 //! shows `[n]`, numbered in citation order, when its footnote frame exists; a merge field
-//! shows `«name»`. Page numbers and the page count need the page: they show in headers and
-//! footers (laid out once per page) and are dropped in text that flows, where the page is not
-//! known before layout.
+//! shows `«name»`. Page numbers and the page count need the page: headers and footers are
+//! laid out once per page and show them; text that flows lays them out as placeholders
+//! ([`deferred_field`], `crate::run_field`) filled once the page is known; the reading order
+//! for other writers (Markdown) drops them, as the plain text does.
 
+use crate::run_field::{placeholder, RunField};
 use clarisworks::{Document, Encoding, FramePosition, TextFrame, TokenKind};
 
 /// The page a header or footer is laid out for (1-based) and the number of pages.
@@ -33,11 +35,60 @@ pub fn token_string(
         TokenKind::Field { name } => Some(format!("\u{ab}{}\u{bb}", encoding.decode(name))),
         TokenKind::PageNumber => pages.map(|p| p.page.to_string()),
         TokenKind::PageCount => pages.map(|p| p.count.to_string()),
-        TokenKind::Graphic { .. }
-        | TokenKind::SectionNumber
-        | TokenKind::SectionPageNumber
-        | TokenKind::Unknown(_) => None,
+        TokenKind::SectionNumber => pages.map(|_| section_number(frame, offset).to_string()),
+        TokenKind::Graphic { .. } | TokenKind::SectionPageNumber | TokenKind::Unknown(_) => None,
     }
+}
+
+/// In text that flows over pages: the text and field the token at `offset` is laid out
+/// with. Page fields get a placeholder as wide as the stored page count's digits; footnote
+/// marks `[n]` carry their note number. `None` for other tokens ([`token_string`] decides).
+#[must_use]
+pub fn deferred_field(
+    doc: &Document,
+    frame: &TextFrame,
+    offset: usize,
+) -> Option<(String, Option<RunField>)> {
+    let token = frame.tokens.iter().find(|t| t.position as usize == offset)?;
+    let digits = || placeholder(stored_page_count(doc));
+    match &token.kind {
+        TokenKind::Footnote { zone_id } => footnote_number(doc, frame, offset, *zone_id)
+            .map(|number| (format!("[{number}]"), Some(RunField::NoteAnchor { number }))),
+        TokenKind::PageNumber => Some((digits(), Some(RunField::PageNumber))),
+        TokenKind::PageCount => Some((digits(), Some(RunField::PageCount))),
+        TokenKind::SectionPageNumber => {
+            let first_page = section_at(frame, offset).map_or(0, |s| s.first_page);
+            Some((digits(), Some(RunField::SectionPage { first_page })))
+        }
+        TokenKind::SectionNumber => Some((section_number(frame, offset).to_string(), None)),
+        _ => None,
+    }
+}
+
+/// The page count AppleWorks stored (pages across times down), 0 when unknown.
+fn stored_page_count(doc: &Document) -> usize {
+    doc.page.as_ref().map_or(0, |page| {
+        usize::from(page.pages_across.unwrap_or(1)) * usize::from(page.pages_down.unwrap_or(0))
+    })
+}
+
+/// The section holding byte `offset`: the last one starting at or before it.
+fn section_at(frame: &TextFrame, offset: usize) -> Option<&clarisworks::TextSection> {
+    frame
+        .sections
+        .iter()
+        .take_while(|s| s.position as usize <= offset)
+        .last()
+}
+
+/// The 1-based number of the section holding byte `offset` (1 without sections).
+fn section_number(frame: &TextFrame, offset: usize) -> usize {
+    frame
+        .sections
+        .iter()
+        .filter(|s| s.position as usize <= offset)
+        .count()
+        .max(1)
 }
 
 /// Whether `doc` has a footnote frame with this zone id.

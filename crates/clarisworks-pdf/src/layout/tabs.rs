@@ -9,6 +9,8 @@ pub struct TabTarget {
     pub position: f32,
     pub alignment: TabAlignment,
     pub decimal: char,
+    /// The stop's leader character.
+    pub leader: Option<char>,
 }
 
 /// The first tab stop strictly right of `position` (both measured from the block's left
@@ -22,6 +24,7 @@ pub fn next_tab(format: &ParagraphFormat, position: f32) -> TabTarget {
             position: stop.position,
             alignment: stop.alignment,
             decimal: stop.decimal,
+            leader: stop.leader,
         };
     }
     let interval = format.default_tab_interval;
@@ -36,6 +39,7 @@ pub fn next_tab(format: &ParagraphFormat, position: f32) -> TabTarget {
         position,
         alignment: TabAlignment::Left,
         decimal: '.',
+        leader: None,
     }
 }
 
@@ -93,6 +97,7 @@ mod tests {
                 position: 100.0,
                 alignment: TabAlignment::Left,
                 decimal: '.',
+                leader: None,
             }],
             ..ParagraphFormat::default()
         };

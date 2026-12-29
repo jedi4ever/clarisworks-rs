@@ -191,3 +191,20 @@ Private set, page 1 against the saved preview, `CWK_NOW=2026-12-29T12:00`: main 
 colour flags unchanged). Only 7 private files are spreadsheets, so the table changes barely
 show here; the public spreadsheets were checked by eye (formatted dates and percentages,
 stationery blue input cells, stored column widths).
+
+## Pagination: page fields, footnotes, script runs, tab leaders (ADR 0027)
+
+Private set, page 1 against the saved preview, plus "our page count = stored page count" over
+the 1,360 word-processing files with a stored count, after each step:
+
+| Step | Visual | Pages = stored | Notes |
+|---|---|---|---|
+| main `dc56b74` | 1208 / 1364 | 1,173 | – |
+| page fields in flowing text | 1208 | 1,173 | placeholders as wide as the stored count's digits: no line moves |
+| superscript / subscript | 1208 | 1,173 | 21 private files; line heights grow only on lines with a raised run |
+| footnotes at the page bottom | 1210 | 1,202 | 29 files now match, none lost; `colour-extra` 104 → 103, `layout` 24 → 23 |
+| tab leaders | 1210 | 1,202 | no private file uses them |
+
+Public corpus: 41 of 41 at every step; pages matching the stored count 146 → 149 of 154; the
+cover-letter stationery shows its five notes under a rule at the bottom of page 1.
+Differential unchanged (298 text, 143 pictures, 0 missed, 90 tables, 341 page setups).

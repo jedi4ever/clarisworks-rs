@@ -55,7 +55,7 @@ fn gap_count(words: &[TextSegment]) -> usize {
 
 /// Pieces of `segment` that each end after a run of spaces.
 fn split_words(segment: &TextSegment, measure: &dyn TextMeasure) -> Vec<TextSegment> {
-    if segment.inline.is_some() {
+    if segment.inline.is_some() || segment.field.is_some() {
         return vec![segment.clone()];
     }
     let mut pieces: Vec<TextSegment> = Vec::new();
@@ -69,6 +69,7 @@ fn split_words(segment: &TextSegment, measure: &dyn TextMeasure) -> Vec<TextSegm
                 text: String::new(),
                 style: segment.style,
                 inline: None,
+                field: None,
             });
         }
         let advance = measure.advance(&segment.style, c);

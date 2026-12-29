@@ -1,0 +1,66 @@
+//! The text style of a character run and of a byte of a text frame.
+
+use super::hooks;
+use super::run_font::run_font_name;
+use crate::fonts::{width_for_font_name, MacFont};
+use crate::style::TextStyle;
+use clarisworks::{CharRun, Document, TextFrame};
+
+/// Text size when a run stores 0.
+const DEFAULT_SIZE: f32 = 12.0;
+
+/// The style of the run covering byte `offset` (the last run starting at or before it).
+pub(super) fn style_at(doc: &Document, frame: &TextFrame, offset: usize) -> TextStyle {
+    frame
+        .runs
+        .iter()
+        .take_while(|run| run.start as usize <= offset)
+        .last()
+        .map_or_else(TextStyle::default, |run| run_style(doc, run))
+}
+
+/// Face bits, size, family and colour of one character run.
+#[must_use]
+pub fn run_style(doc: &Document, run: &CharRun) -> TextStyle {
+    let size = if run.size == 0 {
+        DEFAULT_SIZE
+    } else {
+        f32::from(run.size)
+    };
+    let (rise, scale) = script_shift(run.face.0);
+    TextStyle {
+        family: hooks::font_family(doc, run),
+        bold: run.face.bold(),
+        italic: run.face.italic(),
+        underline: run.face.underline(),
+        strike_through: run.face.strike_through(),
+        // QuickDraw draws whole point sizes and moves the pen by whole points.
+        size: (size * scale).round().max(1.0),
+        color: hooks::run_color(doc, run),
+        width: run_width(doc, run),
+        mac_font: run_font_name(doc, run).and_then(|name| MacFont::from_name(&name)),
+        rise: (size * rise).round(),
+    }
+}
+
+/// The baseline shift (fraction of the size, up positive) and size scale of the face's
+/// script bits (libmwaw `ClarisWksStyleManager::readFontAndPos`: 0x100 up 20 %, 0x200 down 20 %
+/// at full size; 0x400 up 33 %, 0x800 down 33 % at 58 %; a later bit wins).
+fn script_shift(face: u16) -> (f32, f32) {
+    if face & 0x800 != 0 {
+        (-0.33, 0.58)
+    } else if face & 0x400 != 0 {
+        (0.33, 0.58)
+    } else if face & 0x200 != 0 {
+        (-0.2, 1.0)
+    } else if face & 0x100 != 0 {
+        (0.2, 1.0)
+    } else {
+        (0.0, 1.0)
+    }
+}
+
+/// Horizontal glyph scale for the run's font name (narrow designs; 1 otherwise).
+fn run_width(doc: &Document, run: &CharRun) -> f32 {
+    run_font_name(doc, run).map_or(1.0, |name| width_for_font_name(&name))
+}

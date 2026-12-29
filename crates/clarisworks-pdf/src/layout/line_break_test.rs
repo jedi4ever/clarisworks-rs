@@ -128,6 +128,7 @@ fn with_object(mut p: Paragraph, width: f32, height: f32) -> Paragraph {
         text: crate::inline_object::OBJECT_CHARACTER.to_string(),
         style: p.runs[0].style,
         inline: Some(std::sync::Arc::new(object)),
+        field: None,
     });
     p
 }

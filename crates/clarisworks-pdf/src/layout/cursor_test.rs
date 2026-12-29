@@ -63,3 +63,14 @@ fn columns_wider_than_the_area_are_scaled_and_bad_ones_ignored() {
     cursor.start_section(&[], false);
     assert_eq!(cursor.column(), (72.0, 200.0));
 }
+
+#[test]
+fn a_reserve_at_the_page_bottom_shortens_that_page_only() {
+    let mut cursor = PageCursor::new(area());
+    cursor.set_reserve(0, 12.0);
+    assert!((cursor.bottom() - 90.0).abs() < 0.001);
+    assert_eq!(cursor.reserve(15.0), (0, 72.0));
+    // 72 + 15 + 5 > 102 - 12: the next page, which has no reserve.
+    assert_eq!(cursor.reserve(5.0), (1, 72.0));
+    assert!((cursor.bottom() - 102.0).abs() < 0.001);
+}

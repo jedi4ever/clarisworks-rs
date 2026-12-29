@@ -84,6 +84,8 @@ pub struct TextSegment {
     pub style: TextStyle,
     /// An inline object placed here by layout; lifted into page items before writing.
     pub inline: Option<crate::inline_object::InlineRef>,
+    /// The page field or footnote mark of its run ([`crate::run_field`]).
+    pub field: Option<crate::run_field::RunField>,
 }
 
 /// RGBA pixels, row-major, 4 bytes per pixel.

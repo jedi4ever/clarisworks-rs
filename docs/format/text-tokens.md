@@ -91,9 +91,17 @@ text boxes inside an inline group and QuickTime objects are not yet
 |---|---|
 | footnote | `[n]`, then `[n] text` after the paragraph |
 | graphic | text of the text boxes libmwaw sends on their own (above), else nothing |
-| page number / page count / section | nothing (libmwaw's text output prints fields as nothing) |
+| page number / page count / section | nothing (libmwaw's text output prints page fields as nothing; for section number and page in section `ClarisWksText::sendText` inserts its own counters as text, which we do not copy) |
 | field | `«name»` (libmwaw `sendText`, `TKN_FIELD`) |
 | unknown type | nothing |
+
+PDF and HTML (ADR 0027): footnote marks `[n]`, with the note at the bottom of the mark's page;
+page number and page count of the page the token lands on (text that flows is laid out with a
+placeholder as wide as the stored page count's digits and filled after pagination); the section
+number (sections starting at or before the token); the page in the section, counted from the
+section's stored first page (`TextSection.first_page`, 0-based, libmwaw
+`ClarisWksText::readTextSection`). No "first page number" setting is known in the file. Markdown
+keeps page fields empty.
 
 ## Date and time fields
 

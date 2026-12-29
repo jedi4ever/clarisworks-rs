@@ -16,12 +16,13 @@ it, or no file uses it). Effort: S (hours), M (a day), L (days).
 
 ## Status at a glance
 
-64 features: **36 done** (7 of them added by the parity work: document summary, cell number
+64 features: **38 done** (9 of them added by the parity work: document summary, cell number
 formats, cell alignment, cell fonts, column widths, row heights, list labels, plus date and
-time fields), **6 partial** (model only or simplified: tab leaders, cell wrap, charts,
-character styles, record order, sections in the layout work), **8 missing**, **2 ours
-better**, **8 n/a** (libmwaw reads and drops them), 4 handled in the parallel graphics and
-layout work.
+time fields; then ADR 0027: superscript / subscript, tab leaders; page-number fields in flowing
+text and footnotes at the page bottom completed), **5 partial** (model only or simplified: cell
+wrap, charts, character styles, record order, sections in the layout work), **7 missing**,
+**2 ours better**, **8 n/a** (libmwaw reads and drops them), 4 handled in the parallel graphics
+and layout work.
 
 Measured with the parity work (public corpus; private set of 1367 AppleWorks 6 files):
 
@@ -49,7 +50,7 @@ Measured with the parity work (public corpus; private set of 1367 AppleWorks 6 f
 | data links (`DataLink`) | `readDataLinkList`: read, not emitted | read: 327 / 1367 (mostly empty) | n/a | – |
 | password / locked documents | not decoded (`WMBT` "crypt password?" note only) | – | n/a | – |
 | zone graph, main zone, reading order | `exploreZonesGraph`, `typeMainZones`, `cleanZonesGraph` | all | done (ADR 0014) | – |
-| footnotes | `sendFootnote`; emit `openFootnote` | emit: 3 / 46 | done in text; PDF puts notes at the end, not the page bottom | M |
+| footnotes | `sendFootnote`; emit `openFootnote` | emit: 3 / 46 | **done**: text as libmwaw; PDF/HTML put each note at the bottom of its mark's page under a rule, long notes continue (ADR 0027) | – |
 | endnotes | not distinguished (all notes are footnotes) | emit: 0 / 0 | n/a | – |
 | page breaks (`0x0b`) | `newPage` | emit: 20 / 453 | done | – |
 | column breaks (`0x01`) | `insertBreak(ColumnBreak)` | emit: 3 / 662 | done (layout branch) | – |
@@ -64,16 +65,16 @@ Measured with the parity work (public corpus; private set of 1367 AppleWorks 6 f
 |---|---|---|---|---|
 | text, character runs (font, size, colour) | `readFonts`, `readFontAndPos` | read: 316 / 1363 | done | – |
 | bold, italic, underline, strike, outline, shadow | face bits 0x1–0x80 | emit bold 212 / 1020, italic 89 / 460, underline 57 / 129, strike 1 / 0 | done (outline and shadow as plain text in PDF) | – |
-| superscript / subscript | face bits 0x100–0x800 | emit: 4 / 21 | missing (model keeps the bits, PDF ignores them) | S |
+| superscript / subscript | face bits 0x100–0x800 | emit: 4 / 21 | **done**: PDF/HTML raise or lower the run (0x100/0x200 by 20 %, 0x400/0x800 by 33 % at 58 % size) and the line makes room (ADR 0027) | – |
 | double underline, condensed / extended letter spacing | face bits 0x2000, 0x20, 0x40 | not counted | missing in PDF | S |
 | paragraph rulers: alignment, indents, spacing, tabs | `readParagraph` | read: 349 / 1367 | done | – |
-| tab leaders | tab flags | emit: 1 / 0 | model done; PDF missing | S |
+| tab leaders | tab flags | emit: 1 / 0 | **done**: PDF/HTML repeat the leader (dots, dashes, underscores) from the tab up to the text | – |
 | list labels: bullet, diamond, checkbox, Harvard, legal, A., a., 1., I., i., leader | ruler label type and level (v4–6), `updateListLevel`; emit list levels | read: 15 / 9 (bullet 12 / 9, numbered 9 / 6); emit ordered 5 / 0, unordered 9 / 0 | **done**: `Ruler.list` (15 / 15 files as libmwaw); labels in PDF/HTML; plain text without labels, as libmwaw | – |
 | outline levels, collapsed / hidden topics | paragraph-run flags (printed only) | read level: 4 / 0; collapsed 0 / 0 | missing (libmwaw does not emit it either) | S |
 | named paragraph styles | `getRulerName` (disabled in libmwaw) | read: 332 / 1367 | done (`StyleSheet`, names) | – |
 | character styles (`CHAR` list) | `readStyleFonts` | read: 332 / 1367 | partial: records decoded for spreadsheet cells (`Cell.font`); text runs carry their own font | S |
 | footnote tokens, merge fields, graphic tokens | `readTokens` | read: 92 / 622 | done | – |
-| page number, section number, page count fields | token kind 2; emit `PageNumber` / `PageCount` | emit page number 19 / 536, page count 4 / 0 | done in headers/footers; flowing text drops them | M |
+| page number, section number, page count fields | token kind 2; emit `PageNumber` / `PageCount` | emit page number 19 / 536, page count 4 / 0 | **done**: headers/footers, and flowing text and frame chains in PDF/HTML (placeholders filled after pagination, ADR 0027); section number and page in section too; plain text and Markdown empty, as libmwaw's text | – |
 | date and time fields (`0x04`, `0x05`) | emit `Date`, `Time` (`%H:%M`) fields | emit date: 18 / 98; time: 0 / 0 | **done**: empty in plain text (as libmwaw); PDF/HTML show the conversion moment (`RenderOptions::now`, ADR 0024) | – |
 | text in Symbol font | font converter | font Symbol: 0 / 7 | done (`symbol_char`) | – |
 | Zapf Dingbats, Wingdings | font converter tables | font: 0 / 0 | missing (no file uses them) | S |
@@ -130,9 +131,6 @@ Ranked by files that use the feature (public + private) and are still missing or
 
 | Feature | Files (public / private) | Why it is not done yet |
 |---|---|---|
-| page-number fields in flowing text | 19 / 536 | needs the page while laying out text (layout branch owns pagination) |
-| superscript / subscript in the PDF | 4 / 21 | PDF text runs need a baseline shift (touches line heights, layout branch) |
 | bookmarks and URL marks | 36 / 0 | libmwaw does not emit them either; would become PDF links |
 | character styles (`CHAR` records) | 332 / 1367 lists, usage unknown | the run's font already carries the effect; useful for DOCX export |
-| footnotes at the page bottom | 3 / 46 | layout work |
 | presentations, AW6 tables, Zapf Dingbats / Wingdings | 0 / 0 | no sample file |

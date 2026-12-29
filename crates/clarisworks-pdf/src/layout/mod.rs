@@ -3,19 +3,22 @@
 //! Layout only needs advance widths and vertical metrics, through [`TextMeasure`], so it is
 //! tested with a fixed-width fake and run with the bundled fonts.
 
+mod columns;
 mod cursor;
 mod flow;
 mod justify;
 mod line_break;
 mod line_build;
+mod page_notes;
 mod place;
 mod run_measure;
 mod tabs;
 mod wrap;
 
 pub use cursor::PageCursor;
-pub use flow::flow_paragraphs;
+pub use flow::{flow_paragraphs, flow_paragraphs_with_notes};
 pub use line_break::{break_paragraph, BrokenLine, LineBreaker};
+pub use page_notes::{note_marks, PageNotes};
 pub use place::{lay_out_block, lay_out_block_around, to_text_line};
 pub use wrap::{fit_line, free_span, Span, WRAP_GUTTER};
 
