@@ -51,29 +51,31 @@ for f in old-docs/*; do target/release/cwk pdf --out "pdf/$(basename "$f").pdf" 
 
 | Interface | How | Details |
 |---|---|---|
-| **CLI** `cwk` | `info`, `text`, `json`, `images`, `svg`, `table`, `pdf`, `html`, `md`, `serve` (run `cwk` for options) | below |
+| **CLI** `cwk` | ten commands, [below](#commands); `cwk help <command>` for options | [docs/cli.md](docs/cli.md) |
 | **Local web viewer** `cwk serve` | searchable folder tree; per document: page view, info, text, tables, pictures, PDF, JSON, Markdown; keyboard shortcuts (`←`/`→`, `1`–`8`, `/`, `?`) | [docs/viewer.md](docs/viewer.md) |
 | **Browser only, no server** | `make web` → `web/dist/`; drop files on the page; everything runs in the tab, nothing is uploaded | [docs/web-viewer.md](docs/web-viewer.md) |
 | **Rust library** | `clarisworks::parse_with(&bytes, &Limits::default())` | [below](#library) |
 | **WebAssembly** | `make wasm`; `parseToJson`, `plainText`, `renderPdf`, `renderHtml`, `renderMarkdown`, `ViewerDocument` | [below](#webassembly) |
 
-### Command notes
+### Commands
 
-- **`pdf` / `html`**: pages laid out with the document's page size, margins, fonts (bundled
-  Liberation fonts), colours, rulers, columns, text wrap, pictures, shapes and page breaks where
-  AppleWorks saved them. HTML is one self-contained file with real, selectable text and no script.
-  Date fields show the conversion time; set `CWK_NOW=2026-07-03T09:05` for reproducible output.
-- **`images`**: `<name>-picture-<n>.png`, stored JPEGs as `.jpg`, paintings as PNG, EPS copied
-  as is, the saved thumbnail as `<name>-preview.png` (`--no-preview` skips it). Pictures that
-  cannot be decoded are kept in their original form (`.pct`, `.bin`) with a note.
-- **`table`**: the document's spreadsheet or database: formula results, formatted numbers and
-  dates, the real field names as header. `--out DIR` writes every table in the document.
-- **`md`**: CommonMark + GFM in reading order: headings, emphasis, lists, footnotes, tables,
-  links, pictures (linked, `--embed`ded, or placeholders). Spec: [docs/specs/markdown.md](docs/specs/markdown.md).
-- **`serve`**: binds `127.0.0.1` only (other interfaces need `--allow-any-host`); no login, so
-  keep it local. Pictures are shrunk for on-screen viewing only; downloads are full resolution.
-- **Encodings**: Mac Roman, Windows-1252 and Shift-JIS (Japanese), detected or forced with
-  `--encoding`. PDF draws characters outside its fonts (CJK) as boxes; HTML and text keep them.
+| Command | What it does | Typical example |
+|---|---|---|
+| `info` | kind, version, page, fonts, pictures | `cwk info letter.cwk` |
+| `text` | plain text in reading order | `cwk text letter.cwk > letter.txt` |
+| `json` | the parsed document model | `cwk json letter.cwk \| jq .header` |
+| `pdf` | the pages as PDF (bundled fonts, no external programs) | `cwk pdf --out pdf/letter.pdf letter.cwk` |
+| `html` | the pages as one self-contained HTML file, no scripts | `cwk html letter.cwk` |
+| `md` | Markdown (CommonMark + GFM) with its pictures | `cwk md --out export/ letter.cwk` |
+| `svg` | one SVG per page | `cwk svg --out pages drawing.cwk` |
+| `images` | every picture, painting and EPS at full resolution | `cwk images --out pictures letter.cwk` |
+| `table` | a spreadsheet or database as CSV | `cwk table budget.cws > budget.csv` |
+| `serve` | browse a folder in a browser (binds `127.0.0.1`; no login) | `cwk serve --root old-docs` |
+
+`cwk help <command>` (or `cwk <command> --help`) lists a command's options, defaults, output
+file names and examples; [docs/cli.md](docs/cli.md) has all of them. Text encodings (Mac Roman,
+Windows-1252, Shift-JIS) are detected or forced with `--encoding`; `CWK_NOW` fixes the date
+fields in PDF and HTML. Exit codes: 0 success, 1 the conversion failed, 2 a usage error.
 
 ### Library
 
