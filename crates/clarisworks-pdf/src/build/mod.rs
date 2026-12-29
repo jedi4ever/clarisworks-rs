@@ -6,6 +6,7 @@
 
 mod bitmaps;
 mod frames;
+mod gradient_fill;
 pub mod hooks;
 mod inline_objects;
 mod linked_frames;

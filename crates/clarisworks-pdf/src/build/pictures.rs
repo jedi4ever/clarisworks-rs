@@ -23,6 +23,7 @@ pub fn image_or_placeholder(image: Option<RgbaImage>, rect: Rect) -> RenderItem 
             fill: None,
             stroke: Some(PLACEHOLDER_GREY),
             stroke_width: 1.0,
+            gradient: None,
         }),
     }
 }

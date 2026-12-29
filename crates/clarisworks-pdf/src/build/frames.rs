@@ -165,7 +165,7 @@ fn render_item(
                 },
             }))
         }
-        _ => shape_item(placed),
+        _ => shape_item(doc, placed),
     }
 }
 

@@ -11,6 +11,7 @@
 mod escape;
 mod image;
 mod svg;
+mod svg_gradient;
 mod text;
 
 use crate::model::{PageSize, RenderItem, RenderPage};

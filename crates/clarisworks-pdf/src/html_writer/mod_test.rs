@@ -40,6 +40,7 @@ fn square(x: f32) -> RenderItem {
         fill: Some(Rgb::BLACK),
         stroke: None,
         stroke_width: 1.0,
+        gradient: None,
     })
 }
 

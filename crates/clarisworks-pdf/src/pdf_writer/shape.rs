@@ -1,5 +1,6 @@
 //! Vector shapes and table grids as PDF paths.
 
+use super::gradient::gradient_paint;
 use super::text::fill;
 use crate::model::{Rect, ShapeGeometry, ShapeItem, TableItem};
 use crate::style::Rgb;
@@ -16,7 +17,11 @@ pub fn draw_shape(surface: &mut Surface, shape: &ShapeItem) {
     let Some(path) = shape_path(&shape.geometry) else {
         return;
     };
-    surface.set_fill(shape.fill.map(fill));
+    let paint = match &shape.gradient {
+        Some(gradient) => Some(gradient_paint(gradient)),
+        None => shape.fill.map(fill),
+    };
+    surface.set_fill(paint);
     surface.set_stroke(shape.stroke.map(|color| stroke(color, shape.stroke_width)));
     surface.draw_path(&path);
     surface.set_stroke(None);

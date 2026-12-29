@@ -115,7 +115,7 @@ fn draw_zone(doc: &Document, zone_id: u16, offset: (f32, f32), depth: usize, ite
                 draw_zone(doc, inner, corner, depth + 1, items);
             }
             ObjectKind::TextFrame { .. } | ObjectKind::Zone { .. } => {}
-            _ => items.extend(shape_item(&placed)),
+            _ => items.extend(shape_item(doc, &placed)),
         }
     }
 }

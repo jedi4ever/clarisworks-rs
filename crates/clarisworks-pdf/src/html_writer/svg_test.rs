@@ -21,6 +21,7 @@ fn shape(geometry: ShapeGeometry, fill: Option<Rgb>, stroke: Option<Rgb>) -> Str
         fill,
         stroke,
         stroke_width: 1.5,
+        gradient: None,
     })
     .unwrap_or_default()
 }

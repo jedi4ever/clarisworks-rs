@@ -13,6 +13,7 @@ fn square(size: f32) -> RenderItem {
         fill: None,
         stroke: None,
         stroke_width: 1.0,
+        gradient: None,
     })
 }
 
@@ -79,6 +80,7 @@ fn translates_lines_and_polylines() {
         fill: None,
         stroke: None,
         stroke_width: 1.0,
+        gradient: None,
     });
     let RenderItem::Shape(moved) = translated(&line, 10.0, 20.0) else {
         panic!("shape")
