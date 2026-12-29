@@ -97,8 +97,24 @@ Binaryen's `wasm-opt`. Tools, versions and sizes: [web-viewer.md](web-viewer.md)
 
 ## CI: `.github/workflows/release.yml`
 
-On a pushed `v*` tag (or by hand) it builds natively on `macos-latest`: runs the unit tests,
-builds both targets, joins them with `lipo`, signs ad hoc, runs `cwk` (prints the usage; also
-under Rosetta when available), and uploads the tarball. An `ubuntu-latest` job does the same for the
-static musl binary. It is tag-triggered only because a private repository pays for Actions
+Pushing a `v*` tag publishes a release:
+
+```sh
+git tag v0.1.0 && git push origin v0.1.0     # or v0.1.0-rc.1: marked as a pre-release
+```
+
+1. `version` checks the tag matches `version` in `Cargo.toml` (a `-suffix` is allowed).
+2. `macos` (on `macos-latest`) runs the unit tests, builds both Mac targets with the path
+   remapping of `scripts/release-flags.sh`, joins them with `lipo`, signs ad hoc, runs
+   `cwk --version` and `--help` (also under Rosetta when available) and packs
+   `cwk-<tag>-macos-universal.tar.gz`.
+3. `linux` (on `ubuntu-latest`) does the same for the static musl binary:
+   `cwk-<tag>-linux-x86_64.tar.gz`.
+4. `publish` creates the GitHub Release for the tag with both archives and `SHA256SUMS`
+   (notes generated from the commits).
+
+Each archive holds `cwk`, README, CHANGELOG, LICENSE-MIT, LICENSE-APACHE, NOTICE, the fonts'
+OFL 1.1 and THIRD-PARTY-LICENSES.md (`scripts/package-dist.sh`). Run by hand
+(Actions → release → Run workflow) it builds and keeps the archives as workflow artifacts
+without publishing. It never runs on ordinary pushes: a private repository pays for Actions
 minutes and macOS minutes count ten times Linux minutes.

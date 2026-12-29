@@ -2,6 +2,9 @@
 
 ## 0.1.0 (unreleased)
 
+- Release CI (ADR 0020 addendum): a `v*` tag builds and tests the macOS universal and static
+  Linux x86_64 binaries and publishes a GitHub Release with both archives and `SHA256SUMS`;
+  the tag must match `Cargo.toml`. The smoke tests use the new `--version`/`Usage:` help.
 - Licence settled (ADR 0006 addendum): `MIT OR Apache-2.0`, copyright Patrick Debois and
   contributors; new `NOTICE` (AI authorship, clean room, bundled fonts, what is not included,
   trademarks). Release archives and `web/dist` now ship `NOTICE` and `THIRD-PARTY-LICENSES.md`

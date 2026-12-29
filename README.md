@@ -97,6 +97,9 @@ The full module is about 7 MB (3.6 MB gzipped, mostly fonts); `--no-default-feat
 
 ### Other platforms
 
+- **Ready-made binaries**: each `v*` tag publishes a GitHub Release with a macOS universal
+  (Apple Silicon + Intel, macOS 11+) and a static Linux x86_64 archive plus `SHA256SUMS`
+  ([docs/building.md](docs/building.md#ci-githubworkflowsreleaseyml)).
 - **Static Linux binary**: `make dist-linux` (musl, into `target/dist/`).
 - **macOS universal binary** from Linux: `make macos` (needs Zig + cargo-zigbuild). On a Mac:
   install rustup and `xcode-select --install`, then `cargo build --release -p cwk-cli`. An
