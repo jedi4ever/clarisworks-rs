@@ -1,0 +1,23 @@
+# Working on clarisworks-rs
+
+Rules for anyone changing this repo, human or agent.
+
+1. **Tests first.** Write the failing test (unit test next to the code, or an integration test
+   in `crates/*/tests/` using the synthetic file builder in `tests/support/`), watch it fail,
+   then implement.
+2. **Small files.** No `.rs`, `.py` or `.sh` file over 200 lines (`scripts/check_file_size.py`
+   enforces it). One module per structure of the format (`header.rs`, `text_frame.rs`, …).
+3. **Names say what things are.** Types and functions are named after the format concept
+   (`TextFrame`, `parse_descriptors`, `ChunkDescriptor`), never `utils` or `helpers`.
+4. **Never guess.** A structure that does not validate is skipped, not half-decoded. Every
+   read goes through `ByteReader`, which returns `None` past the end; no panics on bad input.
+5. **Clean parser, not a port.** Never translate or paste libmwaw (or other) code. Take facts
+   from published notes, libmwaw's output and debug dumps, and corpus experiments, and cite
+   each fact's source in `docs/format/` (ADR 0002).
+6. **Differential gate.** After a parser change run `make differential`. The matching count
+   may not drop below `reports/differential-baseline.txt`; raise the baseline when it grows.
+7. **Record decisions and dead ends.** A new decision gets an ADR in `docs/adrs/`; a failed
+   approach gets an entry in `docs/DEAD-ENDS.md` (tried / observed / why).
+8. **No third-party files in git.** The corpus is fetched by `make corpus` into `corpus/`.
+9. **Gates.** `make check` must pass; the hooks run it on commit and (in a clean worktree)
+   on push.

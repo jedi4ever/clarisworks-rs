@@ -1,0 +1,84 @@
+# clarisworks-rs
+
+A Rust parser for **ClarisWorks and AppleWorks 5/6** documents (`.cwk`, `.cws`, creator `BOBO`),
+with a CLI and a WebAssembly build.
+
+The format was never published. This is a clean, from-scratch parser (not a port): format facts
+come from published notes, black-box observation of [libmwaw](https://sourceforge.net/projects/libmwaw/)
+and byte experiments, and every step is checked against libmwaw's output on 349 sample files.
+
+- How it works: [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md)
+- What did not work: [docs/DEAD-ENDS.md](docs/DEAD-ENDS.md)
+- Format notes: [docs/format/](docs/format/README.md)
+- Roadmap: [docs/specs/roadmap.md](docs/specs/roadmap.md)
+
+```text
+ .cwk bytes ──> header ──> DSET text frames ──> Document (JSON / plain text)
+                               │
+          libmwaw mwaw2text ───┴──> differential report (reports/differential.md)
+```
+
+## Status (v0.1, first slice)
+
+| Area | State |
+|---|---|
+| Header: generation (CW1–AW6) and document kind | done |
+| Text frames: body, headers, footers, footnotes, text boxes | done |
+| Character runs (font id, face, size) | done |
+| Encodings: Mac Roman, Windows-1252, Shift-JIS (chosen by caller) | done |
+| Footnote / field tokens, paragraph rulers, font names | next (see roadmap) |
+| Frame placement, drawings, spreadsheets, databases, charts | planned |
+
+Differential result on the corpus: **144 of 154 word-processing files have the same body text as
+libmwaw** (112 identical, 32 where libmwaw also prints text boxes we do not place yet). See
+[reports/differential.md](reports/differential.md).
+
+## Quick start
+
+```sh
+cargo build --release -p cwk-cli
+./target/release/cwk info letter.cwk
+./target/release/cwk text --encoding mac-roman letter.cwk
+./target/release/cwk json letter.cwk
+```
+
+Library:
+
+```rust
+let bytes = std::fs::read("letter.cwk")?;
+let doc = clarisworks::parse(&bytes)?;
+println!("{:?} {}", doc.header.kind, doc.plain_text(clarisworks::Encoding::MacRoman));
+```
+
+WebAssembly: `make wasm`, then `wasm-bindgen --target web` on
+`target/wasm32-unknown-unknown/release/clarisworks_wasm.wasm`. Exports `parseToJson(bytes)` and
+`plainText(bytes, encoding)`.
+
+## Development
+
+```sh
+make check          # fmt, clippy -D warnings, file-size limit, Rust + Python tests
+make corpus oracle  # fetch the sample files and libmwaw's text for them (not committed)
+make differential   # compare with libmwaw, write reports/differential.md
+make coverage       # needs scripts/build-libmwaw-debug.sh; writes reports/coverage.md
+```
+
+Hooks live in `.githooks/` (`git config core.hooksPath .githooks`). Conventions for humans and
+agents: [AGENTS.md](AGENTS.md). Decisions: [docs/adrs/](docs/adrs/README.md).
+
+## Layout
+
+| Path | What |
+|---|---|
+| `crates/clarisworks` | the parser library |
+| `crates/cwk-cli` | `cwk` command-line tool |
+| `crates/clarisworks-wasm` | WebAssembly bindings |
+| `crates/differential` | `cwk-differential`: compares with libmwaw over the corpus |
+| `tools/corpus` | fetches the public sample files and libmwaw's text for them |
+| `tools/coverage` | reads libmwaw debug dumps into `reports/coverage.md` |
+| `tools/research` | one-off helpers used while working out the format |
+| `docs/` | how it works, dead ends, format notes, ADRs, specs, learnings |
+
+## License
+
+MIT OR Apache-2.0, at your option (see [ADR 0006](docs/adrs/0006-license-mit-or-apache.md)).

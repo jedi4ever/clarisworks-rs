@@ -1,0 +1,16 @@
+# Format notes
+
+What is known about the ClarisWorks / AppleWorks byte layout, one file per structure.
+Every fact names its source: **libmwaw** (function in `src/lib/ClarisWks*.cxx`), **OFV**
+(Old File Viewer's byte-layout note), or **corpus** (checked on our 349 sample files).
+
+| File | Structure | Parser module |
+|---|---|---|
+| [header.md](header.md) | generation byte, `BOBO`, document kind | `header.rs` |
+| [text-frames.md](text-frames.md) | text `DSET` zones, blocks, chunks, character runs | `text_frame.rs`, `text_blocks.rs`, `char_run.rs` |
+| [text-content.md](text-content.md) | control bytes inside text | `plain_text.rs` |
+
+All integers are big-endian unless noted.
+
+libmwaw function names are citations of where a fact was first observed, not code that was
+ported (ADR 0002). Each fact is checked on the corpus.

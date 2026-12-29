@@ -1,0 +1,9 @@
+# Learnings
+
+Facts gathered while building this, with sources and dates.
+
+| File | Topic |
+|---|---|
+| [prior-art.md](prior-art.md) | existing parsers, specs and tools; what each covers and lacks |
+| [corpus.md](corpus.md) | where the sample files come from and what they contain |
+| [reference-tools.md](reference-tools.md) | libmwaw tools and the full-debug dump used as references |

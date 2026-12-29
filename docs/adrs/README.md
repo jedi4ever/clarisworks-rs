@@ -1,0 +1,11 @@
+# Architecture decision records
+
+| # | Decision | Status |
+|---|---|---|
+| 0001 | [Record architecture decisions](0001-record-architecture-decisions.md) | accepted |
+| 0002 | [A clean parser of our own, not a port of libmwaw](0002-clean-parser-not-a-port.md) | accepted |
+| 0003 | [libmwaw output is the test oracle](0003-libmwaw-as-differential-oracle.md) | accepted |
+| 0004 | [The sample corpus is fetched, not committed](0004-corpus-fetched-not-committed.md) | accepted |
+| 0005 | [Find text frames by scanning DSET tags](0005-find-zones-by-scanning-dset-tags.md) | accepted |
+| 0006 | [License: MIT OR Apache-2.0](0006-license-mit-or-apache.md) | accepted |
+| 0007 | [Text encoding is chosen by the caller](0007-encoding-chosen-by-caller.md) | accepted |
