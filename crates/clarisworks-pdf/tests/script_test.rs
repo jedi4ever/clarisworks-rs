@@ -22,6 +22,7 @@ fn run(start: u32, face: u16) -> CharRun {
         face: Face(face),
         size: 12,
         color: None,
+        line_face: 0,
     }
 }
 

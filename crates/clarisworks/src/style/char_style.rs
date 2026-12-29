@@ -29,6 +29,7 @@ pub fn parse_char_styles(list: &super::RecordList, generation: Generation) -> Ve
                 face: Face(r.u16_at(16)?),
                 size: r.u8_at(18)?,
                 color: palette_color(generation, r.u8_at(19)?),
+                line_face: 0,
             })
         })
         .collect::<Option<Vec<_>>>()

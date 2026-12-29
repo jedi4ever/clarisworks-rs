@@ -92,6 +92,24 @@ pub fn write_linked_segment(
         (false, true) => out.push_str(";text-decoration:line-through"),
         (false, false) => {}
     }
+    if style.underline && style.double_underline {
+        out.push_str(";text-decoration-style:double");
+    }
+    if style.letter_spacing != 0.0 && style.letter_spacing.is_finite() {
+        let _ = write!(out, ";letter-spacing:{}pt", num(style.letter_spacing));
+    }
+    if style.outline || style.shadow {
+        // Hollow letters: a thin outline in the text colour, the inside see-through
+        // (white over the shadow), as the PDF draws them.
+        let colour = hex_color(style.color);
+        let inside = if style.shadow { "#ffffff" } else { "transparent" };
+        let pen = num((size * 0.04).max(0.4));
+        let _ = write!(out, ";-webkit-text-stroke:{pen}pt {colour};color:{inside}");
+        if style.shadow {
+            let offset = num((size * 0.08).max(1.0));
+            let _ = write!(out, ";text-shadow:{offset}pt {offset}pt {colour}");
+        }
+    }
     // Narrow fonts: squeeze horizontally from the segment's left edge, as the PDF does.
     if (style.width - 1.0).abs() > f32::EPSILON && style.width.is_finite() && style.width > 0.0 {
         let _ = write!(

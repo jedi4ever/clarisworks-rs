@@ -12,6 +12,14 @@ pub struct TextStyle {
     pub italic: bool,
     pub underline: bool,
     pub strike_through: bool,
+    /// A second underline bar under the first (`underline` is set too).
+    pub double_underline: bool,
+    /// Hollow letters (QuickDraw outline face).
+    pub outline: bool,
+    /// Hollow letters over a drop shadow (QuickDraw shadow face).
+    pub shadow: bool,
+    /// Points added after every character (QuickDraw condense -1, extend +1).
+    pub letter_spacing: f32,
     /// Size in points.
     pub size: f32,
     pub color: Rgb,
@@ -38,6 +46,10 @@ impl Default for TextStyle {
             italic: false,
             underline: false,
             strike_through: false,
+            double_underline: false,
+            outline: false,
+            shadow: false,
+            letter_spacing: 0.0,
             size: 12.0,
             color: Rgb::BLACK,
             width: 1.0,

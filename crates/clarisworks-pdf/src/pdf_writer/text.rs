@@ -1,4 +1,5 @@
-//! Text segments as PDF glyph runs, with underline and strike-through bars.
+//! Text segments as PDF glyph runs, with underline (single or double) and strike-through
+//! bars, letter spacing, and hollow (outline) or shadowed letters.
 
 use super::KrillaFonts;
 use crate::fonts::{FontSet, NOTDEF};
@@ -6,7 +7,7 @@ use crate::model::{TextBlock, TextSegment};
 use crate::style::Rgb;
 use krilla::geom::{PathBuilder, Point, Rect, Transform};
 use krilla::num::NormalizedF32;
-use krilla::paint::Fill;
+use krilla::paint::{Fill, Stroke};
 use krilla::surface::Surface;
 use krilla::text::{GlyphId, KrillaGlyph};
 
@@ -15,6 +16,10 @@ const UNDERLINE_OFFSET: f32 = 0.12;
 const BAR_THICKNESS: f32 = 0.05;
 /// Strike-through height above the baseline, in ems.
 const STRIKE_HEIGHT: f32 = 0.3;
+/// Pen of hollow letters and the shadow's offset, in ems (QuickDraw: one pixel at 12 pt,
+/// i.e. about 1/12 em for the shadow and a thinner pen for a crisp outline).
+const OUTLINE_WIDTH: f32 = 0.04;
+const SHADOW_OFFSET: f32 = 0.08;
 
 /// Draws every line of `block`.
 pub fn draw_text_block(
@@ -44,6 +49,8 @@ fn draw_segment(
         return;
     };
     let face = fonts.face(style);
+    // Letter spacing in ems of the drawn (possibly squeezed) glyphs.
+    let spacing = style.letter_spacing / (style.size * style.width).max(f32::EPSILON);
     let glyphs: Vec<KrillaGlyph> = segment
         .text
         .char_indices()
@@ -51,7 +58,7 @@ fn draw_segment(
             let glyph = face.glyph(ch).unwrap_or(NOTDEF);
             KrillaGlyph::new(
                 GlyphId::new(u32::from(glyph)),
-                face.advance(glyph),
+                face.advance(glyph) + spacing,
                 0.0,
                 0.0,
                 0.0,
@@ -60,36 +67,65 @@ fn draw_segment(
             )
         })
         .collect();
-    surface.set_fill(Some(fill(style.color)));
-    surface.set_stroke(None);
     // Narrow fonts: squeeze the glyphs horizontally around the segment's start.
     let squeezed = (style.width - 1.0).abs() > f32::EPSILON;
     if squeezed {
         let shift = segment.x * (1.0 - style.width);
         surface.push_transform(&Transform::from_row(style.width, 0.0, 0.0, 1.0, shift, 0.0));
     }
-    surface.draw_glyphs(
-        Point::from_xy(segment.x, baseline),
-        &glyphs,
-        font,
-        &segment.text,
-        style.size,
-        false,
-    );
+    let draw = |surface: &mut Surface, dx: f32, dy: f32| {
+        surface.draw_glyphs(
+            Point::from_xy(segment.x + dx, baseline + dy),
+            &glyphs,
+            font.clone(),
+            &segment.text,
+            style.size,
+            false,
+        );
+    };
+    let hollow = style.outline || style.shadow;
+    if style.shadow {
+        // QuickDraw's shadow: the letters again, filled, down and to the right.
+        let offset = (style.size * SHADOW_OFFSET).max(1.0);
+        surface.set_fill(Some(fill(style.color)));
+        surface.set_stroke(None);
+        draw(surface, offset, offset);
+    }
+    if hollow {
+        // Hollow letters: an outline in the text colour around a white inside (which also
+        // hides the shadow behind them).
+        surface.set_fill(style.shadow.then(|| fill(Rgb::WHITE)));
+        surface.set_stroke(Some(outline_stroke(style.color, style.size)));
+    } else {
+        surface.set_fill(Some(fill(style.color)));
+        surface.set_stroke(None);
+    }
+    draw(surface, 0.0, 0.0);
+    surface.set_stroke(None);
+    surface.set_fill(Some(fill(style.color)));
     if squeezed {
         surface.pop();
     }
     let thickness = (style.size * BAR_THICKNESS).max(0.5);
     if style.underline {
-        bar(
-            surface,
-            segment,
-            baseline + style.size * UNDERLINE_OFFSET,
-            thickness,
-        );
+        let under = baseline + style.size * UNDERLINE_OFFSET;
+        bar(surface, segment, under, thickness);
+        if style.double_underline {
+            bar(surface, segment, under + 2.0 * thickness, thickness);
+        }
     }
     if style.strike_through {
         bar(surface, segment, baseline - style.size * STRIKE_HEIGHT, thickness);
+    }
+}
+
+/// The pen of hollow (outline, shadow) letters: a hairline that grows with the size.
+fn outline_stroke(color: Rgb, size: f32) -> Stroke {
+    Stroke {
+        paint: krilla::color::rgb::Color::new(color.red, color.green, color.blue).into(),
+        width: (size * OUTLINE_WIDTH).max(0.4),
+        opacity: NormalizedF32::ONE,
+        ..Stroke::default()
     }
 }
 
