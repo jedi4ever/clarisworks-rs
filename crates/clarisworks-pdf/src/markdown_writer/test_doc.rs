@@ -52,6 +52,7 @@ pub fn frame(
             .collect(),
         paragraphs: Vec::new(),
         sections: Vec::new(),
+        stored_columns: Vec::new(),
     }
 }
 

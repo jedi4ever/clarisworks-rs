@@ -3,6 +3,7 @@
 
 use crate::byte_reader::ByteReader;
 use crate::char_run::{parse_runs, CharRun};
+use crate::stored_columns::{parse_stored_columns, StoredColumn};
 use crate::style::{parse_paragraph_runs, ParagraphRun};
 use crate::text_blocks::{parse_descriptors, read_blocks};
 use crate::text_section::{parse_text_sections, TextSection};
@@ -26,6 +27,8 @@ pub struct TextFrame {
     pub paragraphs: Vec<ParagraphRun>,
     /// Sections (columns, header/footer zones); empty when none are stored.
     pub sections: Vec<TextSection>,
+    /// The page/column boxes AppleWorks saved, in page order; empty when none validate.
+    pub stored_columns: Vec<StoredColumn>,
 }
 
 /// Field offsets inside a DSET zone, counted from its tag.
@@ -78,6 +81,7 @@ pub fn parse_text_frame(reader: &ByteReader, offset: usize, generation: Generati
     let after_chunks = tail.last()?.next;
     Some(TextFrame {
         sections: parse_text_sections(reader, after_chunks, generation),
+        stored_columns: parse_stored_columns(reader, offset, zone_end, generation, char_count),
         offset,
         zone_id,
         position: FramePosition::from_text_type(reader.u8_at(at(field::TEXT_TYPE)?)?, zone_id),

@@ -1,27 +1,24 @@
 //! A text frame's raw bytes and character runs as styled paragraphs.
 //!
-//! CR (0x0d) ends a paragraph, 0x0b ends it and starts a new page, a final CR is dropped
-//! (`docs/format/text-content.md`). Column (0x01) and section (0x0c) breaks without a token
-//! end the paragraph too: the single-column flow has no columns, and how a section starts is
-//! not parsed. Tab and LF stay; other control bytes are tokens, whose
+//! Paragraph ends come from [`paragraph_ranges`] (a final CR is dropped,
+//! `docs/format/text-content.md`); for layout, the body is also cut where AppleWorks saved a
+//! page column start (ADR 0029). Tab and LF stay; other control bytes are tokens, whose
 //! text comes from [`hooks::token_text`]. Each run's bytes are decoded separately, so run
 //! boundaries survive multi-byte encodings.
 
 use super::hooks::{self, PageNumbers};
 use super::inline_objects::inline_graphic;
 use super::list_labels::{prepend_label, ListCounter};
+use super::paragraph_ranges::{cut_at_starts, has_saved_layout, paragraph_ranges, stored_starts};
 use super::run_style::style_at;
 use super::sections::section_start;
 use super::tokens::deferred_field;
 use crate::inline_object::OBJECT_CHARACTER;
 use crate::links::mark_edges;
-use crate::style::{Paragraph, StyledText};
+use crate::style::{Paragraph, StoredBreak, StyledText};
 use clarisworks::{Document, Encoding, TextFrame};
 
 const PARAGRAPH_END: u8 = 0x0d;
-const PAGE_BREAK: u8 = 0x0b;
-const COLUMN_BREAK: u8 = 0x01;
-const SECTION_BREAK: u8 = 0x0c;
 
 /// Splits `frame` into paragraphs with styles from its runs and the hooks.
 #[must_use]
@@ -66,38 +63,30 @@ fn split_paragraphs(
         pages,
         deferred,
     };
-    let mut paragraphs = Vec::new();
-    let mut start = 0;
-    let mut page_break_before = false;
-    let mut column_break_before = false;
+    let mut pieces = paragraph_ranges(frame, text);
+    let saved_layout = deferred && has_saved_layout(frame);
+    if saved_layout {
+        pieces = cut_at_starts(pieces, &stored_starts(frame));
+    }
     let mut lists = ListCounter::default();
-    for (index, &byte) in text.iter().enumerate() {
-        if ends_paragraph(frame, index, byte) {
-            let mut done = paragraph(&context, start..index, page_break_before);
-            if let Some(label) = lists.next_label(doc, frame, start) {
-                prepend_label(&mut done, &label);
-            }
-            done.column_break_before = column_break_before;
-            paragraphs.push(done);
-            page_break_before = byte == PAGE_BREAK;
-            column_break_before = matches!(byte, COLUMN_BREAK | SECTION_BREAK);
-            start = index + 1;
+    let mut paragraphs = Vec::with_capacity(pieces.len());
+    for piece in pieces {
+        let mut done = paragraph(&context, piece.range.clone(), piece.page_break_before);
+        if piece.continuation {
+            done.format.first_line_indent = 0.0;
+            done.format.space_before = 0.0;
+        } else if let Some(label) = lists.next_label(doc, frame, piece.range.start) {
+            prepend_label(&mut done, &label);
         }
+        if piece.stored.continues {
+            done.format.space_after = 0.0;
+        }
+        done.column_break_before = piece.column_break_before;
+        done.stored = piece.stored;
+        done.stored.saved_layout = saved_layout;
+        paragraphs.push(done);
     }
-    let mut last = paragraph(&context, start..text.len(), page_break_before);
-    if let Some(label) = lists.next_label(doc, frame, start) {
-        prepend_label(&mut last, &label);
-    }
-    last.column_break_before = column_break_before;
-    paragraphs.push(last);
     paragraphs
-}
-
-/// Whether byte `index` (value `byte`) of `frame` ends a paragraph.
-fn ends_paragraph(frame: &TextFrame, index: usize, byte: u8) -> bool {
-    let soft_break = matches!(byte, COLUMN_BREAK | SECTION_BREAK)
-        && !frame.tokens.iter().any(|t| t.position as usize == index);
-    byte == PARAGRAPH_END || byte == PAGE_BREAK || soft_break
 }
 
 /// What every paragraph of one frame needs.
@@ -180,5 +169,6 @@ fn paragraph(context: &Context, range: std::ops::Range<usize>, page_break_before
         column_break_before: false,
         empty_style: style_at(doc, frame, range.start),
         section: section_start(&frame.sections, range.start),
+        stored: StoredBreak::default(),
     }
 }

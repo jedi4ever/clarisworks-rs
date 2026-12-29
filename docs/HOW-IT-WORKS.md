@@ -175,7 +175,9 @@ Tagged releases are also built and tested natively on macOS by
   stored column widths. `cwk html`, WASM and downloads keep full-resolution pictures; only the
   viewer's on-screen document tab shrinks them to 2 pixels per frame point (`HtmlImages`), and
   each picture is decoded once per layout. A body shown in linked frames flows line by line, so a
-  paragraph taller than its frame continues in the next. Lines advance by QuickDraw's
+  paragraph taller than its frame continues in the next; when AppleWorks saved the body's
+  column layout (`TextFrame.stored_columns`), each page column starts at the character it
+  saved (ADR 0029: 1,355 of 1,360 private page counts as stored). Lines advance by QuickDraw's
   whole-point font metrics (classic Mac families: measured Mac OS 9 values; other fonts:
   Liberation's rounded), single-flow bodies fill their section columns, and text wraps around
   page objects by their bounding boxes (ADR 0023). Table cells show unformatted

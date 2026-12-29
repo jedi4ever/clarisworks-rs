@@ -379,3 +379,18 @@ Approaches tried that did not work, with the evidence. Newest first.
   corpus letter.
 - **Why:** the writer takes zone order from `text_reading_order` and builds its own paragraph
   pieces; lone punctuation keeps the open faces (ADR 0026).
+
+## Saved column starts without frame matching, and overflow slack in the flow (2026-12-29)
+
+- **Tried:** (a) cutting the body at AppleWorks' saved column starts and only breaking there
+  in our own page flow (`layout::flow`), with a slack of 0, 12, 36 or 1,000 points that lets
+  lines pass the page bottom while a saved start is still ahead; (b) in frame chains, breaking
+  at each distinct saved start, repeated starts merged.
+- **Observed:** (a) private pages equal to the stored count 1,202 → 1,198 at every slack value
+  (5 files one page more, 1 fixed): no mismatching file flows through our own columns, all lay
+  the body out in AppleWorks 6 frames. (b) 1,273 but visual 1,210 → 1,205: 13 two-column
+  chains lost page 1; 12 have a saved column with 0 lines whose start repeats the next one, so
+  merging the starts put all later text one frame early.
+- **Why:** the fix is in the frame chain: each paragraph goes into the frame AppleWorks saved
+  it in, empty saved columns leave their frame empty (ADR 0029). The flow keeps the plain
+  break at a saved start; the slack was dropped.

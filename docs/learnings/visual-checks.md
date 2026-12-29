@@ -208,3 +208,21 @@ the 1,360 word-processing files with a stored count, after each step:
 Public corpus: 41 of 41 at every step; pages matching the stored count 146 → 149 of 154; the
 cover-letter stationery shows its five notes under a rule at the bottom of page 1.
 Differential unchanged (298 text, 143 pictures, 0 missed, 90 tables, 341 page setups).
+
+## Page breaks from the saved column layout (ADR 0029)
+
+Private set, same measures; main `41184a2` had 158 files off the stored count (151 more, 7
+fewer). Steps:
+
+| Step | Visual | Pages = stored (more / fewer) | Public pages | Notes |
+|---|---|---|---|---|
+| main `41184a2` | 1210 / 1364 | 1,202 (151 / 7) | 149 / 154 | – |
+| saved column starts: pieces, frame chains and flow break there | 1205 | 1,273 (87 / 0) | 152 | 71 fixed, none lost; 13 visual losses, all two-column frame chains, 12 with an empty saved column (starts merged, later text one frame early) |
+| each paragraph in the frame AppleWorks put it (empty columns stay empty; lines stay in their frame) | 1222 | 1,299 (61 / 0) | 153 | the 13 back; `too-light` 13 → 2, `layout` 32 → 20 |
+| a bottom edge on a page break stays on the page above | 1222 | 1,345 (15 / 0) | 153 | short last regions of two-column sections had made a page of their own (46 files) |
+| a body saved as one frame keeps its text in it | 1222 | 1,355 (5 / 0) | 153 | 10 one-frame bodies whose lines run taller in our fonts |
+
+Classification of the 158 (counts only): 144 of the 151 "more" use mostly TrueType fonts,
+6 classic Mac families; 116 have several sections or columns; 143 were one page over; all have
+saved columns. The 5 left place rectangles (in nested groups) on a page after the stored
+count. Differential unchanged at every step.

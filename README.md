@@ -23,7 +23,7 @@ and byte experiments, and every step is checked against libmwaw's output on 349 
 | Area | State |
 |---|---|
 | Header: generation (CW1–AW6) and document kind | done |
-| Text frames: body, headers, footers, footnotes, text boxes | done |
+| Text frames: body, headers, footers, footnotes, text boxes; the saved page columns (`stored_columns`) | done |
 | Character runs (font id, face, size) | done |
 | Encodings: Mac Roman, Windows-1252, Shift-JIS (detected, or chosen by caller) | done |
 | Tokens: footnotes, mail-merge fields, page-number fields, inline graphics | done |
@@ -35,7 +35,7 @@ and byte experiments, and every step is checked against libmwaw's output on 349 
 | Spreadsheets and databases: cells, formulas, saved results, fields, records, CSV export | done |
 | Spreadsheet cell formats (currency, percent, dates, times…), alignment, fonts, column widths, row heights | done |
 | Document summary (title, author, keywords) in `cwk info`, PDF and HTML metadata; list labels; date/time fields | done |
-| PDF rendering (`cwk pdf`, `renderPdf`): body text, headers/footers with page numbers, pictures, page setup, fonts, colours, rulers, footnote marks, merge fields; spreadsheet/database documents as tables; paintings; placed frames, shapes and paint frames from the graphics layout | done |
+| PDF rendering (`cwk pdf`, `renderPdf`): body text, headers/footers with page numbers, pictures, page setup, fonts, colours, rulers, footnote marks, merge fields; spreadsheet/database documents as tables; paintings; placed frames, shapes and paint frames from the graphics layout; page breaks where AppleWorks saved them (ADR 0029) | done |
 | HTML rendering (`cwk html`, `renderHtml`): the PDF's pages as one self-contained HTML file, real text | done |
 | Markdown export (`cwk md`, `renderMarkdown`, serve tab): CommonMark + GFM in reading order: emphasis, headings (named styles + guess), lists, footnotes, pipe tables, links, pictures linked or embedded and placed near their text | done (349/349 corpus files; 1367/1367 private documents) |
 | Links and bookmarks (`MARK` zone): PDF link annotations, named destinations and outline; HTML and Markdown links (http/https/mailto only) | done (49 public files; none in the private set) |

@@ -5,7 +5,7 @@
 | Crate | Role | Depends on |
 |---|---|---|
 | `clarisworks` | parser library and model | `encoding_rs`, `serde` |
-| `clarisworks-pdf` | layout model, line breaking (tabs, justification, text wrap), QuickDraw line metrics (ADR 0023), pagination through section columns, footnotes at the page bottom and page fields filled after pagination (ADR 0027), page setup, rulers, tables, bitmaps, PDF writer, HTML writer ([pdf-rendering.md](pdf-rendering.md), ADR 0018), Markdown writer ([markdown.md](markdown.md), ADR 0026) | `clarisworks`, `krilla`, `skrifa`, `oxideav-pict`; bundled Liberation fonts |
+| `clarisworks-pdf` | layout model, line breaking (tabs, justification, text wrap), QuickDraw line metrics (ADR 0023), pagination through section columns, page breaks from the saved column layout (ADR 0029), footnotes at the page bottom and page fields filled after pagination (ADR 0027), page setup, rulers, tables, bitmaps, PDF writer, HTML writer ([pdf-rendering.md](pdf-rendering.md), ADR 0018), Markdown writer ([markdown.md](markdown.md), ADR 0026) | `clarisworks`, `krilla`, `skrifa`, `oxideav-pict`; bundled Liberation fonts |
 | `cwk-cli` | `cwk info|text|json|images|table|svg|pdf|html|md|serve` | `clarisworks`, `clarisworks-pdf`, `serde_json`, `oxideav-pict`, `png`, `jiff` (local time for date fields, ADR 0024) |
 | `clarisworks-wasm` | `parseToJson`, `plainText`, `renderPdf`, `renderHtml`, `renderMarkdown` (feature `pdf`) for browsers; `ViewerDocument` / `ViewerFile` for the static web viewer (`web/`, ADR 0032: parse once, then every tab) | `clarisworks`, `clarisworks-pdf`, `png`, `pulldown-cmark` (optional, feature `pdf`), `wasm-bindgen` |
 | `differential` | corpus comparison with libmwaw | `clarisworks` |
@@ -17,6 +17,7 @@
 | `byte_reader` | `ByteReader`: bounds-checked big-endian reads, tag search |
 | `header` | `Header`, `Generation`, `DocumentKind`, `parse_header` |
 | `text_frame` | `TextFrame`, `parse_text_frame`: validates one text `DSET` zone |
+| `stored_columns` | `StoredColumn`, `parse_stored_columns`: the page columns AppleWorks saved at the end of a text zone (ADR 0029) |
 | `text_blocks` | length-prefixed blocks and chunk descriptors after a text zone |
 | `char_run` | `CharRun`, `Face`, `parse_runs` |
 | `token` | `Token`, `TokenKind`, `parse_tokens`: the token block and field names |

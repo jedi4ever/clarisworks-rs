@@ -3,8 +3,12 @@
 //! (corpus and private files: a page-sized group, zone type 8, of such frames); text boxes
 //! can be linked the same way. The text fills the frames in link order, whole paragraphs
 //! at a time (a column break starts the next frame); what the chain cannot hold continues
-//! on new pages after it, in the page's content area.
+//! on new pages after it, in the page's content area. A body cut where AppleWorks saved its
+//! column starts (ADR 0029) starts each frame at that piece and keeps the frame's lines in
+//! it, even when our fonts run taller.
 
+pub use super::frame_breaks::pages_with_text;
+use super::frame_breaks::{saved_frames, starts_from};
 use super::PlacedItem;
 use crate::layout::{break_paragraph, note_marks, to_text_line, BrokenLine, PageNotes, TextMeasure};
 use crate::model::{Rect, RenderItem, TextBlock};
@@ -41,7 +45,9 @@ pub fn flow_through_frames_with_notes(
         paragraphs,
         next: 0,
         pending: VecDeque::new(),
-        breaks_from: breaks_from(paragraphs),
+        breaks_from: starts_from(paragraphs, |p| p.column_break_before),
+        saved_frame: saved_frames(paragraphs, frames.len()),
+        frame_index: 0,
         frames_left: frames.len(),
         measure,
         notes,
@@ -51,41 +57,16 @@ pub fn flow_through_frames_with_notes(
     for &(page, rect) in frames {
         flow.fill(page, rect, &mut items);
         flow.frames_left -= 1;
+        flow.frame_index += 1;
     }
     flow.frames_left = usize::MAX;
     let mut page = frames.iter().map(|(p, _)| p + 1).max().unwrap_or(0);
     while !flow.done() {
         flow.fill(page, content, &mut items);
         page += 1;
+        flow.frame_index += 1;
     }
     items
-}
-
-/// For every paragraph index, how many paragraphs from there on start after a column or
-/// section break (one entry more than there are paragraphs).
-fn breaks_from(paragraphs: &[Paragraph]) -> Vec<usize> {
-    let mut counts = vec![0; paragraphs.len() + 1];
-    for (index, paragraph) in paragraphs.iter().enumerate().rev() {
-        counts[index] = counts[index + 1] + usize::from(paragraph.column_break_before);
-    }
-    counts
-}
-
-/// Pages (counted from the first) up to the last one holding visible text.
-#[must_use]
-pub fn pages_with_text(items: &[PlacedItem]) -> usize {
-    items
-        .iter()
-        .filter(|item| match &item.item {
-            RenderItem::TextBlock(block) => block
-                .lines
-                .iter()
-                .any(|line| line.segments.iter().any(|s| !s.text.trim().is_empty())),
-            _ => false,
-        })
-        .map(|item| item.page + 1)
-        .max()
-        .unwrap_or(0)
 }
 
 /// The lines still to place: paragraphs from `next` on, and the rest of the current one.
@@ -94,8 +75,12 @@ struct LineFlow<'a, 'n> {
     next: usize,
     /// Lines of the paragraph being placed, with its space after once the last is placed.
     pending: VecDeque<BrokenLine>,
-    /// Column or section breaks from each paragraph on ([`breaks_from`]).
+    /// Column or section breaks from each paragraph on ([`starts_from`]).
     breaks_from: Vec<usize>,
+    /// The frame AppleWorks put each paragraph in, when its saved columns match the frames.
+    saved_frame: Option<Vec<usize>>,
+    /// Index of the frame being filled (frames past the chain count on).
+    frame_index: usize,
     /// Frames of the chain left, the one being filled included.
     frames_left: usize,
     measure: &'a dyn TextMeasure,
@@ -129,7 +114,16 @@ impl LineFlow<'_, '_> {
     /// larger) keeps its text instead of pushing every later column one frame on.
     fn column_break_ahead(&self) -> bool {
         let breaks = self.breaks_from.get(self.next).copied().unwrap_or(0);
-        breaks > 0 && breaks + 1 >= self.frames_left
+        let saved = self.saved_frame.is_some() && self.frames_left != usize::MAX;
+        saved || (breaks > 0 && breaks + 1 >= self.frames_left)
+    }
+
+    /// Whether AppleWorks put the next paragraph in a later frame than the current one.
+    fn saved_in_later_frame(&self) -> bool {
+        self.saved_frame
+            .as_ref()
+            .and_then(|frames| frames.get(self.next))
+            .is_some_and(|&frame| frame > self.frame_index)
     }
 
     /// Places lines into one frame until it is full; a frame always takes at least one
@@ -143,8 +137,13 @@ impl LineFlow<'_, '_> {
                 let Some(paragraph) = self.paragraphs.get(self.next) else {
                     break;
                 };
-                let starts_frame = paragraph.page_break_before || paragraph.column_break_before;
+                let later = self.saved_in_later_frame();
+                let starts_frame = paragraph.page_break_before || paragraph.column_break_before || later;
                 if !lines.is_empty() && starts_frame {
+                    break;
+                }
+                if later && self.frames_left != usize::MAX {
+                    // AppleWorks left this frame empty.
                     break;
                 }
                 if !lines.is_empty() {
@@ -187,3 +186,7 @@ impl LineFlow<'_, '_> {
 #[cfg(test)]
 #[path = "linked_frames_test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "linked_frames_stored_test.rs"]
+mod stored_tests;
