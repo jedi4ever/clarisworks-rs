@@ -88,6 +88,7 @@ fn draws_a_table_grid_only_when_asked() {
         column_widths: vec![40.0, 60.0],
         row_heights: vec![20.0],
         cells: vec![],
+        clips: vec![],
         grid: true,
     };
     let grid = grid_element(&table).unwrap();

@@ -84,8 +84,19 @@ fn draw_item(surface: &mut Surface, item: &RenderItem, fonts: &FontSet, krilla_f
         RenderItem::Shape(shape) => shape::draw_shape(surface, shape),
         RenderItem::Table(table) => {
             shape::draw_table_grid(surface, table);
-            for cell in &table.cells {
+            for (index, cell) in table.cells.iter().enumerate() {
+                let clip = table.clips.get(index).and_then(|r| {
+                    let mut path = krilla::geom::PathBuilder::new();
+                    path.push_rect(krilla::geom::Rect::from_xywh(r.x, r.y, r.width, r.height)?);
+                    path.finish()
+                });
+                if let Some(path) = &clip {
+                    surface.push_clip_path(path, &krilla::paint::FillRule::NonZero);
+                }
                 text::draw_text_block(surface, cell, fonts, krilla_fonts);
+                if clip.is_some() {
+                    surface.pop();
+                }
             }
         }
     }

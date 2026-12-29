@@ -3,36 +3,39 @@
 //! Spreadsheet columns and rows take their stored widths and heights (hidden rows, height 0,
 //! are left out). Other columns are as wide as their widest cell text (plus padding), between
 //! [`MIN_COLUMN`] and [`MAX_COLUMN`]; text that spills into empty neighbours does not widen its column, other
-//! longer text is clipped by its cell. Columns that do not fit the content width continue on
+//! longer text is clipped by its cell (`table_cell_text`: wrapping cells break into lines,
+//! and rows without a stored height grow to fit them). Columns that do not fit the content width continue on
 //! later pages, the way ClarisWorks prints a wide sheet: every band of columns is printed
 //! down all its rows before the next band starts. Cell fills are rectangles drawn before
 //! the table.
 
-use super::table_cells::{cell_paragraph, cell_room, cell_style, grid_cell_style, spills, text_width};
+use super::table_cell_text::{cell_block, wrapped_height, CellPlace, PADDING};
+use super::table_cells::{cell_room, cell_style, grid_cell_style, spills, text_width};
 use super::table_fills::fill_item;
 use super::table_grid::{Grid, GridCell};
 use super::PlacedItem;
-use crate::layout::{lay_out_block, TextMeasure};
+use crate::layout::TextMeasure;
 use crate::model::{Rect, RenderItem, TableItem};
 
 /// Narrowest and widest column, in points.
 pub const MIN_COLUMN: f32 = 24.0;
 pub const MAX_COLUMN: f32 = 144.0;
-/// Space between the cell border and its text.
-const PADDING: f32 = 3.0;
 
 /// Lays `grid` out in `area` from page `first_page` on.
 #[must_use]
 pub fn grid_items(grid: &Grid, area: Rect, first_page: usize, measure: &dyn TextMeasure) -> Vec<PlacedItem> {
     let widths = column_widths(grid, area.width, measure);
     let lines: Vec<f32> = grid.rows.iter().map(|row| row_line(row, measure)).collect();
+    // Rows without a stored height fit their text, wrapped cells included.
+    let fitted = |row: usize| {
+        grid.rows[row]
+            .iter()
+            .zip(&widths)
+            .map(|(cell, width)| wrapped_height(cell, *width, lines[row], measure))
+            .fold(lines[row] + 2.0 * PADDING, f32::max)
+    };
     let heights: Vec<f32> = (0..grid.rows.len())
-        .map(|row| {
-            grid.row_heights
-                .get(row)
-                .copied()
-                .unwrap_or(lines[row] + 2.0 * PADDING)
-        })
+        .map(|row| grid.row_heights.get(row).copied().unwrap_or_else(|| fitted(row)))
         .collect();
     let header = grid.header_rows.min(grid.rows.len());
     let body_rows: Vec<usize> = (header..grid.rows.len())
@@ -147,12 +150,11 @@ fn table_item(
 ) -> (TableItem, Vec<RenderItem>) {
     let column_widths = sizes.widths[band.clone()].to_vec();
     let mut cells = Vec::new();
+    let mut clips = Vec::new();
     let mut fills = Vec::new();
     let mut top = area.y;
     for &row in rows {
         let (row_height, line) = (sizes.heights[row], sizes.lines[row]);
-        // Stored rows can be lower than the text with padding: the text keeps its line.
-        let pad = PADDING.min(((row_height - line) / 2.0).max(0.0));
         let mut x = area.x;
         for (index, (column, width)) in band.clone().zip(&column_widths).enumerate() {
             let cell = &grid.rows[row][column];
@@ -161,14 +163,16 @@ fn table_item(
             }
             if !cell.text.is_empty() {
                 let following = &column_widths[index + 1..];
-                let room = cell_room(&grid.rows[row], column, *width, following, area.right() - x);
-                let rect = Rect {
-                    x: x + PADDING,
-                    y: top + pad,
-                    width: room - 2.0 * PADDING,
-                    height: (row_height - 2.0 * pad).max(line),
+                let place = CellPlace {
+                    x,
+                    top,
+                    room: cell_room(&grid.rows[row], column, *width, following, area.right() - x),
+                    row_height,
+                    line,
                 };
-                cells.push(lay_out_block(rect, &[cell_paragraph(cell)], measure));
+                let (block, clip) = cell_block(cell, &place, measure);
+                cells.push(block);
+                clips.push(clip);
             }
             x += width;
         }
@@ -184,6 +188,7 @@ fn table_item(
         row_heights: rows.iter().map(|row| sizes.heights[*row]).collect(),
         column_widths,
         cells,
+        clips,
         grid: true,
     };
     (table, fills)

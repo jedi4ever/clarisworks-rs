@@ -170,6 +170,9 @@ pub struct TableItem {
     pub row_heights: Vec<f32>,
     /// Cell text, already laid out inside each cell's rectangle.
     pub cells: Vec<TextBlock>,
+    /// The rectangle each cell's text is clipped to, parallel to `cells` (a cell's own
+    /// rectangle, or the empty cells its text spills over); missing entries do not clip.
+    pub clips: Vec<Rect>,
     /// Draw the cell grid.
     pub grid: bool,
 }
