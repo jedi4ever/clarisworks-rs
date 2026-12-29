@@ -1,0 +1,142 @@
+//! The intermediate layout model: pages of absolutely placed items.
+//!
+//! Coordinates are PDF points with the origin at the page's top-left corner and y growing
+//! downwards. Every source of content (body text, headers, frames, tables, pictures) becomes
+//! items here; the PDF writer only draws what this model says.
+
+use crate::style::{Rgb, TextStyle};
+
+/// A rectangle in points.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct Rect {
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
+}
+
+impl Rect {
+    /// The bottom edge (`y + height`).
+    #[must_use]
+    pub fn bottom(&self) -> f32 {
+        self.y + self.height
+    }
+
+    /// The right edge (`x + width`).
+    #[must_use]
+    pub fn right(&self) -> f32 {
+        self.x + self.width
+    }
+}
+
+/// Page size in points.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PageSize {
+    pub width: f32,
+    pub height: f32,
+}
+
+/// One output page.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RenderPage {
+    pub size: PageSize,
+    /// Items in painting order (later items are drawn on top).
+    pub items: Vec<RenderItem>,
+}
+
+/// Something drawn on a page.
+#[derive(Debug, Clone, PartialEq)]
+pub enum RenderItem {
+    /// Laid-out text (body, header, footer, text box, footnote).
+    TextBlock(TextBlock),
+    /// A raster image scaled into `rect`.
+    Image(ImageItem),
+    /// A vector shape.
+    Shape(ShapeItem),
+    /// A grid of cells (spreadsheet range, database records).
+    Table(TableItem),
+}
+
+/// Lines of text already broken and positioned.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct TextBlock {
+    /// The area the text was laid out in (lines may not leave it).
+    pub rect: Rect,
+    pub lines: Vec<TextLine>,
+}
+
+/// One line: a baseline and the styled segments on it.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct TextLine {
+    /// Absolute y of the baseline.
+    pub baseline: f32,
+    pub segments: Vec<TextSegment>,
+}
+
+/// Characters drawn with one style from one start point.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TextSegment {
+    /// Absolute x where the first glyph starts.
+    pub x: f32,
+    /// Advance width of the whole segment (for underline and strike-through).
+    pub width: f32,
+    pub text: String,
+    pub style: TextStyle,
+}
+
+/// RGBA pixels, row-major, 4 bytes per pixel.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RgbaImage {
+    pub width: u32,
+    pub height: u32,
+    pub pixels: Vec<u8>,
+}
+
+/// An image placed on the page.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ImageItem {
+    pub rect: Rect,
+    pub image: RgbaImage,
+}
+
+/// The outline of a vector shape, in absolute page coordinates.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ShapeGeometry {
+    Line {
+        from: (f32, f32),
+        to: (f32, f32),
+    },
+    Rectangle(Rect),
+    /// Rectangle with corner radius.
+    RoundRect {
+        rect: Rect,
+        radius: f32,
+    },
+    Oval(Rect),
+    /// Points joined in order; closed polygons repeat no point.
+    Polyline {
+        points: Vec<(f32, f32)>,
+        closed: bool,
+    },
+}
+
+/// A shape with its fill and stroke (`None` means not painted).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShapeItem {
+    pub geometry: ShapeGeometry,
+    pub fill: Option<Rgb>,
+    pub stroke: Option<Rgb>,
+    pub stroke_width: f32,
+}
+
+/// A table: column widths and row heights from `rect`'s top-left, plus cell text.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TableItem {
+    pub rect: Rect,
+    pub column_widths: Vec<f32>,
+    pub row_heights: Vec<f32>,
+    /// Cell text, already laid out inside each cell's rectangle.
+    pub cells: Vec<TextBlock>,
+    /// Draw the cell grid.
+    pub grid: bool,
+}

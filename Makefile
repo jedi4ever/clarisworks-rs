@@ -1,7 +1,7 @@
 # One entry point for every gate. `make check` is what the hooks run.
 PYTHON ?= /usr/bin/python3
 
-.PHONY: check fmt lint lint-md lint-python lint-shell image-oracle test test-python file-size wasm wasm-smoke corpus oracle differential coverage fuzz
+.PHONY: check fmt lint lint-md lint-python lint-shell image-oracle oracle test test-python file-size wasm wasm-smoke corpus differential coverage fuzz pdf-smoke
 
 check: fmt lint lint-md lint-python lint-shell file-size test test-python
 
@@ -40,6 +40,10 @@ wasm:
 wasm-smoke: wasm
 	wasm-bindgen --target nodejs --out-dir target/wasm-node target/wasm32-unknown-unknown/release/clarisworks_wasm.wasm
 	node tools/wasm/smoke.cjs $(CURDIR)/target/wasm-node/clarisworks_wasm.js
+
+# Renders a few corpus files to PDF (skipped without the corpus).
+pdf-smoke:
+	scripts/pdf-smoke.sh
 
 # Corpus and oracle (third-party files, never committed).
 corpus:

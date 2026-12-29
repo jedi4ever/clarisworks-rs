@@ -1,0 +1,27 @@
+[package]
+name = "clarisworks-pdf"
+description = "Renders parsed ClarisWorks documents to PDF, in pure Rust"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+# krilla 0.8 needs Rust 1.92; the workspace MSRV (1.95) is higher (ADR 0016, 0017).
+rust-version.workspace = true
+include = ["src/**", "fonts/**", "Cargo.toml"]
+
+[dependencies]
+clarisworks = { path = "../clarisworks", version = "=0.1.0" }
+# PDF writer (MIT OR Apache-2.0): CID fonts with subsetting, images, paths. Pinned (ADR 0016).
+# No default features: we shape text ourselves (no rustybuzz); `raster-images` gives Image.
+krilla = { version = "=0.8.2", default-features = false, features = ["raster-images"] }
+# Font tables (MIT OR Apache-2.0): cmap, advances, vertical metrics. Same version krilla uses.
+skrifa = { version = "=0.42.0", default-features = false, features = ["std"] }
+# Clean-room QuickDraw PICT decoder (MIT); 0.0.x, so pinned exactly (ADR 0008).
+oxideav-pict = { version = "=0.0.8", default-features = false }
+
+[dev-dependencies]
+# Pure-Rust PDF reader (MIT) to check that the output parses and holds the text.
+lopdf = { version = "=0.48.0", default-features = false }
+
+[lints]
+workspace = true

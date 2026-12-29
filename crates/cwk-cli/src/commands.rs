@@ -3,6 +3,7 @@
 use crate::args::{Action, Command};
 use crate::bitmap_export::{describe_bitmap, describe_postscript, export_bitmaps};
 use crate::image_export::{export, file_stem};
+use crate::pdf_export::export_pdf;
 use crate::table_export::tables;
 use clarisworks::{parse, Document};
 use std::fmt::Write;
@@ -17,6 +18,7 @@ pub fn run(command: &Command) -> Result<String, String> {
         Action::Json => json(&doc)?,
         Action::Images => images(&doc, command)?,
         Action::Table => tables(&doc, command)?,
+        Action::Pdf => export_pdf(&doc, command)?,
     })
 }
 

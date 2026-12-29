@@ -72,3 +72,12 @@ fn parses_the_table_command_with_and_without_an_output_directory() {
     let to_dir = parse(&strings(&["table", "--out", "csv", "a.cwk"])).unwrap();
     assert_eq!((to_dir.out_dir.as_str(), to_dir.out_dir_given), ("csv", true));
 }
+
+#[test]
+fn parses_pdf_with_an_optional_output_file() {
+    let defaults = parse(&strings(&["pdf", "a.cwk"])).unwrap();
+    assert_eq!((defaults.action, defaults.out_file), (Action::Pdf, None));
+    let custom = parse(&strings(&["pdf", "--out", "x.pdf", "--encoding", "win", "a.cwk"])).unwrap();
+    assert_eq!(custom.out_file.as_deref(), Some("x.pdf"));
+    assert_eq!(custom.encoding, EncodingChoice::Fixed(Encoding::Windows1252));
+}

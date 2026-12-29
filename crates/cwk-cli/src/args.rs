@@ -7,7 +7,8 @@ pub const USAGE: &str = "usage:
   cwk text   [--encoding auto|mac-roman|windows-1252|shift-jis] <file>
   cwk json   <file>
   cwk images [--out DIR] [--format png|pict] [--no-preview] <file>
-  cwk table  [--encoding ...] [--out DIR] <file>";
+  cwk table  [--encoding ...] [--out DIR] <file>
+  cwk pdf    [--out FILE] [--encoding auto|mac-roman|windows-1252|shift-jis] <file>";
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Action {
@@ -17,6 +18,8 @@ pub enum Action {
     Images,
     /// Spreadsheets and databases as CSV.
     Table,
+    /// Render to PDF.
+    Pdf,
 }
 
 /// How `cwk images` writes pictures.
@@ -40,6 +43,8 @@ pub struct Command {
     pub out_dir_given: bool,
     pub image_format: ImageFormat,
     pub include_preview: bool,
+    /// Output file for `pdf` (default: `<stem>.pdf` in the current directory).
+    pub out_file: Option<String>,
 }
 
 pub fn parse(args: &[String]) -> Result<Command, String> {
@@ -50,6 +55,7 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
         "json" => Action::Json,
         "images" => Action::Images,
         "table" => Action::Table,
+        "pdf" => Action::Pdf,
         other => return Err(format!("unknown command '{other}'\n{USAGE}")),
     };
     let mut command = Command {
@@ -60,6 +66,7 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
         out_dir_given: false,
         image_format: ImageFormat::Png,
         include_preview: true,
+        out_file: None,
     };
     let mut iter = rest.iter();
     while let Some(arg) = iter.next() {
@@ -73,6 +80,7 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
             "--out" => {
                 command.out_dir = value("--out")?;
                 command.out_dir_given = true;
+                command.out_file = Some(command.out_dir.clone());
             }
             "--format" => command.image_format = image_format(&value("--format")?)?,
             "--no-preview" => command.include_preview = false,

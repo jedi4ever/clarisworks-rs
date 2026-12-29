@@ -37,5 +37,10 @@
   `cwk table` prints CSV or writes one file per table (`--out`); table documents' plain text is
   their tab-separated grid. Differential compares with `mwaw2csv` (`reports/tables.md`): 90 of
   92 tables match; text matches rise from 159 to 196 files.
+- PDF rendering in pure Rust (`clarisworks-pdf`, ADR 0016): reading-order layer, line
+  breaking, pagination, headers/footers, embedded pictures, bundled Liberation fonts (OFL 1.1)
+  subset into the PDF; `cwk pdf [--out FILE] [--encoding ...]`, WASM `renderPdf(bytes,
+  encoding)` (cargo feature `pdf`), `make pdf-smoke`. Page setup, font names, rulers, frames,
+  tables and bitmaps plug in through `build/hooks.rs`.
 - Linting for every language: clippy pedantic, ruff, shellcheck, pymarkdown; all in `make check`
   and the pre-commit hook.

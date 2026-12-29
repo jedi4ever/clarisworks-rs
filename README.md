@@ -32,7 +32,8 @@ and byte experiments, and every step is checked against libmwaw's output on 349 
 | Fuzzing: cargo-fuzz target + stable mutation test | done |
 | Spreadsheets and databases: cells, formulas, saved results, fields, records, CSV export | done |
 | Paragraph rulers, font names | next (see roadmap) |
-| Frame placement, drawings, charts; spreadsheet cell formats | planned |
+| PDF rendering (`cwk pdf`, `renderPdf`): body text, headers/footers, pictures; US Letter defaults until page setup lands | done (first slice) |
+| Frame placement, drawings, charts; spreadsheet cell formats; tables and bitmaps in PDF | planned |
 
 Differential results on the corpus are in [reports/differential.md](reports/differential.md)
 (text), [reports/tables.md](reports/tables.md) (CSV) and [reports/images.md](reports/images.md).
@@ -47,6 +48,7 @@ cargo build --release -p cwk-cli
 ./target/release/cwk json letter.cwk
 ./target/release/cwk images --out pictures letter.cwk     # PNG; --format pict keeps the originals
 ./target/release/cwk table budget.cws > budget.csv        # first table as CSV; --out DIR writes all
+./target/release/cwk pdf --out letter.pdf letter.cwk      # PDF, no external programs needed
 ```
 
 `cwk table` prints the document's own spreadsheet or database as CSV: shown values (formula
@@ -64,6 +66,12 @@ On the corpus: 182 pictures (175 as PNG), 594 bitmaps and 2 EPS programs; every 
 extracts is found (see [reports/images.md](reports/images.md)). The 7 PICT fallbacks are an
 upstream decoder bug ([docs/learnings/oxideav-pict-bug.md](docs/learnings/oxideav-pict-bug.md)).
 
+`cwk pdf` lays the document out itself (pure Rust, bundled Liberation fonts) and writes
+`<name>.pdf`, or `--out FILE`; it warns about pictures it could not decode. Pages are US
+Letter with one-inch margins and text is left-aligned until page setup and rulers are parsed
+(see [docs/specs/pdf-rendering.md](docs/specs/pdf-rendering.md)). Characters outside the
+fonts (CJK) are drawn as boxes.
+
 To extract every picture from a folder of old documents:
 
 ```sh
@@ -80,8 +88,11 @@ println!("{:?} {}", doc.header.kind, doc.plain_text(doc.detect_encoding()));
 ```
 
 WebAssembly: `make wasm`, then `wasm-bindgen --target web` on
-`target/wasm32-unknown-unknown/release/clarisworks_wasm.wasm`. Exports `parseToJson(bytes)` and
-`plainText(bytes, encoding)` (`encoding`: `auto`, `mac-roman`, `windows-1252` or `shift-jis`).
+`target/wasm32-unknown-unknown/release/clarisworks_wasm.wasm`. Exports `parseToJson(bytes)`,
+`plainText(bytes, encoding)` and `renderPdf(bytes, encoding)` (a `Uint8Array`; `encoding`:
+`auto`, `mac-roman`, `windows-1252` or `shift-jis`). With
+`renderPdf` the module is 7.5 MB (3.3 MB gzipped, mostly fonts); build with
+`--no-default-features` for the 0.26 MB parser-only module.
 
 ## Development
 
@@ -95,6 +106,7 @@ make coverage       # needs scripts/build-libmwaw-debug.sh; writes reports/cover
 make deny           # licences/advisories/sources of dependencies (needs cargo-deny; deny.toml)
 make msrv           # build with the rust-version in Cargo.toml (needs rustup)
 make ksy-check      # docs/format/clarisworks.ksy vs the corpus (needs Java, Kaitai compiler, uv)
+make pdf-smoke      # renders five corpus files with cwk pdf (checks text with pdftotext)
 ```
 
 ### Linting
@@ -118,6 +130,7 @@ agents: [AGENTS.md](AGENTS.md). Decisions: [docs/adrs/](docs/adrs/README.md).
 |---|---|
 | `crates/clarisworks` | the parser library |
 | `crates/cwk-cli` | `cwk` command-line tool |
+| `crates/clarisworks-pdf` | PDF renderer: layout model, pagination, fonts (Liberation, OFL 1.1) |
 | `crates/clarisworks-wasm` | WebAssembly bindings |
 | `crates/differential` | `cwk-differential`: compares with libmwaw over the corpus |
 | `tools/corpus` | fetches the public sample files and libmwaw's text for them |
@@ -128,3 +141,5 @@ agents: [AGENTS.md](AGENTS.md). Decisions: [docs/adrs/](docs/adrs/README.md).
 ## License
 
 MIT OR Apache-2.0, at your option (see [ADR 0006](docs/adrs/0006-license-mit-or-apache.md)).
+The bundled Liberation fonts in `crates/clarisworks-pdf/fonts/` are under the SIL Open Font
+License 1.1 (licence text alongside them; [ADR 0016](docs/adrs/0016-pdf-rendering.md)).
