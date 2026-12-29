@@ -109,7 +109,7 @@ pub fn render_pdf_with(
     options: &RenderOptions,
 ) -> Result<Vec<u8>, RenderError> {
     let pages = build_pages_with_options(doc, encoding, options)?;
-    write_pdf_with_info(&pages, &DocumentInfo::from_document(doc, encoding))
+    write_pdf_with_info(&pages, &DocumentInfo::for_pdf(doc, encoding))
 }
 
 /// Lays out `doc` and writes it as one self-contained HTML document (see [`write_html`]):

@@ -14,6 +14,9 @@ pub struct DocumentInfo {
     pub version: Option<String>,
     /// Link targets and bookmark names (ADR 0028).
     pub links: crate::links::LinkTable,
+    /// The body's headings, the PDF outline of a document without bookmarks (filled by
+    /// [`DocumentInfo::for_pdf`]).
+    pub headings: Vec<crate::markdown_writer::outline::HeadingEntry>,
 }
 
 impl DocumentInfo {
@@ -44,7 +47,23 @@ impl DocumentInfo {
             category: text(&summary.category),
             version: text(&summary.version),
             links,
+            headings: Vec::new(),
         }
+    }
+
+    /// [`DocumentInfo::from_document`] plus, when the document has no bookmarks, the body's
+    /// headings for the PDF outline (ADR 0028).
+    #[must_use]
+    pub fn for_pdf(doc: &Document, encoding: Encoding) -> Self {
+        let mut info = DocumentInfo::from_document(doc, encoding);
+        if !doc
+            .marks
+            .iter()
+            .any(|m| m.kind == clarisworks::MarkKind::Bookmark)
+        {
+            info.headings = crate::markdown_writer::outline::body_headings(doc, encoding);
+        }
+        info
     }
 
     /// The PDF metadata: title, authors, description (the summary's description, else its

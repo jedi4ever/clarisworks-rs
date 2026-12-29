@@ -7,7 +7,7 @@ mod support;
 use clarisworks::{parse, Document, Encoding, Mark, MarkAnchor, MarkKind};
 use clarisworks_pdf::{render_html, render_pdf};
 use lopdf::Object;
-use support::{document, text_frame, TextFrameSpec};
+use support::{document, text_frame, Run, TextFrameSpec};
 
 fn mark(id: u16, name: &[u8], kind: MarkKind, start: u32, end: u32) -> Mark {
     Mark {
@@ -107,4 +107,33 @@ fn documents_without_marks_have_no_annotations_or_outline() {
     let page = *pdf.get_pages().values().next().unwrap();
     assert_eq!(pdf.get_page_annotations(page).unwrap_or_default().len(), 0);
     assert!(pdf.catalog().unwrap().get(b"Outlines").is_err());
+}
+
+fn title(item: &lopdf::Dictionary) -> String {
+    String::from_utf8_lossy(item.get(b"Title").unwrap().as_str().unwrap()).into_owned()
+}
+
+#[test]
+fn without_bookmarks_the_outline_lists_the_headings_nested_by_level() {
+    let mut chunk = b"Big Title\rOne.\rTwo.\rThree.\rSmall Head\rFour.\rFive.\rSix.".to_vec();
+    chunk.push(0);
+    let run = |start, face, size| Run {
+        start,
+        font: 0,
+        face,
+        size,
+    };
+    let frame = text_frame(&TextFrameSpec {
+        runs: vec![run(0, 1, 24), run(10, 0, 12), run(27, 1, 18), run(38, 0, 12)],
+        ..TextFrameSpec::main(5, vec![&chunk])
+    });
+    let doc = parse(&document(5, &[frame])).unwrap();
+    let bytes = render_pdf(&doc, Encoding::MacRoman).unwrap();
+    let pdf = lopdf::Document::load_mem(&bytes).unwrap();
+    let outlines = dict(&pdf, pdf.catalog().unwrap().get(b"Outlines").unwrap());
+    let first = dict(&pdf, outlines.get(b"First").unwrap());
+    assert_eq!(title(first), "Big Title");
+    assert!(first.get(b"Next").is_err(), "one top-level heading");
+    let child = dict(&pdf, first.get(b"First").unwrap());
+    assert_eq!(title(child), "Small Head");
 }

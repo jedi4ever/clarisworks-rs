@@ -3,6 +3,7 @@
 
 mod gradient;
 mod links;
+mod outline;
 mod shape;
 mod text;
 
@@ -67,7 +68,9 @@ pub fn write_pdf(pages: &[RenderPage], fonts: &FontSet, info: &DocumentInfo) -> 
         // `None` only for a name registered twice, and each bookmark has one name.
         let _ = document.register_named_destination(links::destination(mark, place));
     }
-    if let Some(outline) = links::outline(&info.links, &destinations) {
+    let outline = outline::outline(&info.links, &destinations)
+        .or_else(|| outline::heading_outline(&info.headings, pages.len()));
+    if let Some(outline) = outline {
         document.set_outline(outline);
     }
     document.finish().map_err(|e| RenderError::Pdf(format!("{e:?}")))

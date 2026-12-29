@@ -24,6 +24,7 @@ pub mod links;
 pub mod lists;
 mod markers;
 mod notes;
+pub mod outline;
 pub mod paragraphs;
 pub mod pictures;
 pub mod pieces;

@@ -11,7 +11,6 @@ use krilla::action::{Action, LinkAction};
 use krilla::annotation::{Annotation, LinkAnnotation, Target};
 use krilla::destination::{NamedDestination, XyzDestination};
 use krilla::geom::{Point, Rect};
-use krilla::outline::{Outline, OutlineNode};
 use std::collections::BTreeMap;
 
 /// Where text starts above its baseline, as a share of the font size (the annotation
@@ -107,29 +106,4 @@ fn annotation(
         .filter(|name| !name.is_empty())
         .map(str::to_string);
     Some(Annotation::new_link(LinkAnnotation::new(rect, target), alt))
-}
-
-/// The bookmarks in page order as the document outline; `None` when there are none.
-#[must_use]
-pub fn outline(table: &LinkTable, found: &Destinations) -> Option<Outline> {
-    let mut entries: Vec<(&u32, &(usize, f32, f32))> = found.iter().collect();
-    entries.sort_by(|a, b| {
-        (a.1 .0, a.1 .2, a.1 .1)
-            .partial_cmp(&(b.1 .0, b.1 .2, b.1 .1))
-            .unwrap_or(std::cmp::Ordering::Equal)
-    });
-    let mut outline = Outline::new();
-    let mut any = false;
-    for (&mark, &(page, x, y)) in entries {
-        let name = table
-            .name(mark)
-            .filter(|n| !n.is_empty())
-            .map_or_else(|| format!("Bookmark {}", mark + 1), str::to_string);
-        outline.push_child(OutlineNode::new(
-            name,
-            XyzDestination::new(page, Point::from_xy(x, y)),
-        ));
-        any = true;
-    }
-    any.then_some(outline)
 }
