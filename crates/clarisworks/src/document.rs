@@ -1,8 +1,9 @@
 //! The parsed document: header plus every text frame found in the file.
 
 use crate::byte_reader::ByteReader;
+use crate::picture::find_pictures;
 use crate::text_frame::parse_text_frame;
-use crate::{parse_header, plain_text, Encoding, FramePosition, Header, ParseError, TextFrame};
+use crate::{parse_header, plain_text, Encoding, FramePosition, Header, ParseError, Picture, TextFrame};
 use serde::Serialize;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -10,6 +11,8 @@ pub struct Document {
     pub header: Header,
     /// Text frames in file order.
     pub text_frames: Vec<TextFrame>,
+    /// Pictures (embedded and the saved preview) in file order.
+    pub pictures: Vec<Picture>,
 }
 
 /// Parses a whole file. Unknown or damaged zones are skipped, never guessed.
@@ -24,7 +27,12 @@ pub fn parse(bytes: &[u8]) -> Result<Document, ParseError> {
         .find_tags(*b"DSET")
         .filter_map(|offset| parse_text_frame(&reader, offset, header.generation))
         .collect();
-    Ok(Document { header, text_frames })
+    let pictures = find_pictures(&reader, bytes.len());
+    Ok(Document {
+        header,
+        text_frames,
+        pictures,
+    })
 }
 
 impl Document {

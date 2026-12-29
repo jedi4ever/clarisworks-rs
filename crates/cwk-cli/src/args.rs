@@ -2,13 +2,27 @@
 
 use clarisworks::Encoding;
 
-pub const USAGE: &str = "usage: cwk <info|text|json> [--encoding mac-roman|windows-1252|shift-jis] <file>";
+pub const USAGE: &str = "usage:
+  cwk info   <file>
+  cwk text   [--encoding mac-roman|windows-1252|shift-jis] <file>
+  cwk json   <file>
+  cwk images [--out DIR] [--format png|pict] [--no-preview] <file>";
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Action {
     Info,
     Text,
     Json,
+    Images,
+}
+
+/// How `cwk images` writes pictures.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ImageFormat {
+    /// Decoded to PNG; pictures that cannot be decoded fall back to PICT.
+    Png,
+    /// The original QuickDraw picture as a `.pct` file.
+    Pict,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -16,6 +30,10 @@ pub struct Command {
     pub action: Action,
     pub encoding: Encoding,
     pub path: String,
+    /// Output directory for `images` (default: the current directory).
+    pub out_dir: String,
+    pub image_format: ImageFormat,
+    pub include_preview: bool,
 }
 
 pub fn parse(args: &[String]) -> Result<Command, String> {
@@ -24,52 +42,46 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
         "info" => Action::Info,
         "text" => Action::Text,
         "json" => Action::Json,
+        "images" => Action::Images,
         other => return Err(format!("unknown command '{other}'\n{USAGE}")),
     };
-    let mut encoding = Encoding::MacRoman;
-    let mut path = None;
+    let mut command = Command {
+        action,
+        encoding: Encoding::MacRoman,
+        path: String::new(),
+        out_dir: ".".into(),
+        image_format: ImageFormat::Png,
+        include_preview: true,
+    };
     let mut iter = rest.iter();
     while let Some(arg) = iter.next() {
-        if arg == "--encoding" {
-            let name = iter.next().ok_or("--encoding needs a value")?;
-            encoding = Encoding::from_name(name).ok_or(format!("unknown encoding '{name}'"))?;
-        } else if path.replace(arg.clone()).is_some() {
-            return Err(format!("unexpected argument '{arg}'\n{USAGE}"));
+        let mut value = |flag: &str| iter.next().cloned().ok_or(format!("{flag} needs a value"));
+        match arg.as_str() {
+            "--encoding" => {
+                let name = value("--encoding")?;
+                command.encoding = Encoding::from_name(&name).ok_or(format!("unknown encoding '{name}'"))?;
+            }
+            "--out" => command.out_dir = value("--out")?,
+            "--format" => command.image_format = image_format(&value("--format")?)?,
+            "--no-preview" => command.include_preview = false,
+            _ if command.path.is_empty() && !arg.starts_with("--") => command.path.clone_from(arg),
+            _ => return Err(format!("unexpected argument '{arg}'\n{USAGE}")),
         }
     }
-    let path = path.ok_or(USAGE)?;
-    Ok(Command {
-        action,
-        encoding,
-        path,
-    })
+    if command.path.is_empty() {
+        return Err(USAGE.into());
+    }
+    Ok(command)
+}
+
+fn image_format(name: &str) -> Result<ImageFormat, String> {
+    match name {
+        "png" => Ok(ImageFormat::Png),
+        "pict" | "pct" => Ok(ImageFormat::Pict),
+        other => Err(format!("unknown image format '{other}' (png or pict)")),
+    }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn strings(args: &[&str]) -> Vec<String> {
-        args.iter().map(|s| (*s).to_string()).collect()
-    }
-
-    #[test]
-    fn parses_a_command_with_an_encoding() {
-        let command = parse(&strings(&["text", "--encoding", "sjis", "a.cwk"])).unwrap();
-        assert_eq!(
-            command,
-            Command {
-                action: Action::Text,
-                encoding: Encoding::ShiftJis,
-                path: "a.cwk".into()
-            }
-        );
-    }
-
-    #[test]
-    fn rejects_missing_files_and_unknown_commands() {
-        assert!(parse(&strings(&["text"])).is_err());
-        assert!(parse(&strings(&["print", "a.cwk"])).is_err());
-        assert!(parse(&strings(&["info", "a.cwk", "b.cwk"])).is_err());
-    }
-}
+#[path = "args_test.rs"]
+mod tests;

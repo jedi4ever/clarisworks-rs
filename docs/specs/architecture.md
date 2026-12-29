@@ -5,7 +5,7 @@
 | Crate | Role | Depends on |
 |---|---|---|
 | `clarisworks` | parser library and model | `encoding_rs`, `serde` |
-| `cwk-cli` | `cwk info|text|json` | `clarisworks`, `serde_json` |
+| `cwk-cli` | `cwk info|text|json|images` | `clarisworks`, `serde_json`, `oxideav-pict`, `png` |
 | `clarisworks-wasm` | `parseToJson`, `plainText` for browsers | `clarisworks`, `wasm-bindgen` |
 | `differential` | corpus comparison with libmwaw | `clarisworks` |
 
@@ -21,6 +21,7 @@
 | `frame_position` | `FramePosition` from the text-type nibble |
 | `encoding` | `Encoding`: Mac Roman, Windows-1252, Shift-JIS |
 | `plain_text` | renders raw text the way libmwaw's text output does |
+| `picture` | `Picture`, `PictureKind`, `Frame`, `find_pictures`: embedded PICT and the preview |
 | `document` | `Document`, `parse`: ties the pieces together |
 | `error` | `ParseError` |
 

@@ -50,6 +50,19 @@ fn compare_file(path: &Path, name: &str, oracle: &str) -> FileResult {
     }
 }
 
+/// Every corpus file as `<source>/<file name>`, sorted.
+pub fn file_names(root: &Path) -> Result<Vec<String>, String> {
+    let files = root.join("files");
+    let mut names = Vec::new();
+    for source in read_dir_sorted(&files)?.iter().filter(|p| p.is_dir()) {
+        for file in read_dir_sorted(source)?.iter().filter(|p| p.is_file()) {
+            let relative = file.strip_prefix(&files).map_err(|e| e.to_string())?;
+            names.push(relative.display().to_string());
+        }
+    }
+    Ok(names)
+}
+
 fn read_dir_sorted(dir: &Path) -> Result<Vec<std::path::PathBuf>, String> {
     let entries = std::fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let mut paths: Vec<_> = entries.filter_map(|e| e.ok().map(|e| e.path())).collect();

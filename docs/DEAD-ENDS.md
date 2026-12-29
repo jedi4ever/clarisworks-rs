@@ -2,6 +2,17 @@
 
 Approaches tried that did not work, with the evidence. Newest first.
 
+## Requiring a matching size word and end opcode for every picture (2026-12-29)
+
+- **Tried:** accepting a PICT only when its size word equals the stored length and it ends
+  with the end opcode (`00 ff`).
+- **Observed:** 137 of 143 libmwaw pictures found. Misses: size words `0f84` for a 4002-byte
+  picture, `1ace` for 6350 bytes, `0000` for 29 KB; 12 zero bytes after `00 ff`; one picture
+  with unrelated bytes after its end.
+- **Why:** the 16-bit size word is meaningless for version 2 pictures (Inside Macintosh says to
+  ignore it) and ClarisWorks stores padding. Version 2 now relies on its six-byte header;
+  version 1 keeps the strict checks. Result: 142 of 143 (the last is an EPS, not a PICT).
+
 ## Ordering frames by position to reproduce libmwaw's text (2026-12-29)
 
 - **Tried:** reproducing `mwaw2text` output by concatenating frames in a fixed order of

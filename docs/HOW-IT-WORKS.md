@@ -12,7 +12,11 @@ bytes ─> parse_header ─────────────> Header { genera
                                         ├─ parse_runs ─> Vec<CharRun>
                                         └─ join chunks, drop final NUL ─> TextFrame.text (raw bytes)
 
-Document { header, text_frames } ─> plain_text(encoding)   (body frame, CR → newline)
+   └──> every 32-bit length followed by PICT data ──> parse_picture (validate, else skip)
+                                        └─ Picture { kind: Embedded | Preview, version, frame, data }
+
+Document { header, text_frames, pictures } ─> plain_text(encoding)   (body frame, CR → newline)
+                                           ─> cwk images: PNG via oxideav-pict, else .pct
                                  ─> serde JSON               (cwk json, parseToJson)
 ```
 
@@ -27,7 +31,9 @@ Document { header, text_frames } ─> plain_text(encoding)   (body frame, CR →
 ```text
 make corpus  ─> corpus/files/<source>/<file>          (349 public sample files)
 make oracle  ─> corpus/oracle/<source>/<file>.txt     (libmwaw mwaw2text)
+make image-oracle ─> corpus/oracle-images/            (pictures libmwaw's debug build dumps)
 make differential ─> reports/differential.md          (verdict per file, per kind)
+                  ─> reports/images.md                (pictures: both / only libmwaw / only us)
 make coverage     ─> reports/coverage.md              (what libmwaw itself explains)
 ```
 
@@ -54,5 +60,7 @@ type: that ranking is the to-do list for reverse engineering.
 ## Limits (v0.1)
 
 - Text boxes, headers and footers are found but not placed: `plain_text` returns only the body.
+- Painting bitmaps and embedded EPS are not extracted yet; 7 corpus pictures do not decode to
+  PNG (written as `.pct`).
 - Tokens (footnotes, mail-merge fields, page numbers), paragraph rulers, font names, styles,
   spreadsheets, databases, graphics and charts are not decoded yet (see roadmap).

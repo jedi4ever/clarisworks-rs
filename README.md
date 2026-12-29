@@ -26,6 +26,7 @@ and byte experiments, and every step is checked against libmwaw's output on 349 
 | Text frames: body, headers, footers, footnotes, text boxes | done |
 | Character runs (font id, face, size) | done |
 | Encodings: Mac Roman, Windows-1252, Shift-JIS (chosen by caller) | done |
+| Pictures: embedded PICT and the saved preview, exported as PNG or PICT | done |
 | Footnote / field tokens, paragraph rulers, font names | next (see roadmap) |
 | Frame placement, drawings, spreadsheets, databases, charts | planned |
 
@@ -40,6 +41,19 @@ cargo build --release -p cwk-cli
 ./target/release/cwk info letter.cwk
 ./target/release/cwk text --encoding mac-roman letter.cwk
 ./target/release/cwk json letter.cwk
+./target/release/cwk images --out pictures letter.cwk     # PNG; --format pict keeps the originals
+```
+
+`cwk images` writes `<name>-picture-<n>.png` for every embedded picture and
+`<name>-preview.png` for the thumbnail the application saved (skip it with `--no-preview`).
+Pictures the PNG decoder cannot handle are written as `.pct` instead, and the output says so.
+On the corpus: 182 pictures, 175 as PNG, and every picture libmwaw extracts is found
+(see [reports/images.md](reports/images.md)).
+
+To extract every picture from a folder of old documents:
+
+```sh
+for f in old-docs/*; do cwk images --out pictures "$f"; done
 ```
 
 Library:
@@ -59,7 +73,7 @@ WebAssembly: `make wasm`, then `wasm-bindgen --target web` on
 ```sh
 make check          # all formatters, linters, the 200-line limit and every test (see Linting)
 make corpus oracle  # fetch the sample files and libmwaw's text for them (not committed)
-make differential   # compare with libmwaw, write reports/differential.md
+make differential   # compare text and pictures with libmwaw: reports/differential.md, images.md
 make coverage       # needs scripts/build-libmwaw-debug.sh; writes reports/coverage.md
 ```
 

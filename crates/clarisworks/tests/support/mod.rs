@@ -4,6 +4,8 @@
 // Fixtures are tiny, so length casts to u16/u32 cannot truncate.
 #![allow(dead_code, clippy::cast_possible_truncation)]
 
+pub mod pict;
+
 /// Offset of the document-kind byte for each generation byte.
 pub fn kind_offset(generation: u8) -> usize {
     match generation {
