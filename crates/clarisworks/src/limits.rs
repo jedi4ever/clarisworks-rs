@@ -28,6 +28,8 @@ pub struct Limits {
     /// Most pixels one QuickTime image may declare (width × height); a decoder
     /// sizes its buffer from them. Default 2^28 (the private set's largest: 3.3 million).
     pub max_quicktime_pixels: usize,
+    /// Most marks (bookmarks and links) kept. Default 4096.
+    pub max_marks: usize,
 }
 
 impl Default for Limits {
@@ -39,6 +41,7 @@ impl Default for Limits {
             max_pictures: 4096,
             max_graphic_objects: 1 << 18,
             max_quicktime_pixels: 1 << 28,
+            max_marks: 4096,
         }
     }
 }
@@ -54,6 +57,7 @@ impl Limits {
             max_pictures: usize::MAX,
             max_graphic_objects: usize::MAX,
             max_quicktime_pixels: usize::MAX,
+            max_marks: usize::MAX,
         }
     }
 
@@ -67,6 +71,7 @@ impl Limits {
             LimitKind::Pictures => self.max_pictures,
             LimitKind::GraphicObjects => self.max_graphic_objects,
             LimitKind::QuickTimePixels => self.max_quicktime_pixels,
+            LimitKind::Marks => self.max_marks,
         }
     }
 
@@ -93,6 +98,7 @@ pub enum LimitKind {
     Pictures,
     GraphicObjects,
     QuickTimePixels,
+    Marks,
 }
 
 /// A cap was passed: which one, its value, and the value reached.
@@ -112,6 +118,7 @@ impl fmt::Display for LimitExceeded {
             LimitKind::Pictures => "too many pictures",
             LimitKind::GraphicObjects => "too many graphic objects",
             LimitKind::QuickTimePixels => "QuickTime image too large",
+            LimitKind::Marks => "too many marks",
         };
         write!(f, "{what}: limit {}, reached {}", self.limit, self.reached)
     }

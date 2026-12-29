@@ -40,6 +40,8 @@ pub struct Document {
     pub summary: Option<crate::DocumentSummary>,
     /// The document's own gradients, ids 32 and up (see [`Document::gradient`]).
     pub gradients: Vec<Gradient>,
+    /// Bookmarks and links (v5 `MARK` zone), in file order.
+    pub marks: Vec<crate::Mark>,
 }
 
 /// Parses a whole file. Unknown or damaged zones are skipped, never guessed.
@@ -91,6 +93,21 @@ impl Document {
     #[must_use]
     pub fn paragraph_ruler(&self, run: &ParagraphRun) -> Option<&Ruler> {
         self.rulers.get(usize::from(run.ruler_id?))
+    }
+
+    /// The bookmark with mark id `id`.
+    #[must_use]
+    pub fn bookmark(&self, id: u16) -> Option<&crate::Mark> {
+        self.marks
+            .iter()
+            .find(|m| m.id == id && m.kind == crate::MarkKind::Bookmark)
+    }
+
+    /// The marks anchored in the text of frame `zone_id`.
+    pub fn text_marks(&self, zone_id: u16) -> impl Iterator<Item = &crate::Mark> {
+        self.marks
+            .iter()
+            .filter(move |m| m.text_range().is_some_and(|(zone, _, _)| zone == zone_id))
     }
 
     /// The body text frame (zone 1), if the document has one.

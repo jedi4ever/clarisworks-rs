@@ -19,6 +19,7 @@ Every fact names its source: **libmwaw** (function in `src/lib/ClarisWks*.cxx`),
 | [tables.md](tables.md) | spreadsheet / database cell table, cells, formulas, fields, records | `table/` |
 | [page-setup.md](page-setup.md) | DocHeader, print record, DocInfo: page size, margins, header/footer ids | `style/page_setup.rs`, `style/print_info.rs` |
 | [styles.md](styles.md) | record lists, end table, STYL zone, font names and encodings, colours, paragraph runs, rulers, named styles | `style/` |
+| [marks.md](marks.md) | `MARK` zone: bookmarks, URL links, document links | `marks/` |
 
 All integers are big-endian unless noted.
 
