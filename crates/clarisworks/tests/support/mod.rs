@@ -5,6 +5,8 @@
 #![allow(dead_code, clippy::cast_possible_truncation)]
 
 pub mod pict;
+pub mod table;
+pub mod table_db;
 
 /// Offset of the document-kind byte for each generation byte.
 pub fn kind_offset(generation: u8) -> usize {

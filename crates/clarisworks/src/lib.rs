@@ -18,6 +18,7 @@ mod frame_position;
 mod header;
 mod picture;
 mod plain_text;
+mod table;
 mod text_blocks;
 mod text_frame;
 
@@ -28,4 +29,8 @@ pub use error::ParseError;
 pub use frame_position::FramePosition;
 pub use header::{parse_header, DocumentKind, Generation, Header};
 pub use picture::{Frame, Picture, PictureKind};
+pub use table::{
+    column_name, function_name, BinaryOp, Cell, CellRef, CellValue, Database, DatabaseField, Expr, FieldKind,
+    Spreadsheet, UnaryOp,
+};
 pub use text_frame::TextFrame;
