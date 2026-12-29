@@ -1,0 +1,17 @@
+[package]
+name = "differential"
+description = "Compares clarisworks output with libmwaw over the sample corpus"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "cwk-differential"
+path = "src/main.rs"
+
+[dependencies]
+clarisworks = { path = "../clarisworks" }
+
+[lints]
+workspace = true

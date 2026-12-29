@@ -1,0 +1,23 @@
+//! `cwk`: inspect and convert ClarisWorks / AppleWorks documents.
+
+mod args;
+mod commands;
+
+use std::io::Write;
+use std::process::ExitCode;
+
+fn main() -> ExitCode {
+    let raw: Vec<String> = std::env::args().skip(1).collect();
+    let result = args::parse(&raw).and_then(|command| commands::run(&command));
+    match result {
+        Ok(output) => {
+            // A closed pipe (`cwk text f | head`) is not an error worth reporting.
+            let _ = std::io::stdout().write_all(output.as_bytes());
+            ExitCode::SUCCESS
+        }
+        Err(message) => {
+            eprintln!("cwk: {message}");
+            ExitCode::from(2)
+        }
+    }
+}

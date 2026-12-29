@@ -1,0 +1,15 @@
+// Smoke test for the WebAssembly build, run by `make wasm-smoke`.
+// Builds a minimal AppleWorks 6 header in memory and checks both exports.
+const assert = require("node:assert");
+const cwk = require(process.argv[2]);
+
+const header = new Uint8Array(300);
+header[0] = 6;
+header.set([0x42, 0x4f, 0x42, 0x4f], 4); // "BOBO"
+header[278] = 1; // word processing
+
+const doc = JSON.parse(cwk.parseToJson(header));
+assert.deepStrictEqual(doc.header, { generation: "AppleWorks6", generation_byte: 6, kind: "WordProcessing" });
+assert.strictEqual(cwk.plainText(header, "mac-roman"), "");
+assert.throws(() => cwk.parseToJson(new Uint8Array([1, 2, 3])), /truncated/);
+console.log("wasm smoke test passed");

@@ -1,0 +1,129 @@
+//! Builds small synthetic ClarisWorks files for tests.
+//!
+//! The layout follows the text-frame description in `docs/format/text-frames.md`.
+#![allow(dead_code)]
+
+/// Offset of the document-kind byte for each generation byte.
+pub fn kind_offset(generation: u8) -> usize {
+    match generation {
+        1 => 242,
+        2 | 3 => 248,
+        4 => 256,
+        5 => 268,
+        _ => 278,
+    }
+}
+
+/// A file header followed by zero padding up to `len` bytes.
+pub fn header(generation: u8, kind: u8, len: usize) -> Vec<u8> {
+    let mut out = vec![0u8; len.max(kind_offset(generation) + 1)];
+    out[0] = generation;
+    out[1] = 0x07;
+    out[2] = 0xe1;
+    out[4..8].copy_from_slice(b"BOBO");
+    out[kind_offset(generation)] = kind;
+    out
+}
+
+/// One character run: start, font id, face bits, size.
+pub struct Run {
+    pub start: u32,
+    pub font: u16,
+    pub face: u16,
+    pub size: u8,
+}
+
+pub struct TextFrameSpec<'a> {
+    pub generation: u8,
+    pub zone_id: u16,
+    pub text_type: u8,
+    pub chunks: Vec<&'a [u8]>,
+    pub runs: Vec<Run>,
+}
+
+impl<'a> TextFrameSpec<'a> {
+    pub fn main(generation: u8, chunks: Vec<&'a [u8]>) -> Self {
+        TextFrameSpec {
+            generation,
+            zone_id: 1,
+            text_type: 0,
+            chunks,
+            runs: vec![],
+        }
+    }
+}
+
+fn be16(out: &mut Vec<u8>, v: u16) {
+    out.extend_from_slice(&v.to_be_bytes());
+}
+fn be32(out: &mut Vec<u8>, v: u32) {
+    out.extend_from_slice(&v.to_be_bytes());
+}
+
+/// Serialises a text DSET zone plus its trailing blocks.
+pub fn text_frame(spec: &TextFrameSpec) -> Vec<u8> {
+    let joined: usize = spec.chunks.iter().map(|c| c.len()).sum();
+    let num_chars = joined.saturating_sub(1) as u32; // the final NUL is not counted
+    let mut body = Vec::new();
+    be16(&mut body, 0); // numData: no children in this fixture
+    be32(&mut body, 0); // selection start
+    be32(&mut body, 0); // selection end
+    body.push(spec.text_type);
+    body.push(0);
+    body.push(1); // zone kind: text
+    body.push(0);
+    be16(&mut body, spec.zone_id);
+    be16(&mut body, 0); // unknown
+    be16(&mut body, 0); // father id
+    be32(&mut body, num_chars);
+    be16(&mut body, spec.chunks.len() as u16);
+    be16(&mut body, 0); // paragraph runs
+    be16(&mut body, spec.runs.len() as u16);
+    let mut out = b"DSET".to_vec();
+    be32(&mut out, body.len() as u32);
+    out.extend_from_slice(&body);
+    be32(&mut out, 0); // block 0: paragraph runs (empty)
+    out.extend_from_slice(&font_block(spec));
+    be32(&mut out, 0); // block 2: tokens (empty)
+    be32(&mut out, (spec.chunks.len() * 10) as u32);
+    let mut logical = 0u32;
+    for chunk in &spec.chunks {
+        be32(&mut out, logical);
+        be16(&mut out, chunk.len() as u16);
+        out.extend_from_slice(&[0, 0, 0, 0]);
+        logical += chunk.len() as u32;
+    }
+    for chunk in &spec.chunks {
+        be32(&mut out, chunk.len() as u32);
+        out.extend_from_slice(chunk);
+    }
+    out
+}
+
+fn font_block(spec: &TextFrameSpec) -> Vec<u8> {
+    let entry = match spec.generation {
+        1..=3 => 10,
+        4 | 5 => 12,
+        _ => 18,
+    };
+    let mut out = Vec::new();
+    be32(&mut out, (spec.runs.len() * entry) as u32);
+    for run in &spec.runs {
+        let start = out.len();
+        be32(&mut out, run.start);
+        be16(&mut out, run.font);
+        be16(&mut out, run.face);
+        out.push(run.size);
+        out.resize(start + entry, 0);
+    }
+    out
+}
+
+/// A complete word-processing document holding the given frames.
+pub fn document(generation: u8, frames: &[Vec<u8>]) -> Vec<u8> {
+    let mut out = header(generation, 1, 512);
+    for frame in frames {
+        out.extend_from_slice(frame);
+    }
+    out
+}

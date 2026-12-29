@@ -1,0 +1,46 @@
+//! The parsed document: header plus every text frame found in the file.
+
+use crate::byte_reader::ByteReader;
+use crate::text_frame::parse_text_frame;
+use crate::{parse_header, plain_text, Encoding, FramePosition, Header, ParseError, TextFrame};
+use serde::Serialize;
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Document {
+    pub header: Header,
+    /// Text frames in file order.
+    pub text_frames: Vec<TextFrame>,
+}
+
+/// Parses a whole file. Unknown or damaged zones are skipped, never guessed.
+pub fn parse(bytes: &[u8]) -> Result<Document, ParseError> {
+    let header = parse_header(bytes)?;
+    let reader = ByteReader::new(bytes);
+    let text_frames = reader
+        .find_tags(*b"DSET")
+        .filter_map(|offset| parse_text_frame(&reader, offset, header.generation))
+        .collect();
+    Ok(Document { header, text_frames })
+}
+
+impl Document {
+    /// The body text frame (zone 1), if the document has one.
+    pub fn main_text_frame(&self) -> Option<&TextFrame> {
+        self.text_frames
+            .iter()
+            .find(|f| f.position == FramePosition::Main)
+    }
+
+    /// The body text, or every frame joined in file order when there is no body.
+    pub fn plain_text(&self, encoding: Encoding) -> String {
+        match self.main_text_frame() {
+            Some(main) => plain_text::render(&main.text, encoding),
+            None => self
+                .text_frames
+                .iter()
+                .map(|frame| plain_text::render(&frame.text, encoding))
+                .collect::<Vec<_>>()
+                .join("\n"),
+        }
+    }
+}

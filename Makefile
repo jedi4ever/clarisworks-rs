@@ -1,0 +1,46 @@
+# One entry point for every gate. `make check` is what the hooks run.
+PYTHON ?= /usr/bin/python3
+
+.PHONY: check fmt lint lint-md test test-python file-size wasm wasm-smoke corpus oracle differential coverage
+
+check: fmt lint lint-md file-size test test-python
+
+fmt:
+	cargo fmt --all -- --check
+
+lint:
+	cargo clippy --workspace --all-targets -- -D warnings
+
+lint-md:
+	uvx --quiet --from pymarkdownlnt pymarkdown -d md013,md024,md033 scan README.md AGENTS.md CHANGELOG.md docs
+
+test:
+	cargo test --workspace --quiet
+
+test-python:
+	cd scripts && $(PYTHON) -m unittest -q test_check_file_size
+	cd tools/coverage && $(PYTHON) -m unittest -q test_ascii_dump
+
+file-size:
+	$(PYTHON) scripts/check_file_size.py
+
+wasm:
+	cargo build -p clarisworks-wasm --target wasm32-unknown-unknown --release
+
+# Needs wasm-bindgen-cli at the version in Cargo.lock, and Node.
+wasm-smoke: wasm
+	wasm-bindgen --target nodejs --out-dir target/wasm-node target/wasm32-unknown-unknown/release/clarisworks_wasm.wasm
+	node tools/wasm/smoke.cjs $(CURDIR)/target/wasm-node/clarisworks_wasm.js
+
+# Corpus and oracle (third-party files, never committed).
+corpus:
+	$(PYTHON) tools/corpus/fetch_corpus.py corpus
+
+oracle:
+	$(PYTHON) tools/corpus/make_oracle.py corpus
+
+differential:
+	cargo run --quiet -p differential
+
+coverage:
+	$(PYTHON) tools/coverage/coverage_report.py
