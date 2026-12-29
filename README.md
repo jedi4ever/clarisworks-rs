@@ -27,12 +27,14 @@ and byte experiments, and every step is checked against libmwaw's output on 349 
 | Character runs (font id, face, size) | done |
 | Encodings: Mac Roman, Windows-1252, Shift-JIS (chosen by caller) | done |
 | Pictures: embedded PICT and the saved preview, exported as PNG or PICT | done |
+| Spreadsheets and databases: cells, formulas, saved results, fields, records, CSV export | done |
 | Footnote / field tokens, paragraph rulers, font names | next (see roadmap) |
-| Frame placement, drawings, spreadsheets, databases, charts | planned |
+| Frame placement, drawings, charts; spreadsheet cell formats | planned |
 
 Differential result on the corpus: **144 of 154 word-processing files have the same body text as
 libmwaw** (112 identical, 32 where libmwaw also prints text boxes we do not place yet). See
-[reports/differential.md](reports/differential.md).
+[reports/differential.md](reports/differential.md). Spreadsheet and database documents' text is
+their tab-separated grid: 15 of 50 spreadsheets and 22 of 42 databases match libmwaw's text.
 
 ## Quick start
 
@@ -42,7 +44,14 @@ cargo build --release -p cwk-cli
 ./target/release/cwk text --encoding mac-roman letter.cwk
 ./target/release/cwk json letter.cwk
 ./target/release/cwk images --out pictures letter.cwk     # PNG; --format pict keeps the originals
+./target/release/cwk table budget.cws > budget.csv        # first table as CSV; --out DIR writes all
 ```
+
+`cwk table` prints the document's own spreadsheet or database as CSV: shown values (formula
+results), exact numbers, database dates as `YYYY-MM-DD`, and the real field names as the header
+line. With `--out DIR` it writes every table, including spreadsheet frames, as
+`<name>-sheet<zone>.csv` / `<name>-db<zone>.csv`. On the corpus 90 of 92 tables have the same
+cells as libmwaw's `mwaw2csv` (see [reports/tables.md](reports/tables.md)).
 
 `cwk images` writes `<name>-picture-<n>.png` for every embedded picture and
 `<name>-preview.png` for the thumbnail the application saved (skip it with `--no-preview`).
@@ -73,7 +82,8 @@ WebAssembly: `make wasm`, then `wasm-bindgen --target web` on
 ```sh
 make check          # all formatters, linters, the 200-line limit and every test (see Linting)
 make corpus oracle  # fetch the sample files and libmwaw's text for them (not committed)
-make differential   # compare text and pictures with libmwaw: reports/differential.md, images.md
+tools/corpus/make_csv_oracle.py  # libmwaw's CSV for every table document (corpus/oracle-csv/)
+make differential   # compare text, pictures, tables with libmwaw: reports/differential.md, images.md, tables.md
 make coverage       # needs scripts/build-libmwaw-debug.sh; writes reports/coverage.md
 ```
 

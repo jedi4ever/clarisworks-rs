@@ -11,5 +11,11 @@
 - Pictures: embedded PICT and the saved preview (`Document.pictures`); `cwk images` writes
   PNG (via `oxideav-pict`) or the original `.pct`; `cwk info` lists pictures; the differential
   compares pictures with libmwaw's (`reports/images.md`).
+- Spreadsheets and databases (`Document.spreadsheets`, `Document.databases`): cell table
+  walk, integer / 80-bit / text / formula cells with saved results, formulas decoded to
+  `=A1+B2` text, database field directory (names, kinds, formulas, choices) and records.
+  `cwk table` prints CSV or writes one file per table (`--out`); table documents' plain text is
+  their tab-separated grid. Differential compares with `mwaw2csv` (`reports/tables.md`): 90 of
+  92 tables match; text matches rise from 159 to 196 files.
 - Linting for every language: clippy pedantic, ruff, shellcheck, pymarkdown; all in `make check`
   and the pre-commit hook.
