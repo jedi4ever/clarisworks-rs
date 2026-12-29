@@ -11,7 +11,7 @@ pub fn run(command: &Command) -> Result<String, String> {
     let doc = parse(&bytes).map_err(|e| format!("{}: {e}", command.path))?;
     Ok(match command.action {
         Action::Info => info(&doc),
-        Action::Text => format!("{}\n", doc.plain_text(command.encoding)),
+        Action::Text => format!("{}\n", doc.plain_text(command.encoding.resolve(&doc))),
         Action::Json => json(&doc)?,
         Action::Images => images(&doc, command)?,
     })

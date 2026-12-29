@@ -1,7 +1,7 @@
 //! The conversions behind the bindings, kept free of wasm types so they
 //! can be tested natively.
 
-use clarisworks::{parse, Encoding};
+use clarisworks::{parse, EncodingChoice};
 
 pub fn to_json(bytes: &[u8]) -> Result<String, String> {
     let doc = parse(bytes).map_err(|e| e.to_string())?;
@@ -9,8 +9,9 @@ pub fn to_json(bytes: &[u8]) -> Result<String, String> {
 }
 
 pub fn to_plain_text(bytes: &[u8], encoding: &str) -> Result<String, String> {
-    let encoding = Encoding::from_name(encoding).ok_or(format!("unknown encoding '{encoding}'"))?;
-    Ok(parse(bytes).map_err(|e| e.to_string())?.plain_text(encoding))
+    let choice = EncodingChoice::from_name(encoding).ok_or(format!("unknown encoding '{encoding}'"))?;
+    let doc = parse(bytes).map_err(|e| e.to_string())?;
+    Ok(doc.plain_text(choice.resolve(&doc)))
 }
 
 #[cfg(test)]
@@ -30,6 +31,7 @@ mod tests {
         let json = to_json(&minimal_header()).unwrap();
         assert!(json.contains("\"AppleWorks6\""), "{json}");
         assert_eq!(to_plain_text(&minimal_header(), "mac-roman").unwrap(), "");
+        assert_eq!(to_plain_text(&minimal_header(), "auto").unwrap(), "");
     }
 
     #[test]
