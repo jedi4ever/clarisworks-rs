@@ -4,6 +4,7 @@
 use crate::byte_reader::ByteReader;
 use crate::char_run::{parse_runs, CharRun};
 use crate::text_blocks::{parse_descriptors, read_blocks};
+use crate::text_flow::{parse_text_flow, TextFlow};
 use crate::{FramePosition, Generation};
 use serde::Serialize;
 
@@ -17,6 +18,8 @@ pub struct TextFrame {
     /// Raw text bytes in the document's (unstored) encoding, final NUL removed.
     pub text: Vec<u8>,
     pub runs: Vec<CharRun>,
+    /// Tokens and sections (used to decide how the frame is placed).
+    pub flow: TextFlow,
 }
 
 /// Field offsets inside a DSET zone, counted from its tag.
@@ -49,7 +52,8 @@ pub fn parse_text_frame(reader: &ByteReader, offset: usize, generation: Generati
     let chunk_count = usize::from(reader.u16_at(at(field::CHUNK_COUNT)?)?);
 
     let blocks = read_blocks(reader, zone_end, BLOCKS_BEFORE_CHUNKS + chunk_count)?;
-    let runs = parse_runs(blocks[1].body, generation)?;
+    // libmwaw keeps the text when the run block does not decode (corpus: 12 index files).
+    let runs = parse_runs(blocks[1].body, generation).unwrap_or_default();
     let descriptors = parse_descriptors(blocks[3].body, chunk_count)?;
     let mut text = Vec::with_capacity(char_count + 1);
     for (descriptor, chunk) in descriptors.iter().zip(&blocks[BLOCKS_BEFORE_CHUNKS..]) {
@@ -59,7 +63,9 @@ pub fn parse_text_frame(reader: &ByteReader, offset: usize, generation: Generati
         text.extend_from_slice(chunk.body);
     }
     strip_final_nul(&mut text, char_count)?;
+    let after_chunks = blocks.last()?.next;
     Some(TextFrame {
+        flow: parse_text_flow(reader, &blocks[2], after_chunks, generation),
         offset,
         zone_id,
         position: FramePosition::from_text_type(reader.u8_at(at(field::TEXT_TYPE)?)?, zone_id),
