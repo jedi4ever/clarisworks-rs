@@ -14,9 +14,13 @@ bytes ─> parse_header ─────────────> Header { genera
 
    └──> every 32-bit length followed by PICT data ──> parse_picture (validate, else skip)
                                         └─ Picture { kind: Embedded | Preview, version, frame, data }
+   └──> DSET zones of kind 4 ──> zone header, colour map, pixel block (depth from length)
+                                        └─ Bitmap { width, height, bits_per_pixel, palette, pixels } ─> to_rgba
+   └──> length + "%!PS-Adobe-… EPSF-" ──> PostScript { offset, data } ─> bounding_box
 
-Document { header, text_frames, pictures } ─> plain_text(encoding)   (body frame, CR → newline)
-                                           ─> cwk images: PNG via oxideav-pict, else .pct
+Document { header, text_frames, pictures, bitmaps, postscript } ─> plain_text(encoding)   (body frame, CR → newline)
+                                           ─> cwk images: PNG via oxideav-pict, else .pct;
+                                              bitmaps as PNG, EPS as .eps
                                  ─> serde JSON               (cwk json, parseToJson)
 ```
 
@@ -60,7 +64,9 @@ type: that ranking is the to-do list for reverse engineering.
 ## Limits (v0.1)
 
 - Text boxes, headers and footers are found but not placed: `plain_text` returns only the body.
-- Painting bitmaps and embedded EPS are not extracted yet; 7 corpus pictures do not decode to
-  PNG (written as `.pct`).
+- 7 corpus pictures do not decode to PNG (an `oxideav-pict` bug, written as `.pct`); EPS is
+  exported as-is, not rasterised.
+- Robustness: `make check` runs a deterministic mutation test; `make fuzz` runs cargo-fuzz
+  (nightly). See [fuzzing.md](fuzzing.md).
 - Tokens (footnotes, mail-merge fields, page numbers), paragraph rulers, font names, styles,
   spreadsheets, databases, graphics and charts are not decoded yet (see roadmap).

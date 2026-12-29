@@ -4,9 +4,11 @@
 //! well-behaved Rust format crates: [`probe`] (is it ours?), [`crate::parse_header`] (what is
 //! it?), [`crate::parse`] (trusted input) and [`parse_with`] (untrusted input).
 
+use crate::bitmap::find_bitmaps;
 use crate::byte_reader::ByteReader;
 use crate::limits::{LimitExceeded, LimitKind, Limits};
 use crate::picture::find_pictures;
+use crate::postscript::find_postscript;
 use crate::text_frame::parse_text_frame;
 use crate::{parse_header, Document, ParseError};
 use std::fmt;
@@ -49,7 +51,7 @@ pub fn probe(bytes: &[u8]) -> bool {
     parse_header(bytes).is_ok()
 }
 
-/// Parses like [`crate::parse`], but refuses input that passes a cap in `limits` instead of
+/// The one parsing pipeline ([`crate::parse`] calls it with [`Limits::unlimited`]). Refuses input that passes a cap in `limits` instead of
 /// spending memory and time on it. Within the caps the document is identical to `parse`'s.
 ///
 /// # Errors
@@ -77,5 +79,7 @@ pub fn parse_with(bytes: &[u8], limits: &Limits) -> Result<Document, LimitedPars
         header,
         text_frames,
         pictures,
+        bitmaps: find_bitmaps(&reader, header.generation),
+        postscript: find_postscript(&reader, bytes),
     })
 }

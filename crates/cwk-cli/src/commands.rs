@@ -1,6 +1,7 @@
 //! What each command prints.
 
 use crate::args::{Action, Command};
+use crate::bitmap_export::{describe_bitmap, describe_postscript, export_bitmaps};
 use crate::image_export::{export, file_stem};
 use clarisworks::{parse, Document};
 use std::fmt::Write;
@@ -49,19 +50,33 @@ fn info(doc: &Document) -> String {
             picture.data.len()
         );
     }
+    let _ = writeln!(out, "bitmaps: {}", doc.bitmaps.len());
+    for bitmap in &doc.bitmaps {
+        let _ = writeln!(out, "  {}", describe_bitmap(bitmap));
+    }
+    let _ = writeln!(out, "postscript: {}", doc.postscript.len());
+    for program in &doc.postscript {
+        let _ = writeln!(
+            out,
+            "  {}: {} bytes",
+            describe_postscript(program),
+            program.data.len()
+        );
+    }
     out
 }
 
 fn images(doc: &Document, command: &Command) -> Result<String, String> {
     let out_dir = Path::new(&command.out_dir);
     let stem = file_stem(Path::new(&command.path));
-    let written = export(
+    let mut written = export(
         &doc.pictures,
         &stem,
         out_dir,
         command.image_format,
         command.include_preview,
     )?;
+    written.extend(export_bitmaps(&doc.bitmaps, &doc.postscript, &stem, out_dir)?);
     if written.is_empty() {
         return Ok("no pictures found\n".into());
     }

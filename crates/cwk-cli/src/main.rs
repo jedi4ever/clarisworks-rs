@@ -1,6 +1,7 @@
 //! `cwk`: inspect and convert ClarisWorks / AppleWorks documents.
 
 mod args;
+mod bitmap_export;
 mod commands;
 mod image_export;
 

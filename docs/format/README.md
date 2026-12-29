@@ -11,6 +11,8 @@ Every fact names its source: **libmwaw** (function in `src/lib/ClarisWks*.cxx`),
 | [text-content.md](text-content.md) | control bytes inside text | `plain_text.rs` |
 | [pictures.md](pictures.md) | embedded PICT pictures and the saved preview | `picture.rs` |
 | [clarisworks.ksy](clarisworks.ksy) | Kaitai Struct spec: header, `ETBL` end table, `SNAP`, text `DSET` (`make ksy-check`) | `header.rs`, `text_frame.rs`, `picture.rs` |
+| [bitmaps.md](bitmaps.md) | painting bitmap zones, colour map, pixel rows | `bitmap/` |
+| [postscript.md](postscript.md) | embedded EPS programs | `postscript.rs` |
 
 All integers are big-endian unless noted.
 

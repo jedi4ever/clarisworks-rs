@@ -22,6 +22,8 @@
 | `encoding` | `Encoding`: Mac Roman, Windows-1252, Shift-JIS |
 | `plain_text` | renders raw text the way libmwaw's text output does |
 | `picture` | `Picture`, `PictureKind`, `Frame`, `find_pictures`: embedded PICT and the preview |
+| `bitmap/` | `Bitmap`, `find_bitmaps`: bitmap zone header, colour map, pixel layout, `to_rgba` |
+| `postscript` | `PostScript`, `find_postscript`: length-prefixed EPS programs |
 | `document` | `Document`, `parse`: ties the pieces together |
 | `error` | `ParseError` |
 

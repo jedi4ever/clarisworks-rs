@@ -2,6 +2,34 @@
 
 Approaches tried that did not work, with the evidence. Newest first.
 
+## Bitmap size from the child records (2026-12-29)
+
+- **Tried:** taking a bitmap's size from the last 22-byte child record after the bitmap zone
+  (the two 16-bit values at +10/+12, which libmwaw prints as `dim?=` and falls back to when
+  the zone has no size at 88).
+- **Observed:** they agree with the size at zone offset 88/90 in only 203 of 594 corpus zones
+  (for example 30x28 against 93x55 in "Web Page Template Index"; 466x648 against 468x648 in
+  the blank painting). The size at 88/90 plus a 2-pixel border fits the pixel block length
+  exactly in all 594.
+- **Why:** the child records seem to describe something else (a selection or the drawn area);
+  the parser reads only 88/90 and ignores the records.
+
+## Depth from bytes per pixel only (2026-12-29)
+
+- **Tried:** depth = pixel block length / (width x height), as one would for 8/16/32 bits.
+- **Observed:** fails for 3 corpus bitmaps whose rows are shorter than one byte per pixel
+  (one 1-bit 125x185, two 4-bit 63x80) and for odd widths, where rows are padded to an even
+  byte count.
+- **Why:** rows are `even(ceil(width x depth / 8))` bytes. Trying each depth and requiring a
+  unique fit that also matches the colour-map size decodes all 594.
+
+## Patching the oxideav-pict `fontName` length from our side (2026-12-29)
+
+- **Tried:** rewriting the `$002C` length word (12 -> 14) before decoding.
+- **Observed:** all 7 failing pictures decode, but finding the opcode needs a full opcode walk;
+  a byte search for `00 2c` can hit pixel data.
+- **Why:** not done; reported upstream instead (`docs/learnings/oxideav-pict-bug.md`).
+
 ## Requiring a matching size word and end opcode for every picture (2026-12-29)
 
 - **Tried:** accepting a PICT only when its size word equals the stored length and it ends

@@ -2,6 +2,7 @@
 //! or as the original QuickDraw PICT file.
 
 use crate::args::ImageFormat;
+use crate::bitmap_export::rgba_png;
 use clarisworks::{Picture, PictureKind};
 use std::path::Path;
 
@@ -86,16 +87,7 @@ pub fn pict_file(data: &[u8]) -> Vec<u8> {
 /// Rasterises the picture onto its frame and encodes it as RGBA PNG.
 pub fn to_png(pict: &[u8]) -> Result<Vec<u8>, String> {
     let image = oxideav_pict::decode(pict).map_err(|e| e.to_string())?;
-    let mut png = Vec::new();
-    let mut encoder = png::Encoder::new(&mut png, image.width(), image.height());
-    encoder.set_color(png::ColorType::Rgba);
-    encoder.set_depth(png::BitDepth::Eight);
-    let mut writer = encoder.write_header().map_err(|e| e.to_string())?;
-    writer
-        .write_image_data(&image.to_rgba8())
-        .map_err(|e| e.to_string())?;
-    writer.finish().map_err(|e| e.to_string())?;
-    Ok(png)
+    rgba_png(image.width(), image.height(), &image.to_rgba8())
 }
 
 #[cfg(test)]

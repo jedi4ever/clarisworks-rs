@@ -1,7 +1,7 @@
 # One entry point for every gate. `make check` is what the hooks run.
 PYTHON ?= /usr/bin/python3
 
-.PHONY: check fmt lint lint-md lint-python lint-shell image-oracle test test-python file-size wasm wasm-smoke corpus oracle differential coverage
+.PHONY: check fmt lint lint-md lint-python lint-shell image-oracle test test-python file-size wasm wasm-smoke corpus oracle differential coverage fuzz
 
 check: fmt lint lint-md lint-python lint-shell file-size test test-python
 
@@ -77,3 +77,8 @@ msrv:
 ksy-check:
 	cargo build --quiet --release -p cwk-cli
 	KSC=$(KSC) uv run --no-project --quiet --with 'kaitaistruct==0.11' python tools/spec/check_ksy.py corpus
+# Coverage-guided fuzzing of clarisworks::parse (needs nightly + cargo-fuzz, see
+# docs/fuzzing.md). FUZZ_SECONDS bounds the run; crashes land in fuzz/artifacts/.
+FUZZ_SECONDS ?= 300
+fuzz:
+	cd fuzz && cargo +nightly fuzz run parse -- -max_total_time=$(FUZZ_SECONDS) -max_len=131072 -rss_limit_mb=2048 -timeout=10

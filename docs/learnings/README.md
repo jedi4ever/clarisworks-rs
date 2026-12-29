@@ -8,3 +8,4 @@ Facts gathered while building this, with sources and dates.
 | [corpus.md](corpus.md) | where the sample files come from and what they contain |
 | [reference-tools.md](reference-tools.md) | libmwaw tools and the full-debug dump used as references |
 | [other-repos.md](other-repos.md) | ideas from other decoders and Rust parsers, with sources; ranked improvements |
+| [oxideav-pict-bug.md](oxideav-pict-bug.md) | why 7 PICTs do not decode: `fontName` length; upstream issue draft (not filed) |

@@ -1,9 +1,9 @@
 //! The parsed document: header plus every text frame found in the file.
 
-use crate::byte_reader::ByteReader;
-use crate::picture::find_pictures;
-use crate::text_frame::parse_text_frame;
-use crate::{parse_header, plain_text, Encoding, FramePosition, Header, ParseError, Picture, TextFrame};
+use crate::{
+    parse_with, plain_text, Bitmap, Encoding, FramePosition, Header, LimitedParseError, Limits, ParseError,
+    Picture, PostScript, TextFrame,
+};
 use serde::Serialize;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -13,6 +13,10 @@ pub struct Document {
     pub text_frames: Vec<TextFrame>,
     /// Pictures (embedded and the saved preview) in file order.
     pub pictures: Vec<Picture>,
+    /// Painting bitmaps (bitmap `DSET` zones) in file order.
+    pub bitmaps: Vec<Bitmap>,
+    /// Embedded EPS programs in file order.
+    pub postscript: Vec<PostScript>,
 }
 
 /// Parses a whole file. Unknown or damaged zones are skipped, never guessed.
@@ -21,18 +25,11 @@ pub struct Document {
 ///
 /// Fails only when the header is unusable (see [`parse_header`]).
 pub fn parse(bytes: &[u8]) -> Result<Document, ParseError> {
-    let header = parse_header(bytes)?;
-    let reader = ByteReader::new(bytes);
-    let text_frames = reader
-        .find_tags(*b"DSET")
-        .filter_map(|offset| parse_text_frame(&reader, offset, header.generation))
-        .collect();
-    let pictures = find_pictures(&reader, bytes.len());
-    Ok(Document {
-        header,
-        text_frames,
-        pictures,
-    })
+    match parse_with(bytes, &Limits::unlimited()) {
+        Ok(doc) => Ok(doc),
+        Err(LimitedParseError::Parse(err)) => Err(err),
+        Err(LimitedParseError::Limit(_)) => unreachable!("unlimited parsing passed a limit"),
+    }
 }
 
 impl Document {
