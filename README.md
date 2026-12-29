@@ -54,8 +54,8 @@ for f in old-docs/*; do target/release/cwk pdf --out "pdf/$(basename "$f").pdf" 
 | **CLI** `cwk` | ten commands, [below](#commands); `cwk help <command>` for options | [docs/cli.md](docs/cli.md) |
 | **Local web viewer** `cwk serve` | searchable folder tree; per document: page view, info, text, tables, pictures, PDF, JSON, Markdown; keyboard shortcuts (`←`/`→`, `1`–`8`, `/`, `?`) | [docs/viewer.md](docs/viewer.md) |
 | **Browser only, no server** | `make web` → `web/dist/`; drop files on the page; everything runs in the tab, nothing is uploaded | [docs/web-viewer.md](docs/web-viewer.md) |
-| **Rust library** | `clarisworks` (parser, model) and `clarisworks-render` (PDF, HTML, Markdown) as git dependencies | [docs/library.md](docs/library.md) |
-| **WebAssembly / JavaScript** | `make web` (ES module) or `make wasm-smoke` (Node); `parseToJson`, `plainText`, `renderPdf`, `renderHtml`, `renderMarkdown`, `ViewerDocument` | [docs/javascript.md](docs/javascript.md) |
+| **Rust library** | `clarisworks-render` (`open`, then `to_pdf` / `to_html` / `to_markdown` / `to_svg`; re-exports the parser) or `clarisworks` alone (text, tables, model) as git dependencies | [docs/library.md](docs/library.md) |
+| **WebAssembly / JavaScript** | `make web` (ES module) or `make wasm-smoke` (Node); `parseToJson`, `plainText`, `ViewerDocument` (parse once, every output), one-shot `parseToJson`, `plainText`, `renderPdf`, `renderHtml`, `renderMarkdown`, `renderSvg` | [docs/javascript.md](docs/javascript.md) |
 
 ### Commands
 
@@ -80,13 +80,18 @@ fields in PDF and HTML. Exit codes: 0 success, 1 the conversion failed, 2 a usag
 ### Library and WebAssembly
 
 ```rust
-let doc = clarisworks::parse_with(&bytes, &clarisworks::Limits::default())?; // untrusted input
-let pdf = clarisworks_render::render_pdf(&doc, doc.detect_encoding())?;
+use clarisworks_render::prelude::*;
+
+let doc = open("letter.cwk")?; // any file: safety limits on by default
+println!("{:?}, {} page(s)\n{}", doc.kind(), doc.page_count()?, doc.text());
+std::fs::write("letter.pdf", doc.to_pdf()?)?; // also to_html, to_markdown, to_svg
+let pdf = doc.convert().encoding(Encoding::Windows1252).now(moment).pdf()?; // options
 ```
 
-[docs/library.md](docs/library.md) is the Rust guide: crates, the document model, limits and
-safety, errors, reproducible output, and recipes (text, pictures, CSV, PDF, HTML, Markdown,
-drawing objects), all compiled by the tests. [docs/javascript.md](docs/javascript.md) covers
+[docs/library.md](docs/library.md) is the Rust guide: quick start, then tasks (inspect, text,
+tables as CSV, pictures as files, PDF, HTML, Markdown, SVG), options, limits and safety,
+errors, and the low-level layer (the document model, laid-out pages, drawing objects), all
+compiled by the tests. [docs/javascript.md](docs/javascript.md) covers
 the WebAssembly module: building, loading in a browser, worker or Node, every export. Both are
 0.x: the API may change. `cargo doc --no-deps --open` has every public item documented.
 

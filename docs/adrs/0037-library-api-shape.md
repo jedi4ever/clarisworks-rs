@@ -58,3 +58,5 @@ stdout logs) gave the same SHA-256 for every file.
   `markdown_writer::outline`, `links::safe_url`, `pict::DECODED_QUICKTIME_CODECS`) are left
   as they are: they are building blocks, not entry points, and narrowing them is a separate
   change.
+- Both points were settled by ADR 0038: the building blocks moved behind a hidden
+  `internals` module and the error enums are `#[non_exhaustive]`.
