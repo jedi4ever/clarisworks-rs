@@ -24,3 +24,4 @@
 | 0020 | [macOS builds: cross-compile with cargo-zigbuild, native CI on tags](0020-macos-builds.md) | accepted |
 | 0021 | [QuickTime pictures: JPEG with zune-jpeg, TIFF with our own baseline decoder](0021-jpeg-and-tiff-decoders.md) | accepted |
 | 0022 | [`cwk serve`: one static script for keyboard navigation on the viewer pages](0022-cwk-serve-keyboard-script.md) | accepted |
+| 0026 | [Markdown as a reading-order writer (`cwk md`, `renderMarkdown`)](0026-markdown-reading-order-writer.md) | accepted |

@@ -55,6 +55,9 @@ Document ─> reading_order ─> FlowDoc (paragraphs, media, notes, warnings)
             header/footer) ─> RenderPage { size, items }
          ─> pdf_writer (krilla, subset Liberation fonts) ─> PDF bytes
          ─> html_writer (spans, PNG data: URIs, inline SVG) ─> one HTML page (ADR 0018)
+Document ─> text_reading_order (zones) ─> markdown_writer: paragraph pieces per frame
+            (styled text, breaks, note anchors, pictures) ─> blocks (headings, lists,
+            paragraphs), pipe tables, pictures, [^n] definitions ─> Markdown (ADR 0026)
 ```
 
 - `byte_reader.rs`: every read is bounds-checked and returns `Option`; the parser cannot panic
