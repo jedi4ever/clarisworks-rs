@@ -14,7 +14,7 @@ use crate::model::{Rect, RenderItem, TableItem};
 
 /// Narrowest and widest column, in points.
 pub const MIN_COLUMN: f32 = 24.0;
-pub const MAX_COLUMN: f32 = 180.0;
+pub const MAX_COLUMN: f32 = 144.0;
 /// Space between the cell border and its text.
 const PADDING: f32 = 3.0;
 
