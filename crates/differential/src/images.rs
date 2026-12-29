@@ -1,5 +1,6 @@
 //! Compares the pictures we find with the ones libmwaw's debug build dumps
 //! (`corpus/oracle-images/<source>/<file>/`, from `make image-oracle`).
+//! Our side is every PICT picture plus every embedded EPS program.
 
 use clarisworks::parse;
 use std::collections::BTreeSet;
@@ -25,7 +26,11 @@ fn compare_file(root: &Path, name: &str) -> ImageResult {
         .ok()
         .and_then(|bytes| parse(&bytes).ok())
         .map_or_else(BTreeSet::new, |doc| {
-            doc.pictures.into_iter().map(|p| p.data).collect()
+            // libmwaw dumps embedded EPS as a picture too (`PICT-<n>`).
+            let pictures = doc.pictures.into_iter().map(|p| p.data);
+            pictures
+                .chain(doc.postscript.into_iter().map(|p| p.data))
+                .collect()
         });
     let oracle = oracle_pictures(&root.join("oracle-images").join(name));
     ImageResult {
