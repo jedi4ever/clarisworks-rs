@@ -1,0 +1,2 @@
+shift-jis dexvert/差込データ
+shift-jis dexvert/書中見舞
