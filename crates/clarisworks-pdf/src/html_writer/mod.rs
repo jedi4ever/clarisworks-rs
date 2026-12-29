@@ -15,6 +15,7 @@ mod image_scale;
 mod links;
 mod svg;
 mod svg_gradient;
+mod svg_pattern;
 mod text;
 
 use crate::metadata::DocumentInfo;

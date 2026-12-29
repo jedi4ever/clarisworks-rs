@@ -10,13 +10,16 @@ mod polygon;
 mod record;
 mod shape;
 mod style;
+mod wallpaper;
 mod zone;
 mod zone_header;
 
 pub use geometry::{Point, Rect};
 pub use object::{GraphicObject, ObjectKind, PolygonPoint, ZoneKind};
 pub(crate) use pattern::pattern_coverage;
+pub use pattern::{is_two_colour_pattern, pattern_rows};
 pub use style::{FillKind, GraphicStyle, Wrap};
+pub use wallpaper::wallpaper_colour;
 pub use zone::GraphicsZone;
 
 use crate::byte_reader::ByteReader;

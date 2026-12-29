@@ -23,10 +23,13 @@ fn paint(style: &GraphicStyle, fill_allowed: bool) -> String {
 
 fn rotation(placed: &PlacedObject) -> String {
     let b = placed.bounds;
+    // AppleWorks turns counter-clockwise (libmwaw rotates by the negated angle); SVG's
+    // `rotate` turns clockwise on its y-down canvas.
     match placed.object.rotation {
         0 => String::new(),
         degrees => format!(
-            " transform=\"rotate({degrees} {} {})\"",
+            " transform=\"rotate({} {} {})\"",
+            -i32::from(degrees),
             f32::midpoint(b.left, b.right),
             f32::midpoint(b.top, b.bottom)
         ),

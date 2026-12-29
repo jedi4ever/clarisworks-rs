@@ -1,7 +1,7 @@
 //! The colour and bundled font family of a run (re-exported from [`crate::style`]).
 
 /// An sRGB colour, 8 bits per channel.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub struct Rgb {
     pub red: u8,
     pub green: u8,
@@ -14,6 +14,12 @@ impl Rgb {
         red: 0,
         green: 0,
         blue: 0,
+    };
+    /// White, the background of the default patterns.
+    pub const WHITE: Rgb = Rgb {
+        red: 255,
+        green: 255,
+        blue: 255,
     };
 }
 

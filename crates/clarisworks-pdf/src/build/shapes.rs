@@ -1,10 +1,12 @@
 //! Graphic objects placed by `Document::layout()` as vector shapes: geometry in page
 //! points (polygon points and line ends moved like the object's bounds), fill and line
 //! colours as they look on screen (`GraphicStyle::fill_paint`, `line_paint`).
-//! Gradient fills come with their mean colour as `fill`. Rotation is not applied yet.
+//! Gradient fills come with their mean colour as `fill`, two-colour patterns with their
+//! mean colour plus the tiled pattern (`fill_pattern`, `stroke_pattern`). A stored
+//! rotation turns the whole shape about the centre of its bounds.
 
 use super::gradient_fill::{gradient_fill, mean_colour};
-use crate::model::{Rect, RenderItem, ShapeGeometry, ShapeItem};
+use crate::model::{PatternFill, Rect, RenderItem, Rotation, ShapeGeometry, ShapeItem};
 use crate::style::Rgb;
 use clarisworks::{Document, FillKind, ObjectKind, PlacedObject, Point, PolygonPoint};
 
@@ -36,13 +38,33 @@ pub fn shape_item(doc: &Document, placed: &PlacedObject) -> Option<RenderItem> {
     if fill.is_none() && stroke.is_none() {
         return None;
     }
+    let pattern = |rows: Option<[u8; 8]>, colour: Option<clarisworks::Rgb>| {
+        Some(PatternFill {
+            rows: rows?,
+            foreground: pdf_rgb(colour?),
+            background: Rgb::WHITE,
+        })
+    };
     Some(RenderItem::Shape(ShapeItem {
         geometry,
         fill,
         stroke,
         stroke_width: style.line_width,
         gradient: gradient.map(|g| gradient_fill(&g, bounds_rect(placed))),
+        fill_pattern: fill.and_then(|_| pattern(style.fill_pattern_rows(), style.fill_color)),
+        stroke_pattern: stroke.and_then(|_| pattern(style.line_pattern_rows(), style.line_color)),
+        rotation: object_rotation(placed),
     }))
+}
+
+/// The object's stored rotation about the centre of its (unrotated) bounds.
+#[must_use]
+pub fn object_rotation(placed: &PlacedObject) -> Option<Rotation> {
+    let b = placed.bounds;
+    Rotation::about(
+        f32::from(placed.object.rotation),
+        (f32::midpoint(b.left, b.right), f32::midpoint(b.top, b.bottom)),
+    )
 }
 
 /// A frame's bounds as a model rectangle.

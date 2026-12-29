@@ -47,6 +47,9 @@ pub fn arrow_items(placed: &PlacedObject) -> Vec<RenderItem> {
                 stroke: None,
                 stroke_width: 0.0,
                 gradient: None,
+                fill_pattern: None,
+                stroke_pattern: None,
+                rotation: super::shapes::object_rotation(placed),
             }));
         }
     }

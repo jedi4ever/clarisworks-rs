@@ -4,6 +4,7 @@
 mod gradient;
 mod links;
 mod outline;
+mod pattern;
 mod shape;
 mod text;
 

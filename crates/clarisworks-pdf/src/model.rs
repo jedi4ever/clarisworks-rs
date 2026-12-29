@@ -4,6 +4,7 @@
 //! downwards. Every source of content (body text, headers, frames, tables, pictures) becomes
 //! items here; the PDF writer only draws what this model says.
 
+pub use crate::shape_paint::{PatternFill, Rotation, PATTERN_TILE};
 use crate::style::{Rgb, TextStyle};
 
 /// A rectangle in points.
@@ -136,6 +137,12 @@ pub struct ShapeItem {
     pub stroke_width: f32,
     /// A gradient painted instead of `fill` (which then holds its mean colour).
     pub gradient: Option<GradientFill>,
+    /// A tiled pattern painted instead of `fill` (which then holds its mean colour).
+    pub fill_pattern: Option<PatternFill>,
+    /// A tiled pattern the line is drawn with instead of `stroke` (its mean colour).
+    pub stroke_pattern: Option<PatternFill>,
+    /// The whole shape (geometry and paints) turned about a centre.
+    pub rotation: Option<Rotation>,
 }
 
 /// A gradient fill in absolute page coordinates; stops are (offset 0..=1, colour),

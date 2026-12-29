@@ -109,22 +109,27 @@ pub fn translated(item: &RenderItem, dx: f32, dy: f32) -> RenderItem {
                 move_block(cell, dx, dy);
             }
         }
-        RenderItem::Shape(shape) => match &mut shape.geometry {
-            ShapeGeometry::Line { from, to } => {
-                *from = point(*from);
-                *to = point(*to);
+        RenderItem::Shape(shape) => {
+            if let Some(turn) = &mut shape.rotation {
+                turn.centre = point(turn.centre);
             }
-            ShapeGeometry::Rectangle(r)
-            | ShapeGeometry::Oval(r)
-            | ShapeGeometry::RoundRect { rect: r, .. } => {
-                *r = rect(*r);
-            }
-            ShapeGeometry::Polyline { points, .. } => {
-                for p in points {
-                    *p = point(*p);
+            match &mut shape.geometry {
+                ShapeGeometry::Line { from, to } => {
+                    *from = point(*from);
+                    *to = point(*to);
+                }
+                ShapeGeometry::Rectangle(r)
+                | ShapeGeometry::Oval(r)
+                | ShapeGeometry::RoundRect { rect: r, .. } => {
+                    *r = rect(*r);
+                }
+                ShapeGeometry::Polyline { points, .. } => {
+                    for p in points {
+                        *p = point(*p);
+                    }
                 }
             }
-        },
+        }
     }
     item
 }

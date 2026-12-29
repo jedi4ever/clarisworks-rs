@@ -30,6 +30,7 @@ mod pdf_writer;
 pub mod pict;
 mod render_options;
 pub mod run_field;
+mod shape_paint;
 pub mod style;
 
 pub use build::field_clock::ConversionTime;

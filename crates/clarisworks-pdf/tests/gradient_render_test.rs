@@ -37,6 +37,9 @@ fn page(geometry: GradientGeometry) -> RenderPage {
                 geometry,
                 stops: vec![(0.0, RED), (1.0, YELLOW)],
             }),
+            fill_pattern: None,
+            stroke_pattern: None,
+            rotation: None,
         })],
     }
 }

@@ -42,6 +42,9 @@ fn square(x: f32) -> RenderItem {
         stroke: None,
         stroke_width: 1.0,
         gradient: None,
+        fill_pattern: None,
+        stroke_pattern: None,
+        rotation: None,
     })
 }
 
