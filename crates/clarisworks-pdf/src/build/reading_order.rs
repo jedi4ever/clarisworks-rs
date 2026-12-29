@@ -5,7 +5,7 @@
 //! about pages, so other back ends (HTML, Markdown) can reuse it. Placed frames, tables and
 //! headers are not part of the flow: they come from the page-layout hooks.
 
-use super::pictures::decode_pict;
+use super::pictures::decode_picture;
 use super::tokens::note_number;
 use super::{hooks, text_runs::frame_paragraphs, text_runs::paragraph_index};
 use crate::model::RgbaImage;
@@ -139,6 +139,6 @@ fn media_block(picture: &Picture) -> MediaBlock {
     MediaBlock {
         width: side(picture.width()),
         height: side(picture.height()),
-        image: decode_pict(&picture.data),
+        image: decode_picture(picture),
     }
 }

@@ -25,7 +25,7 @@
 | `encoding_detection` | `EncodingChoice`, `Document::detect_encoding` |
 | `plain_text` | joins the reading order (`layout::TextPiece`) and decodes control bytes the way libmwaw's text output does |
 | `style` | `PageSetup`, `FontName`, `FontEncoding`, `Rgb`, `Ruler`, `ParagraphRun`, `StyleSheet`: page setup (`page_setup`, `print_info`), end table and STYL zone (`end_table`, `style_zone`, `record_list`), fonts (`font_table`, `font_encoding`), `colors`, `ruler`, `paragraph_run`, `style_sheet` |
-| `picture` | `Picture`, `PictureKind`, `Frame`, `find_pictures`: embedded PICT and the preview |
+| `picture` | `Picture`, `PictureKind`, `PictureFormat`, `QuickTimeImage`, `Frame`, `find_pictures`: embedded PICT, the preview, QuickTime images (`$8200` opcode, `QTIM` records; `opcodes.rs`, `quicktime.rs`, `jpeg_frame.rs`) |
 | `text_section` | `TextSection`: sections of a text zone (columns, header/footer zones) |
 | `graphics/` | `GraphicsZone`, `GraphicObject`, `ObjectKind`, `ZoneKind`, `GraphicStyle`, `Rect`, `Point`: graphics zones, object records, shapes, polygons, patterns |
 | `layout/` | zone graph, roles, roots, libmwaw reading order (`TextPiece`), `Document::layout` pages |

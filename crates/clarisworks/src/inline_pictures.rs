@@ -2,7 +2,8 @@
 //! picture objects of the graphics zone the token names, matched to
 //! [`Picture`]s by the data offset the graphics parser found for them
 //! (`ObjectKind::Picture::data_offset`; libmwaw
-//! `ClarisWksGraph::readGroupData`). Such a group is anchored to a
+//! `ClarisWksGraph::readGroupData`), and QuickTime objects by their `QTIM`
+//! record (`ObjectKind::QuickTime::data_offset`). Such a group is anchored to a
 //! character, not to a page, so no page layout places it.
 //! Private test set: 33 of 45 pages that missed one coloured element had
 //! such an inline picture (`docs/format/pictures.md`).
@@ -20,7 +21,7 @@ impl Document {
         zone.objects
             .iter()
             .filter_map(|object| match object.kind {
-                ObjectKind::Picture { data_offset } => data_offset,
+                ObjectKind::Picture { data_offset } | ObjectKind::QuickTime { data_offset } => data_offset,
                 _ => None,
             })
             .filter_map(|offset| self.pictures.iter().find(|p| p.offset == offset))

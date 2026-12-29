@@ -2,10 +2,26 @@
 //!
 //! A picture is stored as a 32-bit length followed by the PICT data; the
 //! preview sits in the `SNAP` entry as a zero byte, length and PICT.
-//! Layout: `docs/format/pictures.md`.
+//! QuickTime picture objects store a `QTIM` record instead
+//! ([`quicktime`]). Layout: `docs/format/pictures.md`.
+
+mod jpeg_frame;
+mod opcodes;
+mod quicktime;
 
 use crate::byte_reader::ByteReader;
+pub use quicktime::QuickTimeImage;
+use quicktime::{parse_qtim_record, pict_quicktime_image};
 use serde::Serialize;
+
+/// How a picture's data is stored.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub enum PictureFormat {
+    /// QuickDraw PICT data (it may hold a QuickTime image, see `Picture::quicktime`).
+    Pict,
+    /// A `QTIM` record of a QuickTime picture object: `data` is the whole record.
+    QuickTimeRecord,
+}
 
 /// Where a picture comes from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -25,15 +41,20 @@ pub struct Frame {
     pub right: i16,
 }
 
-/// One picture, with its PICT data (without the 512-byte file header).
+/// One picture, with its PICT data (without the 512-byte file header) or
+/// its `QTIM` record.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Picture {
-    /// File offset of the PICT data.
+    /// File offset of the PICT data, or of the `QTIM` tag of a record.
     pub offset: usize,
     pub kind: PictureKind,
-    /// PICT version: 1 (black and white QuickDraw) or 2 (Color QuickDraw).
+    pub format: PictureFormat,
+    /// PICT version: 1 (black and white QuickDraw) or 2 (Color QuickDraw); 0 for a `QTIM` record.
     pub version: u8,
+    /// The PICT frame; for a `QTIM` record, the image size at the origin.
     pub frame: Frame,
+    /// The QuickTime image the picture holds (a `$8200` opcode or a `QTIM` record).
+    pub quicktime: Option<QuickTimeImage>,
     #[serde(skip)]
     pub data: Vec<u8>,
 }
@@ -47,6 +68,12 @@ impl Picture {
     #[must_use]
     pub fn height(&self) -> i32 {
         i32::from(self.frame.bottom) - i32::from(self.frame.top)
+    }
+
+    /// The stored bytes of the QuickTime image (JPEG, TIFF, pixels …), if any.
+    #[must_use]
+    pub fn quicktime_payload(&self) -> Option<&[u8]> {
+        self.data.get(self.quicktime.as_ref()?.payload.clone())
     }
 }
 
@@ -62,7 +89,7 @@ pub fn find_pictures(reader: &ByteReader, file_len: usize) -> Vec<Picture> {
     let mut pictures = Vec::new();
     let mut offset = 0;
     while offset + 4 + MIN_PICTURE_LEN <= file_len {
-        match parse_picture(reader, offset) {
+        match parse_picture(reader, offset).or_else(|| parse_quicktime_record(reader, offset)) {
             Some(picture) => {
                 offset = picture.offset + picture.data.len();
                 pictures.push(picture);
@@ -99,9 +126,31 @@ pub fn parse_picture(reader: &ByteReader, offset: usize) -> Option<Picture> {
     Some(Picture {
         offset: start,
         kind,
+        format: PictureFormat::Pict,
         version,
         frame,
+        quicktime: pict_quicktime_image(data),
         data: data.to_vec(),
+    })
+}
+
+/// Tries to read a `QTIM` record (QuickTime picture object data) at `offset`.
+pub fn parse_quicktime_record(reader: &ByteReader, offset: usize) -> Option<Picture> {
+    let (image, len) = parse_qtim_record(reader, offset)?;
+    let side = |v: u32| i16::try_from(v).unwrap_or(i16::MAX);
+    Some(Picture {
+        offset,
+        kind: PictureKind::Embedded,
+        format: PictureFormat::QuickTimeRecord,
+        version: 0,
+        frame: Frame {
+            top: 0,
+            left: 0,
+            bottom: side(image.height),
+            right: side(image.width),
+        },
+        data: reader.slice(offset, len)?.to_vec(),
+        quicktime: Some(image),
     })
 }
 

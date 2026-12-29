@@ -24,6 +24,9 @@ pub struct Limits {
     pub max_pictures: usize,
     /// Most graphic objects kept, over all graphics zones together. Default 262144.
     pub max_graphic_objects: usize,
+    /// Most pixels one QuickTime image may declare (width × height); a decoder
+    /// sizes its buffer from them. Default 2^28 (the private set's largest: 3.3 million).
+    pub max_quicktime_pixels: usize,
 }
 
 impl Default for Limits {
@@ -34,6 +37,7 @@ impl Default for Limits {
             max_text_bytes: 16 << 20,
             max_pictures: 4096,
             max_graphic_objects: 1 << 18,
+            max_quicktime_pixels: 1 << 28,
         }
     }
 }
@@ -48,6 +52,7 @@ impl Limits {
             max_text_bytes: usize::MAX,
             max_pictures: usize::MAX,
             max_graphic_objects: usize::MAX,
+            max_quicktime_pixels: usize::MAX,
         }
     }
 
@@ -60,6 +65,7 @@ impl Limits {
             LimitKind::TextBytes => self.max_text_bytes,
             LimitKind::Pictures => self.max_pictures,
             LimitKind::GraphicObjects => self.max_graphic_objects,
+            LimitKind::QuickTimePixels => self.max_quicktime_pixels,
         }
     }
 
@@ -85,6 +91,7 @@ pub enum LimitKind {
     TextBytes,
     Pictures,
     GraphicObjects,
+    QuickTimePixels,
 }
 
 /// A cap was passed: which one, its value, and the value reached.
@@ -103,6 +110,7 @@ impl fmt::Display for LimitExceeded {
             LimitKind::TextBytes => "too much text",
             LimitKind::Pictures => "too many pictures",
             LimitKind::GraphicObjects => "too many graphic objects",
+            LimitKind::QuickTimePixels => "QuickTime image too large",
         };
         write!(f, "{what}: limit {}, reached {}", self.limit, self.reached)
     }

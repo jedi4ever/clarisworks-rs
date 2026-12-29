@@ -13,6 +13,14 @@
 
 - `cwk serve` replaced the Python web viewer in deployment; `tools/viewer/` is removed
   (ADR 0019).
+- QuickTime pictures: `Picture::quicktime` (`QuickTimeImage`: codec, size, depth, payload
+  range) for PICTs whose image is a `$8200` opcode and for the `QTIM` records of QuickTime
+  picture objects (`PictureFormat::QuickTimeRecord`, linked from
+  `ObjectKind::QuickTime { data_offset }`); `Limits::max_quicktime_pixels`. JPEG images decode
+  with `zune-jpeg` (ADR 0021): embedded as JPEG in the PDF and HTML, written as `.jpg` by
+  `cwk images`; codecs without a decoder are kept and warned about, never drawn black.
+  Private set: 46 JPEG photos in 14 documents were missing (12 blank first pages), now shown.
+
 - macOS builds from Linux: `make macos` cross-compiles a universal (arm64 + x86_64, macOS 11+)
   `cwk` with cargo-zigbuild and Zig, no Apple SDK, into `target/dist/` with a tarball holding
   the README and licences; `make dist-linux` builds a static musl binary; a tag-triggered

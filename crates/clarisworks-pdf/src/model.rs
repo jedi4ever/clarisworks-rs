@@ -90,6 +90,9 @@ pub struct RgbaImage {
     pub width: u32,
     pub height: u32,
     pub pixels: Vec<u8>,
+    /// The JPEG stream the pixels were decoded from, when there is one: the PDF
+    /// and HTML writers embed it as it is instead of the pixels.
+    pub jpeg: Option<std::sync::Arc<Vec<u8>>>,
 }
 
 /// An image placed on the page.

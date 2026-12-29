@@ -105,7 +105,7 @@ pub fn group_as_picture(graph: &ZoneGraph, id: u16, depth: usize) -> bool {
 pub fn object_as_picture(graph: &ZoneGraph, sendable: &Sendable, depth: usize) -> bool {
     let embedded = matches!(
         sendable.object.kind,
-        ObjectKind::Picture { .. } | ObjectKind::Movie | ObjectKind::QuickTime
+        ObjectKind::Picture { .. } | ObjectKind::Movie | ObjectKind::QuickTime { .. }
     );
     !embedded
         && !sendable.linked

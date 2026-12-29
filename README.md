@@ -27,7 +27,7 @@ and byte experiments, and every step is checked against libmwaw's output on 349 
 | Character runs (font id, face, size) | done |
 | Encodings: Mac Roman, Windows-1252, Shift-JIS (detected, or chosen by caller) | done |
 | Tokens: footnotes, mail-merge fields, page-number fields, inline graphics | done |
-| Pictures: embedded PICT and the saved preview, exported as PNG or PICT | done |
+| Pictures: embedded PICT and the saved preview, exported as PNG or PICT; QuickTime images (TIFF, raw, JPEG; `.jpg`) | done |
 | Graphics zones: shapes, polygons, pictures, styles, frames; page placement; reading order | done |
 | Drawings and page layouts as SVG (`cwk svg`) | done (text wrapping estimated) |
 | Painting bitmaps (PNG) and embedded EPS (`.eps`) | done |
@@ -76,6 +76,8 @@ curves, text frames with their text, embedded pictures as PNG.
 Painting bitmaps become `<name>-bitmap-<n>.png` and embedded EPS graphics
 `<name>-eps-<n>.eps` (copied unchanged).
 Pictures the PNG decoder cannot handle are written as `.pct` instead, and the output says so.
+QuickTime JPEG pictures (AppleWorks 6 photos) are written as `.jpg` as stored; QuickTime images
+with a codec we do not decode keep their data (`.pdf`, `.bin`) with a note.
 On the corpus: 182 pictures (175 as PNG), 594 bitmaps and 2 EPS programs; every picture libmwaw
 extracts is found (see [reports/images.md](reports/images.md)). The 7 PICT fallbacks are an
 upstream decoder bug ([docs/learnings/oxideav-pict-bug.md](docs/learnings/oxideav-pict-bug.md)).

@@ -1,10 +1,11 @@
 use super::*;
-use clarisworks::{Frame, Picture, PictureKind};
+use clarisworks::{Frame, Picture, PictureFormat, PictureKind, QuickTimeImage};
 
 fn picture(kind: PictureKind, data: Vec<u8>) -> Picture {
     Picture {
         offset: 0x40,
         kind,
+        format: PictureFormat::Pict,
         version: 2,
         frame: Frame {
             top: 0,
@@ -12,8 +13,28 @@ fn picture(kind: PictureKind, data: Vec<u8>) -> Picture {
             bottom: 2,
             right: 3,
         },
+        quicktime: None,
         data,
     }
+}
+
+/// A `QTIM` record of `codec` holding `payload`.
+fn qtim(codec: &str, payload: &[u8]) -> Picture {
+    let mut data = b"QTIM\0\x01\0\x01".to_vec();
+    data.extend_from_slice(codec.as_bytes());
+    data.extend_from_slice(&u32::try_from(payload.len()).unwrap().to_be_bytes());
+    data.extend_from_slice(payload);
+    let mut qtim = picture(PictureKind::Embedded, data);
+    qtim.format = PictureFormat::QuickTimeRecord;
+    qtim.version = 0;
+    qtim.quicktime = Some(QuickTimeImage {
+        codec: codec.into(),
+        width: 3,
+        height: 2,
+        depth: None,
+        payload: 16..16 + payload.len(),
+    });
+    qtim
 }
 
 /// A real 3x2 PICT made by the decoder crate's own encoder, without the
@@ -47,7 +68,7 @@ fn pict_files_get_the_512_byte_file_header() {
 
 #[test]
 fn converts_decodable_pictures_to_png() {
-    let png = to_png(&red_pict()).expect("png");
+    let png = picture_png(&picture(PictureKind::Embedded, red_pict())).expect("png");
     assert_eq!(&png[..8], b"\x89PNG\r\n\x1a\n");
 }
 
@@ -73,4 +94,39 @@ fn skips_the_preview_when_asked() {
     assert!(export(&pictures, "doc", &dir, ImageFormat::Pict, false)
         .unwrap()
         .is_empty());
+}
+
+#[test]
+fn writes_qtim_jpegs_as_they_are() {
+    let jpeg = b"\xff\xd8 not decoded here \xff\xd9";
+    for format in [ImageFormat::Png, ImageFormat::Pict] {
+        let images = render_pictures(&[qtim("JPG ", jpeg)], "doc", format, true);
+        assert_eq!(images[0].file_name, "doc-picture-1.jpg");
+        assert_eq!(images[0].bytes, jpeg);
+        assert!(images[0].note.contains("QuickTime 'JPG '"), "{}", images[0].note);
+    }
+}
+
+#[test]
+fn keeps_images_of_unknown_codecs_with_a_warning() {
+    let images = render_pictures(&[qtim("rle ", &[1, 2, 3])], "doc", ImageFormat::Png, true);
+    assert_eq!(
+        (images[0].file_name.as_str(), &images[0].bytes[..]),
+        ("doc-picture-1.bin", &[1, 2, 3][..])
+    );
+    assert!(images[0].note.contains("no decoder"), "{}", images[0].note);
+    let mut pict = picture(PictureKind::Embedded, red_pict());
+    pict.quicktime = qtim("rle ", &[]).quicktime;
+    let images = render_pictures(&[pict], "doc", ImageFormat::Png, true);
+    assert_eq!(images[0].file_name, "doc-picture-1.pct", "never a black PNG");
+    assert!(images[0].note.contains("no decoder"), "{}", images[0].note);
+}
+
+#[test]
+fn writes_qtim_pdf_data_as_pdf_files() {
+    let images = render_pictures(&[qtim("PDF ", b"%PDF-1.3")], "doc", ImageFormat::Png, true);
+    assert_eq!(
+        (images[0].file_name.as_str(), &images[0].bytes[..]),
+        ("doc-picture-1.pdf", &b"%PDF-1.3"[..])
+    );
 }

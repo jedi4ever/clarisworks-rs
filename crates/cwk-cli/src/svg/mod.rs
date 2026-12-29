@@ -8,7 +8,7 @@ mod base64;
 mod shapes;
 mod text;
 
-use crate::image_export::to_png;
+use crate::image_export::picture_png;
 use clarisworks::{Document, Encoding, ObjectKind, PageLayout, PlacedObject};
 use std::fmt::Write;
 use std::path::Path;
@@ -54,9 +54,9 @@ fn draw(doc: &Document, placed: &PlacedObject, flow: &mut TextFlow, out: &mut St
             shapes::frame_background(placed, out);
             flow.draw(*zone_id, *link_index, b, out);
         }
-        ObjectKind::Picture { data_offset } => {
+        ObjectKind::Picture { data_offset } | ObjectKind::QuickTime { data_offset } => {
             let picture = data_offset.and_then(|at| doc.pictures.iter().find(|p| p.offset == at));
-            match picture.map(|p| to_png(&p.data)) {
+            match picture.map(picture_png) {
                 Some(Ok(png)) => {
                     let _ = writeln!(
                         out,

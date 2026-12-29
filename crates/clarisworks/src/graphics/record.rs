@@ -151,7 +151,7 @@ fn decode_kind(
         RecordType::Chart => ObjectKind::Chart,
         RecordType::DatabaseField => ObjectKind::DatabaseField,
         RecordType::Movie => ObjectKind::Movie,
-        RecordType::QuickTime => ObjectKind::QuickTime,
+        RecordType::QuickTime => ObjectKind::QuickTime { data_offset: None },
         RecordType::Unknown(byte) => ObjectKind::Unknown(byte),
     })
 }
