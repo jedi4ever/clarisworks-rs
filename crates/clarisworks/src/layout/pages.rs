@@ -26,13 +26,14 @@ pub fn page_setup(graph: &ZoneGraph) -> PageSetup {
     graph.doc.page_setup.unwrap_or_else(PageSetup::fallback)
 }
 
-/// The printable height, or a drawing's master-page height when smaller.
+/// The printable height, or a drawing's master-page height when between
+/// half and all of it (corpus: one master record is only 36 points high).
 #[must_use]
 pub fn document_page_height(graph: &ZoneGraph) -> f32 {
     let text = page_setup(graph).text_height();
     let master = master_page_size(graph).map(|(_, h)| h);
     match master {
-        Some(h) if graph.doc.header.kind == DocumentKind::Drawing && h > 0.0 && h <= text => h,
+        Some(h) if graph.doc.header.kind == DocumentKind::Drawing && h >= 0.5 * text && h <= text => h,
         _ => text,
     }
 }

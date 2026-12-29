@@ -1,0 +1,140 @@
+//! Page placement for renderers (`Document::layout`): every object of the
+//! page-level graphics zones, nested groups flattened, with absolute
+//! page coordinates (points from the paper's top-left corner).
+//!
+//! Facts (ADR 0014, `docs/format/graphics.md`): objects of a zone live on
+//! one tall strip of pages (see `pages`); the strip starts at the top-left
+//! margin. Objects inside a group are stored relative to the group's
+//! top-left corner (corpus: 788 groups fit only that reading, none only
+//! the absolute one, 394 sit at the origin). Headers, footers and a
+//! drawing's master page are drawn on every page.
+
+use crate::layout::pages::{page_count, page_height_for, page_of, page_setup};
+use crate::layout::picture_rules::MAX_NESTING;
+use crate::layout::zone_graph::ZoneGraph;
+use crate::{Document, GraphicObject, ObjectKind, Rect};
+use serde::Serialize;
+use std::collections::HashSet;
+
+/// One object placed on a page.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct PlacedObject {
+    /// Bounds in points from the paper's top-left corner.
+    pub bounds: Rect,
+    /// How far the object was moved from its stored position (apply it to
+    /// polygon points and line ends, which are stored like `bounds`).
+    pub offset: (f32, f32),
+    /// The zone holding the object's record.
+    pub zone_id: u16,
+    pub object: GraphicObject,
+}
+
+/// One page: paper size and its objects, back to front.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct PageLayout {
+    /// 1-based page number.
+    pub number: u16,
+    pub width: f32,
+    pub height: f32,
+    pub objects: Vec<PlacedObject>,
+}
+
+struct Placer<'g, 'a> {
+    graph: &'g ZoneGraph<'a>,
+    origin: (f32, f32),
+    page_height: f32,
+    /// (page, object) pairs; page 0 means "on every page".
+    placed: Vec<(u16, PlacedObject)>,
+    active: HashSet<u16>,
+}
+
+impl Placer<'_, '_> {
+    /// Places the objects of zone `id`, whose origin sits at `offset` on the strip.
+    fn place_zone(&mut self, id: u16, offset: (f32, f32), every_page: bool, depth: usize) {
+        if depth > MAX_NESTING || !self.active.insert(id) {
+            return;
+        }
+        let Some(zone) = self.graph.groups.get(&id) else {
+            return;
+        };
+        let header_footer_block = self.graph.is_header_footer(id);
+        for object in &zone.objects {
+            let shows_header_footer = object
+                .linked_zone()
+                .is_some_and(|c| self.graph.is_header_footer(c));
+            let repeated = every_page || (!header_footer_block && shows_header_footer);
+            self.place_object(id, object, offset, repeated, depth);
+        }
+        self.active.remove(&id);
+    }
+
+    fn place_object(
+        &mut self,
+        zone_id: u16,
+        object: &GraphicObject,
+        offset: (f32, f32),
+        every_page: bool,
+        depth: usize,
+    ) {
+        let strip = object.bounds.translated(offset.0, offset.1);
+        let Some((page, shift)) = page_of(strip, self.page_height) else {
+            return;
+        };
+        let moved = (offset.0 + self.origin.0, offset.1 + self.origin.1 + shift);
+        let placed = PlacedObject {
+            bounds: object.bounds.translated(moved.0, moved.1),
+            offset: moved,
+            zone_id,
+            object: object.clone(),
+        };
+        self.placed
+            .push((if every_page { 0 } else { page.max(1) }, placed));
+        if let ObjectKind::Group { zone_id: inner } = object.kind {
+            self.place_zone(inner, (strip.left, strip.top), every_page, depth + 1);
+        }
+    }
+}
+
+/// Lays out every page of `doc`.
+#[must_use]
+pub fn layout_pages(doc: &Document) -> Vec<PageLayout> {
+    let graph = ZoneGraph::new(doc);
+    let setup = page_setup(&graph);
+    let mut placer = Placer {
+        graph: &graph,
+        origin: (setup.margin_left, setup.margin_top),
+        page_height: 0.0,
+        placed: vec![],
+        active: HashSet::new(),
+    };
+    if let Some(master) = graph.master {
+        placer.page_height = f32::INFINITY;
+        placer.place_zone(master, (0.0, 0.0), true, 0);
+    }
+    for &root in &graph.roots {
+        if let Some(zone) = graph.groups.get(&root) {
+            placer.page_height = page_height_for(&graph, zone);
+            placer.place_zone(root, (0.0, 0.0), false, 0);
+        }
+    }
+    let last = placer.placed.iter().map(|(page, _)| *page).max().unwrap_or(1);
+    let count = page_count(&graph).max(last).max(1);
+    let mut pages: Vec<PageLayout> = (1..=count)
+        .map(|number| PageLayout {
+            number,
+            width: setup.paper_width,
+            height: setup.paper_height,
+            objects: vec![],
+        })
+        .collect();
+    for (page, placed) in placer.placed {
+        if page == 0 {
+            for target in &mut pages {
+                target.objects.push(placed.clone());
+            }
+        } else if let Some(target) = pages.get_mut(usize::from(page - 1)) {
+            target.objects.push(placed);
+        }
+    }
+    pages
+}

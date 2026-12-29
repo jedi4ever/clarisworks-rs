@@ -2,7 +2,7 @@
 
 use crate::byte_reader::ByteReader;
 use crate::graphics::find_graphics_zones;
-use crate::layout::{parse_page_setup, text_reading_order, PageSetup, TextPiece};
+use crate::layout::{layout_pages, parse_page_setup, text_reading_order, PageLayout, PageSetup, TextPiece};
 use crate::picture::find_pictures;
 use crate::text_frame::parse_text_frame;
 use crate::{
@@ -86,9 +86,10 @@ impl Document {
             .join("\n")
     }
 
-    /// Placeholder until page placement lands.
+    /// Every page with its placed objects (shapes, pictures, text frames,
+    /// groups flattened) in absolute page coordinates, back to front.
     #[must_use]
-    pub fn layout(&self) -> Vec<u8> {
-        vec![]
+    pub fn layout(&self) -> Vec<PageLayout> {
+        layout_pages(self)
     }
 }

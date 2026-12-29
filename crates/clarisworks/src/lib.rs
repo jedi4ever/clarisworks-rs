@@ -34,7 +34,7 @@ pub use graphics::{
     ZoneKind,
 };
 pub use header::{parse_header, DocumentKind, Generation, Header};
-pub use layout::PageSetup;
+pub use layout::{PageLayout, PageSetup, PlacedObject};
 pub use picture::{Frame, Picture, PictureKind};
 pub use text_flow::{TextFlow, TextSection, TextToken, TokenKind};
 pub use text_frame::TextFrame;
