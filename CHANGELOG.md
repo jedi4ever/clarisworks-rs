@@ -24,7 +24,9 @@
   `Document.page` (US Letter when unknown).
 - `cwk svg`: one SVG per page.
 - Text sections (`TextFrame.sections`: columns, header/footer zones).
-- PDF: frames, shapes and pictures placed by `Document::layout()` (hooks 7–9).
+- PDF: frames, shapes and pictures placed by `Document::layout()` (hooks 7–9), drawn behind
+  the body; bodies and text boxes kept in linked frame chains (AppleWorks 6 columns) flow
+  through their frames; narrow fonts (Arial Narrow) drawn 82 % wide.
 - Resource limits for untrusted input: `Limits`, `parse_with`, `probe` (ADR 0017).
 - Kaitai Struct spec `docs/format/clarisworks.ksy` (header, `ETBL`, `SNAP`, text `DSET`),
   checked against the corpus by `make ksy-check`; `deny.toml` + `make deny`; `make msrv`

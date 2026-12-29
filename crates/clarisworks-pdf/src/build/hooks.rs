@@ -106,14 +106,19 @@ pub fn token_text(
     token_string(doc, frame, offset, encoding, pages)
 }
 
-/// HOOK(graphics layout): the frames that flow as body text: the body frame; without one,
-/// the text boxes `Document::layout()` does not place (drawings place theirs).
+/// HOOK(graphics layout): the frames that flow as body text: the body frame unless
+/// `Document::layout()` shows it in frames (AppleWorks 6 columns); without a body, the
+/// text boxes the layout does not place (drawings place theirs).
 #[must_use]
 pub fn body_frames(doc: &Document) -> Vec<&TextFrame> {
-    if let Some(main) = doc.main_text_frame() {
-        return vec![main];
-    }
     let placed = super::frames::placed_text_zones(doc);
+    if let Some(main) = doc.main_text_frame() {
+        return if placed.contains(&main.zone_id) {
+            Vec::new()
+        } else {
+            vec![main]
+        };
+    }
     doc.text_frames
         .iter()
         .filter(|f| matches!(f.position, FramePosition::Frame | FramePosition::Unknown(_)))
@@ -139,8 +144,7 @@ pub fn placed_items(
     page: &PageGeometry,
     measure: &dyn TextMeasure,
 ) -> Vec<PlacedItem> {
-    let _ = page;
-    super::frames::layout_items(doc, encoding, measure)
+    super::frames::layout_items(doc, encoding, page.content, measure)
 }
 
 /// HOOK(tables): the main table of a spreadsheet or database document (`Document.spreadsheets`,

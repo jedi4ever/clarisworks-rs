@@ -7,6 +7,7 @@
 mod bitmaps;
 mod frames;
 pub mod hooks;
+mod linked_frames;
 mod page_setup;
 mod pictures;
 mod reading_order;
@@ -51,15 +52,23 @@ pub fn build_pages_with(doc: &Document, encoding: Encoding, measure: &dyn TextMe
     // Placed frames and shapes go first: page-anchored graphics sit behind the body text.
     let mut placed = hooks::placed_items(doc, encoding, &geometry, measure);
     let mut flowed = flow_blocks(reading_order(doc, encoding).blocks, measure, &mut cursor);
+    // A body laid out in its frames (AppleWorks 6 columns): what still flows (pictures,
+    // notes) starts after the pages those frames fill.
+    let after_frames = if doc.main_text_frame().is_some() && hooks::body_frames(doc).is_empty() {
+        placed.iter().map(|p| p.page + 1).max().unwrap_or(0)
+    } else {
+        0
+    };
+    let shift = table_pages + after_frames;
     let mut flowed_pages = cursor.page_count();
-    if table_pages > 0 {
+    if shift > 0 {
         flowed_pages = if flowed.is_empty() {
             0
         } else {
-            flowed_pages + table_pages
+            flowed_pages + shift
         };
         for item in &mut flowed {
-            item.page += table_pages;
+            item.page += shift;
         }
     }
     placed.extend(flowed);

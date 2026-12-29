@@ -1,22 +1,34 @@
 //! Placed items from `Document::layout()` (ADR 0014): every page's objects back to front
-//! as shapes, text boxes (laid out inside their frame), pictures and painting bitmaps.
-//! Backs the frame hooks 7–9 in [`super::hooks`].
+//! as shapes, text boxes (laid out inside their frame), pictures and painting bitmaps; then
+//! the text of linked frame chains (`linked_frames`), on top. Backs hooks 7–9.
 
+use super::linked_frames::flow_through_frames;
 use super::shapes::{bounds_rect, shape_item};
-use super::{frame_paragraphs_on_page, picture_item, PageNumbers, PlacedItem};
+use super::{frame_paragraphs, frame_paragraphs_on_page, picture_item, PageNumbers, PlacedItem};
 use crate::layout::{lay_out_block, TextMeasure};
-use crate::model::{ImageItem, RenderItem, RgbaImage};
+use crate::model::{ImageItem, Rect, RenderItem, RgbaImage};
 use clarisworks::{
     Document, DocumentKind, Encoding, FramePosition, ObjectKind, PlacedObject, TextFrame, ZoneKind,
 };
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
-/// Every object the layout places, as render items with their 0-based page; text boxes
-/// show page-number fields for their page.
+/// Frames of one text zone: (link index, page, rectangle).
+type Chain = Vec<(u16, usize, Rect)>;
+
+/// Every object the layout places, as render items with their 0-based page. A text zone
+/// shown by one frame is laid out in it (with its page's page numbers); the body and
+/// zones shown by several linked frames flow through them, overflow on new pages in
+/// `content`.
 #[must_use]
-pub fn layout_items(doc: &Document, encoding: Encoding, measure: &dyn TextMeasure) -> Vec<PlacedItem> {
+pub fn layout_items(
+    doc: &Document,
+    encoding: Encoding,
+    content: Rect,
+    measure: &dyn TextMeasure,
+) -> Vec<PlacedItem> {
     let pages = doc.layout();
     let count = pages.len();
+    let chains = chains(doc);
     let mut items = Vec::new();
     for page in &pages {
         let index = usize::from(page.number.saturating_sub(1));
@@ -25,22 +37,26 @@ pub fn layout_items(doc: &Document, encoding: Encoding, measure: &dyn TextMeasur
             count,
         };
         for placed in &page.objects {
-            if let Some(item) = render_item(doc, placed, encoding, numbers, measure) {
+            if let Some(item) = render_item(doc, placed, &chains, encoding, numbers, measure) {
                 items.push(PlacedItem { page: index, item });
             }
         }
     }
+    for (zone_id, chain) in &chains {
+        let Some(frame) = flowing_frame(doc, *zone_id, chain) else {
+            continue;
+        };
+        let rects: Vec<(usize, Rect)> = chain.iter().map(|&(_, page, rect)| (page, rect)).collect();
+        let paragraphs = frame_paragraphs(doc, frame, encoding);
+        items.extend(flow_through_frames(&paragraphs, &rects, content, measure));
+    }
     items
 }
 
-/// Text zones the layout shows in a frame of their own.
+/// Text zones the layout shows in frames (their text is not flowed again).
 #[must_use]
 pub fn placed_text_zones(doc: &Document) -> HashSet<u16> {
-    doc.layout()
-        .iter()
-        .flat_map(|page| &page.objects)
-        .filter_map(|placed| placed_text_frame(doc, placed).map(|frame| frame.zone_id))
-        .collect()
+    chains(doc).into_keys().collect()
 }
 
 /// File offsets of the pictures the layout places.
@@ -56,17 +72,53 @@ pub fn placed_picture_offsets(doc: &Document) -> HashSet<usize> {
         .collect()
 }
 
+/// Frames per text zone, in link order then page order; headers, footers and footnotes
+/// are drawn elsewhere and left out.
+fn chains(doc: &Document) -> BTreeMap<u16, Chain> {
+    let mut chains: BTreeMap<u16, Chain> = BTreeMap::new();
+    for page in doc.layout() {
+        let index = usize::from(page.number.saturating_sub(1));
+        for placed in &page.objects {
+            if let ObjectKind::TextFrame { zone_id, link_index } = placed.object.kind {
+                if shown_text(doc, zone_id).is_some() {
+                    chains
+                        .entry(zone_id)
+                        .or_default()
+                        .push((link_index, index, bounds_rect(placed)));
+                }
+            }
+        }
+    }
+    for chain in chains.values_mut() {
+        chain.sort_by_key(|&(link, page, _)| (link, page));
+    }
+    chains
+}
+
+/// The frame whose text flows through `chain`: the body, or a zone shown by several
+/// linked frames (repeats of one frame on every page do not count).
+fn flowing_frame<'a>(doc: &'a Document, zone_id: u16, chain: &Chain) -> Option<&'a TextFrame> {
+    let frame = shown_text(doc, zone_id)?;
+    let linked = chain.iter().any(|&(link, _, _)| link != chain[0].0);
+    (frame.position == FramePosition::Main || linked).then_some(frame)
+}
+
 fn render_item(
     doc: &Document,
     placed: &PlacedObject,
+    chains: &BTreeMap<u16, Chain>,
     encoding: Encoding,
     numbers: PageNumbers,
     measure: &dyn TextMeasure,
 ) -> Option<RenderItem> {
     let rect = bounds_rect(placed);
     match placed.object.kind {
-        ObjectKind::TextFrame { .. } => {
-            let frame = placed_text_frame(doc, placed)?;
+        ObjectKind::TextFrame { zone_id, .. } => {
+            let chain = chains.get(&zone_id)?;
+            if flowing_frame(doc, zone_id, chain).is_some() {
+                return None; // flowed through the chain afterwards
+            }
+            let frame = shown_text(doc, zone_id)?;
             let paragraphs = frame_paragraphs_on_page(doc, frame, encoding, Some(numbers));
             Some(RenderItem::TextBlock(lay_out_block(
                 text_room(rect),
@@ -97,32 +149,24 @@ fn render_item(
     }
 }
 
-/// The box text is laid out in: the frame, a fifth taller (plus 4 points). The bundled
-/// Liberation fonts have taller lines than the Mac fonts the frames were sized for, and a
-/// block drops every line that does not fit, so a one-line title in a tight frame vanished
-/// (corpus: "Certificate 4", "Annual Report").
-fn text_room(frame: crate::model::Rect) -> crate::model::Rect {
-    crate::model::Rect {
+/// The box a lone text box's text is laid out in: the frame, a fifth taller (plus 4
+/// points). The bundled Liberation fonts have taller lines than the Mac fonts the frames
+/// were sized for, and a block drops every line that does not fit, so a one-line title in
+/// a tight frame vanished (corpus: "Certificate 4", "Annual Report").
+fn text_room(frame: Rect) -> Rect {
+    Rect {
         height: frame.height * 1.2 + 4.0,
         ..frame
     }
 }
 
-/// The text frame a placed object shows in a box of its own: the first frame of a
-/// linked chain, and not the body, a header, footer or footnote (drawn elsewhere).
-fn placed_text_frame<'a>(doc: &'a Document, placed: &PlacedObject) -> Option<&'a TextFrame> {
-    let ObjectKind::TextFrame {
-        zone_id,
-        link_index: 0,
-    } = placed.object.kind
-    else {
-        return None;
-    };
+/// The text frame a frame object shows, unless it is a header, footer or footnote.
+fn shown_text(doc: &Document, zone_id: u16) -> Option<&TextFrame> {
     doc.text_frames.iter().find(|frame| {
         frame.zone_id == zone_id
             && !matches!(
                 frame.position,
-                FramePosition::Main | FramePosition::Header | FramePosition::Footer | FramePosition::Footnote
+                FramePosition::Header | FramePosition::Footer | FramePosition::Footnote
             )
     })
 }

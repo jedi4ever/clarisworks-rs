@@ -116,6 +116,35 @@ fn text_boxes_are_placed_in_their_frame_and_not_flowed() {
 }
 
 #[test]
+fn a_body_shown_in_linked_column_frames_flows_through_them() {
+    let mut bytes = document_start(&PageSpec::letter(5));
+    bytes.extend_from_slice(&text_zone(5, 1, 0, b"first\rsecond"));
+    // Two frames of the body (link 0 and 1), side by side; each holds one short line.
+    let left = RecordSpec::zone_link([0.0, 0.0, 14.0, 200.0], 1, 0);
+    let right = RecordSpec::zone_link([0.0, 250.0, 14.0, 450.0], 1, 1);
+    bytes.extend_from_slice(&graphics_zone(5, 2, &[record(5, &left), record(5, &right)]));
+    let pages = pages(&bytes);
+    let blocks: Vec<(f32, String)> = pages[0]
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            RenderItem::TextBlock(b) => Some((
+                b.rect.x,
+                b.lines
+                    .iter()
+                    .flat_map(|l| l.segments.iter().map(|s| s.text.clone()))
+                    .collect(),
+            )),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        blocks,
+        [(54.0, "first".to_string()), (304.0, "second".to_string())]
+    );
+}
+
+#[test]
 fn a_drawing_places_its_text_boxes_instead_of_flowing_them() {
     let mut bytes = support::header(5, 0, 512);
     bytes.extend_from_slice(&graphics_zone(5, 1, &[zone_link(7, [10.0, 10.0, 50.0, 200.0])]));

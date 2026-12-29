@@ -252,3 +252,20 @@ Approaches tried that did not work, with the evidence. Newest first.
 - **Why:** both modelled libmwaw's "draw as picture" choice; the zone-graph rules
   (`picture_rules.rs`) cover root groups too. `ZoneSummary` was removed; its tests now assert
   libmwaw's flush of unreached text boxes after the body.
+
+## Bundling Liberation Sans Narrow for Arial Narrow (2026-12-29)
+
+- **Tried:** adding the four Liberation Sans Narrow files next to the bundled Liberation 2 set.
+- **Observed:** their licence is GPL-2 with a font exception (Liberation 1.07), not the OFL of
+  the other Liberation files.
+- **Why:** the crate bundles permissive licences only; narrow names now scale the regular
+  family horizontally to 82 % instead (ADR 0016 update).
+
+## Text boxes clipped to their stored height (2026-12-29)
+
+- **Tried:** laying out a placed text box exactly in its frame.
+- **Observed:** one-line titles in tight frames vanished ("Certificate 4", "Annual Report"):
+  a Liberation line is taller than the Mac font line the frame was sized for, and a block
+  drops lines that do not fit.
+- **Why:** lone text boxes get a fifth more height (plus 4 points); chains fill whole
+  paragraphs and let an oversized first paragraph overflow its frame.
