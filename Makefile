@@ -90,3 +90,12 @@ ksy-check:
 FUZZ_SECONDS ?= 300
 fuzz:
 	cd fuzz && cargo +nightly fuzz run parse -- -max_total_time=$(FUZZ_SECONDS) -max_len=131072 -rss_limit_mb=2048 -timeout=10
+
+# Release binaries cross-compiled with cargo-zigbuild + Zig (ADR 0020, docs/building.md).
+# Not part of `make check`. Output in target/dist/.
+.PHONY: macos dist-linux
+macos:
+	scripts/build-macos.sh
+
+dist-linux:
+	scripts/build-linux-musl.sh

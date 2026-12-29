@@ -116,6 +116,20 @@ WebAssembly: `make wasm`, then `wasm-bindgen --target web` on
 `renderPdf` the module is 7.5 MB (3.3 MB gzipped, mostly fonts); build with
 `--no-default-features` for the 0.26 MB parser-only module.
 
+### On a Mac
+
+Download `cwk-<version>-macos-universal.tar.gz` (Apple Silicon and Intel, macOS 11 or later), then:
+
+```sh
+tar xzf cwk-*-macos-universal.tar.gz && cd cwk-*-macos-universal
+xattr -d com.apple.quarantine cwk   # the binary is ad-hoc signed, not notarised
+./cwk info letter.cwk
+```
+
+To build it on the Mac instead: install rustup and `xcode-select --install`, then
+`cargo build --release -p cwk-cli`. To build the Mac binary from Linux: `make macos`
+(needs Zig and cargo-zigbuild; see [docs/building.md](docs/building.md), ADR 0020).
+
 ## Development
 
 ```sh
@@ -128,6 +142,8 @@ make coverage       # needs scripts/build-libmwaw-debug.sh; writes reports/cover
 make deny           # licences/advisories/sources of dependencies (needs cargo-deny; deny.toml)
 make msrv           # build with the rust-version in Cargo.toml (needs rustup)
 make ksy-check      # docs/format/clarisworks.ksy vs the corpus (needs Java, Kaitai compiler, uv)
+make macos          # universal macOS binary from Linux into target/dist/ (docs/building.md)
+make dist-linux     # static x86_64 Linux (musl) binary into target/dist/
 make pdf-smoke      # renders five corpus files with cwk pdf (checks text with pdftotext)
 cargo run -q -p cwk-cli -- serve --root DIR  # web viewer (docs/viewer.md); the Python one in tools/viewer until retired
 ```

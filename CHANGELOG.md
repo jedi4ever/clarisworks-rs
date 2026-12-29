@@ -2,6 +2,10 @@
 
 ## 0.1.0 (unreleased)
 
+- macOS builds from Linux: `make macos` cross-compiles a universal (arm64 + x86_64, macOS 11+)
+  `cwk` with cargo-zigbuild and Zig, no Apple SDK, into `target/dist/` with a tarball holding
+  the README and licences; `make dist-linux` builds a static musl binary; a tag-triggered
+  release workflow builds and tests natively on macOS (ADR 0020, `docs/building.md`).
 - Header: generation byte (ClarisWorks 1 to AppleWorks 6) and document kind.
 - Text frames found by scanning `DSET` tags and validated against the chunk descriptors.
 - Character runs (font id, face bits, size) for all generations.
