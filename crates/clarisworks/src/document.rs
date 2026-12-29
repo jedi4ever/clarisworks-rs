@@ -1,12 +1,15 @@
 //! The parsed document: header plus every text frame found in the file.
 
 use crate::plain_text::Renderer;
+use crate::style::{font_encoding_hint, font_name};
 use crate::{
-    parse_with, Bitmap, Database, DocumentKind, Encoding, FramePosition, Header, LimitedParseError, Limits,
-    ParseError, Picture, PostScript, Spreadsheet, TextFrame, ZoneSummary,
+    parse_with, Bitmap, Database, DocumentKind, Encoding, FontName, FramePosition, Header, LimitedParseError,
+    Limits, PageSetup, ParagraphRun, ParseError, Picture, PostScript, Ruler, Spreadsheet, StyleSheet,
+    TextFrame, ZoneSummary,
 };
 use serde::Serialize;
 
+/// A parsed document. Not `Eq`: page setup, rulers and cell numbers hold floats.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Document {
     pub header: Header,
@@ -24,6 +27,14 @@ pub struct Document {
     pub spreadsheets: Vec<Spreadsheet>,
     /// Databases in file order.
     pub databases: Vec<Database>,
+    /// Page size, margins, header/footer zones (`DocHeader`, `DocInfo`, print record).
+    pub page: Option<PageSetup>,
+    /// Font table: by position in v4–6, by Mac font number in v1–3 (see [`Document::font_name`]).
+    pub fonts: Vec<FontName>,
+    /// Paragraph formats; [`ParagraphRun::ruler_id`] indexes this list.
+    pub rulers: Vec<Ruler>,
+    /// Named styles (v4–6).
+    pub styles: StyleSheet,
 }
 
 /// Parses a whole file. Unknown or damaged zones are skipped, never guessed.
@@ -40,6 +51,26 @@ pub fn parse(bytes: &[u8]) -> Result<Document, ParseError> {
 }
 
 impl Document {
+    /// Name of the font a [`crate::CharRun::font_id`] refers to, for every
+    /// generation (v1–3 fall back to the classic Mac font numbers).
+    #[must_use]
+    pub fn font_name(&self, font_id: u16) -> Option<&[u8]> {
+        font_name(&self.fonts, self.header.generation, font_id)
+    }
+
+    /// The character set a run's font implies (Symbol, Japanese, …), so
+    /// text can be decoded per run; `None` for an unknown v4–6 font id.
+    #[must_use]
+    pub fn font_encoding_hint(&self, font_id: u16) -> Option<crate::FontEncoding> {
+        font_encoding_hint(&self.fonts, self.header.generation, font_id)
+    }
+
+    /// The ruler of a paragraph run.
+    #[must_use]
+    pub fn paragraph_ruler(&self, run: &ParagraphRun) -> Option<&Ruler> {
+        self.rulers.get(usize::from(run.ruler_id?))
+    }
+
     /// The body text frame (zone 1), if the document has one.
     #[must_use]
     pub fn main_text_frame(&self) -> Option<&TextFrame> {

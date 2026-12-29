@@ -16,6 +16,8 @@ Every fact names its source: **libmwaw** (function in `src/lib/ClarisWks*.cxx`),
 | [bitmaps.md](bitmaps.md) | painting bitmap zones, colour map, pixel rows | `bitmap/` |
 | [postscript.md](postscript.md) | embedded EPS programs | `postscript.rs` |
 | [tables.md](tables.md) | spreadsheet / database cell table, cells, formulas, fields, records | `table/` |
+| [page-setup.md](page-setup.md) | DocHeader, print record, DocInfo: page size, margins, header/footer ids | `style/page_setup.rs`, `style/print_info.rs` |
+| [styles.md](styles.md) | record lists, end table, STYL zone, font names and encodings, colours, paragraph runs, rulers, named styles | `style/` |
 
 All integers are big-endian unless noted.
 

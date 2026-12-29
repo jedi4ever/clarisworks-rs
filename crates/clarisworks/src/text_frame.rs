@@ -3,6 +3,7 @@
 
 use crate::byte_reader::ByteReader;
 use crate::char_run::{parse_runs, CharRun};
+use crate::style::{parse_paragraph_runs, ParagraphRun};
 use crate::text_blocks::{parse_descriptors, read_blocks};
 use crate::token::{parse_tokens, Token};
 use crate::{FramePosition, Generation};
@@ -20,6 +21,8 @@ pub struct TextFrame {
     pub runs: Vec<CharRun>,
     /// Footnote anchors, inline graphics and fields, in block order.
     pub tokens: Vec<Token>,
+    /// Paragraph runs; empty when the block does not validate.
+    pub paragraphs: Vec<ParagraphRun>,
 }
 
 /// Field offsets inside a DSET zone, counted from its tag.
@@ -75,6 +78,7 @@ pub fn parse_text_frame(reader: &ByteReader, offset: usize, generation: Generati
         text,
         runs,
         tokens,
+        paragraphs: parse_paragraph_runs(head[0].body, generation).unwrap_or_default(),
     })
 }
 

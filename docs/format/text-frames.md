@@ -34,6 +34,7 @@ Child entries (one per column/page) sit in the last *N* × 24 / 28 / 30 bytes of
 Each block is a 32-bit length followed by that many bytes; a zero length is an empty block.
 
 1. paragraph runs: 6 bytes each (v1) or 8 (later): start u32, ruler/style id i16, flags i16
+   (decoded into `TextFrame.paragraphs`, see [styles.md](styles.md))
 2. character runs (below)
 3. tokens (footnotes, fields, page numbers, inline graphics; [text-tokens.md](text-tokens.md)),
    followed by one name block per field token

@@ -116,6 +116,7 @@ mod tests {
             text: text.to_vec(),
             runs: vec![],
             tokens: vec![],
+            paragraphs: vec![],
         };
         let frames = [frame];
         super::render(&mut Renderer::new(&frames, &[], Encoding::MacRoman), &frames[0])

@@ -14,6 +14,9 @@ bytes ─> parse_header ─────────────> Header { genera
                                         └─ join chunks, drop final NUL ─> TextFrame.text (raw bytes)
 
    └──> other DSET zones ──> summarise_zone ─> ZoneSummary { kind, group objects }
+   └──> header area: DocHeader, print record (scan), DocInfo ──> PageSetup
+   └──> end table ─> STYL zone lists (v4–6) / header ruler list + FNTM zone (v1–3)
+                       ─> fonts, rulers, StyleSheet; paragraph runs get ruler_id
 
    └──> every 32-bit length followed by PICT data ──> parse_picture (validate, else skip)
                                         └─ Picture { kind: Embedded | Preview, version, frame, data }
@@ -34,6 +37,8 @@ Document { header, text_frames, zones, pictures, bitmaps, postscript, spreadshee
                                            ─> cwk table: CSV (database header = field names)
                                            ─> cwk images: PNG via oxideav-pict, else .pct;
                                               bitmaps as PNG, EPS as .eps
+Document { header, text_frames, pictures, page, fonts, rulers, styles } ─> plain_text(encoding)   (body frame, CR → newline)
+                                           ─> cwk images: PNG via oxideav-pict, else .pct
                                  ─> serde JSON               (cwk json, parseToJson)
                                  ─> clarisworks-pdf          (cwk pdf, renderPdf)
 ```
@@ -67,6 +72,8 @@ make differential ─> reports/differential.md          (verdict per file, per k
                   ─> reports/images.md                (pictures: both / only libmwaw / only us)
                   ─> reports/encodings.md             (detected encodings vs reports/encodings-expected.txt)
                   ─> reports/tables.md                (cwk table CSV vs mwaw2csv, cell by cell)
+make page-oracle  ─> corpus/oracle-pages/             (libmwaw's first page span, points)
+                  ─> reports/pages.md                 (page size and margins, when the page oracle exists)
 make coverage     ─> reports/coverage.md              (what libmwaw itself explains)
 ```
 
@@ -86,6 +93,10 @@ type: that ranking is the to-do list for reverse engineering.
   records } ]`; values are tagged (`Number { value, raw }`, `Text`, `Formula { tokens, expr,
   text, cached }`, `Blank`, ..).
 - Oracle CSV: libmwaw's `mwaw2csv` output; its header line is `Col1..N`, not field names.
+  [ { offset, zone_id, position, text: [bytes], runs: [ { start, font_id, face, size, color },
+  … ], paragraphs: [ { start, style_ref, ruler_id } ] } ], pictures, page, fonts, rulers,
+  styles }`. Distances are in points as stored (ADR 0013).
+  `text` is a byte array on purpose (no lossy decoding).
 - Oracle files: libmwaw's UTF-8 text, one file per corpus file.
 
 ## Troubleshooting
@@ -121,3 +132,6 @@ type: that ranking is the to-do list for reverse engineering.
   `clarisworks-pdf/src/build/hooks.rs`. CJK text is drawn as boxes (no CJK font bundled).
 - Tokens (footnotes, mail-merge fields, page numbers), paragraph rulers, font names, styles,
   spreadsheets, databases, graphics and charts are not decoded yet (see roadmap).
+- Page setup, font names, colours, paragraph rulers and named styles are decoded (ADR 0013);
+  character styles (`CHAR`) and list levels are not.
+- Tokens (footnotes, mail-merge fields, page numbers), spreadsheets, databases, graphics and charts are not decoded yet (see roadmap).

@@ -1,7 +1,7 @@
 # One entry point for every gate. `make check` is what the hooks run.
 PYTHON ?= /usr/bin/python3
 
-.PHONY: check fmt lint lint-md lint-python lint-shell image-oracle oracle test test-python file-size wasm wasm-smoke corpus differential coverage fuzz pdf-smoke
+.PHONY: check fmt lint lint-md lint-python lint-shell image-oracle oracle test test-python file-size wasm wasm-smoke corpus differential coverage fuzz pdf-smoke page-oracle
 
 check: fmt lint lint-md lint-python lint-shell file-size test test-python
 
@@ -53,6 +53,9 @@ oracle:
 	$(PYTHON) tools/corpus/make_oracle.py corpus
 
 # Pictures libmwaw extracts (needs scripts/build-libmwaw-debug.sh).
+page-oracle:
+	$(PYTHON) tools/corpus/make_page_oracle.py corpus
+
 image-oracle:
 	$(PYTHON) tools/corpus/make_image_oracle.py corpus
 

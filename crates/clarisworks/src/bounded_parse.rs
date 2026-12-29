@@ -63,7 +63,7 @@ pub fn parse_with(bytes: &[u8], limits: &Limits) -> Result<Document, LimitedPars
     limits.check(LimitKind::FileBytes, bytes.len())?;
     let header = parse_header(bytes)?;
     let reader = ByteReader::new(bytes);
-    let mut text_frames = Vec::new();
+    let mut text_frames: Vec<crate::TextFrame> = Vec::new();
     let mut text_bytes = 0usize;
     for offset in reader.find_tags(*b"DSET") {
         let Some(frame) = parse_text_frame(&reader, offset, header.generation) else {
@@ -77,10 +77,16 @@ pub fn parse_with(bytes: &[u8], limits: &Limits) -> Result<Document, LimitedPars
     let pictures = find_pictures(&reader, bytes.len());
     limits.check(LimitKind::Pictures, pictures.len())?;
     let (spreadsheets, databases) = crate::table::find_tables(&reader, header.generation_byte);
+    let styles = crate::style::parse_styles(&reader, bytes.len(), header.generation);
+    crate::style::resolve_rulers(&mut text_frames, &styles, header.generation);
     Ok(Document {
         header,
         spreadsheets,
         databases,
+        page: styles.page,
+        fonts: styles.fonts,
+        rulers: styles.rulers,
+        styles: styles.sheet,
         text_frames,
         pictures,
         bitmaps: find_bitmaps(&reader, header.generation),

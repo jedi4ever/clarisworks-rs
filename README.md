@@ -34,6 +34,9 @@ and byte experiments, and every step is checked against libmwaw's output on 349 
 | Paragraph rulers, font names | next (see roadmap) |
 | PDF rendering (`cwk pdf`, `renderPdf`): body text, headers/footers, pictures; US Letter defaults until page setup lands | done (first slice) |
 | Frame placement, drawings, charts; spreadsheet cell formats; tables and bitmaps in PDF | planned |
+| Page setup, font names (+ encoding hint), colours, paragraph rulers, named styles | done (model; 341/345 page setups match libmwaw) |
+| Footnote / field tokens, character styles | next (see roadmap) |
+| Frame placement, drawings, spreadsheets, databases, charts | planned |
 
 Differential results on the corpus are in [reports/differential.md](reports/differential.md)
 (text), [reports/tables.md](reports/tables.md) (CSV) and [reports/images.md](reports/images.md).
@@ -45,6 +48,8 @@ Spreadsheet and database documents' text is their tab-separated grid.
 cargo build --release -p cwk-cli
 ./target/release/cwk info letter.cwk
 ./target/release/cwk text letter.cwk                     # encoding detected; or --encoding mac-roman
+./target/release/cwk info letter.cwk          # kind, frames, page size, margins, fonts, rulers
+./target/release/cwk text --encoding mac-roman letter.cwk
 ./target/release/cwk json letter.cwk
 ./target/release/cwk images --out pictures letter.cwk     # PNG; --format pict keeps the originals
 ./target/release/cwk table budget.cws > budget.csv        # first table as CSV; --out DIR writes all

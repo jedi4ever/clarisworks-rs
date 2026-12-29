@@ -1,0 +1,61 @@
+//! Runs the real `cwk info` binary on synthetic documents with and without
+//! page setup.
+
+use std::process::Command;
+
+/// A ClarisWorks 5 file: header, `DocHeader` (Letter, margins 72/54/36/18),
+/// a print record, its three blocks, the `DocInfo` and a `DSET` tag.
+fn document_with_page_setup() -> Vec<u8> {
+    let mut bytes = vec![5, 7, 0xe1, 0, b'B', b'O', b'B', b'O'];
+    bytes.resize(20, 0);
+    for word in [1u16, 0, 0, 0, 0, 792, 612, 72, 54, 36, 18] {
+        bytes.extend_from_slice(&word.to_be_bytes());
+    }
+    bytes.resize(0x200, 0);
+    bytes.extend_from_slice(&[0, 0, 0, 0x78]);
+    let record = bytes.len();
+    for word in [3u16, 0, 72, 72, 0, 0, 734, 576, 0xffee, 0xffee, 774, 594] {
+        bytes.extend_from_slice(&word.to_be_bytes());
+    }
+    bytes.resize(record + 0x78 + 12, 0);
+    let doc_info = bytes.len();
+    bytes.resize(doc_info + 372, 0);
+    bytes[doc_info + 31] = 1;
+    bytes[doc_info + 33] = 1;
+    bytes.extend_from_slice(b"DSET");
+    bytes.resize(bytes.len() + 64, 0);
+    bytes
+}
+
+fn info(name: &str, bytes: &[u8]) -> String {
+    let path = std::env::temp_dir().join(format!("cwk-info-{name}-{}.cwk", std::process::id()));
+    std::fs::write(&path, bytes).unwrap();
+    let result = Command::new(env!("CARGO_BIN_EXE_cwk"))
+        .args(["info", path.to_str().unwrap()])
+        .output()
+        .unwrap();
+    let _ = std::fs::remove_file(&path);
+    assert!(result.status.success());
+    String::from_utf8(result.stdout).unwrap()
+}
+
+#[test]
+fn prints_page_size_margins_fonts_and_rulers() {
+    let out = info("page", &document_with_page_setup());
+    assert!(
+        out.contains("page: 612 x 792 pt, margins top 72 left 54 bottom 36 right 18"),
+        "{out}"
+    );
+    assert!(
+        out.contains("header: none, footer: none, pages: 1 across x 1 down"),
+        "{out}"
+    );
+    assert!(out.contains("fonts: 0\n") && out.contains("rulers: 0\n"), "{out}");
+}
+
+#[test]
+fn says_when_the_page_setup_is_unknown() {
+    let mut bytes = vec![5, 7, 0xe1, 0, b'B', b'O', b'B', b'O'];
+    bytes.resize(400, 0);
+    assert!(info("bare", &bytes).contains("page: unknown\n"));
+}

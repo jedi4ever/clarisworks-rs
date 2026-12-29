@@ -27,6 +27,8 @@
 | `encoding` | `Encoding`: Mac Roman, Windows-1252, Shift-JIS |
 | `encoding_detection` | `EncodingChoice`, `Document::detect_encoding` |
 | `plain_text` | `Renderer`: text the way libmwaw's text output reads it (footnotes, fields, inline graphics) |
+| `plain_text` | renders raw text the way libmwaw's text output does |
+| `style` | `PageSetup`, `FontName`, `FontEncoding`, `Rgb`, `Ruler`, `ParagraphRun`, `StyleSheet`: page setup (`page_setup`, `print_info`), end table and STYL zone (`end_table`, `style_zone`, `record_list`), fonts (`font_table`, `font_encoding`), `colors`, `ruler`, `paragraph_run`, `style_sheet` |
 | `picture` | `Picture`, `PictureKind`, `Frame`, `find_pictures`: embedded PICT and the preview |
 | `bitmap/` | `Bitmap`, `find_bitmaps`: bitmap zone header, colour map, pixel layout, `to_rgba` |
 | `postscript` | `PostScript`, `find_postscript`: length-prefixed EPS programs |
