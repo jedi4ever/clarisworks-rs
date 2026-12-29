@@ -34,3 +34,4 @@
 | 0031 | [AppleWorks itself as the page oracle: Mac OS 9 in QEMU, printing to PostScript](0031-appleworks-print-ground-truth-in-an-emulator.md) | accepted |
 | 0032 | [A static, client-side web viewer: one page, a module worker, the wasm module](0032-static-client-side-web-viewer.md) | accepted |
 | 0033 | [Conventional CLI help from a hand-written help module, not clap](0033-cli-help.md) | accepted |
+| 0035 | [Rename `clarisworks-pdf` to `clarisworks-render`](0035-rename-pdf-crate-to-render.md) | accepted |

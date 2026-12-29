@@ -6,7 +6,7 @@ copied: copyleft code (libmwaw, libwps, libetonyek, unfair-office, ImHex, pandoc
 ideas and facts only (ADR 0002). Branch areas name the parallel feature branches:
 **core** (this branch / lead), **tokens** (tokens + encoding detection), **tables** (spreadsheets,
 databases, `cwk table`), **layout** (page setup, fonts, rulers), **graphics** (frame layout,
-`cwk svg`), **bitmaps** (bitmaps, EPS, fuzzing), **pdf** (`clarisworks-pdf`, `cwk pdf`).
+`cwk svg`), **bitmaps** (bitmaps, EPS, fuzzing), **pdf** (`clarisworks-render`, `cwk pdf`).
 
 ## Reference decoders (Document Liberation Project)
 
@@ -107,7 +107,7 @@ synthetic file) is what our `tests/support` already does.
 | Declarative parsing (binrw/deku derive) | binrw, deku | Not now: our zones are found by validation chains, lengths come from other zones, and we want `Option` everywhere; derive macros add proc-macro deps and hide reads. Revisit for fixed records (print record, rulers) | – | layout |
 | Kaitai `.ksy` as an executable spec | kaitai_struct | Done: `docs/format/clarisworks.ksy` + `make ksy-check` | done | core |
 | Reader → AST → writer split with a log of warnings | pandoc `Logging.hs`, readers/writers | `Document` stays the AST; text/SVG/PDF writers consume it; diagnostics collected, not printed | M | pdf, graphics |
-| Validate generated PDFs (PDF/A, Ghostscript re-write check, reference snapshots) | krilla `validate.rs`, `check_gs.py`, `refs/` | `clarisworks-pdf` could use krilla (MIT/Apache) or at least its snapshot + validator approach | M | pdf |
+| Validate generated PDFs (PDF/A, Ghostscript re-write check, reference snapshots) | krilla `validate.rs`, `check_gs.py`, `refs/` | `clarisworks-render` could use krilla (MIT/Apache) or at least its snapshot + validator approach | M | pdf |
 
 ## Findings from implementing
 
@@ -121,7 +121,7 @@ synthetic file) is what our `tests/support` already does.
   docs.rs): `src/systems/macintosh/quickdraw/fonts/classic_metrics.rs` publishes
   `GetFontInfo` ascent/descent/leading measured on Mac OS 9.0 for the built-in families at
   6–48 points. We use the numbers as facts for line heights (ADR 0023,
-  `clarisworks-pdf/src/fonts/mac_metrics.rs`, own code); nothing was copied. Area: layout.
+  `clarisworks-render/src/fonts/mac_metrics.rs`, own code); nothing was copied. Area: layout.
 
 ## Top 10 improvements, ranked
 

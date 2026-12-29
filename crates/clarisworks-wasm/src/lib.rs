@@ -62,7 +62,7 @@ pub fn render_html(bytes: &[u8], encoding: &str) -> Result<String, JsError> {
 
 /// The document as Markdown (CommonMark + GFM tables and footnotes, in reading order;
 /// ADR 0026): a string, with `\[picture N\]` placeholders for pictures. `encoding` as for
-/// [`plain_text`]; cargo feature `pdf` (the writer lives in `clarisworks-pdf`).
+/// [`plain_text`]; cargo feature `pdf` (the writer lives in `clarisworks-render`).
 ///
 /// # Errors
 ///

@@ -54,7 +54,7 @@ bytes 4 to 7 are `BOBO` (most Mac files have no extension); hidden files and fol
 symlinked folders are skipped. On the public corpus all 349 files are listed (274 of them
 without a document extension).
 
-The document tab shows the rendered document (`clarisworks_pdf::render_html`, the same pages
+The document tab shows the rendered document (`clarisworks_render::render_html`, the same pages
 as `cwk html` and `cwk pdf`) in a sandboxed frame with a strict Content-Security-Policy.
 
 ## Navigation

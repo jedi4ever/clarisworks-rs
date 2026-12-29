@@ -1,10 +1,10 @@
 //! The markdown tab's preview: the Markdown as HTML, made safe for the viewer page with the
 //! policy of `cwk serve` (ADR 0028): raw HTML is shown as text, links survive only as
-//! `http`, `https` and `mailto` URLs (`clarisworks_pdf::links::safe_url`, written with
+//! `http`, `https` and `mailto` URLs (`clarisworks_render::links::safe_url`, written with
 //! `rel="noopener noreferrer"`). Images are dropped (their text stays): the Markdown only
 //! has picture placeholders, and the page must not load anything from the network.
 
-use clarisworks_pdf::links::safe_url;
+use clarisworks_render::links::safe_url;
 use pulldown_cmark::{html, CowStr, Event, Options, Parser, Tag, TagEnd};
 
 /// `markdown` as safe HTML.

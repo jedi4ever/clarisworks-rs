@@ -24,10 +24,10 @@ as it lands.
 1. **krilla 0.8.2**, pinned (`=0.8.2`), `default-features = false` plus `raster-images`
    (no `rustybuzz` shaping: we position glyphs ourselves, see below). It gives the PDF
    object plumbing (fonts, subsetting, images, paths) and nothing else; it needs Rust 1.92,
-   so `clarisworks-pdf`, `cwk-cli` and `clarisworks-wasm` declare `rust-version = "1.92"`
+   so `clarisworks-render`, `cwk-cli` and `clarisworks-wasm` declare `rust-version = "1.92"`
    (the parser crate keeps the workspace MSRV). `skrifa` (same version krilla uses, MIT OR
    Apache-2.0) reads cmap, advances and vertical metrics for layout.
-2. **Our own layout model** in `clarisworks-pdf`: `RenderPage { size, items }` with
+2. **Our own layout model** in `clarisworks-render`: `RenderPage { size, items }` with
    `RenderItem::{TextBlock, Image, Shape, Table}` in absolute points, built by
    `build_pages(&Document, Encoding)`. Before it sits a page-free **reading-order layer**
    (`FlowDoc`: paragraph, media and notes blocks plus warnings, in the spirit of pandoc's AST
@@ -43,7 +43,7 @@ as it lands.
    documented in `docs/specs/pdf-rendering.md` with the model field that will feed it.
 4. **Fonts: bundle Liberation Serif, Sans and Mono 2.1.5** (regular, bold, italic, bold
    italic; 12 files, 4.2 MB) inside the crate with `include_bytes!`, unmodified, with the
-   licence text in `crates/clarisworks-pdf/fonts/LICENSE-OFL-1.1.txt`. They are
+   licence text in `crates/clarisworks-render/fonts/LICENSE-OFL-1.1.txt`. They are
    metric-compatible with Times, Helvetica/Arial and Courier, so line breaks land close to
    the original. Mac names map by keyword: Times, New York, Palatino, Bookman and unknown
    fonts to serif; Helvetica, Geneva, Chicago, Arial, MS Sans Serif to sans; Courier,

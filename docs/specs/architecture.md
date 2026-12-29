@@ -5,9 +5,9 @@
 | Crate | Role | Depends on |
 |---|---|---|
 | `clarisworks` | parser library and model | `encoding_rs`, `serde` |
-| `clarisworks-pdf` | layout model, line breaking (tabs, justification, text wrap), QuickDraw line metrics (ADR 0023), pagination through section columns, page breaks from the saved column layout (ADR 0029), footnotes at the page bottom and page fields filled after pagination (ADR 0027), page setup, rulers, tables (wrap and clipped cells), bitmaps, shape patterns and rotation, PDF pictures (ADR 0030), PDF writer, HTML writer ([pdf-rendering.md](pdf-rendering.md), ADR 0018), Markdown writer ([markdown.md](markdown.md), ADR 0026) | `clarisworks`, `krilla` (with its `pdf` feature: `hayro-write`), `skrifa`, `oxideav-pict`; bundled Liberation fonts |
-| `cwk-cli` | `cwk info|text|json|images|table|svg|pdf|html|md|serve` | `clarisworks`, `clarisworks-pdf`, `serde_json`, `oxideav-pict`, `png`, `jiff` (local time for date fields, ADR 0024) |
-| `clarisworks-wasm` | `parseToJson`, `plainText`, `renderPdf`, `renderHtml`, `renderMarkdown` (feature `pdf`) for browsers; `ViewerDocument` / `ViewerFile` for the static web viewer (`web/`, ADR 0032: parse once, then every tab) | `clarisworks`, `clarisworks-pdf`, `png`, `pulldown-cmark` (optional, feature `pdf`), `wasm-bindgen` |
+| `clarisworks-render` | layout model, line breaking (tabs, justification, text wrap), QuickDraw line metrics (ADR 0023), pagination through section columns, page breaks from the saved column layout (ADR 0029), footnotes at the page bottom and page fields filled after pagination (ADR 0027), page setup, rulers, tables (wrap and clipped cells), bitmaps, shape patterns and rotation, PDF pictures (ADR 0030), PDF writer, HTML writer ([pdf-rendering.md](pdf-rendering.md), ADR 0018), Markdown writer ([markdown.md](markdown.md), ADR 0026) | `clarisworks`, `krilla` (with its `pdf` feature: `hayro-write`), `skrifa`, `oxideav-pict`; bundled Liberation fonts |
+| `cwk-cli` | `cwk info|text|json|images|table|svg|pdf|html|md|serve` | `clarisworks`, `clarisworks-render`, `serde_json`, `oxideav-pict`, `png`, `jiff` (local time for date fields, ADR 0024) |
+| `clarisworks-wasm` | `parseToJson`, `plainText`, `renderPdf`, `renderHtml`, `renderMarkdown` (feature `pdf`) for browsers; `ViewerDocument` / `ViewerFile` for the static web viewer (`web/`, ADR 0032: parse once, then every tab) | `clarisworks`, `clarisworks-render`, `png`, `pulldown-cmark` (optional, feature `pdf`), `wasm-bindgen` |
 | `differential` | corpus comparison with libmwaw | `clarisworks` |
 
 ## Library modules

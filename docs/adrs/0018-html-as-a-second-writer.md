@@ -22,7 +22,7 @@ only draws them. The input documents are untrusted.
 
 ## Decision
 
-1. `clarisworks_pdf::write_html(&[RenderPage]) -> String` (and `write_html_titled`) in
+1. `clarisworks_render::write_html(&[RenderPage]) -> String` (and `write_html_titled`) in
    `html_writer/`, beside `pdf_writer/`: one self-contained HTML document, each page a
    fixed-size white box in CSS points. `render_html(&Document, Encoding)` lays out and writes
    in one call. The writer reads only the layout model, so every hook wired for the PDF

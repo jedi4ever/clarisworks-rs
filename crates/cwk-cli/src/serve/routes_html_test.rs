@@ -37,7 +37,7 @@ fn the_html_download_keeps_full_resolution_pictures() {
     let bytes = super::tests::letter(b"Hello <world> & friends");
     let doc = clarisworks::parse(&bytes).unwrap();
     let encoding = clarisworks::EncodingChoice::Auto.resolve(&doc);
-    assert_eq!(body, clarisworks_pdf::render_html(&doc, encoding).unwrap());
+    assert_eq!(body, clarisworks_render::render_html(&doc, encoding).unwrap());
 }
 
 #[test]

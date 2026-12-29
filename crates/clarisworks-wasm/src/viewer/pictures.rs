@@ -5,7 +5,7 @@
 
 use super::NamedFile;
 use clarisworks::{Bitmap, Document, Picture, PictureFormat, PictureKind, PostScript};
-use clarisworks_pdf::pict::{decode_picture, DECODED_QUICKTIME_CODECS};
+use clarisworks_render::pict::{decode_picture, DECODED_QUICKTIME_CODECS};
 
 /// ClarisWorks stores a PICT without the 512-byte file header applications skip.
 const PICT_FILE_HEADER: usize = 512;

@@ -19,7 +19,7 @@ pub fn to_plain_text(bytes: &[u8], encoding: &str) -> Result<String, String> {
 pub fn to_pdf(bytes: &[u8], encoding: &str) -> Result<Vec<u8>, String> {
     let choice = EncodingChoice::from_name(encoding).ok_or(format!("unknown encoding '{encoding}'"))?;
     let doc = parse(bytes).map_err(|e| e.to_string())?;
-    clarisworks_pdf::render_pdf(&doc, choice.resolve(&doc)).map_err(|e| e.to_string())
+    clarisworks_render::render_pdf(&doc, choice.resolve(&doc)).map_err(|e| e.to_string())
 }
 
 #[cfg(feature = "pdf")]
@@ -27,7 +27,7 @@ pub fn to_pdf(bytes: &[u8], encoding: &str) -> Result<Vec<u8>, String> {
 pub fn to_html(bytes: &[u8], encoding: &str) -> Result<String, String> {
     let choice = EncodingChoice::from_name(encoding).ok_or(format!("unknown encoding '{encoding}'"))?;
     let doc = parse(bytes).map_err(|e| e.to_string())?;
-    clarisworks_pdf::render_html(&doc, choice.resolve(&doc)).map_err(|e| e.to_string())
+    clarisworks_render::render_html(&doc, choice.resolve(&doc)).map_err(|e| e.to_string())
 }
 
 #[cfg(feature = "pdf")]
@@ -35,7 +35,7 @@ pub fn to_html(bytes: &[u8], encoding: &str) -> Result<String, String> {
 pub fn to_markdown(bytes: &[u8], encoding: &str) -> Result<String, String> {
     let choice = EncodingChoice::from_name(encoding).ok_or(format!("unknown encoding '{encoding}'"))?;
     let doc = parse(bytes).map_err(|e| e.to_string())?;
-    Ok(clarisworks_pdf::markdown_writer::render_markdown(
+    Ok(clarisworks_render::markdown_writer::render_markdown(
         &doc,
         choice.resolve(&doc),
     ))

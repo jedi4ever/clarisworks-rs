@@ -83,7 +83,7 @@ a 788 x 549 chart placed at 481 x 335, the page width). **private set:** 1,662 g
 tokens in 274 files; before, the pictures flowed after the body, which put charts on page 2
 and rows of side-by-side photos one per line. Pictures, shapes and nested groups are drawn;
 text boxes inside an inline group and QuickTime objects are not yet
-(`clarisworks-pdf/src/build/inline_objects.rs`, `inline_object.rs`).
+(`clarisworks-render/src/build/inline_objects.rs`, `inline_object.rs`).
 
 ## Rendering summary
 

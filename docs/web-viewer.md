@@ -132,7 +132,7 @@ The documents are untrusted; the page treats every byte of them as data.
   `blob:` documents); the markdown tab and the PDF have working links.
 - **Markdown preview**: rendered in the worker with the policy of `cwk serve` (ADR 0028):
   raw HTML in the Markdown is shown as text, links survive only as `http`, `https` and
-  `mailto` URLs (`clarisworks_pdf::links::safe_url`), images are dropped (their text stays).
+  `mailto` URLs (`clarisworks_render::links::safe_url`), images are dropped (their text stays).
   The page then parses the result with `DOMParser` (which runs nothing) and copies only
   allowed elements and attributes into the page (`web/src/lib/safety.js`,
   `sanitize-dom.js`); links get `rel="noopener noreferrer"` and open in a new tab.

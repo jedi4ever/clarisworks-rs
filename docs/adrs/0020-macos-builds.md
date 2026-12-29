@@ -45,3 +45,11 @@ or `libc`), so the only platform input to a macOS link is `libSystem`.
 - The binary is ad-hoc signed, not Developer-ID signed or notarised: a downloaded copy needs
   `xattr -d com.apple.quarantine cwk` once.
 - Zig becomes a build tool for releases only; `make check` and day-to-day builds do not need it.
+
+## Addendum (2026-12-29): tags publish a GitHub Release
+
+A `v*` tag now also publishes the release: a `version` job checks the tag against
+`Cargo.toml`, the `macos` and `linux` jobs build, test and pack as before (now with the
+path remapping of `scripts/release-flags.sh`), and a `publish` job (the only one with
+`contents: write`) creates the GitHub Release with both archives and `SHA256SUMS`. Tags with
+a suffix (`v0.1.0-rc.1`) become pre-releases. Running the workflow by hand still only builds.

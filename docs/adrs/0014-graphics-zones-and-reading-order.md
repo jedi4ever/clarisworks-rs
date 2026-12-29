@@ -36,7 +36,7 @@ never reaches its text output.
    (ADR 0011, 0012); other kinds print the body, or every frame no token shows.
 5. **Layout** (`Document::layout()`) places every object on pages in absolute points for
    renderers; `cwk svg` renders it in the CLI crate (no new dependency; base64 is 20 lines)
-   and `clarisworks-pdf` places frames, shapes and pictures from it (hooks 7–9).
+   and `clarisworks-render` places frames, shapes and pictures from it (hooks 7–9).
 6. **Limits**: `parse_with` caps the total graphic objects (`Limits::max_graphic_objects`,
    default 2^18), checked after each zone.
 

@@ -3,7 +3,7 @@
 `cwk md`, WASM `renderMarkdown`, and the markdown tab of `cwk serve` write a document as
 CommonMark with three GitHub extensions (pipe tables, footnotes, strike-through), in reading
 order. Decision record: [ADR 0026](../adrs/0026-markdown-reading-order-writer.md). Code:
-`crates/clarisworks-pdf/src/markdown_writer/`.
+`crates/clarisworks-render/src/markdown_writer/`.
 
 ## Command line
 

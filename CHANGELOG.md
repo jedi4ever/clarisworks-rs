@@ -2,6 +2,11 @@
 
 ## 0.1.0 (unreleased)
 
+- The renderer crate `clarisworks-pdf` is now `clarisworks-render` (ADR 0035): it holds the
+  layout and the PDF, HTML, SVG and Markdown writers.
+- Release CI (ADR 0020 addendum): a `v*` tag builds and tests the macOS universal and static
+  Linux x86_64 binaries and publishes a GitHub Release with both archives and `SHA256SUMS`;
+  the tag must match `Cargo.toml`. The smoke tests use the new `--version`/`Usage:` help.
 - Licence settled (ADR 0006 addendum): `MIT OR Apache-2.0`, copyright Patrick Debois and
   contributors; new `NOTICE` (AI authorship, clean room, bundled fonts, what is not included,
   trademarks). Release archives and `web/dist` now ship `NOTICE` and `THIRD-PARTY-LICENSES.md`
@@ -50,7 +55,7 @@
   visual 41 / 41, differential unchanged.
 - PDF/HTML pagination (ADR 0027): page number, page count, section number and page-in-section
   fields in flowing body text and frame chains show the page they land on (laid out as
-  placeholders, filled after pagination: `clarisworks_pdf::run_field`); footnotes sit at the
+  placeholders, filled after pagination: `clarisworks_render::run_field`); footnotes sit at the
   bottom of their mark's page under a rule, the body stops above them and long notes continue
   on the next page (`layout::PageNotes`); superscript / subscript runs (face bits 0x100–0x800)
   are raised or lowered and shrunk as libmwaw maps them (`TextStyle.rise`), with room in the
@@ -64,7 +69,7 @@
   bookmark, the bookmarks as the outline (else the body's headings, `DocumentInfo::for_pdf`).
   HTML: `<a href rel="noopener noreferrer">` and `id` anchors. Markdown: `[text](url)`;
   anchors and links to them with `--html-inline`. Only `http`, `https` and `mailto` URLs
-  become links (`clarisworks_pdf::links::safe_url`). Plain text is unchanged.
+  become links (`clarisworks_render::links::safe_url`). Plain text is unchanged.
 - Markdown: page-anchored pictures of a word-processing body go between the paragraphs
   around them on their page instead of after the text.
 - `cwk serve`: the markdown tab shows the Markdown rendered with its pictures (pulldown-cmark,
@@ -93,11 +98,11 @@
 - Document summary: `Document.summary` (`DocumentSummary`: title, category, description,
   author, version, keywords from the v4–6 header). `cwk info` prints it; PDFs carry it as their
   document information and HTML pages in `<title>` and meta tags (`write_pdf_with_info`,
-  `write_html_with_info`, `clarisworks_pdf::metadata::DocumentInfo`). 281 public and 132
+  `write_html_with_info`, `clarisworks_render::metadata::DocumentInfo`). 281 public and 132
   private files have one, the same files libmwaw gives metadata.
 - Markdown export (ADR 0026, `docs/specs/markdown.md`): `cwk md [--out FILE|DIR] [--images
   DIR|--no-images] [--embed] [--html-inline] [--no-heading-guess] [--headers]
-  [--front-matter]`, `clarisworks_pdf::markdown_writer::{write_markdown, render_markdown}`,
+  [--front-matter]`, `clarisworks_render::markdown_writer::{write_markdown, render_markdown}`,
   WASM `renderMarkdown(bytes, encoding)`, and a markdown tab (key `8`) with a `/md` download
   (`text/markdown; charset=utf-8`) in `cwk serve`. CommonMark + GFM in the zone reading order:
   emphasis placed to satisfy the flanking rules, escaping, headings from named styles and a
@@ -186,7 +191,7 @@
 - Text sections (`TextFrame.sections`: columns, header/footer zones).
 - Placement: pictures with an extended PICT v2 header are decoded at their source rectangle
   (they were cropped and enlarged); inline graphics sit in their text line at the token's
-  position, sized by their zone's object bounds (`clarisworks_pdf::inline_object`); a body in
+  position, sized by their zone's object bounds (`clarisworks_render::inline_object`); a body in
   linked frames flow line by line, column and section breaks start the next frame. Private
   visual score 894 -> 1128 of 1364 (`docs/learnings/visual-checks.md`); public 39 -> 41 of 41.
 - PDF: frames, shapes and pictures placed by `Document::layout()` (hooks 7–9), drawn behind
@@ -218,11 +223,11 @@
   `cwk table` prints CSV or writes one file per table (`--out`); table documents' plain text is
   their tab-separated grid. Differential compares with `mwaw2csv` (`reports/tables.md`): 90 of
   92 tables match; text matches rise from 159 to 196 files.
-- HTML rendering (ADR 0018): `clarisworks_pdf::write_html` / `render_html`, a second writer
+- HTML rendering (ADR 0018): `clarisworks_render::write_html` / `render_html`, a second writer
   of the PDF layout model (absolutely placed text spans, PNG `data:` URIs, inline SVG shapes
   and table grids, escaped text, strict CSP, no script); `cwk html [--out FILE] [--encoding
   ...]`, WASM `renderHtml(bytes, encoding)` (feature `pdf`).
-- PDF rendering in pure Rust (`clarisworks-pdf`, ADR 0016): reading-order layer, line
+- PDF rendering in pure Rust (`clarisworks-render`, ADR 0016): reading-order layer, line
   breaking, pagination, headers/footers, embedded pictures, bundled Liberation fonts (OFL 1.1)
   subset into the PDF; `cwk pdf [--out FILE] [--encoding ...]`, WASM `renderPdf(bytes,
   encoding)` (cargo feature `pdf`), `make pdf-smoke`. Page setup, font names, rulers, frames,
@@ -262,7 +267,7 @@
 - Plain text decodes `Symbol`-font runs with the Symbol character set (`symbol_char`,
   `decode_symbol`).
 - Pictures holding a QuickTime `'tiff'` image (AppleWorks 6 photos) decode in `cwk images` and
-  the PDF renderer instead of turning black (`clarisworks_pdf::pict::decode_pict`).
+  the PDF renderer instead of turning black (`clarisworks_render::pict::decode_pict`).
 - `Document::inline_pictures(zone_id)`: the pictures an inline graphic token shows; the PDF
   reading order draws them at their paragraph, not after the body.
 - Plain text: after a title page, header and footer text comes at the body's first page break,

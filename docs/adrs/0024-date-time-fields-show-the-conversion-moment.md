@@ -23,7 +23,7 @@ prints nothing. 18 public and 98 private files use date fields (libmwaw census,
 
 1. **Plain text stays empty** (`Document::plain_text`, `cwk text`), as libmwaw.
 2. **PDF and HTML show the conversion moment** given in
-   `clarisworks_pdf::RenderOptions { now: Option<ConversionTime> }` through
+   `clarisworks_render::RenderOptions { now: Option<ConversionTime> }` through
    `build_pages_with_options`, `render_pdf_with`, `render_html_with`. `None` (the default of
    `build_pages`, `render_pdf`, `render_html`, and so of the wasm build) leaves the fields
    empty. The moment is set for one build with a scoped thread-local

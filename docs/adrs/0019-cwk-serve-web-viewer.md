@@ -59,7 +59,7 @@ keep-alive, no streaming. The input it renders is untrusted (documents from old 
    (enough for the kind byte, shown as a label) and is cached by (path, mtime, size).
 6. **Document tab first**, as a sandboxed `<iframe>` of `/html`. Its HTML comes from one
    function, `serve::document_html::document_html(&Document, Encoding)`, which today shows a
-   note, the saved preview and the text; when `clarisworks_pdf::render_html` lands its body
+   note, the saved preview and the text; when `clarisworks_render::render_html` lands its body
    becomes that one call.
 7. **Retire `tools/viewer`** once `cwk serve` is deployed where the Python viewer runs. Until
    then both stay, and `docs/viewer.md` keeps a short section on the Python one.

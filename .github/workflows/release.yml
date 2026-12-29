@@ -1,6 +1,11 @@
 # Release builds (ADR 0020). Runs only when a version tag is pushed, or by hand, so it does not
 # spend Actions minutes on every push: a private repository pays for them, and macOS runner
 # minutes count ten times Linux minutes.
+#
+# A `v*` tag (v0.1.0, or v0.1.0-rc.1 for a pre-release) builds the macOS universal and the
+# static Linux binaries, tests them, and publishes a GitHub Release with both archives and
+# SHA256SUMS. Run by hand (workflow_dispatch) it only builds and keeps the archives as
+# workflow artifacts; nothing is published.
 name: release
 
 on:
@@ -12,8 +17,25 @@ permissions:
   contents: read
 
 jobs:
+  version:
+    # A tag must match the version in Cargo.toml, so archive names and `cwk --version` agree.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag matches Cargo.toml
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+          tag=${GITHUB_REF_NAME#v}
+          case "$tag" in
+            "$version"|"$version"-*) echo "tag $GITHUB_REF_NAME matches $version" ;;
+            *) echo "tag $GITHUB_REF_NAME does not match Cargo.toml version $version" >&2; exit 1 ;;
+          esac
+
   macos:
     # Native build on a Mac: proves the binary runs and the tests pass there.
+    needs: version
     runs-on: macos-latest
     timeout-minutes: 45
     steps:
@@ -28,6 +50,7 @@ jobs:
         env:
           MACOSX_DEPLOYMENT_TARGET: "11.0"
         run: |
+          source scripts/release-flags.sh
           cargo build --release --locked -p cwk-cli --target aarch64-apple-darwin
           cargo build --release --locked -p cwk-cli --target x86_64-apple-darwin
           mkdir -p target/dist
@@ -36,11 +59,13 @@ jobs:
           codesign --force --sign - target/dist/cwk-macos-universal
       - name: Smoke test
         run: |
-          lipo -info target/dist/cwk-macos-universal
-          codesign --verify --verbose target/dist/cwk-macos-universal
-          target/dist/cwk-macos-universal --help | grep -q "usage:"
+          bin=target/dist/cwk-macos-universal
+          lipo -info "$bin"
+          codesign --verify --verbose "$bin"
+          "$bin" --version
+          "$bin" --help | grep -q "^Usage: cwk"
           if arch -x86_64 /usr/bin/true 2>/dev/null; then
-            arch -x86_64 target/dist/cwk-macos-universal --help | grep -q "usage:"
+            arch -x86_64 "$bin" --version
           else
             echo "no Rosetta on this runner; x86_64 slice not run"
           fi
@@ -50,8 +75,10 @@ jobs:
         with:
           name: cwk-macos-universal
           path: target/dist/*.tar.gz
+          if-no-files-found: error
 
   linux:
+    needs: version
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -65,13 +92,44 @@ jobs:
         run: cargo test --workspace --quiet --locked
       - name: Static binary
         run: |
+          source scripts/release-flags.sh
           cargo build --release --locked -p cwk-cli --target x86_64-unknown-linux-musl
           mkdir -p target/dist
           cp target/x86_64-unknown-linux-musl/release/cwk target/dist/cwk-linux-x86_64
-          target/dist/cwk-linux-x86_64 --help | grep -q "usage:"
+      - name: Smoke test
+        run: |
+          bin=target/dist/cwk-linux-x86_64
+          file "$bin" | grep -q "static"
+          "$bin" --version
+          "$bin" --help | grep -q "^Usage: cwk"
       - name: Package
         run: scripts/package-dist.sh target/dist/cwk-linux-x86_64 "cwk-${GITHUB_REF_NAME}-linux-x86_64"
       - uses: actions/upload-artifact@v4
         with:
           name: cwk-linux-x86_64
           path: target/dist/*.tar.gz
+          if-no-files-found: error
+
+  publish:
+    # Tags only: one GitHub Release with both archives and their checksums.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [macos, linux]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        run: cd dist && sha256sum ./*.tar.gz | tee SHA256SUMS
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=(--title "cwk $GITHUB_REF_NAME" --generate-notes --verify-tag)
+          case "$GITHUB_REF_NAME" in *-*) flags+=(--prerelease) ;; esac
+          gh release create "$GITHUB_REF_NAME" dist/*.tar.gz dist/SHA256SUMS "${flags[@]}"

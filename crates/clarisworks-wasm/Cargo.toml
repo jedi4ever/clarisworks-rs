@@ -6,7 +6,7 @@ edition.workspace = true
 license.workspace = true
 publish = false
 repository.workspace = true
-# clarisworks-pdf (krilla) needs Rust 1.92 (ADR 0016).
+# clarisworks-render (krilla) needs Rust 1.92 (ADR 0016).
 rust-version.workspace = true
 
 [lib]
@@ -14,7 +14,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 clarisworks = { path = "../clarisworks" }
-clarisworks-pdf = { path = "../clarisworks-pdf", optional = true }
+clarisworks-render = { path = "../clarisworks-render", optional = true }
 serde_json.workspace = true
 wasm-bindgen = "0.2"
 # The web viewer's picture downloads (PNG encoder) and markdown preview (CommonMark + GFM),
@@ -26,7 +26,7 @@ pulldown-cmark = { version = "=0.13.6", default-features = false, features = ["h
 # renderPdf: about 7 MB more wasm (fonts 4.2 MB); build with --no-default-features for the
 # 0.26 MB parser-only module (ADR 0016).
 default = ["pdf"]
-pdf = ["dep:clarisworks-pdf", "dep:png", "dep:pulldown-cmark"]
+pdf = ["dep:clarisworks-render", "dep:png", "dep:pulldown-cmark"]
 
 [lints]
 workspace = true

@@ -44,10 +44,10 @@ Document { header, text_frames, pictures, graphics, bitmaps, postscript, spreads
    ├─ layout() ─> pages of placed objects (absolute points, Document.page) ─> cwk svg, cwk pdf
                                            ─> cwk images: PNG via oxideav-pict, else .pct
                                  ─> serde JSON               (cwk json, parseToJson)
-                                 ─> clarisworks-pdf          (cwk pdf, renderPdf; cwk html, renderHtml)
+                                 ─> clarisworks-render          (cwk pdf, renderPdf; cwk html, renderHtml)
 ```
 
-PDF (`crates/clarisworks-pdf`, [specs/pdf-rendering.md](specs/pdf-rendering.md)):
+PDF (`crates/clarisworks-render`, [specs/pdf-rendering.md](specs/pdf-rendering.md)):
 
 ```text
 Document ─> reading_order ─> FlowDoc (paragraphs, media, notes, warnings)

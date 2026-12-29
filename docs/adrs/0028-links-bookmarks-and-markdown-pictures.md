@@ -20,7 +20,7 @@ its text may hold HTML.
 1. **Model.** `Document::marks` (`Mark`: id, name, `MarkKind` bookmark / URL / document
    link, `MarkAnchor` text range / object / unplaced). v5 only: v6 lists are laid out
    differently and no file has one to check against. `Limits::max_marks` caps them.
-2. **One allow-list for every writer.** `clarisworks_pdf::links::safe_url` keeps only
+2. **One allow-list for every writer.** `clarisworks_render::links::safe_url` keeps only
    absolute `http`, `https` and `mailto` URLs of printable ASCII without `<>"'\` or the
    backquote; everything else stays plain text in PDF, HTML, Markdown and the viewer preview.
 3. **Marks ride on the text style.** `TextStyle::link` and `TextStyle::bookmark` hold the
