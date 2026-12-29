@@ -1,12 +1,13 @@
 //! The routes: every path parameter goes through [`Catalogue::document`] first.
 
 use super::args::encoding_name;
+use super::assets::static_asset;
 use super::conversions::Conversions;
 use super::convert::{Step, PDF_NAME};
-use super::file_page::{file_page, step_for, tab_named, FileView};
+use super::file_page::{file_page, step_for, tab_named, tabs_named, FileView};
 use super::html::{esc, page};
 use super::http::{Request, Response};
-use super::index_page::{index_page, matches};
+use super::index_page::{index_page, matches, IndexView};
 use super::listing::Catalogue;
 use super::paths::{percent_encode, query_params};
 use std::collections::HashMap;
@@ -33,6 +34,7 @@ impl App {
             "/pdf" => self.with_document(&params, |path| self.pdf(&params, &path)),
             "/json" => self.with_document(&params, |path| self.json(&path)),
             "/asset" => self.with_document(&params, |path| self.asset(&params, &path)),
+            path if path.starts_with("/assets/") => static_asset(path),
             _ => Response::status(404),
         }
     }
@@ -59,11 +61,17 @@ impl App {
             .into_iter()
             .filter(|e| matches(&e.path, query))
             .collect();
-        Response::html(index_page(&shown, total, query))
+        let tab = tab_named(params.get("tab").map_or("", String::as_str));
+        let view = IndexView {
+            query,
+            tab: if tab == "document" { "" } else { tab },
+            at: params.get("at").map_or("", String::as_str),
+            total,
+        };
+        Response::viewer(index_page(&shown, &view))
     }
 
     fn file(&self, params: &Params, path: &std::path::Path) -> Response {
-        let relative = params["p"].clone();
         let query = params.get("q").map_or("", |q| q.trim()).to_string();
         let documents: Vec<String> = self
             .catalogue
@@ -72,26 +80,27 @@ impl App {
             .map(|entry| entry.path)
             .filter(|p| matches(p, &query))
             .collect();
-        let position = documents.iter().position(|p| *p == relative);
-        let previous = position
-            .and_then(|i| i.checked_sub(1))
-            .map(|i| documents[i].clone());
-        let following = position.and_then(|i| documents.get(i + 1).cloned());
         let tab = tab_named(params.get("tab").map_or("", String::as_str));
         let encoding = self.encoding(params);
+        let contents = self.conversions.get(path, Step::EmptyTabs);
         let view = FileView {
-            path: relative,
+            path: params["p"].clone(),
             tab,
             query,
             encoding,
-            previous,
-            following,
-        };
+            empty_tabs: if contents.failed {
+                Vec::new()
+            } else {
+                tabs_named(&contents.text)
+            },
+            ..FileView::default()
+        }
+        .locate(&documents);
         let output = match step_for(tab, encoding) {
             Some(step) => self.conversions.get(path, step),
             None => std::sync::Arc::default(),
         };
-        Response::html(file_page(&view, &output))
+        Response::viewer(file_page(&view, &output))
     }
 
     fn html(&self, params: &Params, path: &std::path::Path) -> Response {
@@ -161,3 +170,7 @@ fn disposition(name: &str, download: bool) -> String {
 #[cfg(test)]
 #[path = "routes_test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "routes_nav_test.rs"]
+mod nav_tests;

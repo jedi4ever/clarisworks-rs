@@ -2,21 +2,26 @@
 //! ADR 0019). Every conversion runs in this process; nothing outside `--root` is reachable.
 
 pub mod args;
+mod assets;
 mod cache;
 mod conversions;
 mod convert;
 mod csv_table;
 mod document_html;
+mod file_nav;
 mod file_page;
+mod file_view;
 mod html;
 mod http;
 mod index_page;
 mod listing;
 mod paths;
 mod routes;
+mod style;
 mod tabs;
 #[cfg(test)]
 mod test_root;
+mod viewer_frame;
 
 use conversions::Conversions;
 use listing::Catalogue;

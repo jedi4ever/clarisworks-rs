@@ -1,26 +1,10 @@
-//! HTML building blocks: escaping, links, the page frame, cut-off text, problem blocks.
+//! HTML building blocks: escaping, links, the script-free page frame, cut-off text, problem
+//! blocks.
 
 use super::convert::StepOutput;
 use super::paths::percent_encode;
+use super::style::STYLE;
 use std::fmt::Write;
-
-/// The style of every page (inline: the policy allows `style-src 'unsafe-inline'` only).
-pub const STYLE: &str = "body{font:14px/1.4 system-ui,sans-serif;margin:0 auto;max-width:1200px;\
-padding:1em;color:#222}a{color:#0645ad;text-decoration:none}a:hover{text-decoration:underline}\
-header{display:flex;gap:1em;align-items:center;flex-wrap:wrap;border-bottom:1px solid #ccc}\
-header h1{font-size:1.2em;margin:.4em 0;word-break:break-all}\
-nav.tabs a,nav.steps a{padding:.3em .7em;border:1px solid #ccc;border-radius:4px;margin-right:.3em}\
-nav.tabs a.current{background:#222;color:#fff}nav.tabs,nav.steps{margin:.8em 0}\
-pre{background:#f6f6f6;padding:.8em;overflow:auto;white-space:pre-wrap;word-break:break-word}\
-pre.error{background:#fdecea;border-left:4px solid #c62828}\
-ul.tree{list-style:none;padding-left:1.2em}details>summary{cursor:pointer;font-weight:600}\
-.meta{color:#777;font-size:.9em;margin-left:.5em}table.csv{border-collapse:collapse;margin-bottom:1.5em}\
-table.csv td{border:1px solid #ddd;padding:2px 6px}.grid{display:flex;flex-wrap:wrap;gap:1em}\
-.grid figure{margin:0;padding:.5em;border:1px solid #ddd;max-width:360px}\
-.grid img{max-width:340px;max-height:340px;image-rendering:pixelated;background:#fff}\
-figcaption{font-size:.85em;color:#555;word-break:break-all}\
-iframe.document,object.pdf{width:100%;height:80vh;border:1px solid #ccc;background:#fff}\
-form.search input[type=search]{width:24em;padding:.3em}";
 
 /// `text` escaped for HTML content and quoted attributes.
 #[must_use]
@@ -54,13 +38,13 @@ pub fn href(path: &str, params: &[(&str, &str)]) -> String {
     }
 }
 
-/// A complete HTML page.
+/// A complete HTML page without any script (the viewer pages use [`super::viewer_frame`]).
 #[must_use]
 pub fn page(title: &str, body: &str) -> String {
     format!(
         "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">\
 <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\
-<title>{} - cwk serve</title><style>{STYLE}</style></head><body>{body}</body></html>",
+<title>{} - cwk serve</title><style>{STYLE}</style></head><body class=\"plain\">{body}</body></html>",
         esc(title)
     )
 }

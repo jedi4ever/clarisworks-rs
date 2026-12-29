@@ -7,6 +7,11 @@ use std::io::Write;
 /// own objects (the PDF).
 pub const HTML_POLICY: &str = "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; \
 frame-src 'self'; object-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'self'";
+/// Content Security Policy of the viewer's own pages (index, file page): the HTML policy plus
+/// the one static script `cwk serve` serves itself (ADR 0022). Never used for `/html`.
+pub const VIEWER_POLICY: &str = "default-src 'none'; script-src 'self'; img-src 'self' data:; \
+style-src 'unsafe-inline'; frame-src 'self'; object-src 'self'; form-action 'self'; base-uri 'none'; \
+frame-ancestors 'self'";
 /// Content Security Policy of everything else.
 pub const OTHER_POLICY: &str = "default-src 'none'; frame-ancestors 'self'";
 
@@ -17,6 +22,8 @@ pub struct Response {
     pub content_type: String,
     pub body: Vec<u8>,
     pub headers: Vec<(String, String)>,
+    /// Replaces the policy chosen by content type (only [`VIEWER_POLICY`] today).
+    pub policy: Option<&'static str>,
 }
 
 impl Response {
@@ -28,6 +35,7 @@ impl Response {
             content_type: content_type.to_string(),
             body,
             headers: Vec::new(),
+            policy: None,
         }
     }
 
@@ -35,6 +43,15 @@ impl Response {
     #[must_use]
     pub fn html(body: String) -> Response {
         Response::new(200, "text/html; charset=utf-8", body.into_bytes())
+    }
+
+    /// A viewer page: HTML that may load `/assets/app.js` ([`VIEWER_POLICY`]).
+    #[must_use]
+    pub fn viewer(body: String) -> Response {
+        Response {
+            policy: Some(VIEWER_POLICY),
+            ..Response::html(body)
+        }
     }
 
     /// A short plain-text response (errors).
@@ -62,7 +79,9 @@ impl Response {
     ///
     /// Any write error of `out`.
     pub fn write_to(&self, out: &mut impl Write, head_only: bool) -> std::io::Result<()> {
-        let policy = if self.content_type.starts_with("text/html") {
+        let policy = if let Some(policy) = self.policy {
+            policy
+        } else if self.content_type.starts_with("text/html") {
             HTML_POLICY
         } else {
             OTHER_POLICY
