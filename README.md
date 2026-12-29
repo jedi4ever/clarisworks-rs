@@ -142,6 +142,16 @@ WebAssembly: `make wasm`, then `wasm-bindgen --target web` on
 `renderPdf` the module is 7.5 MB (3.3 MB gzipped, mostly fonts); build with
 `--no-default-features` for the 0.26 MB parser-only module.
 
+### In the browser, without a server
+
+`make web` builds `web/dist/`, a static page that shows documents the way `cwk serve` does:
+drop files or folders on it and see the document, info, text, tables, pictures, PDF, JSON and
+Markdown, with the same keyboard shortcuts. Everything runs in the browser tab (the parser
+as WebAssembly in a Web Worker); nothing is uploaded and the page makes no network request
+after loading. Serve the folder with any static server, for example
+`cd web/dist && python3 -m http.server 8000 --bind 127.0.0.1`. Details, sizes and the security
+model: [docs/web-viewer.md](docs/web-viewer.md) (ADR 0032).
+
 ### On a Mac
 
 Download `cwk-<version>-macos-universal.tar.gz` (Apple Silicon and Intel, macOS 11 or later), then:
@@ -201,6 +211,7 @@ agents: [AGENTS.md](AGENTS.md). Decisions: [docs/adrs/](docs/adrs/README.md).
 | `crates/cwk-cli` | `cwk` command-line tool |
 | `crates/clarisworks-pdf` | PDF renderer: layout model, pagination, fonts (Liberation, OFL 1.1) |
 | `crates/clarisworks-wasm` | WebAssembly bindings |
+| `web` | static client-side viewer: page, worker, scripts and their tests (`make web`) |
 | `crates/differential` | `cwk-differential`: compares with libmwaw over the corpus |
 | `tools/corpus` | fetches the public sample files and libmwaw's text for them |
 | `tools/coverage` | reads libmwaw debug dumps into `reports/coverage.md` |

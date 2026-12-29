@@ -1,0 +1,44 @@
+# The static web viewer (ADR 0032, docs/web-viewer.md): builds web/dist and uploads it as an
+# artifact. Runs only on a pushed version tag, or by hand, so it does not spend Actions minutes
+# on every push (a private repository pays for them). It publishes nothing: GitHub Pages is
+# not enabled; hosting the viewer is the maintainer's decision.
+name: web
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  web-dist:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup target add wasm32-unknown-unknown
+      - name: wasm-bindgen-cli at the Cargo.lock version
+        run: |
+          version=$(sed -n '/^name = "wasm-bindgen"$/{n;s/^version = "\(.*\)"$/\1/p;}' Cargo.lock)
+          cargo install --locked wasm-bindgen-cli --version "$version"
+      - name: Binaryen wasm-opt (checksum pinned)
+        run: |
+          v=version_134.a; t=binaryen-$v-x86_64-linux.tar.gz
+          curl -fsSLO "https://github.com/WebAssembly/binaryen/releases/download/$v/$t"
+          echo "1d36402f83ccef82f7d53ed5cc4a1f55b73b4e9e141e469397cdcdc33d46f6dd  $t" | sha256sum -c
+          mkdir -p "$RUNNER_TEMP/binaryen" && tar xzf "$t" -C "$RUNNER_TEMP/binaryen"
+          echo "$RUNNER_TEMP/binaryen/binaryen-$v/bin" >> "$GITHUB_PATH"
+      - name: Page tests
+        run: make lint-web test-web
+      - name: Build web/dist
+        run: make web
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clarisworks-web-viewer
+          path: web/dist
+          if-no-files-found: error

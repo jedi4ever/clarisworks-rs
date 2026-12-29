@@ -2,6 +2,17 @@
 
 ## 0.1.0 (unreleased)
 
+- Static web viewer (`web/`, ADR 0032, `docs/web-viewer.md`): one page plus a module worker
+  and the wasm module, no server: drop files or folders, see the document (sandboxed frame),
+  info, text (encoding selector), tables (CSV downloads), pictures (PNG/JPEG/EPS downloads at
+  full resolution), PDF, JSON and Markdown (safe preview), with `cwk serve`'s keys. Nothing is
+  uploaded; strict CSP, no network after load. `make web` builds `web/dist/` (7.2 MB module,
+  3.6 MB gzipped, with the new `wasm-web` cargo profile and `wasm-opt -Oz`); `make check` runs
+  `node --check` and `node --test` on the page's scripts. `clarisworks-wasm` exports
+  `ViewerDocument` (parse once under `Limits::default()`, then `summaryJson`, `json`, `text`,
+  `html(encoding, screen)`, `markdown`, `markdownPreview`, `pdf`, `pdfWarnings`, `tables`,
+  `pictures`, `setClock`, `maxFileBytes`) and `ViewerFile`. A tag-triggered workflow
+  (`.github/workflows/web.yml`) builds `web/dist` as an artifact; GitHub Pages is not enabled.
 - PDF/HTML pagination (ADR 0027): page number, page count, section number and page-in-section
   fields in flowing body text and frame chains show the page they land on (laid out as
   placeholders, filled after pagination: `clarisworks_pdf::run_field`); footnotes sit at the

@@ -103,6 +103,10 @@ warnings, caught panics) above it (`docs/viewer.md`). Conversions run in process
 earlier Python viewer (removed, ADR 0019). A folder sidebar, previous/next links that keep the
 tab and keyboard shortcuts make it quick to step through a large folder (ADR 0022).
 
+Without a server, `web/` (`make web`, `docs/web-viewer.md`, ADR 0032) does the same in the
+browser: a module worker holds the wasm module and one `ViewerDocument` (parsed once under
+`Limits::default()`), and the page asks it for each tab; the files never leave the machine.
+
 ## Data formats
 
 - `cwk json` / `parseToJson`: `{ header: { generation, generation_byte, kind }, text_frames:

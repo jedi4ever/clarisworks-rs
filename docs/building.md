@@ -88,6 +88,13 @@ it ad hoc: `codesign --force --sign - cwk`. The binary is not notarised (that ne
 Apple Developer ID); the `xattr` step is what replaces notarisation for a tool you built or
 downloaded yourself.
 
+## The static web viewer: `make web`
+
+`scripts/build-web.sh` builds `web/dist/` (the page, its scripts and the wasm module) with the
+`wasm-web` cargo profile, `wasm-bindgen-cli` at the `Cargo.lock` version and, when installed,
+Binaryen's `wasm-opt`. Tools, versions and sizes: [web-viewer.md](web-viewer.md) (ADR 0032).
+`.github/workflows/web.yml` builds it on `v*` tags and uploads it as an artifact.
+
 ## CI: `.github/workflows/release.yml`
 
 On a pushed `v*` tag (or by hand) it builds natively on `macos-latest`: runs the unit tests,
