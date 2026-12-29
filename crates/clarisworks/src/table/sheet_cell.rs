@@ -31,6 +31,9 @@ pub fn parse_sheet_cell(reader: &ByteReader, slot: &CellSlot, generation_byte: u
         column: slot.column,
         value,
         offset: slot.offset,
+        style: (generation_byte >= 4)
+            .then(|| reader.i16_at(slot.offset + 4))
+            .flatten(),
     })
 }
 

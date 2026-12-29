@@ -54,6 +54,14 @@ pub fn parse(bytes: &[u8]) -> Result<Document, ParseError> {
 }
 
 impl Document {
+    /// The fill of a styled cell: its style (a lookup id) → style definition → `GRPH`
+    /// record; `None` when any link is missing or the style has no fill.
+    #[must_use]
+    pub fn cell_fill(&self, style: i16) -> Option<crate::Rgb> {
+        let graphic = usize::try_from(self.styles.style(style)?.graphic_id).ok()?;
+        self.styles.graphics.get(graphic)?.fill(self.header.generation)
+    }
+
     /// Gradient `id` of a graphic style: built-in for ids below 32, else the document's own.
     #[must_use]
     pub fn gradient(&self, id: u8) -> Option<Gradient> {

@@ -14,6 +14,7 @@ pub mod rulers;
 pub mod styles;
 pub mod table;
 pub mod table_db;
+pub mod table_styles;
 pub mod tokens;
 
 /// Offset of the document-kind byte for each generation byte.

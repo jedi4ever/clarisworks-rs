@@ -8,6 +8,7 @@ mod font_encoding;
 mod font_table;
 mod gradient;
 mod gradient_defaults;
+mod graph_style;
 mod page_setup;
 mod paragraph_run;
 mod print_info;
@@ -22,6 +23,7 @@ pub use font_encoding::{font_encoding, FontEncoding};
 pub use font_table::{mac_font_name, FontName};
 pub use gradient::{Gradient, GradientShape, BUILT_IN_GRADIENTS};
 pub use gradient_defaults::built_in_gradient;
+pub use graph_style::GraphStyle;
 pub use page_setup::{Margins, PageSetup};
 pub use paragraph_run::{parse_paragraph_runs, ParagraphRun};
 pub use print_info::PrintRecord;
@@ -65,7 +67,12 @@ pub fn parse_styles(reader: &ByteReader, file_len: usize, generation: Generation
                 .unwrap_or_default(),
         ),
     };
-    let sheet = style_sheet::parse_style_sheet(zone.list(*b"STYL"), zone.list(*b"LKUP"), zone.list(*b"NAME"));
+    let sheet = style_sheet::parse_style_sheet(
+        zone.list(*b"STYL"),
+        zone.list(*b"LKUP"),
+        zone.list(*b"NAME"),
+        zone.list(*b"GRPH"),
+    );
     let gradients = zone
         .find(gradient::is_gradient_list)
         .map(gradient::parse_gradient_list)
