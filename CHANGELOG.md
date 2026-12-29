@@ -42,6 +42,14 @@
   subset into the PDF; `cwk pdf [--out FILE] [--encoding ...]`, WASM `renderPdf(bytes,
   encoding)` (cargo feature `pdf`), `make pdf-smoke`. Page setup, font names, rulers, frames,
   tables and bitmaps plug in through `build/hooks.rs`.
+- PDF: hooks wired to the parsed model. Page size and margins from the page setup (sanity
+  checks, margins kept inside the printer's imageable area), header/footer frames by the
+  `DocInfo` zone ids and laid out per page with page numbers; font families from the font
+  table; run colours; paragraph rulers (alignment, indents, spacing, fixed line heights, tabs)
+  with justified lines and right/centre/decimal tabs in the line layout; footnote marks `[n]`,
+  numbered end notes and `«merge fields»`; column and section breaks end paragraphs;
+  spreadsheet and database documents as paginated table grids (down, then across); painting
+  documents' bitmaps as images. Corpus: 349/349 render, 1 809 pages.
 - Styles and page setup (ADR 0013): `Document.page` (size, margins, header/footer zones, page
   counts, print record), `Document.fonts` with `font_name` and `font_encoding_hint` for every
   generation, `CharRun.color`, `TextFrame.paragraphs` with resolved `ruler_id`,
