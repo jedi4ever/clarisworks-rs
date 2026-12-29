@@ -5,8 +5,8 @@
 mod support;
 
 use clarisworks::{parse, CharRun, Document, Encoding, Face};
-use clarisworks_render::build::run_style;
 use clarisworks_render::build_pages;
+use clarisworks_render::internals::build::run_style;
 use clarisworks_render::model::{RenderItem, TextLine};
 use support::{document, text_frame, TextFrameSpec};
 

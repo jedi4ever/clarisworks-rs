@@ -6,7 +6,7 @@ use super::convert::{content_type, Asset, StepOutput};
 use super::zip::zip_stored;
 use crate::md_export::markdown_media;
 use clarisworks::{Document, Encoding};
-use clarisworks_render::markdown_writer::{render_markdown_with, MarkdownOptions, MediaMode};
+use clarisworks_render::{render_markdown_with, MarkdownOptions, MediaMode};
 
 /// Folder of the pictures, relative to the Markdown file.
 pub const PICTURE_FOLDER: &str = "pictures/";
@@ -18,10 +18,7 @@ pub const PICTURE_FOLDER: &str = "pictures/";
 /// A bitmap that cannot be encoded as PNG.
 pub fn markdown_bundle(doc: &Document, stem: &str, encoding: Encoding) -> Result<StepOutput, String> {
     let (links, files) = markdown_media(doc, &archive_name(stem), PICTURE_FOLDER)?;
-    let options = MarkdownOptions {
-        media: MediaMode::Links(links),
-        ..MarkdownOptions::default()
-    };
+    let options = MarkdownOptions::default().media(MediaMode::Links(links));
     let markdown = render_markdown_with(doc, encoding, &options);
     let assets = files
         .into_iter()

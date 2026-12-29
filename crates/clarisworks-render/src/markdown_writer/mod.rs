@@ -46,6 +46,7 @@ use clarisworks::{Document, Encoding};
 // Independent switches of the `cwk md` command line.
 #[allow(clippy::struct_excessive_bools)]
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct MarkdownOptions {
     /// Underlined text as `<u>…</u>` (raw HTML); otherwise underline is not shown.
     pub html_inline: bool,
@@ -71,8 +72,46 @@ impl Default for MarkdownOptions {
     }
 }
 
+impl MarkdownOptions {
+    /// Underlined text as `<u>…</u>` (raw HTML) when `on`.
+    #[must_use]
+    pub fn html_inline(mut self, on: bool) -> Self {
+        self.html_inline = on;
+        self
+    }
+
+    /// Guess headings from short, bold, larger paragraphs when `on` (the default).
+    #[must_use]
+    pub fn guess_headings(mut self, on: bool) -> Self {
+        self.guess_headings = on;
+        self
+    }
+
+    /// Header text first and footer text after the body when `on`.
+    #[must_use]
+    pub fn headers(mut self, on: bool) -> Self {
+        self.headers = on;
+        self
+    }
+
+    /// YAML front matter at the top.
+    #[must_use]
+    pub fn front_matter(mut self, front_matter: FrontMatter) -> Self {
+        self.front_matter = Some(front_matter);
+        self
+    }
+
+    /// How pictures are written.
+    #[must_use]
+    pub fn media(mut self, media: MediaMode) -> Self {
+        self.media = media;
+        self
+    }
+}
+
 /// The Markdown text and what could not be shown faithfully.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[non_exhaustive]
 pub struct MarkdownDocument {
     /// The Markdown text.
     pub text: String,
@@ -94,16 +133,6 @@ pub fn render_markdown_with(
     options: &MarkdownOptions,
 ) -> MarkdownDocument {
     writer::write(doc, encoding, options)
-}
-
-/// The old name of [`render_markdown_with`].
-#[deprecated(
-    since = "0.1.0",
-    note = "renamed `render_markdown_with`, at the crate root (ADR 0037)"
-)]
-#[must_use]
-pub fn write_markdown(doc: &Document, encoding: Encoding, options: &MarkdownOptions) -> MarkdownDocument {
-    render_markdown_with(doc, encoding, options)
 }
 
 #[cfg(test)]

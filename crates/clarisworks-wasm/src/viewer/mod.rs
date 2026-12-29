@@ -12,7 +12,7 @@ pub use markdown_preview::markdown_preview;
 pub use named_file::NamedFile;
 
 use clarisworks::{parse_with, Document, Encoding, EncodingChoice, Limits};
-use clarisworks_render::{ConversionTime, HtmlImages, RenderOptions};
+use clarisworks_render::{ConversionTime, Converter, HtmlImages};
 
 /// One parsed document and the clock its date and time fields show.
 pub struct OpenedDocument {
@@ -96,12 +96,8 @@ impl OpenedDocument {
         } else {
             HtmlImages::Original
         };
-        let options = RenderOptions {
-            now: self.now,
-            images,
-        };
-        clarisworks_render::render_html_with(&self.doc, self.encoding(encoding)?, &options)
-            .map_err(|e| e.to_string())
+        let converter = self.converter(encoding)?.html_images(images);
+        converter.html().map_err(|e| e.to_string())
     }
 
     /// The document as Markdown with picture placeholders (`cwk md`).
@@ -110,10 +106,7 @@ impl OpenedDocument {
     ///
     /// An unknown encoding name.
     pub fn markdown(&self, encoding: &str) -> Result<String, String> {
-        let encoding = self.encoding(encoding)?;
-        Ok(clarisworks_render::markdown_writer::render_markdown(
-            &self.doc, encoding,
-        ))
+        Ok(self.converter(encoding)?.markdown())
     }
 
     /// The document as PDF (`cwk pdf`).
@@ -122,12 +115,7 @@ impl OpenedDocument {
     ///
     /// An unknown encoding name or the renderer's message.
     pub fn pdf(&self, encoding: &str) -> Result<Vec<u8>, String> {
-        let options = RenderOptions {
-            now: self.now,
-            ..RenderOptions::default()
-        };
-        clarisworks_render::render_pdf_with(&self.doc, self.encoding(encoding)?, &options)
-            .map_err(|e| e.to_string())
+        self.converter(encoding)?.pdf().map_err(|e| e.to_string())
     }
 
     /// What the layout could not place (shown above the PDF, as `cwk pdf` warns).
@@ -136,8 +124,16 @@ impl OpenedDocument {
     ///
     /// An unknown encoding name.
     pub fn pdf_warnings(&self, encoding: &str) -> Result<Vec<String>, String> {
-        let encoding = self.encoding(encoding)?;
-        Ok(clarisworks_render::build::reading_order(&self.doc, encoding).warnings)
+        Ok(self.converter(encoding)?.warnings())
+    }
+
+    /// One SVG document per page of the drawing layout (`cwk svg`).
+    ///
+    /// # Errors
+    ///
+    /// An unknown encoding name.
+    pub fn svg(&self, encoding: &str) -> Result<Vec<String>, String> {
+        Ok(self.converter(encoding)?.svg())
     }
 
     /// Every spreadsheet, then every database, as CSV (`cwk table --out`).
@@ -147,28 +143,28 @@ impl OpenedDocument {
     /// An unknown encoding name.
     pub fn tables(&self, encoding: &str) -> Result<Vec<NamedFile>, String> {
         let encoding = self.encoding(encoding)?;
-        let csv = |name: String, csv: String| NamedFile {
-            name,
+        let csv = |table: &clarisworks::Table| NamedFile {
+            name: table.file_name(&self.stem),
             mime: "text/csv;charset=utf-8",
             note: String::new(),
-            bytes: csv.into_bytes(),
+            bytes: table.to_csv(encoding).into_bytes(),
         };
-        let stem = &self.stem;
-        let sheets = self.doc.spreadsheets.iter().map(|sheet| {
-            csv(
-                format!("{stem}-sheet{}.csv", sheet.zone_id),
-                sheet.to_csv(encoding),
-            )
-        });
-        let databases = (self.doc.databases.iter())
-            .map(|db| csv(format!("{stem}-db{}.csv", db.zone_id), db.to_csv(encoding)));
-        Ok(sheets.chain(databases).collect())
+        Ok(self.doc.tables().iter().map(csv).collect())
     }
 
     /// Pictures, preview, bitmaps and EPS at full resolution (`cwk images --bitmaps`).
     #[must_use]
     pub fn pictures(&self) -> Vec<NamedFile> {
         pictures::picture_files(&self.doc, &self.stem)
+    }
+
+    /// A converter with the chosen encoding and the page's clock.
+    fn converter(&self, encoding: &str) -> Result<Converter<'_>, String> {
+        let converter = Converter::new(&self.doc).encoding(self.encoding(encoding)?);
+        Ok(match self.now {
+            Some(now) => converter.now(now),
+            None => converter,
+        })
     }
 
     fn encoding(&self, name: &str) -> Result<Encoding, String> {

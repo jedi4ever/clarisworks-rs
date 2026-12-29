@@ -15,17 +15,14 @@ fn doc() -> Document {
 }
 
 fn fixed() -> RenderOptions {
-    RenderOptions {
-        now: Some(ConversionTime {
-            year: 2026,
-            month: 7,
-            day: 3,
-            hour: 9,
-            minute: 5,
-            second: 7,
-        }),
-        ..RenderOptions::default()
-    }
+    RenderOptions::default().now(ConversionTime {
+        year: 2026,
+        month: 7,
+        day: 3,
+        hour: 9,
+        minute: 5,
+        second: 7,
+    })
 }
 
 fn page_text(pages: &[RenderPage]) -> String {

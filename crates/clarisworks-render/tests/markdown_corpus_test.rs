@@ -6,7 +6,7 @@
 mod markdown_events;
 
 use clarisworks::{parse, Document, DocumentKind, Encoding, EncodingChoice};
-use clarisworks_render::markdown_writer::{render_markdown_with, MarkdownOptions};
+use clarisworks_render::internals::markdown_writer::{render_markdown_with, MarkdownOptions};
 use markdown_events::{outline, visible_text};
 use std::path::{Path, PathBuf};
 
@@ -64,10 +64,7 @@ fn every_corpus_file_converts_to_parseable_markdown_without_markup_leaks() {
         return;
     }
     paths.sort();
-    let options = MarkdownOptions {
-        headers: true,
-        ..MarkdownOptions::default()
-    };
+    let options = MarkdownOptions::default().headers(true);
     let mut problems = Vec::new();
     let mut converted = 0;
     for path in &paths {

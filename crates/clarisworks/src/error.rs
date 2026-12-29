@@ -2,6 +2,7 @@ use std::fmt;
 
 /// Why a file could not be read as a ClarisWorks document.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ParseError {
     /// The file ends before the named structure is complete.
     Truncated {

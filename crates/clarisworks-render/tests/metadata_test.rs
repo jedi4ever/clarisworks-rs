@@ -1,16 +1,15 @@
 //! The document summary becomes PDF metadata and HTML `<head>` tags.
 
-use clarisworks_render::metadata::DocumentInfo;
+use clarisworks_render::internals::metadata::DocumentInfo;
 use clarisworks_render::{write_html_with_info, write_pdf_with_info, HtmlImages};
 
 fn info() -> DocumentInfo {
-    DocumentInfo {
-        title: Some("Budget <1998>".into()),
-        author: Some("Ann".into()),
-        description: Some("Yearly plan".into()),
-        keywords: Some("money, plan".into()),
-        ..DocumentInfo::default()
-    }
+    let mut info = DocumentInfo::default();
+    info.title = Some("Budget <1998>".into());
+    info.author = Some("Ann".into());
+    info.description = Some("Yearly plan".into());
+    info.keywords = Some("money, plan".into());
+    info
 }
 
 #[test]

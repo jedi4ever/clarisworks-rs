@@ -5,6 +5,7 @@ use clarisworks::{Document, Encoding};
 
 /// Decoded summary fields; `None` / empty when the document does not set them.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct DocumentInfo {
     /// The document's title.
     pub title: Option<String>,

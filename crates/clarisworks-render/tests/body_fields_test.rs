@@ -6,7 +6,7 @@ mod support;
 
 use clarisworks::{parse, Document, Encoding, TextSection, Token, TokenKind};
 use clarisworks_render::build_pages;
-use clarisworks_render::markdown_writer::render_markdown;
+use clarisworks_render::internals::markdown_writer::render_markdown;
 use clarisworks_render::model::{RenderItem, RenderPage};
 use support::{document, text_frame, TextFrameSpec};
 

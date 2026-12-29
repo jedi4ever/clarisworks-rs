@@ -23,8 +23,5 @@ fn render_html_is_the_original_image_rendering() {
 }
 
 fn with_images(images: HtmlImages) -> RenderOptions {
-    RenderOptions {
-        images,
-        ..RenderOptions::default()
-    }
+    RenderOptions::default().images(images)
 }

@@ -3,8 +3,9 @@
 //!
 //! Build: `cargo build -p clarisworks-wasm --target wasm32-unknown-unknown --release`
 //! then `wasm-bindgen --target web` on the `.wasm` for the JS glue (`make web` does both).
-//! The one-shot functions parse without limits; `ViewerDocument` (JavaScript only) applies
-//! `Limits::default()` and is the one to use for files from users.
+//! `ViewerDocument` is the object API: parse once, then ask for each output. The one-shot
+//! functions (`plainText`, `renderPdf`, …) are conveniences that parse again on every call.
+//! Both parse under `Limits::default()`: the bytes come from users' files.
 
 #![warn(missing_docs)]
 
@@ -79,4 +80,16 @@ pub fn render_html(bytes: &[u8], encoding: &str) -> Result<String, JsError> {
 #[wasm_bindgen(js_name = renderMarkdown)]
 pub fn render_markdown(bytes: &[u8], encoding: &str) -> Result<String, JsError> {
     convert::to_markdown(bytes, encoding).map_err(|e| JsError::new(&e))
+}
+
+/// One SVG document per page of the drawing layout (an array of strings in JavaScript), as
+/// `cwk svg` writes them; `encoding` as for [`plain_text`]; cargo feature `pdf`.
+///
+/// # Errors
+///
+/// Throws for an unknown encoding name or a file that is not ClarisWorks.
+#[cfg(feature = "pdf")]
+#[wasm_bindgen(js_name = renderSvg)]
+pub fn render_svg(bytes: &[u8], encoding: &str) -> Result<Vec<String>, JsError> {
+    convert::to_svg(bytes, encoding).map_err(|e| JsError::new(&e))
 }

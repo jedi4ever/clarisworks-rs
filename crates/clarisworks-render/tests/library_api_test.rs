@@ -6,7 +6,7 @@ mod support;
 
 use clarisworks::{parse, Encoding};
 use clarisworks_render::{
-    markdown_writer, render_markdown, render_markdown_with, render_svg, MarkdownDocument, MarkdownOptions,
+    render_markdown, render_markdown_with, render_svg, MarkdownDocument, MarkdownOptions,
 };
 use support::graphics::{graphics_zone, record, RecordSpec};
 use support::layout::text_zone;
@@ -25,11 +25,6 @@ fn markdown_is_at_the_root_like_pdf_and_html() {
     assert!(markdown.starts_with("Hello from ClarisWorks."), "{markdown}");
     let with: MarkdownDocument = render_markdown_with(&doc, Encoding::MacRoman, &MarkdownOptions::default());
     assert_eq!(with.text, markdown);
-    // The module path keeps working.
-    assert_eq!(
-        markdown_writer::render_markdown(&doc, Encoding::MacRoman),
-        markdown
-    );
 }
 
 #[test]
@@ -83,12 +78,4 @@ fn png_helpers_and_the_picture_types_are_at_the_root() {
     assert_eq!(decoded.len(), encoded.len());
     let info = clarisworks_render::DocumentInfo::from_document(&doc, Encoding::MacRoman);
     assert!(clarisworks_render::write_pdf_with_info(&[], &info).is_ok());
-}
-
-#[test]
-#[allow(deprecated)] // the old name must keep working
-fn write_markdown_is_the_old_name_of_render_markdown_with() {
-    let (doc, options) = (hello(), MarkdownOptions::default());
-    let old = markdown_writer::write_markdown(&doc, Encoding::MacRoman, &options);
-    assert_eq!(old, render_markdown_with(&doc, Encoding::MacRoman, &options));
 }

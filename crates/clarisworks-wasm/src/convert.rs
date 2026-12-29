@@ -45,10 +45,15 @@ pub fn to_html(bytes: &[u8], encoding: &str) -> Result<String, String> {
 pub fn to_markdown(bytes: &[u8], encoding: &str) -> Result<String, String> {
     let choice = EncodingChoice::from_name(encoding).ok_or(format!("unknown encoding '{encoding}'"))?;
     let doc = parse(bytes)?;
-    Ok(clarisworks_render::markdown_writer::render_markdown(
-        &doc,
-        choice.resolve(&doc),
-    ))
+    Ok(clarisworks_render::render_markdown(&doc, choice.resolve(&doc)))
+}
+
+#[cfg(feature = "pdf")]
+/// One SVG document per page of the drawing layout (as `cwk svg`).
+pub fn to_svg(bytes: &[u8], encoding: &str) -> Result<Vec<String>, String> {
+    let choice = EncodingChoice::from_name(encoding).ok_or(format!("unknown encoding '{encoding}'"))?;
+    let doc = parse(bytes)?;
+    Ok(clarisworks_render::render_svg(&doc, choice.resolve(&doc)))
 }
 
 #[cfg(test)]
@@ -100,6 +105,16 @@ mod tests {
         assert_eq!(html.matches("class=\"page\"").count(), 1);
         assert!(to_html(b"not a cwk file", "mac-roman").is_err());
         assert!(to_html(&minimal_header(), "ebcdic").is_err());
+    }
+
+    #[cfg(feature = "pdf")]
+    #[test]
+    fn draws_a_header_only_file_as_one_svg_page_under_the_limits() {
+        let pages = to_svg(&minimal_header(), "auto").unwrap();
+        assert_eq!(pages.len(), 1);
+        assert!(pages[0].starts_with("<svg "), "{}", pages[0]);
+        assert!(to_svg(b"not a cwk file", "mac-roman").is_err());
+        assert!(to_svg(&minimal_header(), "ebcdic").is_err());
     }
 
     #[cfg(feature = "pdf")]

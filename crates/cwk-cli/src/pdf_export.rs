@@ -11,7 +11,7 @@ pub fn export_pdf(doc: &Document, command: &Command) -> Result<String, String> {
     let options = crate::clock::render_options()?;
     let pages =
         clarisworks_render::build_pages_with_options(doc, encoding, &options).map_err(|e| e.to_string())?;
-    let info = clarisworks_render::metadata::DocumentInfo::for_pdf(doc, encoding);
+    let info = clarisworks_render::DocumentInfo::for_pdf(doc, encoding);
     let pdf = clarisworks_render::write_pdf_with_info(&pages, &info).map_err(|e| e.to_string())?;
     let out = output_path(command);
     std::fs::write(&out, &pdf).map_err(|e| format!("{}: {e}", out.display()))?;
@@ -22,7 +22,10 @@ pub fn export_pdf(doc: &Document, command: &Command) -> Result<String, String> {
         pages.len(),
         pdf.len()
     );
-    for warning in clarisworks_render::build::reading_order(doc, encoding).warnings {
+    for warning in clarisworks_render::Converter::new(doc)
+        .encoding(encoding)
+        .warnings()
+    {
         message.push_str("warning: ");
         message.push_str(&warning);
         message.push('\n');

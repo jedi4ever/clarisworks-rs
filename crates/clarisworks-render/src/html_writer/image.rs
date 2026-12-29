@@ -8,6 +8,7 @@ use crate::model::{Rect, RgbaImage};
 
 /// How pictures are encoded into the HTML.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum HtmlImages {
     /// Full resolution: stored JPEG bytes as they are, else PNG of every decoded pixel.
     #[default]

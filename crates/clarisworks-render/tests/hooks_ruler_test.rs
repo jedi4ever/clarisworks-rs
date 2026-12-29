@@ -4,8 +4,8 @@
 mod support;
 
 use clarisworks::{parse, Alignment as CwAlignment, Document, Encoding, LineSpacing, ParagraphRun, Ruler};
-use clarisworks_render::build::frame_paragraphs;
-use clarisworks_render::build::hooks::paragraph_format;
+use clarisworks_render::internals::build::frame_paragraphs;
+use clarisworks_render::internals::build::hooks::paragraph_format;
 use clarisworks_render::style::{Alignment, ParagraphFormat, TabAlignment};
 use support::{document, text_frame, TextFrameSpec};
 

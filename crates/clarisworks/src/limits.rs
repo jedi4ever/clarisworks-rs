@@ -91,6 +91,7 @@ impl Limits {
 
 /// The resource a [`Limits`] field caps.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum LimitKind {
     /// The input's size in bytes ([`Limits::max_file_bytes`]).
     FileBytes,

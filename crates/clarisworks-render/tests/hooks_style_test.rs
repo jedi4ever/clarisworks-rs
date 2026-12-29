@@ -4,7 +4,7 @@
 mod support;
 
 use clarisworks::{parse, CharRun, Document, Face, FontName};
-use clarisworks_render::build::hooks::{font_family, run_color};
+use clarisworks_render::internals::build::hooks::{font_family, run_color};
 use clarisworks_render::style::{FontFamily, Rgb};
 use support::{document, text_frame, TextFrameSpec};
 

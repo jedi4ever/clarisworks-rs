@@ -123,6 +123,15 @@ impl ViewerDocument {
         self.inner.pdf_warnings(encoding).map_err(js)
     }
 
+    /// One SVG document per page of the drawing layout.
+    ///
+    /// # Errors
+    ///
+    /// Throws for an unknown encoding.
+    pub fn svg(&self, encoding: &str) -> Result<Vec<String>, JsError> {
+        self.inner.svg(encoding).map_err(js)
+    }
+
     /// Every spreadsheet and database as a CSV file.
     ///
     /// # Errors

@@ -12,6 +12,7 @@ use serde::Serialize;
 
 /// A parsed document. Not `Eq`: page setup, rulers, cell numbers and graphics hold floats.
 #[derive(Debug, Clone, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct Document {
     /// Generation and document kind from the file header.
     pub header: Header,

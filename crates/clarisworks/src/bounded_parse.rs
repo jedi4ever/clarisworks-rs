@@ -16,6 +16,7 @@ use std::fmt;
 
 /// Why [`parse_with`] returned no document.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum LimitedParseError {
     /// The header is unusable (see [`parse_header`]).
     Parse(ParseError),

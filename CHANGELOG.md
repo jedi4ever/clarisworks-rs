@@ -2,6 +2,39 @@
 
 ## 0.1.0 (unreleased)
 
+- A natural flow for library users (ADR 0038). `clarisworks::open(path)`, `open_bytes(bytes)`
+  and `open_with(path, &limits)` open a file in one call under the default safety limits, with
+  one error type `clarisworks::Error` (`Io`, `Parse`, `Limit`). New `Document` methods:
+  `kind()`, `generation()`, `encoding()`, `text()`, `title()`, `author()`, `has_tables()`,
+  `has_pictures()`, `tables()` and `main_table()` (new `Table` enum: `to_csv`, `file_name`,
+  `zone_id`). `clarisworks-render` adds `prelude`, the `DocumentExt` trait (`to_pdf`,
+  `to_html`, `to_markdown`, `to_svg`, `page_count`, `picture_files`, `convert`), the
+  `Converter` options builder, `picture_files` / `OutputFile` (pictures, preview, bitmaps
+  and EPS as named files, what `cwk images --bitmaps` writes), `has_decoder`, `safe_url`, and
+  re-exports the parser as `clarisworks_render::clarisworks`. Builder methods:
+  `RenderOptions::now` / `images`, `MarkdownOptions::html_inline` / `guess_headings` /
+  `headers` / `front_matter` / `media`, `FrontMatter::new` / `source`, `MediaLinks::new`.
+  The existing functions stay as the low-level layer; `docs/library.md` is rewritten around
+  the new flow and the README snippet uses it.
+- **Breaking**, hidden from the public API (now under the unstable, `#[doc(hidden)]`
+  `clarisworks_render::internals`): the modules `build`, `fonts`, `inline_object`, `layout`,
+  `links`, `markdown_writer`, `metadata`, `pict` and `run_field` (e.g.
+  `clarisworks_render::build::reading_order` → `Converter::warnings`,
+  `links::safe_url` → `safe_url`, `pict::DECODED_QUICKTIME_CODECS` → `has_decoder`,
+  `metadata::DocumentInfo` / `markdown_writer::{render_markdown, MarkdownOptions, …}` → the
+  crate root). Removed: the deprecated `markdown_writer::write_markdown` (use
+  `render_markdown_with`). `model` and `style` stay public.
+- **Breaking**, `#[non_exhaustive]` so later additions are not: the enums `ParseError`,
+  `LimitedParseError`, `LimitKind`, `RenderError`, `HtmlImages`, `MediaMode` (a `match` needs
+  a `_` arm), and the structs `Document`, `RenderOptions`, `MarkdownOptions`,
+  `MarkdownDocument`, `FrontMatter`, `MediaLinks`, `DocumentInfo` (build them with `Default`
+  and the builder methods instead of struct literals; fields stay readable and writable).
+- WebAssembly: new `renderSvg(bytes, encoding)` and `ViewerDocument.svg(encoding)` (one SVG
+  string per page, as `cwk svg`, under `Limits::default()`). `docs/javascript.md` presents
+  `ViewerDocument` as the way to use the module and the one-shot functions as conveniences.
+  The viewer's tables and picture files now come from the library (`Document::tables`,
+  `picture_files`); output unchanged.
+
 - Library API shape (ADR 0037): `clarisworks-render` has one call per format at its root:
   `render_markdown` / `render_markdown_with` (with `MarkdownOptions`, `MarkdownDocument`,
   `MediaMode`, `MediaLinks`, `FrontMatter`) next to `render_pdf` and `render_html`, and the

@@ -5,9 +5,9 @@
 mod support;
 
 use clarisworks::{parse, CharRun, Document, Face};
-use clarisworks_render::build::run_style;
-use clarisworks_render::fonts::FontSet;
-use clarisworks_render::layout::TextMeasure;
+use clarisworks_render::internals::build::run_style;
+use clarisworks_render::internals::fonts::FontSet;
+use clarisworks_render::internals::layout::TextMeasure;
 use support::{document, text_frame, TextFrameSpec};
 
 fn doc() -> Document {
