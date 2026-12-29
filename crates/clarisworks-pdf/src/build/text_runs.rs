@@ -1,7 +1,9 @@
 //! A text frame's raw bytes and character runs as styled paragraphs.
 //!
 //! CR (0x0d) ends a paragraph, 0x0b ends it and starts a new page, a final CR is dropped
-//! (`docs/format/text-content.md`). Tab and LF stay; other control bytes are tokens, whose
+//! (`docs/format/text-content.md`). Column (0x01) and section (0x0c) breaks without a token
+//! end the paragraph too: the single-column flow has no columns, and how a section starts is
+//! not parsed. Tab and LF stay; other control bytes are tokens, whose
 //! text comes from [`hooks::token_text`]. Each run's bytes are decoded separately, so run
 //! boundaries survive multi-byte encodings.
 
@@ -11,6 +13,8 @@ use clarisworks::{CharRun, Document, Encoding, TextFrame};
 
 const PARAGRAPH_END: u8 = 0x0d;
 const PAGE_BREAK: u8 = 0x0b;
+const COLUMN_BREAK: u8 = 0x01;
+const SECTION_BREAK: u8 = 0x0c;
 /// Text size when a run stores 0.
 const DEFAULT_SIZE: f32 = 12.0;
 
@@ -43,7 +47,9 @@ pub fn frame_paragraphs_on_page(
     let mut start = 0;
     let mut page_break_before = false;
     for (index, &byte) in text.iter().enumerate() {
-        if byte == PARAGRAPH_END || byte == PAGE_BREAK {
+        let soft_break = matches!(byte, COLUMN_BREAK | SECTION_BREAK)
+            && !frame.tokens.iter().any(|t| t.position as usize == index);
+        if byte == PARAGRAPH_END || byte == PAGE_BREAK || soft_break {
             paragraphs.push(paragraph(&context, start..index, page_break_before));
             page_break_before = byte == PAGE_BREAK;
             start = index + 1;

@@ -52,6 +52,14 @@ fn undecodable_pictures_stay_as_placeholders_with_a_warning() {
 }
 
 #[test]
+fn column_and_section_breaks_end_the_paragraph() {
+    let doc = parse(&document(6, &[frame(1, 0, b"one\x01two\x0cthree")])).unwrap();
+    let flow = reading_order(&doc, Encoding::MacRoman);
+    let texts: Vec<String> = flow.blocks.iter().map(block_text).collect();
+    assert_eq!(texts, ["one", "two", "three"]);
+}
+
+#[test]
 fn empty_document_has_no_blocks() {
     let doc = parse(&document(6, &[])).unwrap();
     let flow = reading_order(&doc, Encoding::MacRoman);
