@@ -19,6 +19,7 @@ pub struct Database {
     pub offset: usize,
     /// The owning `DSET` zone (1 = the document's own database).
     pub zone_id: u16,
+    /// The fields, in definition order.
     pub fields: Vec<DatabaseField>,
     /// One entry per record, one value per field (missing values are `Blank`).
     /// Records are in cell-table row order, as libmwaw exports them.

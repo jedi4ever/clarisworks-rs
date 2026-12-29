@@ -19,6 +19,7 @@ const MIN_ROOM: f32 = 36.0;
 /// One broken line; segment `x` is relative to the block's left edge.
 #[derive(Debug, Clone, PartialEq)]
 pub struct BrokenLine {
+    /// The styled segments on the line, left to right.
     pub segments: Vec<TextSegment>,
     /// Width of the line's content without trailing spaces.
     pub content_width: f32,

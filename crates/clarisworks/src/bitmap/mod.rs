@@ -18,9 +18,11 @@ use zone_header::parse_zone_header;
 pub struct Bitmap {
     /// File offset of the `DSET` tag.
     pub offset: usize,
+    /// The `DSET` zone holding the bitmap.
     pub zone_id: u16,
     /// Size in pixels (the stored size fields hold two less: a one-pixel border).
     pub width: u32,
+    /// Height in pixels (as `width`).
     pub height: u32,
     /// 1, 2, 4 or 8 (indexes into `palette`), 16 (RGB 5-5-5) or 32 (x, R, G, B).
     pub bits_per_pixel: u8,

@@ -4,7 +4,12 @@ use std::fmt;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ParseError {
     /// The file ends before the named structure is complete.
-    Truncated { needed: usize, available: usize },
+    Truncated {
+        /// Bytes the structure needs.
+        needed: usize,
+        /// Bytes the file has.
+        available: usize,
+    },
     /// Bytes 4–7 are not the `BOBO` creator signature.
     NotClarisWorks,
     /// The first byte is not a known generation (1–6).

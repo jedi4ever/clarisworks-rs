@@ -43,12 +43,19 @@ pub enum TimeFormat {
 /// How a cell's number is shown.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub enum NumberFormat {
+    /// General (as typed).
     General,
+    /// Currency.
     Currency,
+    /// Percent.
     Percent,
+    /// Scientific.
     Scientific,
+    /// Fixed decimal places.
     Fixed,
+    /// A date.
     Date(DateFormat),
+    /// A time.
     Time(TimeFormat),
     /// A code libmwaw does not name (v4–6: 10 and 11); shown as general.
     Other(u8),
@@ -60,8 +67,11 @@ pub enum CellAlignment {
     /// Text left, numbers right.
     #[default]
     General,
+    /// Left.
     Left,
+    /// Centred.
     Center,
+    /// Right.
     Right,
 }
 
@@ -70,13 +80,19 @@ pub enum CellAlignment {
 #[allow(clippy::struct_excessive_bools)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct CellFormat {
+    /// How the number is shown.
     pub number: NumberFormat,
     /// Decimal places for currency, percent, scientific and fixed.
     pub digits: u8,
+    /// Thousands separators.
     pub thousands: bool,
+    /// Negative numbers in parentheses.
     pub negative_in_parentheses: bool,
+    /// Horizontal alignment.
     pub alignment: CellAlignment,
+    /// Text wraps inside the cell.
     pub wrap: bool,
+    /// Locked against editing.
     pub locked: bool,
 }
 

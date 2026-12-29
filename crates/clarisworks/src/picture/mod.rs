@@ -35,9 +35,13 @@ pub enum PictureKind {
 /// QuickDraw rectangle in points: top, left, bottom, right.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct Frame {
+    /// Top edge.
     pub top: i16,
+    /// Left edge.
     pub left: i16,
+    /// Bottom edge.
     pub bottom: i16,
+    /// Right edge.
     pub right: i16,
 }
 
@@ -47,7 +51,9 @@ pub struct Frame {
 pub struct Picture {
     /// File offset of the PICT data, or of the `QTIM` tag of a record.
     pub offset: usize,
+    /// Embedded picture or the saved preview.
     pub kind: PictureKind,
+    /// How the data is encoded (PICT, QuickTime record, …).
     pub format: PictureFormat,
     /// PICT version: 1 (black and white QuickDraw) or 2 (Color QuickDraw); 0 for a `QTIM` record.
     pub version: u8,
@@ -55,16 +61,19 @@ pub struct Picture {
     pub frame: Frame,
     /// The QuickTime image the picture holds (a `$8200` opcode or a `QTIM` record).
     pub quicktime: Option<QuickTimeImage>,
+    /// The picture data: PICT without the 512-byte file header, or the `QTIM` record.
     #[serde(skip)]
     pub data: Vec<u8>,
 }
 
 impl Picture {
+    /// Frame width in points.
     #[must_use]
     pub fn width(&self) -> i32 {
         i32::from(self.frame.right) - i32::from(self.frame.left)
     }
 
+    /// Frame height in points.
     #[must_use]
     pub fn height(&self) -> i32 {
         i32::from(self.frame.bottom) - i32::from(self.frame.top)

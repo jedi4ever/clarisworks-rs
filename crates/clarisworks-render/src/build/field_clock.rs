@@ -12,11 +12,17 @@ use std::cell::Cell;
 /// A local calendar date and wall-clock time.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ConversionTime {
+    /// Calendar year (e.g. 2026).
     pub year: i32,
+    /// Month, 1 to 12.
     pub month: u8,
+    /// Day of the month, 1 to 31.
     pub day: u8,
+    /// Hour, 0 to 23.
     pub hour: u8,
+    /// Minute, 0 to 59.
     pub minute: u8,
+    /// Second, 0 to 59.
     pub second: u8,
 }
 

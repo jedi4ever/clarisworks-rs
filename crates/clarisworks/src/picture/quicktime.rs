@@ -16,6 +16,7 @@ pub struct QuickTimeImage {
     pub codec: String,
     /// Width in pixels (image description, or the JPEG frame header for `QTIM`).
     pub width: u32,
+    /// Height in pixels (as `width`).
     pub height: u32,
     /// Bits per pixel from the image description (`None` for `QTIM` records).
     pub depth: Option<u16>,

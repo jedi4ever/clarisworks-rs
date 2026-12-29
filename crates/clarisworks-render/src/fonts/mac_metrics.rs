@@ -13,14 +13,23 @@ use crate::layout::LineMetrics;
 /// A classic Mac font family whose `GetFontInfo` metrics are known.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum MacFont {
+    /// Chicago (the classic system font).
     Chicago,
+    /// New York.
     NewYork,
+    /// Geneva.
     Geneva,
+    /// Monaco.
     Monaco,
+    /// Palatino.
     Palatino,
+    /// Times.
     Times,
+    /// Helvetica.
     Helvetica,
+    /// Courier.
     Courier,
+    /// Symbol.
     Symbol,
 }
 

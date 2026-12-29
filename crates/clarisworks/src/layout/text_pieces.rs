@@ -13,7 +13,12 @@ use std::ops::Range;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TextPiece {
     /// A slice of one text zone's bytes.
-    Zone { zone_id: u16, range: Range<usize> },
+    Zone {
+        /// The text zone.
+        zone_id: u16,
+        /// Byte range in the zone's text.
+        range: Range<usize>,
+    },
     /// Text the converter adds (footnote marks).
     Literal(String),
     /// A mail-merge field's name (document encoding), printed `«name»`.

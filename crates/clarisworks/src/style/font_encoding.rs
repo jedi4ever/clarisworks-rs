@@ -25,7 +25,9 @@ pub enum FontEncoding {
     Roman,
     /// Adobe Symbol (Greek and math glyphs on Roman byte values).
     Symbol,
+    /// Zapf Dingbats symbols.
     ZapfDingbats,
+    /// Wingdings symbols.
     Wingdings,
     /// Shift-JIS text.
     Japanese,

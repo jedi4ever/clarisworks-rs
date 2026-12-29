@@ -27,8 +27,11 @@ use crate::style::TextStyle;
 /// Vertical metrics of a style, in points (all positive).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct LineMetrics {
+    /// Height above the baseline.
     pub ascent: f32,
+    /// Depth below the baseline.
     pub descent: f32,
+    /// Extra space between lines.
     pub leading: f32,
 }
 

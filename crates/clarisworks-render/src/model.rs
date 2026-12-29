@@ -4,15 +4,20 @@
 //! downwards. Every source of content (body text, headers, frames, tables, pictures) becomes
 //! items here; the PDF writer only draws what this model says.
 
+pub use crate::shape_model::{GradientFill, GradientGeometry, ShapeGeometry, ShapeItem};
 pub use crate::shape_paint::{PatternFill, Rotation, PATTERN_TILE};
-use crate::style::{Rgb, TextStyle};
+use crate::style::TextStyle;
 
 /// A rectangle in points.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Rect {
+    /// Left edge.
     pub x: f32,
+    /// Top edge.
     pub y: f32,
+    /// Width.
     pub width: f32,
+    /// Height.
     pub height: f32,
 }
 
@@ -33,13 +38,16 @@ impl Rect {
 /// Page size in points.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PageSize {
+    /// Width in points.
     pub width: f32,
+    /// Height in points.
     pub height: f32,
 }
 
 /// One output page.
 #[derive(Debug, Clone, PartialEq)]
 pub struct RenderPage {
+    /// The page's size.
     pub size: PageSize,
     /// Items in painting order (later items are drawn on top).
     pub items: Vec<RenderItem>,
@@ -63,6 +71,7 @@ pub enum RenderItem {
 pub struct TextBlock {
     /// The area the text was laid out in (lines may not leave it).
     pub rect: Rect,
+    /// The lines, top to bottom.
     pub lines: Vec<TextLine>,
 }
 
@@ -71,6 +80,7 @@ pub struct TextBlock {
 pub struct TextLine {
     /// Absolute y of the baseline.
     pub baseline: f32,
+    /// The segments on the line, left to right.
     pub segments: Vec<TextSegment>,
 }
 
@@ -81,7 +91,9 @@ pub struct TextSegment {
     pub x: f32,
     /// Advance width of the whole segment (for underline and strike-through).
     pub width: f32,
+    /// The characters to draw.
     pub text: String,
+    /// How they look.
     pub style: TextStyle,
     /// An inline object placed here by layout; lifted into page items before writing.
     pub inline: Option<crate::inline_object::InlineRef>,
@@ -92,8 +104,11 @@ pub struct TextSegment {
 /// RGBA pixels, row-major, 4 bytes per pixel.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RgbaImage {
+    /// Width in pixels.
     pub width: u32,
+    /// Height in pixels.
     pub height: u32,
+    /// `width * height * 4` bytes of RGBA, row-major.
     pub pixels: Vec<u8>,
     /// The JPEG stream the pixels were decoded from, when there is one: the PDF
     /// and HTML writers embed it as it is instead of the pixels.
@@ -106,70 +121,20 @@ pub struct RgbaImage {
 /// An image placed on the page.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ImageItem {
+    /// Where the image is drawn (it is scaled to fill it).
     pub rect: Rect,
+    /// The pixels.
     pub image: RgbaImage,
-}
-
-/// The outline of a vector shape, in absolute page coordinates.
-#[derive(Debug, Clone, PartialEq)]
-pub enum ShapeGeometry {
-    Line {
-        from: (f32, f32),
-        to: (f32, f32),
-    },
-    Rectangle(Rect),
-    /// Rectangle with corner radius.
-    RoundRect {
-        rect: Rect,
-        radius: f32,
-    },
-    Oval(Rect),
-    /// Points joined in order; closed polygons repeat no point.
-    Polyline {
-        points: Vec<(f32, f32)>,
-        closed: bool,
-    },
-}
-
-/// A shape with its fill and stroke (`None` means not painted).
-#[derive(Debug, Clone, PartialEq)]
-pub struct ShapeItem {
-    pub geometry: ShapeGeometry,
-    pub fill: Option<Rgb>,
-    pub stroke: Option<Rgb>,
-    pub stroke_width: f32,
-    /// A gradient painted instead of `fill` (which then holds its mean colour).
-    pub gradient: Option<GradientFill>,
-    /// A tiled pattern painted instead of `fill` (which then holds its mean colour).
-    pub fill_pattern: Option<PatternFill>,
-    /// A tiled pattern the line is drawn with instead of `stroke` (its mean colour).
-    pub stroke_pattern: Option<PatternFill>,
-    /// The whole shape (geometry and paints) turned about a centre.
-    pub rotation: Option<Rotation>,
-}
-
-/// A gradient fill in absolute page coordinates; stops are (offset 0..=1, colour),
-/// ascending, and the end colours carry on beyond the geometry.
-#[derive(Debug, Clone, PartialEq)]
-pub struct GradientFill {
-    pub geometry: GradientGeometry,
-    pub stops: Vec<(f32, Rgb)>,
-}
-
-/// Where a gradient's offsets lie on the page.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum GradientGeometry {
-    /// Offset 0 at `from`, 1 at `to`, constant across the line.
-    Linear { from: (f32, f32), to: (f32, f32) },
-    /// Offset 0 at `centre`, 1 on the circle of `radius`.
-    Radial { centre: (f32, f32), radius: f32 },
 }
 
 /// A table: column widths and row heights from `rect`'s top-left, plus cell text.
 #[derive(Debug, Clone, PartialEq)]
 pub struct TableItem {
+    /// The table's area.
     pub rect: Rect,
+    /// Width of each column in points.
     pub column_widths: Vec<f32>,
+    /// Height of each row in points.
     pub row_heights: Vec<f32>,
     /// Cell text, already laid out inside each cell's rectangle.
     pub cells: Vec<TextBlock>,

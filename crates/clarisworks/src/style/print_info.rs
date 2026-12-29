@@ -19,7 +19,9 @@ use serde::Serialize;
 /// The fields of the print record a layout needs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct PrintRecord {
+    /// Vertical printer resolution.
     pub vertical_dpi: i16,
+    /// Horizontal printer resolution.
     pub horizontal_dpi: i16,
     /// Printable area, in printer dots, origin at its own top left.
     pub page: Frame,

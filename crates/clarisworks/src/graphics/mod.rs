@@ -11,6 +11,7 @@ mod record;
 mod shape;
 mod style;
 mod wallpaper;
+mod wrap_and_fill;
 mod zone;
 mod zone_header;
 

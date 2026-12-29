@@ -28,10 +28,15 @@ const MAX_PATTERN: i16 = 64;
 /// One `GRPH` record.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct GraphStyle {
+    /// Line width in points.
     pub line_width: u8,
+    /// Palette index of the line colour.
     pub line_color_index: u8,
+    /// Palette index of the fill colour.
     pub fill_color_index: u8,
+    /// Line pattern id (1..=64, 0 = plain colour).
     pub line_pattern: i16,
+    /// Fill pattern id (1..=64, 0 = plain colour).
     pub fill_pattern: i16,
 }
 

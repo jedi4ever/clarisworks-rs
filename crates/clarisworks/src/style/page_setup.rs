@@ -14,33 +14,30 @@
 //!
 //! Layout in `docs/format/page-setup.md`.
 
+pub use super::margins::Margins;
 use super::print_info::{find_print_record, FoundPrintRecord, PrintRecord};
 use crate::byte_reader::ByteReader;
 use crate::Generation;
 use serde::Serialize;
 
-/// Page margins in points, as stored. libmwaw subtracts 50 pt from the
-/// right and bottom margins on output; that is not applied here.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
-pub struct Margins {
-    pub top: f32,
-    pub left: f32,
-    pub bottom: f32,
-    pub right: f32,
-}
-
 /// The document's page layout.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct PageSetup {
+    /// Paper width in points.
     pub width_pt: f32,
+    /// Paper height in points.
     pub height_pt: f32,
+    /// Page margins.
     pub margins: Margins,
     /// Zone id of the header text frame, if the document has one.
     pub header_zone: Option<u16>,
+    /// Zone id of the footer text frame, if the document has one.
     pub footer_zone: Option<u16>,
     /// Page grid from the `DocInfo` (`None` when it does not validate).
     pub pages_across: Option<u16>,
+    /// Pages down in the page grid (see `pages_across`).
     pub pages_down: Option<u16>,
+    /// The print record, when it validates.
     pub print: Option<PrintRecord>,
 }
 

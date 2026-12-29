@@ -12,24 +12,34 @@ use serde::Serialize;
 /// A ruler's label style (stored codes 1–11).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub enum ListStyle {
+    /// A diamond (code 1).
     Diamond,
+    /// A bullet (code 2).
     Bullet,
+    /// A checkbox (code 3).
     Checkbox,
     /// I., A., 1., a., then (1), (a), i) by level.
     Harvard,
+    /// A `+` leader (code 5).
     Leader,
     /// 1., 1.1., 1.1.1.: every level's number.
     Legal,
+    /// A., B., C. (code 7).
     UpperAlpha,
+    /// a., b., c. (code 8).
     LowerAlpha,
+    /// 1., 2., 3. (code 9).
     Numeric,
+    /// I., II., III. (code 10).
     UpperRoman,
+    /// i., ii., iii. (code 11).
     LowerRoman,
 }
 
 /// The list a paragraph belongs to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct ListLabel {
+    /// The label style.
     pub style: ListStyle,
     /// Outline level from 1.
     pub level: u8,

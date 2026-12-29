@@ -11,41 +11,28 @@ const WHITE: Rgb = Rgb {
     b: 0xff,
 };
 
-/// How text flows around the object (low two bits of record byte 1).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-pub enum Wrap {
-    None,
-    Regular,
-    Irregular,
-    Unknown(u8),
-}
-
-/// What fills the object's surface (record byte 1 bits 2.., zone-type bit 0x10).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-pub enum FillKind {
-    /// Colour plus one of the 64 patterns.
-    Pattern,
-    /// A wallpaper texture; `fill_pattern` is its index.
-    Wallpaper,
-    /// A gradient; `fill_pattern` is its index.
-    Gradient,
-    Unknown(u8),
-}
+pub use super::wrap_and_fill::{FillKind, Wrap};
 
 /// The decoded style, with the raw indexes kept.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct GraphicStyle {
     /// Pen width in points; 0 draws no line.
     pub line_width: f32,
+    /// Palette index of the line colour.
     pub line_color_index: u8,
+    /// Palette index of the fill colour.
     pub fill_color_index: u8,
-    /// Palette colours, `None` when the index is outside the known palette.
+    /// Palette colour of the line, `None` when the index is outside the known palette.
     pub line_color: Option<Rgb>,
+    /// Palette colour of the fill, `None` outside the known palette.
     pub fill_color: Option<Rgb>,
     /// Pattern ids (1 = none, 2 = solid).
     pub line_pattern: u8,
+    /// Fill pattern id, or the wallpaper or gradient index (see `fill_kind`).
     pub fill_pattern: u8,
+    /// What fills the surface.
     pub fill_kind: FillKind,
+    /// How text flows around the object.
     pub wrap: Wrap,
     /// Arrow heads at the start and end of a line.
     pub arrows: (bool, bool),
@@ -63,6 +50,7 @@ pub struct StyleBytes {
 }
 
 impl GraphicStyle {
+    /// Decodes the raw style bytes of an object record of `generation`.
     #[must_use]
     pub fn from_bytes(raw: &StyleBytes, generation: Generation) -> GraphicStyle {
         let generation_one = generation == Generation::ClarisWorks1;

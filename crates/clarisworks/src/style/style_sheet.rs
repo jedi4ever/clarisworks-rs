@@ -30,6 +30,7 @@ pub struct StyleDef {
 /// A style name as listed in `NAME`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct StyleName {
+    /// The lookup id the name belongs to.
     pub lookup_id: i16,
     /// Raw name bytes (document encoding).
     pub name: Vec<u8>,
@@ -38,9 +39,11 @@ pub struct StyleName {
 /// The document's style definitions, lookup table and names.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct StyleSheet {
+    /// The style definitions.
     pub styles: Vec<StyleDef>,
     /// Lookup id → index into `styles` (-1 for none).
     pub lookup: Vec<i16>,
+    /// The style names.
     pub names: Vec<StyleName>,
     /// The `GRPH` list: line and fill of styled cells.
     pub graphics: Vec<GraphStyle>,

@@ -16,6 +16,7 @@ pub struct Token {
     /// Byte position in the frame's text; the byte there is usually a
     /// control byte (0x02 footnote, 0x03 graphic, 0x06 page number).
     pub position: u32,
+    /// What the token stands for.
     pub kind: TokenKind,
     /// File offset of the token's entry.
     pub offset: usize,
@@ -26,9 +27,15 @@ pub struct Token {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub enum TokenKind {
     /// Type 0: a footnote; its text is the footnote frame with this zone id.
-    Footnote { zone_id: u16 },
+    Footnote {
+        /// The footnote frame's zone id.
+        zone_id: u16,
+    },
     /// Type 1: an inline graphic (picture or text box group) with this zone id.
-    Graphic { zone_id: u16 },
+    Graphic {
+        /// The graphics zone shown.
+        zone_id: u16,
+    },
     /// Type 2, variant 0: the current page number.
     PageNumber,
     /// Type 2, variant 1: the current section number.
@@ -38,7 +45,10 @@ pub enum TokenKind {
     /// Type 2, variant 3: the number of pages.
     PageCount,
     /// Type 3: a mail-merge (database) field; `name` is in the document's encoding.
-    Field { name: Vec<u8> },
+    Field {
+        /// The field's name (document encoding).
+        name: Vec<u8>,
+    },
     /// Any other type word (or page-number variant: type 2 is then kept as `Unknown(2)`).
     Unknown(u16),
 }

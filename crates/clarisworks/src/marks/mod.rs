@@ -22,7 +22,9 @@ pub struct Mark {
     pub id: u16,
     /// The name shown in the Bookmarks / Links palette (document encoding, ≤ 31 bytes).
     pub name: Vec<u8>,
+    /// Bookmark, URL link or document link.
     pub kind: MarkKind,
+    /// Where it sits.
     pub anchor: MarkAnchor,
 }
 
@@ -32,10 +34,16 @@ pub enum MarkKind {
     /// A bookmark (`Book`): a place links can go to.
     Bookmark,
     /// A URL link (`LURL`); `target` is the URL as stored (document encoding).
-    Url { target: Vec<u8> },
+    Url {
+        /// The URL as stored (document encoding).
+        target: Vec<u8>,
+    },
     /// A document link (`LDOC`): to the bookmark with this id in the same document, or
     /// (`None`) to another file, which the link stores as a Mac alias.
-    DocumentLink { bookmark: Option<u16> },
+    DocumentLink {
+        /// The id of the bookmark linked to; `None` for a link to another file.
+        bookmark: Option<u16>,
+    },
 }
 
 /// Where a mark sits.
@@ -44,9 +52,21 @@ pub enum MarkAnchor {
     /// Not tied to any text or object.
     Unplaced,
     /// Characters `start..end` (byte positions) of the text frame with this zone id.
-    Text { zone_id: u16, start: u32, end: u32 },
+    Text {
+        /// The text frame's zone id.
+        zone_id: u16,
+        /// First byte position.
+        start: u32,
+        /// Byte position after the last character.
+        end: u32,
+    },
     /// Object `index` of the graphics zone `zone_id` (a picture or button).
-    Object { zone_id: u16, index: u16 },
+    Object {
+        /// The graphics zone.
+        zone_id: u16,
+        /// The object's index in the zone.
+        index: u16,
+    },
 }
 
 impl Mark {

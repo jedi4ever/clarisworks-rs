@@ -13,7 +13,9 @@ use clarisworks::{Document, Encoding, FramePosition, TextFrame, TokenKind};
 /// The page a header or footer is laid out for (1-based) and the number of pages.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PageNumbers {
+    /// The page being laid out, 1-based.
     pub page: usize,
+    /// The number of pages.
     pub count: usize,
 }
 

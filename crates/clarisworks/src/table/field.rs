@@ -10,19 +10,29 @@ use serde::Serialize;
 /// What a field holds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub enum FieldKind {
+    /// Text.
     Text,
+    /// A number.
     Number,
     /// Days since 1904-01-01.
     Date,
+    /// Seconds since midnight.
     Time,
+    /// A calculation (see `DatabaseField::formula`).
     Calculation,
+    /// A summary over records.
     Summary,
+    /// A pop-up menu.
     PopupMenu,
+    /// A checkbox.
     Checkbox,
+    /// Radio buttons.
     RadioButtons,
+    /// A picture or movie.
     Multimedia,
     /// Text restricted to a list of values.
     ValueList,
+    /// A kind byte with no known meaning.
     Unknown(u8),
 }
 
@@ -61,6 +71,7 @@ impl FieldKind {
 pub struct DatabaseField {
     /// The field name in the document's encoding.
     pub name: Vec<u8>,
+    /// What the field holds.
     pub kind: FieldKind,
     /// What a calculation produces (byte +70): 1 number, 2 date, 3 time, else text.
     pub result_kind: u8,
@@ -69,6 +80,7 @@ pub struct DatabaseField {
     pub default_kind: u8,
     /// Calculation or summary formula tokens, and their decoding.
     pub formula_tokens: Vec<u8>,
+    /// The decoded formula, when every token is understood.
     pub formula: Option<Expr>,
     /// The formula as ClarisWorks shows it, with field names.
     pub formula_text: Option<String>,

@@ -16,6 +16,7 @@ use clarisworks::{Document, Encoding, FramePosition, Picture};
 /// The document in reading order.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct FlowDoc {
+    /// The blocks in reading order.
     pub blocks: Vec<FlowBlock>,
     /// What could not be rendered faithfully, for the user (e.g. undecodable pictures).
     pub warnings: Vec<String>,
@@ -35,8 +36,11 @@ pub enum FlowBlock {
 /// A picture with its natural size; `image` is `None` when it could not be decoded.
 #[derive(Debug, Clone, PartialEq)]
 pub struct MediaBlock {
+    /// Natural width in points.
     pub width: f32,
+    /// Natural height in points.
     pub height: f32,
+    /// The decoded pixels, `None` when the picture could not be decoded.
     pub image: Option<RgbaImage>,
 }
 

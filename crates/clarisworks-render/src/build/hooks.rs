@@ -22,6 +22,7 @@ use clarisworks::{CharRun, Document, Encoding, FramePosition, Picture, PictureKi
 /// Page size and the body's content area.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PageGeometry {
+    /// The page size.
     pub size: PageSize,
     /// The body text area (page minus margins).
     pub content: Rect,
@@ -54,7 +55,7 @@ pub fn page_geometry(doc: &Document) -> PageGeometry {
     }
 }
 
-/// HOOK(font names): the family for a run, from [`run_font_name`]; serif when unnamed.
+/// HOOK(font names): the family for a run, from the font table (`run_font_name`); serif when unnamed.
 #[must_use]
 pub fn font_family(doc: &Document, run: &CharRun) -> FontFamily {
     super::run_font::run_font_name(doc, run).map_or(FontFamily::Serif, |name| family_for_font_name(&name))
@@ -181,7 +182,7 @@ pub fn header_footer_rects(doc: &Document, page: &PageGeometry) -> (Rect, Rect) 
 }
 
 /// HOOK(page setup): the header and footer frames, as the `DocInfo` names them
-/// ([`super::page_setup::running_frames`]).
+/// (`page_setup::running_frames`).
 #[must_use]
 pub fn header_footer_frames(doc: &Document) -> (Option<&TextFrame>, Option<&TextFrame>) {
     super::page_setup::running_frames(doc)

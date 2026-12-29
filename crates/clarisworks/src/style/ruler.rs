@@ -15,9 +15,13 @@ use serde::Serialize;
 /// Paragraph alignment.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub enum Alignment {
+    /// Flush left.
     Left,
+    /// Centred.
     Center,
+    /// Flush right.
     Right,
+    /// Justified.
     Justify,
 }
 
@@ -33,9 +37,13 @@ pub enum LineSpacing {
 /// How text lines up at a tab stop.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub enum TabAlignment {
+    /// Text starts at the stop.
     Left,
+    /// Text centres on the stop.
     Center,
+    /// Text ends at the stop.
     Right,
+    /// The decimal character lines up with the stop.
     Decimal,
 }
 
@@ -44,6 +52,7 @@ pub enum TabAlignment {
 pub struct TabStop {
     /// Points from the left edge of the text area.
     pub position: f32,
+    /// How text lines up at the stop.
     pub alignment: TabAlignment,
     /// Fill character before the stop (`.`, `-` or `_`), v2+ only.
     pub leader: Option<u8>,
@@ -55,15 +64,21 @@ pub struct TabStop {
 /// 28 pt from the right indent on output, which is not applied here.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Ruler {
+    /// Paragraph alignment.
     pub alignment: Alignment,
+    /// Left indent in points.
     pub left_indent: f32,
+    /// Right indent in points.
     pub right_indent: f32,
     /// Relative to `left_indent`; negative for a hanging indent.
     pub first_line_indent: f32,
     /// `None` when the stored unit is not one ClarisWorks defines.
     pub line_spacing: Option<LineSpacing>,
+    /// Space above the paragraph in points.
     pub space_before: f32,
+    /// Space below the paragraph in points.
     pub space_after: f32,
+    /// Tab stops, left to right.
     pub tabs: Vec<TabStop>,
     /// List label and outline level (v4–6 rulers with a label).
     pub list: Option<super::list_label::ListLabel>,

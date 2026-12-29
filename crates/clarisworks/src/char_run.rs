@@ -10,22 +10,27 @@ use serde::Serialize;
 pub struct Face(pub u16);
 
 impl Face {
+    /// Bold (bit 0x1).
     #[must_use]
     pub fn bold(self) -> bool {
         self.0 & 0x1 != 0
     }
+    /// Italic (bit 0x2).
     #[must_use]
     pub fn italic(self) -> bool {
         self.0 & 0x2 != 0
     }
+    /// Underline (bit 0x4).
     #[must_use]
     pub fn underline(self) -> bool {
         self.0 & 0x4 != 0
     }
+    /// Hollow letters (QuickDraw outline, bit 0x8).
     #[must_use]
     pub fn outline(self) -> bool {
         self.0 & 0x8 != 0
     }
+    /// Drop shadow (QuickDraw shadow, bit 0x10).
     #[must_use]
     pub fn shadow(self) -> bool {
         self.0 & 0x10 != 0
@@ -40,6 +45,7 @@ impl Face {
     pub fn extended(self) -> bool {
         self.0 & 0x40 != 0
     }
+    /// Struck through (bit 0x80).
     #[must_use]
     pub fn strike_through(self) -> bool {
         self.0 & 0x80 != 0
@@ -58,6 +64,7 @@ pub struct CharRun {
     pub start: u32,
     /// Font number (v1–3) or index into the font table (v4–6).
     pub font_id: u16,
+    /// Bold, italic, underline and the other face bits.
     pub face: Face,
     /// Size in points.
     pub size: u8,

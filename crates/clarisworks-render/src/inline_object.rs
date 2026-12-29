@@ -17,8 +17,11 @@ pub const OBJECT_CHARACTER: char = '\u{fffc}';
 /// What an inline graphic draws, in points relative to its top-left corner.
 #[derive(Debug, Clone, PartialEq)]
 pub struct InlineObject {
+    /// Width in points.
     pub width: f32,
+    /// Height in points.
     pub height: f32,
+    /// What the graphic draws, positioned relative to its top-left corner.
     pub items: Vec<RenderItem>,
     /// Text boxes of the graphic, laid out when the object is lifted onto the page.
     pub text_boxes: Vec<InlineTextBox>,
@@ -27,7 +30,9 @@ pub struct InlineObject {
 /// A text box inside an inline graphic: its frame (relative, like `items`) and its text.
 #[derive(Debug, Clone, PartialEq)]
 pub struct InlineTextBox {
+    /// The text box's frame, relative to the graphic's top-left corner.
     pub rect: Rect,
+    /// The text box's paragraphs.
     pub paragraphs: Vec<Paragraph>,
 }
 

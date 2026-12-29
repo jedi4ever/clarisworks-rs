@@ -15,6 +15,7 @@ use clarisworks::{CellAlignment, CellValue, Document, DocumentKind, Encoding, Sp
 /// One cell's text and how it is drawn.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct GridCell {
+    /// The cell's text as shown (formatted value).
     pub text: String,
     /// Right-aligned (a number or a formula with a number result).
     pub numeric: bool,
@@ -34,7 +35,9 @@ pub struct GridCell {
 /// Rows of cells; the first `header_rows` repeat at the top of every page.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Grid {
+    /// Rows of cells, top to bottom.
     pub rows: Vec<Vec<GridCell>>,
+    /// How many leading rows repeat at the top of every page.
     pub header_rows: usize,
     /// Stored column widths in points (spreadsheets); empty: sized by their text.
     pub column_widths: Vec<f32>,

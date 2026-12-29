@@ -34,6 +34,7 @@ pub struct InlineContext<'a> {
     pub html_underline: bool,
     /// Zones of footnote frames that have text (other anchors show nothing).
     pub note_zones: &'a [u16],
+    /// Footnote numbers handed out so far.
     pub notes: &'a mut NoteNumbers,
     /// The Markdown for picture `index` of `Document::pictures` (`None`: nothing).
     pub picture: &'a mut dyn FnMut(usize) -> Option<String>,
