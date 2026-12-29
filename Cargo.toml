@@ -1,6 +1,8 @@
 [workspace]
 resolver = "2"
 members = ["crates/clarisworks", "crates/cwk-cli", "crates/clarisworks-wasm", "crates/differential"]
+# fuzz/ is a separate nightly-only workspace (cargo-fuzz).
+exclude = ["fuzz"]
 
 [workspace.package]
 version = "0.1.0"
