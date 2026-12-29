@@ -12,7 +12,7 @@ pub use markdown_preview::markdown_preview;
 pub use named_file::NamedFile;
 
 use clarisworks::{parse_with, Document, Encoding, EncodingChoice, Limits};
-use clarisworks_pdf::{ConversionTime, HtmlImages, RenderOptions};
+use clarisworks_render::{ConversionTime, HtmlImages, RenderOptions};
 
 /// One parsed document and the clock its date and time fields show.
 pub struct OpenedDocument {
@@ -100,7 +100,7 @@ impl OpenedDocument {
             now: self.now,
             images,
         };
-        clarisworks_pdf::render_html_with(&self.doc, self.encoding(encoding)?, &options)
+        clarisworks_render::render_html_with(&self.doc, self.encoding(encoding)?, &options)
             .map_err(|e| e.to_string())
     }
 
@@ -111,7 +111,7 @@ impl OpenedDocument {
     /// An unknown encoding name.
     pub fn markdown(&self, encoding: &str) -> Result<String, String> {
         let encoding = self.encoding(encoding)?;
-        Ok(clarisworks_pdf::markdown_writer::render_markdown(
+        Ok(clarisworks_render::markdown_writer::render_markdown(
             &self.doc, encoding,
         ))
     }
@@ -126,7 +126,7 @@ impl OpenedDocument {
             now: self.now,
             ..RenderOptions::default()
         };
-        clarisworks_pdf::render_pdf_with(&self.doc, self.encoding(encoding)?, &options)
+        clarisworks_render::render_pdf_with(&self.doc, self.encoding(encoding)?, &options)
             .map_err(|e| e.to_string())
     }
 
@@ -137,7 +137,7 @@ impl OpenedDocument {
     /// An unknown encoding name.
     pub fn pdf_warnings(&self, encoding: &str) -> Result<Vec<String>, String> {
         let encoding = self.encoding(encoding)?;
-        Ok(clarisworks_pdf::build::reading_order(&self.doc, encoding).warnings)
+        Ok(clarisworks_render::build::reading_order(&self.doc, encoding).warnings)
     }
 
     /// Every spreadsheet, then every database, as CSV (`cwk table --out`).

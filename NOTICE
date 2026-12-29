@@ -21,9 +21,9 @@ learned from its output and debug dumps, published notes and byte experiments
 
 Bundled and derived material
 ----------------------------
-- Liberation fonts (Sans, Serif, Mono), crates/clarisworks-pdf/fonts/, embedded in the
+- Liberation fonts (Sans, Serif, Mono), crates/clarisworks-render/fonts/, embedded in the
   `cwk` binary and the WebAssembly module: SIL Open Font License 1.1, text in
-  crates/clarisworks-pdf/fonts/LICENSE-OFL-1.1.txt. PDFs made by `cwk` embed subsets of
+  crates/clarisworks-render/fonts/LICENSE-OFL-1.1.txt. PDFs made by `cwk` embed subsets of
   them, which the licence allows.
 - The Mac OS Symbol character table (crates/clarisworks/src/style/symbol_charset.rs) follows
   Apple's mapping published at unicode.org (MAPPINGS/VENDORS/APPLE/SYMBOL.TXT,

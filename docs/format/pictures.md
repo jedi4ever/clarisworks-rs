@@ -64,7 +64,7 @@ documents, 125 `'tiff'` (a baseline TIFF: big-endian, uncompressed, one strip; 1
 1 with 8-bit palette indexes and a 768-value `ColorMap`, its image description carrying a
 colour table: 2170 bytes instead of 86)
 and 53 `'raw '`; none in the public corpus. `oxideav-pict` decodes `'raw '` itself and asks
-the caller for other codecs; `clarisworks_pdf::pict::decode_pict` (used by `cwk images` and the
+the caller for other codecs; `clarisworks_render::pict::decode_pict` (used by `cwk images` and the
 PDF renderer) adds an uncompressed-TIFF decoder (`pict/quicktime_tiff.rs`, TIFF 6.0 baseline
 fields 256–279, 284, 320). Before it, those 125 pictures came out as solid black squares; after it,
 347 of 349 decoded pictures in those documents have colour (the 2 left are a mostly-black and
@@ -107,7 +107,7 @@ validates (`Picture::format == PictureFormat::QuickTimeRecord`, offset of the `Q
 object to it (`ObjectKind::QuickTime::data_offset`). `Limits::max_quicktime_pixels` caps the
 pixels any QuickTime image may declare.
 
-Decoding (`clarisworks_pdf::pict::decode_picture`, ADR 0021): JPEG (`'JPG '` records and
+Decoding (`clarisworks_render::pict::decode_picture`, ADR 0021): JPEG (`'JPG '` records and
 `'jpeg'` `$8200` images) with `zune-jpeg`; the PDF embeds the JPEG bytes as they are
 (`DCTDecode`) and the HTML as `data:image/jpeg`; `cwk images` writes `.jpg`. Codecs without a
 decoder (a `$8200` codec other than `'raw '`, `'tiff'`, `'jpeg'`) are not

@@ -6,7 +6,7 @@
 
 use super::html::esc;
 use super::markdown_bundle::PICTURE_FOLDER;
-use clarisworks_pdf::links::safe_url;
+use clarisworks_render::links::safe_url;
 use pulldown_cmark::{html, CowStr, Event, Options, Parser, Tag, TagEnd};
 
 /// `markdown` as safe HTML; `picture` maps a file name in the pictures folder to its URL.

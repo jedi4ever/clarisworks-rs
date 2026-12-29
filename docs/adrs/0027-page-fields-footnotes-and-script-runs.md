@@ -32,7 +32,7 @@ Three things AppleWorks prints that the renderer did not (libmwaw census in
 ## Decision
 
 1. **Page fields** in text that flows become runs carrying a `RunField`
-   (`clarisworks_pdf::run_field`): `PageNumber`, `PageCount`, `SectionPage { first_page }`. They
+   (`clarisworks_render::run_field`): `PageNumber`, `PageCount`, `SectionPage { first_page }`. They
    are laid out with a placeholder of zeros as wide as the stored page count's digits
    (`PageSetup.pages_across × pages_down`, at least one digit); `fill_page_fields` then writes the
    number of the page each segment landed on (and its real width) into every placed

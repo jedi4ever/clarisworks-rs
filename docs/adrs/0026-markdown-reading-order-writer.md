@@ -17,14 +17,14 @@ their frames instead, so `FlowDoc` alone would lose their text.
 
 | Option | Text of every frame | Structure (notes, pictures) | Dependencies |
 |---|---|---|---|
-| Module in `clarisworks-pdf` on the zone reading order (chosen) | yes, same order as `cwk text` | own paragraph pieces: note anchors and pictures are pieces | none new |
+| Module in `clarisworks-render` on the zone reading order (chosen) | yes, same order as `cwk text` | own paragraph pieces: note anchors and pictures are pieces | none new |
 | Writer of `FlowDoc` | no: placed frames are missing | notes are `[n]` text, pictures are pixels | none |
 | A new `clarisworks-markdown` crate on `clarisworks` only | yes | yes | none, but repeats picture decoding, run styles, rulers and the table grid, or moves them |
 | A Markdown library (`comrak`, `pulldown-cmark` writer) | n/a | needs an AST built by us anyway | new runtime dependency |
 
 ## Decision
 
-1. `clarisworks_pdf::markdown_writer` (folder next to `html_writer/`): `write_markdown(&Document,
+1. `clarisworks_render::markdown_writer` (folder next to `html_writer/`): `write_markdown(&Document,
    Encoding, &MarkdownOptions) -> MarkdownDocument { text, warnings }` and
    `render_markdown(&Document, Encoding) -> String`. It reuses the renderer's run styles
    (`run_style`), ruler formats (`hooks::paragraph_format`), the header/footer hook, picture
@@ -54,12 +54,12 @@ their frames instead, so `FlowDoc` alone would lose their text.
    the output as CommonMark + GFM and check its structure, and that no markup character is
    lost or leaks on the whole public corpus.
 8. Entry points: `cwk md`, WASM `renderMarkdown(bytes, encoding)` (feature `pdf`, since the
-   writer lives in `clarisworks-pdf`), and a markdown tab plus `/md` download in `cwk serve`.
+   writer lives in `clarisworks-render`), and a markdown tab plus `/md` download in `cwk serve`.
 
 ## Consequences
 
 - The WASM `renderMarkdown` is only in the build with fonts (feature `pdf`); a fonts-free
-  Markdown build would need the shared parts moved out of `clarisworks-pdf` first.
+  Markdown build would need the shared parts moved out of `clarisworks-render` first.
 - Hooks left for other areas, each one function: `lists::ruler_list_label` (list labels
   from rulers), `front_matter::summary_title` (document summary), and `paragraphs::style_name`
   (named styles reached through a parent ruler style). The first two are wired since the

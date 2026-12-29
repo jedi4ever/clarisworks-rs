@@ -165,7 +165,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "clarisworks-pdf"
+name = "clarisworks-render"
 version = "0.1.0"
 dependencies = [
  "clarisworks",
@@ -183,7 +183,7 @@ name = "clarisworks-wasm"
 version = "0.1.0"
 dependencies = [
  "clarisworks",
- "clarisworks-pdf",
+ "clarisworks-render",
  "png",
  "pulldown-cmark",
  "serde_json",
@@ -246,7 +246,7 @@ name = "cwk-cli"
 version = "0.1.0"
 dependencies = [
  "clarisworks",
- "clarisworks-pdf",
+ "clarisworks-render",
  "jiff",
  "oxideav-pict",
  "png",

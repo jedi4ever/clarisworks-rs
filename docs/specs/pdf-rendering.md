@@ -1,6 +1,6 @@
 # PDF rendering
 
-`clarisworks-pdf` turns a parsed `Document` into PDF without any external program
+`clarisworks-render` turns a parsed `Document` into PDF without any external program
 (decision and library choice: [ADR 0016](../adrs/0016-pdf-rendering.md)), and into one
 self-contained HTML page from the same layout ([ADR 0018](../adrs/0018-html-as-a-second-writer.md)).
 
@@ -71,7 +71,7 @@ as the Markdown writer detects them. ADR 0028.
 
 ## Hooks
 
-All in `crates/clarisworks-pdf/src/build/hooks.rs`. Each is the only place its data enters
+All in `crates/clarisworks-render/src/build/hooks.rs`. Each is the only place its data enters
 rendering.
 
 | # | Hook | Status | Data and rules |
@@ -191,7 +191,7 @@ as Mac Roman (the per-run `font_encoding_hint` is not used yet).
 - Unit tests: line breaking, tabs (all four alignments), justification, fixed line height,
   oversized indents, alignment and indents, pagination, block clipping, font mapping, font
   coverage of all of Mac Roman, measuring.
-- Integration tests (`crates/clarisworks-pdf/tests/`): synthetic documents through
+- Integration tests (`crates/clarisworks-render/tests/`): synthetic documents through
   `build_pages` and `render_pdf`, re-read with `lopdf`; one file per hook group
   (`hooks_page_test`, `hooks_style_test`, `hooks_ruler_test`, `hooks_token_test`,
   `hooks_table_test`, `hooks_bitmap_test`): page sizes and sanity fallbacks, printable-area

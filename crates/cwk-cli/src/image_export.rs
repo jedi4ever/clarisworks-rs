@@ -4,7 +4,7 @@
 use crate::args::ImageFormat;
 use crate::bitmap_export::rgba_png;
 use clarisworks::{Picture, PictureFormat, PictureKind, QuickTimeImage};
-use clarisworks_pdf::pict::DECODED_QUICKTIME_CODECS;
+use clarisworks_render::pict::DECODED_QUICKTIME_CODECS;
 use std::path::Path;
 
 /// One file written by [`export`].
@@ -158,7 +158,8 @@ pub fn pict_file(data: &[u8]) -> Vec<u8> {
 
 /// Any parsed picture (PICT or `QTIM` JPEG) as RGBA PNG.
 pub fn picture_png(picture: &Picture) -> Result<Vec<u8>, String> {
-    let image = clarisworks_pdf::pict::decode_picture(picture).ok_or("the picture could not be decoded")?;
+    let image =
+        clarisworks_render::pict::decode_picture(picture).ok_or("the picture could not be decoded")?;
     rgba_png(image.width, image.height, &image.pixels)
 }
 

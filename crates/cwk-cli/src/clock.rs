@@ -2,7 +2,7 @@
 //! time of the machine, or `CWK_NOW` (`2026-07-03T09:05:00`, local wall-clock time) for
 //! reproducible output (ADR 0024).
 
-use clarisworks_pdf::{ConversionTime, RenderOptions};
+use clarisworks_render::{ConversionTime, RenderOptions};
 use jiff::civil::DateTime;
 
 /// The environment variable that fixes the conversion moment.

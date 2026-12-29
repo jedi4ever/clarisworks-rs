@@ -1,5 +1,5 @@
 // What the viewer lets through from untrusted documents (ADR 0032). safeUrl is the same
-// allow-list as clarisworks_pdf::links::safe_url (cwk serve, ADR 0028): absolute http,
+// allow-list as clarisworks_render::links::safe_url (cwk serve, ADR 0028): absolute http,
 // https and mailto URLs of plain printable ASCII, at most 2048 characters.
 
 const MAX_URL = 2048;

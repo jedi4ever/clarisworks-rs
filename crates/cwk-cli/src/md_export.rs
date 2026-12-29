@@ -1,4 +1,4 @@
-//! `cwk md`: the document as Markdown (`clarisworks_pdf::markdown_writer`, ADR 0026), on
+//! `cwk md`: the document as Markdown (`clarisworks_render::markdown_writer`, ADR 0026), on
 //! stdout or in a file; pictures written like `cwk images` and linked, embedded, or left
 //! as placeholders.
 
@@ -6,7 +6,9 @@ use crate::args::{Command, ImageFormat};
 use crate::bitmap_export::render_bitmaps;
 use crate::image_export::{file_stem, render_pictures, write_all, RenderedImage};
 use clarisworks::{Document, PictureKind};
-use clarisworks_pdf::markdown_writer::{write_markdown, FrontMatter, MarkdownOptions, MediaLinks, MediaMode};
+use clarisworks_render::markdown_writer::{
+    write_markdown, FrontMatter, MarkdownOptions, MediaLinks, MediaMode,
+};
 use std::path::{Path, PathBuf};
 
 /// Converts `doc`; returns the Markdown (no `--out`) or the message to print.

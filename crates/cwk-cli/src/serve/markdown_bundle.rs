@@ -6,7 +6,7 @@ use super::convert::{content_type, Asset, StepOutput};
 use super::zip::zip_stored;
 use crate::md_export::markdown_media;
 use clarisworks::{Document, Encoding};
-use clarisworks_pdf::markdown_writer::{write_markdown, MarkdownOptions, MediaMode};
+use clarisworks_render::markdown_writer::{write_markdown, MarkdownOptions, MediaMode};
 
 /// Folder of the pictures, relative to the Markdown file.
 pub const PICTURE_FOLDER: &str = "pictures/";

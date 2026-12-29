@@ -83,7 +83,7 @@ fields in PDF and HTML. Exit codes: 0 success, 1 the conversion failed, 2 a usag
 let bytes = std::fs::read("letter.cwk")?;
 let doc = clarisworks::parse_with(&bytes, &clarisworks::Limits::default())?; // untrusted input
 println!("{:?} {}", doc.header.kind, doc.plain_text(doc.detect_encoding()));
-let pdf = clarisworks_pdf::render_pdf(&doc, doc.detect_encoding())?;
+let pdf = clarisworks_render::render_pdf(&doc, doc.detect_encoding())?;
 ```
 
 `parse_with` bounds every read and allocation (untrusted files are fuzzed); `parse` skips the
@@ -174,7 +174,7 @@ Testing on private documents: `tools/survey/survey.py` and `tools/visual/` print
 | Path | What |
 |---|---|
 | `crates/clarisworks` | the parser library |
-| `crates/clarisworks-pdf` | layout and the PDF, HTML, SVG and Markdown writers (bundled Liberation fonts) |
+| `crates/clarisworks-render` | layout and the PDF, HTML, SVG and Markdown writers (bundled Liberation fonts) |
 | `crates/cwk-cli` | the `cwk` command and `cwk serve` |
 | `crates/clarisworks-wasm`, `web/` | WebAssembly bindings and the browser-only viewer |
 | `crates/differential` | the comparison with libmwaw over the corpus |

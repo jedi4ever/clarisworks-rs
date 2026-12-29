@@ -17,7 +17,7 @@ photos were black and 46 were not found at all (12 documents with a blank first 
   `Limits::max_quicktime_pixels` caps the declared size.
 - JPEG is decoded with [`zune-jpeg`](https://github.com/etemesi254/zune-image) `=0.5.19`
   (MIT OR Apache-2.0 OR Zlib, pure Rust, `default-features = false` + `std`), in
-  `clarisworks-pdf` only. It is already in the tree through krilla's `raster-images`, so it
+  `clarisworks-render` only. It is already in the tree through krilla's `raster-images`, so it
   adds no new crate to the build; pinned to the locked version. The PDF embeds the JPEG bytes
   as they are (krilla `Image::from_jpeg`, `DCTDecode`), the HTML writer as `data:image/jpeg`,
   `cwk images` writes `.jpg`; the RGBA pixels serve PNG and SVG.

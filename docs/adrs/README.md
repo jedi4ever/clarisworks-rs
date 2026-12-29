@@ -33,3 +33,4 @@
 | 0030 | [Patterns, rotation, PDF pictures, cell wrap and extra faces in the renderer](0030-patterns-rotation-pdf-pictures-cell-wrap-and-faces.md) | accepted |
 | 0032 | [A static, client-side web viewer: one page, a module worker, the wasm module](0032-static-client-side-web-viewer.md) | accepted |
 | 0033 | [Conventional CLI help from a hand-written help module, not clap](0033-cli-help.md) | accepted |
+| 0035 | [Rename `clarisworks-pdf` to `clarisworks-render`](0035-rename-pdf-crate-to-render.md) | accepted |
