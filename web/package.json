@@ -1,0 +1,9 @@
+{
+  "name": "clarisworks-web-viewer",
+  "private": true,
+  "description": "Static, client-side ClarisWorks viewer (ADR 0032). No dependencies.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/"
+  }
+}

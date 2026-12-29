@@ -1,9 +1,9 @@
 # One entry point for every gate. `make check` is what the hooks run.
 PYTHON ?= /usr/bin/python3
 
-.PHONY: check fmt lint lint-md lint-python lint-shell image-oracle oracle test test-python file-size wasm wasm-smoke corpus differential coverage fuzz pdf-smoke page-oracle
+.PHONY: check fmt lint lint-md lint-python lint-shell lint-web test-web web image-oracle oracle test test-python file-size wasm wasm-smoke corpus differential coverage fuzz pdf-smoke page-oracle
 
-check: fmt lint lint-md lint-python lint-shell file-size test test-python
+check: fmt lint lint-md lint-python lint-shell lint-web file-size test test-python test-web
 
 fmt:
 	cargo fmt --all -- --check
@@ -37,6 +37,18 @@ file-size:
 
 wasm:
 	cargo build -p clarisworks-wasm --target wasm32-unknown-unknown --release
+
+# The static web viewer (docs/web-viewer.md, ADR 0032). `make check` runs only the cheap
+# parts (syntax check and unit tests of the page's JavaScript, Node 18+); `make web` builds
+# web/dist (wasm-bindgen-cli at the Cargo.lock version; wasm-opt when installed).
+lint-web:
+	for f in web/src/*.js web/src/lib/*.js web/test/*.js; do node --check "$$f" || exit 1; done
+
+test-web:
+	cd web && node --test test/
+
+web:
+	scripts/build-web.sh
 
 # Needs wasm-bindgen-cli at the version in Cargo.lock, and Node.
 wasm-smoke: wasm

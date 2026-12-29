@@ -17,4 +17,18 @@ const pdf = cwk.renderPdf(header, "mac-roman");
 assert.ok(pdf instanceof Uint8Array);
 assert.strictEqual(new TextDecoder().decode(pdf.subarray(0, 5)), "%PDF-");
 assert.strictEqual(cwk.renderMarkdown(header, "auto"), "");
+// The static web viewer's API (ADR 0032): one parse, every tab.
+const viewer = new cwk.ViewerDocument(header, "letter.cwk");
+viewer.setClock(2026, 7, 3, 9, 5, 0);
+assert.strictEqual(JSON.parse(viewer.summaryJson()).kind, "WordProcessing");
+assert.ok(viewer.html("auto", true).includes('class="page"'));
+assert.ok(viewer.html("auto", false).includes('class="page"'));
+assert.strictEqual(viewer.text("auto"), "");
+assert.strictEqual(new TextDecoder().decode(viewer.pdf("auto").subarray(0, 5)), "%PDF-");
+assert.strictEqual(viewer.tables("auto").length, 0);
+assert.strictEqual(viewer.pictures().length, 0);
+assert.throws(() => viewer.text("ebcdic"), /unknown encoding/);
+assert.throws(() => new cwk.ViewerDocument(new Uint8Array([1, 2, 3]), "x"), /truncated/);
+assert.ok(cwk.ViewerDocument.maxFileBytes() >= 100 * 1024 * 1024);
+viewer.free();
 console.log("wasm smoke test passed");
