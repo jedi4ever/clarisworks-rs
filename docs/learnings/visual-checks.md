@@ -107,6 +107,22 @@ colour-missing 2; colour-extra 0; too-dark 0; too-light 0; aspect 0; layout 0`
 `drawing_6.2.9_osx.cwk` (dexvert and teacurran copies): a drawing document whose page 1
 is blank in our PDF (shapes and bitmaps of drawing documents not drawn yet).
 
+### Placement branch (private set, 1,364 scored)
+
+| Step | Match | Cluster changes |
+|---|---|---|
+| main b886b98 | 894 | colour-missing 124, chart-graphics-missing 107, picture-scale 103, text-flow 84, picture-black 22, pictures-stacked 18, page-1-blank 12 |
+| extended PICT v2 decoded at its source rectangle | 903 | picture-scale 98 |
+| inline graphics in their text line (object bounds size) | 994 | pictures-stacked 18 -> 0, chart-graphics-missing 101 -> 50 |
+| linked frames flow line by line | 1008 | chart-graphics-missing 44 |
+| merge main (QuickTime TIFF, encodings) | 1034 | picture-black 1 |
+| column/section breaks start the next linked frame; frames keep their overflow when the text has a break for every frame left | 1117 | colour-missing 51, chart-graphics-missing 23 |
+| merge main (QTIM JPEG records) | 1128 | page-1-blank 0; picture-scale 96, text-flow 63, colour-missing 53, chart-graphics-missing 22 |
+
+Public corpus: 39 -> 41 of 41. The picture-scale cluster (= `colour-extra`) is now mostly
+charts whose preview is drawn at a smaller window zoom with paler fills (sheets checked by
+eye: same structure), plus spreadsheet cell fills; few real scale problems are left.
+
 ### Re-run after a merge
 
 ```sh
