@@ -16,7 +16,7 @@ JavaScript, see [javascript.md](javascript.md). Every item named here has rustdo
 | You want | Use | Brings in |
 | --- | --- | --- |
 | Text, tables, pictures, the document model, JSON (serde) | `clarisworks` | `encoding_rs`, `serde` |
-| Pages laid out, PDF, HTML, Markdown | `clarisworks-render` (plus `clarisworks`) | `krilla`, fonts (about 4 MB), PICT/JPEG decoders |
+| Pages laid out, PDF, HTML, SVG, Markdown, pictures as pixels or PNG | `clarisworks-render` (plus `clarisworks`) | `krilla`, fonts (about 4 MB), PICT/JPEG decoders, `png` |
 | A browser or Node | `clarisworks-wasm` (see [javascript.md](javascript.md)) | `wasm-bindgen` |
 
 `clarisworks` never draws anything and stays small; `clarisworks-render` holds the layout and
@@ -42,8 +42,9 @@ cargo features; the wasm crate has one (`pdf`, below).
 bytes ─ parse_with(bytes, &Limits::default()) ─▶ Document
           Document ─ plain_text(encoding) ─▶ String
           Document ─ spreadsheets / databases ─ to_csv(encoding) ─▶ CSV
-          Document ─ pictures ─ data / quicktime_payload() / decode_picture() ─▶ files, pixels
-          Document ─ render_pdf_with / render_html_with / write_markdown ─▶ PDF, HTML, Markdown
+          Document ─ pictures ─ data / quicktime_payload() / decode_picture() / picture_png() ─▶ files, pixels, PNG
+          Document ─ render_pdf_with / render_html_with / render_markdown_with ─▶ PDF, HTML, Markdown
+          Document ─ render_svg ─▶ one SVG per page
 ```
 
 ```rust,no_run
@@ -77,7 +78,7 @@ fields, everything in file order, raw text bytes kept as stored. It derives `ser
 | `pictures: Vec<Picture>` | `kind` (`Embedded` or the saved `Preview`), `format` (PICT or a QuickTime `QTIM` record), `frame`, `data`, `quicktime` (codec and size) |
 | `bitmaps`, `postscript` | painting bitmaps (`Bitmap::to_rgba`) and embedded EPS programs |
 | `graphics: Vec<GraphicsZone>` | drawing objects: `GraphicObject { bounds, kind: ObjectKind, style, z_order, rotation, .. }` |
-| `layout()` | `Vec<PageLayout>`: the graphics placed on pages (`PlacedObject`), as `cwk svg` draws them |
+| `layout()` | `Vec<PageLayout>`: the graphics placed on pages (`PlacedObject`), as `render_svg` / `cwk svg` draw them |
 | `page: Option<PageSetup>` | paper size, margins, header/footer zones, print record |
 | `marks: Vec<Mark>` | bookmarks and links (`MarkKind::Bookmark`, `Url`, `DocumentLink`) and where they sit |
 | `summary: Option<DocumentSummary>` | title, author, description, keywords, category, version (raw bytes) |
@@ -120,7 +121,8 @@ into a detection. Symbol, Zapf Dingbats and Wingdings runs are mapped per font
 | --- | --- | --- |
 | `parse_header`, `parse` | `ParseError` (`Truncated`, `NotClarisWorks`, `UnknownGeneration`) | the header is unusable; damaged zones further on are skipped, not errors |
 | `parse_with` | `LimitedParseError::Parse(ParseError)` or `::Limit(LimitExceeded { kind, limit, reached })` | as `parse`, or a cap in `Limits` was passed |
-| `render_pdf*`, `render_html*`, `build_pages*` | `RenderError` | a bundled font fails to load or the PDF library rejects content (not expected in practice) |
+| `render_pdf*`, `render_html*`, `build_pages*` | `RenderError` (`Fonts`, `Pdf`) | a bundled font fails to load or the PDF library rejects content (not expected in practice) |
+| `picture_png`, `encode_png`, `bitmap_png` | `RenderError` (`UndecodablePicture`, `Png`) | the picture does not decode (or its QuickTime codec has no decoder), or the pixel buffer does not match the size |
 
 All implement `std::error::Error` and `Display`, so `?` into `Box<dyn Error>` works.
 Rendering problems that are not fatal (a picture that cannot be decoded) are warnings:
@@ -195,9 +197,39 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-For pixels instead, `clarisworks_render::build::decode_picture(picture)` returns an
-`RgbaImage` (`width`, `height`, `pixels`, plus the original `jpeg` bytes when there are any);
-encode it with any PNG crate, as `cwk images` does.
+For pixels or PNG instead, see the next recipe.
+
+### Pictures as PNG
+
+```rust,no_run
+use clarisworks::{parse_with, Limits, PictureKind};
+use clarisworks_render::{bitmap_png, decode_picture, picture_png, RenderError};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let doc = parse_with(&std::fs::read("report.cwk")?, &Limits::default())?;
+    let embedded = doc.pictures.iter().filter(|p| p.kind == PictureKind::Embedded);
+    for (n, picture) in embedded.enumerate() {
+        match picture_png(picture) {
+            Ok(png) => std::fs::write(format!("picture-{}.png", n + 1), png)?,
+            Err(RenderError::UndecodablePicture) => eprintln!("picture {} has no decoder", n + 1),
+            Err(other) => return Err(other.into()),
+        }
+    }
+    for (n, bitmap) in doc.bitmaps.iter().enumerate() {
+        std::fs::write(format!("bitmap-{}.png", n + 1), bitmap_png(bitmap)?)?;
+    }
+    if let Some(image) = doc.pictures.first().and_then(decode_picture) {
+        println!("{}x{} RGBA, {} bytes", image.width, image.height, image.pixels.len());
+    }
+    Ok(())
+}
+```
+
+`picture_png` is what `cwk images` writes: 8-bit RGBA PNG of every decoded pixel.
+`decode_picture` gives the `RgbaImage` itself (`width`, `height`, `pixels`, plus the original
+`jpeg` bytes when there are any); `encode_png(&image)` turns one into PNG. A picture whose
+QuickTime codec has no decoder is `UndecodablePicture`, never a black image: keep it as
+stored (previous recipe).
 
 ### Spreadsheet or database to CSV
 
@@ -257,12 +289,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 ```rust,no_run
 use clarisworks::{parse_with, Limits};
-use clarisworks_render::markdown_writer::{write_markdown, MarkdownOptions, MediaMode};
+use clarisworks_render::{render_markdown_with, MarkdownOptions, MediaMode};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let doc = parse_with(&std::fs::read("letter.cwk")?, &Limits::default())?;
     let options = MarkdownOptions { media: MediaMode::Embed, ..MarkdownOptions::default() };
-    let markdown = write_markdown(&doc, doc.detect_encoding(), &options);
+    let markdown = render_markdown_with(&doc, doc.detect_encoding(), &options);
     std::fs::write("letter.md", markdown.text)?;
     for warning in markdown.warnings {
         eprintln!("warning: {warning}");
@@ -272,7 +304,30 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 ```
 
 `MediaMode::Placeholders` (the default, `\[picture N\]`) writes no pictures;
-`MediaMode::Links(MediaLinks { .. })` links to files you wrote yourself.
+`MediaMode::Links(MediaLinks { .. })` links to files you wrote yourself. `render_markdown(&doc,
+encoding)` is the short form with the default options (text only). Both are at the crate root
+next to `render_pdf` and `render_html`; the `markdown_writer::` paths still work
+(`write_markdown` is the deprecated old name of `render_markdown_with`).
+
+### SVG pages
+
+```rust,no_run
+use clarisworks::{parse_with, Limits};
+use clarisworks_render::render_svg;
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let doc = parse_with(&std::fs::read("flyer.cwk")?, &Limits::default())?;
+    for (number, svg) in (1..).zip(render_svg(&doc, doc.detect_encoding())) {
+        std::fs::write(format!("flyer-page-{number}.svg"), svg)?;
+    }
+    Ok(())
+}
+```
+
+One SVG document per page of `doc.layout()`, in points, exactly what `cwk svg` writes: the
+drawing objects with their line and fill, text frames with estimated wrapping, pictures as
+embedded PNG, other zones as labelled placeholders. It is a quick view of the objects; for the
+laid-out page with real fonts use `render_pdf` or `render_html`.
 
 ### Walk the drawing objects
 

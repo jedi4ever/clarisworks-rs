@@ -41,7 +41,7 @@ Document { header, text_frames, pictures, graphics, bitmaps, postscript, spreads
    │     ─> detect_encoding() ─> plain_text(encoding)   (headers, frames, body, footnotes [n],
    │                                                     «fields», inline text boxes; tables as
    │                                                     tab-separated rows)
-   ├─ layout() ─> pages of placed objects (absolute points, Document.page) ─> cwk svg, cwk pdf
+   ├─ layout() ─> pages of placed objects (absolute points, Document.page) ─> render_svg (cwk svg), cwk pdf
                                            ─> cwk images: PNG via oxideav-pict, else .pct
                                  ─> serde JSON               (cwk json, parseToJson)
                                  ─> clarisworks-render          (cwk pdf, renderPdf; cwk html, renderHtml)
