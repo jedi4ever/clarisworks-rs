@@ -2,6 +2,12 @@
 
 ## 0.1.0 (unreleased)
 
+- Ground truth from AppleWorks itself (ADR 0031, `tools/emulator/`): AppleWorks 6 runs in
+  Mac OS 9.2.2 under QEMU (Docker, no network), installed unattended by `setup.sh` (downloads
+  with SHA-256, replayed GUI steps); `print_docs.sh` prints every page of every document in a
+  folder to PostScript (manifest JSONL, 150 dpi page PNGs, word boxes), `compare.sh` scores
+  each page against `cwk pdf`, `record.sh` makes a short demo video. No Apple software or
+  output in the repo. Spikes 001 to 004, `docs/learnings/emulator.md`.
 - The renderer crate `clarisworks-pdf` is now `clarisworks-render` (ADR 0035): it holds the
   layout and the PDF, HTML, SVG and Markdown writers.
 - Release CI (ADR 0020 addendum): a `v*` tag builds and tests the macOS universal and static

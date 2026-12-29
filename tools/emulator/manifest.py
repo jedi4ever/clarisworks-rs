@@ -2,6 +2,7 @@
 """Merge the batch results of print_docs.sh into one manifest and one folder per document.
 
 Reads OUT_DIR/sources.tsv (id, path relative to SRC_DIR) and every OUT_DIR/batches/bNNN/
+(first pass) and rNNN/ (second pass, which wins)
 (names.tsv: dNNN and absolute path; dNNN.ps; signals.log: "<unix time> /<event>/dNNN").
 Writes OUT_DIR/<id>/<id>.ps and OUT_DIR/manifest.jsonl, one line per source file:
   {"id", "source", "status", "pages", "seconds", "bytes"}
@@ -68,7 +69,7 @@ def main() -> None:
         raise SystemExit(__doc__)
     src, out = Path(sys.argv[1]).resolve(), Path(sys.argv[2])
     results: dict[str, dict] = {}
-    for batch in sorted((out / "batches").glob("b*")):
+    for batch in sorted((out / "batches").glob("[br][0-9]*")):
         if batch.is_dir():
             results.update(batch_results(batch))
     counts: dict[str, int] = {}

@@ -7,6 +7,6 @@ INVALIDATED). Code that survives a spike moves to `tools/`.
 | Spike | Question | Verdict |
 |---|---|---|
 | [001-emulator-boots](001-emulator-boots/README.md) | Does Mac OS 9 boot headless in Docker? | VALIDATED |
-| [002-files-in-and-out](002-files-in-and-out/README.md) | Can documents go in and output come out, with type/creator? | see README |
-| [003-automated-print](003-automated-print/README.md) | Can AppleWorks print every page to a file without a human? | see README |
-| [004-compare](004-compare/README.md) | How do AppleWorks's own pages compare with `cwk pdf`? | see README |
+| [002-files-in-and-out](002-files-in-and-out/README.md) | Can documents go in and output come out, with type/creator? | VALIDATED |
+| [003-automated-print](003-automated-print/README.md) | Can AppleWorks print every page to a file without a human? | VALIDATED |
+| [004-compare](004-compare/README.md) | How do AppleWorks's own pages compare with `cwk pdf`? | VALIDATED |

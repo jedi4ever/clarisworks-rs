@@ -41,7 +41,32 @@ network path works; the LPR dialogue does not. Spent about 40 minutes; stopped (
 | `print alias … without print dialog` | error -10000 |
 | Finder `print file …` | no error, but nothing printed |
 
-(probe: `probe-print.applescript`, run by the runner, results in its log). Untested whether
-the errors come from the LPR printer state; retried below with a File destination.
+(probe: `probe-print.applescript`, run by the runner, results in its log). Not retested with a
+File-destination default printer: attempt C made it unnecessary.
 
-## Verdict: pending (see the sections that follow)
+## Attempt C: drive the print dialog, Destination "File" (kept)
+
+The guest script opens each document and signals "ready" over HTTP; the host
+(`tools/emulator/print_loop.py`) presses Cmd-P, sets the Destination popup to "File", checks
+the popup by its colour, clicks Save and accepts the proposed name. The guest waits until
+`<window>.ps` stops growing, closes the document and goes on; at the end it shuts the Mac down
+so the disk is consistent, and the host copies the `.ps` files out.
+
+- One job of 386,638 bytes did arrive once through the LPR route of attempt A (after a
+  receiver change), but the next one looped again: the File destination is the route kept,
+  because the guest itself can see when the file is complete and nothing depends on a network
+  dialogue.
+- Robustness: alerts are recognised by their OK button and accepted; anything else that stalls
+  gets a screenshot and Escape; a document that hangs AppleWorks ends its batch at the
+  timeout, and a second pass reprints every unprinted file alone.
+- `probe-syntax.applescript`: AppleScript 1.8 compiled `≥` (Mac Roman) as an error; job
+  scripts are ASCII.
+
+Result over the public corpus (349 files, 8 emulators): 341 printed (1,973 pages), 8 failed
+(no PostScript came out: one dexvert file, five stationery memo/checklist/index files, two
+teacurran style-sheet test files; not yet diagnosed); median 42 s per document.
+
+## Verdict: VALIDATED
+
+AppleWorks 6 prints every page of a batch to PostScript unattended. Recommendation: keep the
+File destination; never rely on AppleScript `print` or LPR in AppleWorks 6.0.4.

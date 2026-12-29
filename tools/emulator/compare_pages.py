@@ -27,6 +27,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "visual"))
 from score import layout_difference  # noqa: E402
 
 DPI = 150
+MAX_PIXELS = 40_000_000  # a 150 dpi page over about 37 x 37 inches is flagged, not scored
+Image.MAX_IMAGE_PIXELS = None  # sizes are checked by compare_page
 
 
 def stored_pages(info: str) -> int | None:
@@ -60,8 +62,11 @@ def our_words(folder: Path, page: int) -> list[str]:
 
 
 def compare_page(aw_png: Path, our_png: Path, aw_words: list[str], ours: list[str]) -> dict:
-    """Scores for one page pair."""
-    aw, our = Image.open(aw_png).convert("RGB"), Image.open(our_png).convert("RGB")
+    """Scores for one page pair (pages over MAX_PIXELS are only flagged, not scored)."""
+    aw, our = Image.open(aw_png), Image.open(our_png)
+    if aw.width * aw.height > MAX_PIXELS or our.width * our.height > MAX_PIXELS:
+        return {"skipped": f"page too large: {aw.size} / {our.size}"}
+    aw, our = aw.convert("RGB"), our.convert("RGB")
     # LaserWriter 8 prints a landscape page as portrait media with the drawing turned by
     # 90 degrees; we write landscape pages. Compare such pages turned back (best direction).
     turned = aw.size == our.size[::-1] and aw.size[0] != aw.size[1]
@@ -117,7 +122,7 @@ def main() -> None:
                 results.append(result)
                 report.write(json.dumps(result) + "\n")
     same = sum(r["aw_pages"] == r["our_pages"] for r in results)
-    scored = [p for r in results for p in r["pages"]]
+    scored = [p for r in results for p in r["pages"] if "layout" in p]
     layout = np.mean([p["layout"] for p in scored]) if scored else float("nan")
     words = np.mean([p["words"] for p in scored]) if scored else float("nan")
     print(f"documents {len(results)}, same page count {same}, pages compared {len(scored)}, ")

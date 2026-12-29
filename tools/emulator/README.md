@@ -18,7 +18,7 @@ Linux x86-64 with Docker (no root needed, no KVM needed), about 2 GB of disk for
 
 ```sh
 export CWK_EMU_HOME=~/cwk-emu        # cache, work and run dirs (default ~/cwk-emu)
-tools/emulator/setup.sh              # once: about 8 min with a full cache, 14 min from empty
+tools/emulator/setup.sh              # once: about 8 min, plus 8 min of downloads the first time
 tools/emulator/print_docs.sh SRC_DIR OUT_DIR
 tools/emulator/compare.sh path/to/cwk SRC_DIR OUT_DIR
 ```
@@ -29,7 +29,8 @@ tools/emulator/compare.sh path/to/cwk SRC_DIR OUT_DIR
   LaserWriter's "Save as File" options). Result: `$CWK_EMU_HOME/cache/ready.img` and its
   SHA-256. A checkpoint mismatch stops it and saves `setup/FAILED-<checkpoint>.png`.
 - `print_docs.sh SRC_DIR OUT_DIR`: every file under SRC_DIR, in batches
-  (`CWK_EMU_BATCH`, default 20 per boot; `CWK_EMU_JOBS`, default 4 boots at a time).
+  (`CWK_EMU_BATCH`, default 20 per boot; `CWK_EMU_JOBS`, default 4 boots at a time), then
+  a second pass, one file per boot, for whatever a hanging document kept from printing.
   Output: `manifest.jsonl` (`id`, `source`, `status` printed/failed/not-run, `pages`,
   `seconds`, `bytes`), `sources.tsv`, and per document `fNNNN/fNNNN.ps`, `page-NNN.png`
   (150 dpi, `CWK_EMU_DPI`), `page-NNN.txt` (ghostscript txtwrite: spans with font, size and
@@ -41,6 +42,9 @@ tools/emulator/compare.sh path/to/cwk SRC_DIR OUT_DIR
   file) and per page `layout` (tools/visual darkness-map difference of the full pages,
   0 = same), `words` (share of AppleWorks's words found in order on our page), `size_match`
   and `turned` (landscape: LaserWriter prints it as turned portrait media).
+
+`record.sh CWK DOCUMENT [OUT_DIR]` records one print run as `demo.mp4` (20 to 45 s) and
+`demo.jpg`; public documents only.
 
 Private documents: run on the machine that holds them, keep `OUT_DIR` there (it contains
 renders and text), report only counts.
@@ -75,4 +79,5 @@ renders and text), report only counts.
 | `guest/` | AppleScript run in the guest (runner, print job, printer utility) |
 | `print_docs.sh`, `print_batch.sh`, `print_loop.py`, `signal_receive.py` | batch printing |
 | `manifest.py`, `rasterize.sh`, `words.py` | manifest, page PNGs, text boxes |
-| `compare.sh`, `compare_pages.py` | page-by-page comparison with `cwk pdf` |
+| `compare.sh`, `compare_pages.py`, `compare_report.py` | page-by-page comparison with `cwk pdf`, summary |
+| `record.sh`, `capture.py`, `video.py` | demo video of one print run (kept off git) |

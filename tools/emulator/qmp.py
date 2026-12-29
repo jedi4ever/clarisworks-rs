@@ -98,10 +98,17 @@ def shooter(qmp: Qmp, path: str):
     return shot
 
 
-def goto(qmp: Qmp, x: int, y: int) -> None:
-    """Steer the pointer or fail loudly."""
-    if not steer(qmp, shooter(qmp, "/tmp/qmp-pointer.ppm"), (x, y)):
-        raise SystemExit(f"could not move the pointer to {x},{y}")
+def goto(qmp: Qmp, x: int, y: int, attempts: int = 4) -> None:
+    """Steer the pointer or fail loudly.
+
+    Retries after a pause: while the guest is busy the pointer is a watch (not found), and on
+    a loaded host the guest lags behind the moves (the gain estimate overshoots).
+    """
+    for attempt in range(attempts):
+        if steer(qmp, shooter(qmp, "/tmp/qmp-pointer.ppm"), (x, y)):
+            return
+        time.sleep(2 + 2 * attempt)
+    raise SystemExit(f"could not move the pointer to {x},{y}")
 
 
 def main() -> None:

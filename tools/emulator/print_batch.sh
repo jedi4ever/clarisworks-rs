@@ -10,7 +10,8 @@
 #   it shows document content).
 # Env: CWK_EMU_HOME (default ~/cwk-emu; run dirs go to $CWK_EMU_HOME/tmp),
 #      CWK_EMU_READY (default $CWK_EMU_HOME/cache/ready.img), CWK_EMU_NAME (container name),
-#      CWK_EMU_TIMEOUT (seconds, default 180 + 90 per file), CWK_EMU_JOB (guest script).
+#      CWK_EMU_TIMEOUT (seconds, default 180 + 90 per file), CWK_EMU_JOB (guest script),
+#      CWK_EMU_RUN_DIR (use and keep this run dir instead of a temporary one).
 set -euo pipefail
 
 out=${1:?usage: print_batch.sh OUT_DIR FILE...}
@@ -23,8 +24,13 @@ name=${CWK_EMU_NAME:-cwk-emu-print-$$}
 timeout=${CWK_EMU_TIMEOUT:-$((180 + 90 * $#))}
 mkdir -p "$out" "$home/tmp"
 out=$(realpath "$out")
-run=$(mktemp -d "$home/tmp/run.XXXXXX")
-trap 'docker rm -f "$name" >/dev/null 2>&1 || true; rm -rf "$run"' EXIT
+if [[ -n "${CWK_EMU_RUN_DIR:-}" ]]; then  # caller-owned run dir, kept (record.sh)
+  mkdir -p "$CWK_EMU_RUN_DIR" && run=$(realpath "$CWK_EMU_RUN_DIR")
+  trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+else
+  run=$(mktemp -d "$home/tmp/run.XXXXXX")
+  trap 'docker rm -f "$name" >/dev/null 2>&1 || true; rm -rf "$run"' EXIT
+fi
 
 offline() {  # offline BASH: run in the container with the run dir and the ready image's dir
   docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp \
