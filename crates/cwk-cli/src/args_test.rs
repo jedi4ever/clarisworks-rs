@@ -53,3 +53,13 @@ fn rejects_bad_arguments() {
     assert!(parse(&strings(&["images", "--out"])).is_err());
     assert!(parse(&strings(&["images", "--bogus", "a.cwk"])).is_err());
 }
+
+#[test]
+fn parses_the_table_command_with_and_without_an_output_directory() {
+    let to_stdout = parse(&strings(&["table", "--encoding", "win", "a.cwk"])).unwrap();
+    assert_eq!(to_stdout.action, Action::Table);
+    assert_eq!(to_stdout.encoding, Encoding::Windows1252);
+    assert!(!to_stdout.out_dir_given);
+    let to_dir = parse(&strings(&["table", "--out", "csv", "a.cwk"])).unwrap();
+    assert_eq!((to_dir.out_dir.as_str(), to_dir.out_dir_given), ("csv", true));
+}

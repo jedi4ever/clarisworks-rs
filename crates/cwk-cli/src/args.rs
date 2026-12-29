@@ -6,7 +6,8 @@ pub const USAGE: &str = "usage:
   cwk info   <file>
   cwk text   [--encoding mac-roman|windows-1252|shift-jis] <file>
   cwk json   <file>
-  cwk images [--out DIR] [--format png|pict] [--no-preview] <file>";
+  cwk images [--out DIR] [--format png|pict] [--no-preview] <file>
+  cwk table  [--encoding ...] [--out DIR] <file>";
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Action {
@@ -14,6 +15,8 @@ pub enum Action {
     Text,
     Json,
     Images,
+    /// Spreadsheets and databases as CSV.
+    Table,
 }
 
 /// How `cwk images` writes pictures.
@@ -30,8 +33,10 @@ pub struct Command {
     pub action: Action,
     pub encoding: Encoding,
     pub path: String,
-    /// Output directory for `images` (default: the current directory).
+    /// Output directory for `images` (default: the current directory) and `table`.
     pub out_dir: String,
+    /// `--out` was given (`table` then writes files instead of printing).
+    pub out_dir_given: bool,
     pub image_format: ImageFormat,
     pub include_preview: bool,
 }
@@ -43,6 +48,7 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
         "text" => Action::Text,
         "json" => Action::Json,
         "images" => Action::Images,
+        "table" => Action::Table,
         other => return Err(format!("unknown command '{other}'\n{USAGE}")),
     };
     let mut command = Command {
@@ -50,6 +56,7 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
         encoding: Encoding::MacRoman,
         path: String::new(),
         out_dir: ".".into(),
+        out_dir_given: false,
         image_format: ImageFormat::Png,
         include_preview: true,
     };
@@ -61,7 +68,10 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
                 let name = value("--encoding")?;
                 command.encoding = Encoding::from_name(&name).ok_or(format!("unknown encoding '{name}'"))?;
             }
-            "--out" => command.out_dir = value("--out")?,
+            "--out" => {
+                command.out_dir = value("--out")?;
+                command.out_dir_given = true;
+            }
             "--format" => command.image_format = image_format(&value("--format")?)?,
             "--no-preview" => command.include_preview = false,
             _ if command.path.is_empty() && !arg.starts_with("--") => command.path.clone_from(arg),
