@@ -84,13 +84,9 @@ pub fn reading_order(doc: &Document, encoding: Encoding) -> FlowDoc {
 fn numbered(number: Option<usize>, mut paragraphs: Vec<Paragraph>) -> Vec<Paragraph> {
     if let (Some(number), Some(first)) = (number, paragraphs.first_mut()) {
         let style = first.runs.first().map_or(first.empty_style, |run| run.style);
-        first.runs.insert(
-            0,
-            StyledText {
-                text: format!("[{number}] "),
-                style,
-            },
-        );
+        first
+            .runs
+            .insert(0, StyledText::plain(format!("[{number}] "), style));
     }
     paragraphs
 }

@@ -7,6 +7,7 @@
 mod bitmaps;
 mod frames;
 pub mod hooks;
+mod inline_objects;
 mod linked_frames;
 mod page_setup;
 mod pictures;
@@ -106,6 +107,7 @@ pub fn build_pages_with(doc: &Document, encoding: Encoding, measure: &dyn TextMe
                 .push(RenderItem::TextBlock(lay_out_block(rect, &paragraphs, measure)));
         }
     }
+    crate::inline_object::lift_inline_objects(&mut pages);
     pages
 }
 

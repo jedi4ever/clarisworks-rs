@@ -67,6 +67,21 @@ impl Default for TextStyle {
 pub struct StyledText {
     pub text: String,
     pub style: TextStyle,
+    /// A character-anchored picture or group this run stands for (its text is then
+    /// [`crate::inline_object::OBJECT_CHARACTER`]).
+    pub inline: Option<crate::inline_object::InlineRef>,
+}
+
+impl StyledText {
+    /// Plain text in one style.
+    #[must_use]
+    pub fn plain(text: impl Into<String>, style: TextStyle) -> Self {
+        StyledText {
+            text: text.into(),
+            style,
+            inline: None,
+        }
+    }
 }
 
 /// Horizontal alignment of a paragraph's lines.

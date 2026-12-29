@@ -82,6 +82,8 @@ pub struct TextSegment {
     pub width: f32,
     pub text: String,
     pub style: TextStyle,
+    /// An inline object placed here by layout; lifted into page items before writing.
+    pub inline: Option<crate::inline_object::InlineRef>,
 }
 
 /// RGBA pixels, row-major, 4 bytes per pixel.

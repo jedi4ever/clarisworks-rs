@@ -28,6 +28,11 @@
   `Document.page` (US Letter when unknown).
 - `cwk svg`: one SVG per page.
 - Text sections (`TextFrame.sections`: columns, header/footer zones).
+- Placement: pictures with an extended PICT v2 header are decoded at their source rectangle
+  (they were cropped and enlarged); inline graphics sit in their text line at the token's
+  position, sized by their zone's object bounds (`clarisworks_pdf::inline_object`); a body in
+  linked frames flows line by line. Private visual score 894 → see
+  `docs/learnings/visual-checks.md`; public 39 → 41 of 41.
 - PDF: frames, shapes and pictures placed by `Document::layout()` (hooks 7–9), drawn behind
   the body; bodies and text boxes kept in linked frame chains (AppleWorks 6 columns) flow
   through their frames; narrow fonts (Arial Narrow) drawn 82 % wide. Visual comparison on the

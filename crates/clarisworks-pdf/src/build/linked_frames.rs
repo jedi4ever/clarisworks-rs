@@ -6,15 +6,17 @@
 //! on new pages after it, in the page's content area.
 
 use super::PlacedItem;
-use crate::layout::{break_paragraph, lay_out_block, TextMeasure};
-use crate::model::{Rect, RenderItem};
+use crate::layout::{break_paragraph, to_text_line, BrokenLine, TextMeasure};
+use crate::model::{Rect, RenderItem, TextBlock};
 use crate::style::Paragraph;
+use std::collections::VecDeque;
 
 /// Allowed rounding when a paragraph just fits.
 const EPSILON: f32 = 0.5;
 
-/// Lays out `paragraphs` through `frames` (page, rectangle) in order; leftovers go on
-/// the pages after the last frame's page, in `content`.
+/// Lays out `paragraphs` through `frames` (page, rectangle) in order, line by line (a
+/// paragraph taller than its frame continues in the next); leftovers go on the pages after
+/// the last frame's page, in `content`.
 #[must_use]
 pub fn flow_through_frames(
     paragraphs: &[Paragraph],
@@ -22,14 +24,19 @@ pub fn flow_through_frames(
     content: Rect,
     measure: &dyn TextMeasure,
 ) -> Vec<PlacedItem> {
+    let mut flow = LineFlow {
+        paragraphs,
+        next: 0,
+        pending: VecDeque::new(),
+        measure,
+    };
     let mut items = Vec::new();
-    let mut next = 0;
     for &(page, rect) in frames {
-        next = fill(paragraphs, next, page, rect, measure, &mut items);
+        flow.fill(page, rect, &mut items);
     }
     let mut page = frames.iter().map(|(p, _)| p + 1).max().unwrap_or(0);
-    while next < paragraphs.len() {
-        next = fill(paragraphs, next, page, content, measure, &mut items);
+    while !flow.done() {
+        flow.fill(page, content, &mut items);
         page += 1;
     }
     items
@@ -52,47 +59,64 @@ pub fn pages_with_text(items: &[PlacedItem]) -> usize {
         .unwrap_or(0)
 }
 
-/// Places paragraphs from `first` into one frame; returns the first one left over.
-/// A frame always takes at least one paragraph, so the flow ends.
-fn fill(
-    paragraphs: &[Paragraph],
-    first: usize,
-    page: usize,
-    rect: Rect,
-    measure: &dyn TextMeasure,
-    items: &mut Vec<PlacedItem>,
-) -> usize {
-    let mut used = 0.0;
-    let mut next = first;
-    while let Some(paragraph) = paragraphs.get(next) {
-        let taken = next > first;
-        if taken && paragraph.page_break_before {
-            break;
-        }
-        let before = if taken { paragraph.format.space_before } else { 0.0 };
-        let lines: f32 = break_paragraph(paragraph, rect.width, measure)
-            .iter()
-            .map(crate::layout::BrokenLine::height)
-            .sum();
-        let height = before + lines + paragraph.format.space_after;
-        if taken && used + height > rect.height + EPSILON {
-            break;
-        }
-        used += height;
-        next += 1;
+/// The lines still to place: paragraphs from `next` on, and the rest of the current one.
+struct LineFlow<'a> {
+    paragraphs: &'a [Paragraph],
+    next: usize,
+    /// Lines of the paragraph being placed, with its space after once the last is placed.
+    pending: VecDeque<BrokenLine>,
+    measure: &'a dyn TextMeasure,
+}
+
+impl LineFlow<'_> {
+    fn done(&self) -> bool {
+        self.pending.is_empty() && self.next >= self.paragraphs.len()
     }
-    let room = Rect {
-        height: rect.height.max(used),
-        ..rect
-    };
-    let block = lay_out_block(room, &paragraphs[first..next], measure);
-    if !block.lines.is_empty() {
-        items.push(PlacedItem {
-            page,
-            item: RenderItem::TextBlock(block),
-        });
+
+    /// Places lines into one frame until it is full; a frame always takes at least one
+    /// line, so the flow ends. A paragraph starting a new page (column break) starts the
+    /// next frame.
+    fn fill(&mut self, page: usize, rect: Rect, items: &mut Vec<PlacedItem>) {
+        let mut lines = Vec::new();
+        let mut y = rect.y;
+        loop {
+            if self.pending.is_empty() {
+                let Some(paragraph) = self.paragraphs.get(self.next) else {
+                    break;
+                };
+                if !lines.is_empty() && paragraph.page_break_before {
+                    break;
+                }
+                if !lines.is_empty() {
+                    y += paragraph.format.space_before;
+                }
+                self.pending = break_paragraph(paragraph, rect.width, self.measure).into();
+                self.next += 1;
+            }
+            let Some(line) = self.pending.front() else {
+                continue;
+            };
+            if !lines.is_empty() && y + line.height() > rect.bottom() + EPSILON {
+                break;
+            }
+            lines.push(to_text_line(line, rect.x, y));
+            y += line.height();
+            self.pending.pop_front();
+            if self.pending.is_empty() {
+                y += self.paragraphs[self.next - 1].format.space_after;
+            }
+        }
+        if !lines.is_empty() {
+            let room = Rect {
+                height: rect.height.max(y - rect.y),
+                ..rect
+            };
+            items.push(PlacedItem {
+                page,
+                item: RenderItem::TextBlock(TextBlock { rect: room, lines }),
+            });
+        }
     }
-    next
 }
 
 #[cfg(test)]
@@ -103,13 +127,13 @@ mod tests {
 
     fn paragraph(text: &str) -> Paragraph {
         Paragraph {
-            runs: vec![StyledText {
-                text: text.into(),
-                style: TextStyle {
+            runs: vec![StyledText::plain(
+                text,
+                TextStyle {
                     size: 10.0,
                     ..TextStyle::default()
                 },
-            }],
+            )],
             ..Paragraph::default()
         }
     }
@@ -137,6 +161,23 @@ mod tests {
             })
             .collect();
         assert_eq!(placed, [(0, 2, 0.0), (0, 1, 200.0), (1, 1, 0.0), (2, 1, 0.0)]);
+    }
+
+    #[test]
+    fn a_paragraph_taller_than_its_frame_continues_in_the_next() {
+        let words = "aaaaaaaaaaaaaaaaaaa ".repeat(3);
+        let paragraphs = [paragraph(words.trim_end())];
+        let line = break_paragraph(&paragraphs[0], 100.0, &HalfEm)[0].height();
+        let frames = [(0, rect(0.0, line * 1.5)), (1, rect(0.0, line * 2.0))];
+        let items = flow_through_frames(&paragraphs, &frames, rect(0.0, line), &HalfEm);
+        let placed: Vec<(usize, usize)> = items
+            .iter()
+            .map(|p| match &p.item {
+                RenderItem::TextBlock(b) => (p.page, b.lines.len()),
+                _ => unreachable!(),
+            })
+            .collect();
+        assert_eq!(placed, [(0, 1), (1, 2)]);
     }
 
     #[test]

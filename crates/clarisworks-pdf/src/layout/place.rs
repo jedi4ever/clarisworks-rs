@@ -53,13 +53,13 @@ mod tests {
     #[test]
     fn clips_lines_below_the_box() {
         let paragraph = |text: &str| Paragraph {
-            runs: vec![StyledText {
-                text: text.into(),
-                style: TextStyle {
+            runs: vec![StyledText::plain(
+                text,
+                TextStyle {
                     size: 10.0,
                     ..TextStyle::default()
                 },
-            }],
+            )],
             ..Paragraph::default()
         };
         let rect = Rect {

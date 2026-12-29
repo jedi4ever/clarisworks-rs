@@ -149,9 +149,11 @@ Tagged releases are also built and tested natively on macOS by
   layouts, summaries and the stored record order are not used.
 - Painting bitmaps and embedded EPS are not extracted yet; 7 corpus pictures do not decode to
   PNG (written as `.pct`).
-- PDF pages use the stored page setup, fonts, colours and rulers, but text boxes, drawings
-  and paint frames are not placed yet (they flow after the body or are left out) until the
-  frame hooks in `clarisworks-pdf/src/build/hooks.rs` are wired. Table cells show unformatted
+- PDF pages use the stored page setup, fonts, colours and rulers; frames, shapes and pictures
+  are placed by `Document::layout()` (hooks 7–9). Inline graphics (graphic tokens) sit in
+  their text line at the token's position, sized by their zone's object bounds
+  (`build/inline_objects.rs`); a body shown in linked frames flows line by line, so a
+  paragraph taller than its frame continues in the next. Table cells show unformatted
   numbers (no cell formats). CJK text is drawn as boxes (no CJK font bundled).
 - `cwk html` shows the same pages; it uses the browser's fonts (Liberation or the
   metric-compatible Times New Roman / Arial / Courier New), so widths can differ slightly

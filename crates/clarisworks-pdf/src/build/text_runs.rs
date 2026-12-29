@@ -8,7 +8,9 @@
 //! boundaries survive multi-byte encodings.
 
 use super::hooks::{self, PageNumbers};
+use super::inline_objects::inline_graphic;
 use crate::fonts::width_for_font_name;
+use crate::inline_object::OBJECT_CHARACTER;
 use crate::style::{Paragraph, StyledText, TextStyle};
 use clarisworks::{CharRun, Document, Encoding, TextFrame};
 
@@ -84,8 +86,8 @@ fn paragraph(context: &Context, range: std::ops::Range<usize>, page_break_before
         }
         let style = style_at(doc, frame, at);
         match runs.last_mut() {
-            Some(last) if last.style == style => last.text.push_str(&text),
-            _ => runs.push(StyledText { text, style }),
+            Some(last) if last.style == style && last.inline.is_none() => last.text.push_str(&text),
+            _ => runs.push(StyledText::plain(text, style)),
         }
     };
     for offset in range.clone() {
@@ -101,7 +103,13 @@ fn paragraph(context: &Context, range: std::ops::Range<usize>, page_break_before
             piece_start = offset;
         }
         if is_token {
-            if let Some(text) = hooks::token_text(doc, frame, offset, byte, encoding, pages) {
+            if let Some(object) = inline_graphic(doc, frame, offset) {
+                runs.push(StyledText {
+                    text: OBJECT_CHARACTER.to_string(),
+                    style: style_at(doc, frame, offset),
+                    inline: Some(object),
+                });
+            } else if let Some(text) = hooks::token_text(doc, frame, offset, byte, encoding, pages) {
                 push(&mut runs, text, offset);
             }
             piece_start = offset + 1;

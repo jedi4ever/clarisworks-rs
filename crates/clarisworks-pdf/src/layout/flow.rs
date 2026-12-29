@@ -112,10 +112,7 @@ mod tests {
             ..TextStyle::default()
         };
         Paragraph {
-            runs: vec![StyledText {
-                text: text.into(),
-                style,
-            }],
+            runs: vec![StyledText::plain(text, style)],
             ..Paragraph::default()
         }
     }

@@ -19,6 +19,7 @@ pub mod build;
 mod error;
 pub mod fonts;
 mod html_writer;
+pub mod inline_object;
 pub mod layout;
 pub mod model;
 mod pdf_writer;

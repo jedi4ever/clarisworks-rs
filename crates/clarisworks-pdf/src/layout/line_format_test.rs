@@ -6,13 +6,13 @@ use crate::style::{Alignment, Paragraph, ParagraphFormat, StyledText, TabAlignme
 
 fn paragraph(text: &str, format: ParagraphFormat) -> Paragraph {
     Paragraph {
-        runs: vec![StyledText {
-            text: text.into(),
-            style: TextStyle {
+        runs: vec![StyledText::plain(
+            text,
+            TextStyle {
                 size: 10.0,
                 ..TextStyle::default()
             },
-        }],
+        )],
         format,
         ..Paragraph::default()
     }
