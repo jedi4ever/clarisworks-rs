@@ -82,6 +82,9 @@ writes `main-1.ascii`: one line per structure with offset, decoded fields and he
 libmwaw only names generically (`f0=`, `g1=`, `unkn=`, `dim?=`, `###`) are counted per zone
 type: that ranking is the to-do list for reverse engineering.
 
+To look at many documents by eye, `tools/viewer/cwk_viewer.py` serves a folder and shows every
+`cwk` output of each document, with the exit code and stderr of each run (`docs/viewer.md`).
+
 ## Data formats
 
 - `cwk json` / `parseToJson`: `{ header: { generation, generation_byte, kind }, text_frames:

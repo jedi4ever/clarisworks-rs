@@ -29,6 +29,7 @@ test:
 test-python:
 	cd scripts && $(PYTHON) -m unittest -q test_check_file_size
 	cd tools/coverage && $(PYTHON) -m unittest -q test_ascii_dump
+	cd tools/viewer && $(PYTHON) -m unittest -q
 
 file-size:
 	$(PYTHON) scripts/check_file_size.py

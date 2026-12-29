@@ -112,7 +112,12 @@ make deny           # licences/advisories/sources of dependencies (needs cargo-d
 make msrv           # build with the rust-version in Cargo.toml (needs rustup)
 make ksy-check      # docs/format/clarisworks.ksy vs the corpus (needs Java, Kaitai compiler, uv)
 make pdf-smoke      # renders five corpus files with cwk pdf (checks text with pdftotext)
+python3 tools/viewer/cwk_viewer.py --root DIR --cwk target/release/cwk  # web viewer (docs/viewer.md)
 ```
+
+Private test files (never in git) can be surveyed with
+`tools/survey/survey.py --cwk target/release/cwk --log OUTSIDE_REPO.jsonl DIR`: it runs every
+`cwk` command on every file and prints totals only (exit codes, panics, slowest run, pages).
 
 ### Linting
 
@@ -141,6 +146,7 @@ agents: [AGENTS.md](AGENTS.md). Decisions: [docs/adrs/](docs/adrs/README.md).
 | `tools/corpus` | fetches the public sample files and libmwaw's text for them |
 | `tools/coverage` | reads libmwaw debug dumps into `reports/coverage.md` |
 | `tools/research` | one-off helpers used while working out the format |
+| `tools/viewer` | web viewer: browse a folder of documents and their `cwk` outputs ([docs/viewer.md](docs/viewer.md)) |
 | `docs/` | how it works, dead ends, format notes, ADRs, specs, learnings |
 
 ## License

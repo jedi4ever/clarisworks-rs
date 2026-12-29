@@ -50,3 +50,8 @@
   `make page-oracle` + `reports/pages.md` compare page setups with libmwaw.
 - Linting for every language: clippy pedantic, ruff, shellcheck, pymarkdown; all in `make check`
   and the pre-commit hook.
+- Web viewer (`tools/viewer/cwk_viewer.py`, standard-library Python, `docs/viewer.md`): browse a
+  folder of documents with search and a folder tree; per document `cwk` info, text (encoding
+  selector), tables as HTML, pictures as a grid, PDF inline and JSON, with exit code and stderr
+  of every run. Runs `cwk` on demand (timeout, worker limit) and caches per document version and
+  `cwk` build; GET only, root-confined paths, escaped HTML and a strict CSP.
