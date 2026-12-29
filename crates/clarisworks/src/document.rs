@@ -36,6 +36,8 @@ pub struct Document {
     pub rulers: Vec<Ruler>,
     /// Named styles (v4–6).
     pub styles: StyleSheet,
+    /// Title, author, keywords… (v4–6 Document Info), when any is set.
+    pub summary: Option<crate::DocumentSummary>,
 }
 
 /// Parses a whole file. Unknown or damaged zones are skipped, never guessed.

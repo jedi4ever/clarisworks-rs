@@ -2,6 +2,11 @@
 
 ## 0.1.0 (unreleased)
 
+- Document summary: `Document.summary` (`DocumentSummary`: title, category, description,
+  author, version, keywords from the v4–6 header). `cwk info` prints it; PDFs carry it as their
+  document information and HTML pages in `<title>` and meta tags (`write_pdf_with_info`,
+  `write_html_with_info`, `clarisworks_pdf::metadata::DocumentInfo`). 281 public and 132
+  private files have one, the same files libmwaw gives metadata.
 - Limits: the default file cap is 512 MiB (was 64 MiB); `cwk serve` refused real AppleWorks 6
   documents with photos (up to ~100 MB).
 - `cwk serve` navigation: a folder sidebar on the file page (current file highlighted), path

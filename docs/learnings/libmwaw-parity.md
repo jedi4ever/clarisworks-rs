@@ -20,7 +20,7 @@ it, or no file uses it). Effort: S (hours), M (a day), L (days).
 |---|---|---|---|---|
 | file header, generation, document kind | `checkHeader` | read: all | done | – |
 | page size, margins, page count (DocHeader, DocInfo, PrintInfo) | `readDocHeader`, `readDocInfo`, `readPrintInfo`; emit page span | read: 349 / 1367 | done (341/345 page setups match) | – |
-| document summary: title, category, description, author, version, keywords | `readDSUM` (in the header for v4–6, `DSUM` entry otherwise); emit `setDocumentMetaData` | emit any: 281 / 132; title 259 / 0; author 131 / 132; keywords 72 / 0 | missing | S |
+| document summary: title, category, description, author, version, keywords | `readDSUM` (in the header for v4–6, `DSUM` entry otherwise); emit `setDocumentMetaData` | emit any: 281 / 132; title 259 / 0; author 131 / 132; keywords 72 / 0 | **done**: `Document.summary` in 281 / 132 files (the same as libmwaw); `cwk info`, PDF info, HTML `<head>` | – |
 | end table (`ETBL`), zone list | `readEndTable`, `readZone` | read: 332 / 1367 | done | – |
 | saved preview (`SNAP`) | `readSNAP` (debug picture) | read: 55 / 1367 | ours better (`Picture::Preview`, used by tools/visual) | – |
 | `CPRT` (plist copyright/print data), `TNAM`, `MCRO`, `WMBT`, `oBlN`, `BBAR`, `HDNI` | read and skipped (`readCPRT`, `readTNAM`, `readStructZone`) | read: 55–332 / 1367 | n/a (skipped like libmwaw) | – |

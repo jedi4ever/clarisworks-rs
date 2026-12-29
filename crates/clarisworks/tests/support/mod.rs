@@ -11,6 +11,7 @@ pub mod pict;
 pub mod quicktime;
 pub mod rulers;
 pub mod styles;
+pub mod summary;
 pub mod table;
 pub mod table_db;
 pub mod tokens;

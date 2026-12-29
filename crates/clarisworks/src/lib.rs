@@ -29,6 +29,7 @@ mod plain_text;
 mod postscript;
 mod run_decoding;
 mod style;
+mod summary;
 mod table;
 mod text_blocks;
 mod text_frame;
@@ -58,6 +59,7 @@ pub use style::{
     font_encoding, mac_font_name, palette_color, Alignment, FontEncoding, FontName, LineSpacing, Margins,
     PageSetup, ParagraphRun, PrintRecord, Rgb, Ruler, StyleDef, StyleName, StyleSheet, TabAlignment, TabStop,
 };
+pub use summary::DocumentSummary;
 pub use table::{
     column_name, function_name, BinaryOp, Cell, CellRef, CellValue, Database, DatabaseField, Expr, FieldKind,
     Spreadsheet, UnaryOp,

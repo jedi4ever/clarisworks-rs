@@ -102,5 +102,6 @@ pub fn parse_with(bytes: &[u8], limits: &Limits) -> Result<Document, LimitedPars
         graphics,
         bitmaps: find_bitmaps(&reader, header.generation),
         postscript: find_postscript(&reader, bytes),
+        summary: crate::summary::parse_summary(&reader, header.generation),
     })
 }

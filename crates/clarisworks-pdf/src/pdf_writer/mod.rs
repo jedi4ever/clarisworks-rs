@@ -5,6 +5,7 @@ mod shape;
 mod text;
 
 use crate::fonts::{font_index, FontSet, BUNDLED_FONTS};
+use crate::metadata::DocumentInfo;
 use crate::model::{ImageItem, RenderItem, RenderPage};
 use crate::style::TextStyle;
 use crate::RenderError;
@@ -36,13 +37,14 @@ impl KrillaFonts {
     }
 }
 
-/// Serialises `pages` to PDF bytes.
+/// Serialises `pages` to PDF bytes, with `info` as the document metadata.
 ///
 /// # Errors
 ///
 /// [`RenderError::Pdf`] when krilla rejects the document (e.g. a page with no size).
-pub fn write_pdf(pages: &[RenderPage], fonts: &FontSet) -> Result<Vec<u8>, RenderError> {
+pub fn write_pdf(pages: &[RenderPage], fonts: &FontSet, info: &DocumentInfo) -> Result<Vec<u8>, RenderError> {
     let mut document = krilla::Document::new();
+    document.set_metadata(info.to_krilla());
     let mut krilla_fonts = KrillaFonts::new();
     for page in pages {
         let settings = PageSettings::from_wh(page.size.width, page.size.height)

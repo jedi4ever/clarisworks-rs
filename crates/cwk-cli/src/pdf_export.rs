@@ -9,7 +9,8 @@ use std::path::{Path, PathBuf};
 pub fn export_pdf(doc: &Document, command: &Command) -> Result<String, String> {
     let encoding = command.encoding.resolve(doc);
     let pages = clarisworks_pdf::build_pages(doc, encoding).map_err(|e| e.to_string())?;
-    let pdf = clarisworks_pdf::write_pdf(&pages).map_err(|e| e.to_string())?;
+    let info = clarisworks_pdf::metadata::DocumentInfo::from_document(doc, encoding);
+    let pdf = clarisworks_pdf::write_pdf_with_info(&pages, &info).map_err(|e| e.to_string())?;
     let out = output_path(command);
     std::fs::write(&out, &pdf).map_err(|e| format!("{}: {e}", out.display()))?;
     let plural = if pages.len() == 1 { "" } else { "s" };
