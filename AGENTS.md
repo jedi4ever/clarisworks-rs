@@ -27,3 +27,6 @@ Rules for anyone changing this repo, human or agent.
    allocation or a loop on its own: check it against the zone that contains it and, for new
    structures, add a cap to `Limits` (`limits.rs`, ADR 0017). New dependencies must pass
    `make deny` (permissive licences only).
+12. **Log upstream bugs.** When a comparison shows libmwaw, a decoder crate or another tool is
+   wrong (not just different), add a row with the sample file and numbers to
+   `docs/learnings/upstream-issues.md`. Never file issues yourself; the maintainer decides.
