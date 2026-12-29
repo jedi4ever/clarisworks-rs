@@ -1,13 +1,18 @@
-//! Raster images as `data:image/png;base64,...` URIs, so the page needs no other file.
+//! Raster images as `data:` URIs, so the page needs no other file: JPEG payloads as they
+//! are, decoded pixels as PNG shrunk to the size they are shown at (`image_scale`).
 
-use crate::model::RgbaImage;
+use super::image_scale::fit_to_frame;
+use crate::model::{Rect, RgbaImage};
 
-/// The image as a data URI: its JPEG bytes when it has them, else PNG.
+/// The image shown in `frame` as a data URI: its JPEG bytes when it has them, else PNG.
 #[must_use]
-pub fn data_uri(image: &RgbaImage) -> Option<String> {
+pub fn data_uri(image: &RgbaImage, frame: Rect) -> Option<String> {
     match &image.jpeg {
         Some(jpeg) => Some(format!("data:image/jpeg;base64,{}", base64(jpeg))),
-        None => png_data_uri(image),
+        None => match fit_to_frame(image, frame) {
+            Some(smaller) => png_data_uri(&smaller),
+            None => png_data_uri(image),
+        },
     }
 }
 
@@ -18,18 +23,34 @@ pub fn png_data_uri(image: &RgbaImage) -> Option<String> {
     Some(format!("data:image/png;base64,{}", base64(&png)))
 }
 
-/// Encodes RGBA pixels as an 8-bit RGBA PNG (`png` crate, already used by the CLI).
+/// Encodes the pixels as an 8-bit PNG (`png` crate, already used by the CLI): RGB when
+/// every pixel is opaque, else RGBA.
 fn encode_png(image: &RgbaImage) -> Option<Vec<u8>> {
     let expected = u64::from(image.width) * u64::from(image.height) * 4;
     if image.width == 0 || image.height == 0 || image.pixels.len() as u64 != expected {
         return None;
     }
+    let opaque = image.pixels.as_chunks::<4>().0.iter().all(|p| p[3] == 255);
     let mut out = Vec::new();
     let mut encoder = png::Encoder::new(&mut out, image.width, image.height);
-    encoder.set_color(png::ColorType::Rgba);
     encoder.set_depth(png::BitDepth::Eight);
-    let mut writer = encoder.write_header().ok()?;
-    writer.write_image_data(&image.pixels).ok()?;
+    let mut writer;
+    if opaque {
+        encoder.set_color(png::ColorType::Rgb);
+        writer = encoder.write_header().ok()?;
+        let rgb: Vec<u8> = image
+            .pixels
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .flat_map(|p| [p[0], p[1], p[2]])
+            .collect();
+        writer.write_image_data(&rgb).ok()?;
+    } else {
+        encoder.set_color(png::ColorType::Rgba);
+        writer = encoder.write_header().ok()?;
+        writer.write_image_data(&image.pixels).ok()?;
+    }
     writer.finish().ok()?;
     Some(out)
 }
