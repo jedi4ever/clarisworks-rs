@@ -72,17 +72,22 @@ pub enum Alignment {
     Left,
     Center,
     Right,
-    /// Drawn left-aligned for now (no inter-word stretching yet).
+    /// Lines except the last (and those ending at a soft break) stretch to both edges:
+    /// the slack is shared by the spaces after the line's last tab.
     Justify,
 }
 
-/// Where a tab stop aligns the text after it. Only `Left` is laid out today.
+/// Where a tab stop aligns the text after it (up to the next tab or the line end).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum TabAlignment {
+    /// The text starts at the stop.
     #[default]
     Left,
+    /// The text is centred on the stop.
     Center,
+    /// The text ends at the stop.
     Right,
+    /// The text's decimal character sits at the stop (right-aligned without one).
     Decimal,
 }
 
@@ -91,6 +96,8 @@ pub enum TabAlignment {
 pub struct TabStop {
     pub position: f32,
     pub alignment: TabAlignment,
+    /// The character a decimal stop aligns on.
+    pub decimal: char,
 }
 
 /// Paragraph formatting (a ClarisWorks ruler); every length in points.
@@ -107,6 +114,9 @@ pub struct ParagraphFormat {
     pub space_after: f32,
     /// Line height as a multiple of the font's natural line height.
     pub line_spacing: f32,
+    /// A fixed line height in points (ClarisWorks spacing in points); replaces
+    /// `line_spacing` when set.
+    pub line_height: Option<f32>,
     /// Explicit tab stops, sorted by position.
     pub tabs: Vec<TabStop>,
     /// Distance between default tab stops after the explicit ones.
@@ -123,6 +133,7 @@ impl Default for ParagraphFormat {
             space_before: 0.0,
             space_after: 0.0,
             line_spacing: 1.0,
+            line_height: None,
             tabs: Vec::new(),
             default_tab_interval: 36.0,
         }

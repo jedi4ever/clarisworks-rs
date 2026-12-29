@@ -32,8 +32,8 @@ and byte experiments, and every step is checked against libmwaw's output on 349 
 | Fuzzing: cargo-fuzz target + stable mutation test | done |
 | Spreadsheets and databases: cells, formulas, saved results, fields, records, CSV export | done |
 | Paragraph rulers, font names | next (see roadmap) |
-| PDF rendering (`cwk pdf`, `renderPdf`): body text, headers/footers, pictures; US Letter defaults until page setup lands | done (first slice) |
-| Frame placement, drawings, charts; spreadsheet cell formats; tables and bitmaps in PDF | planned |
+| PDF rendering (`cwk pdf`, `renderPdf`): body text, headers/footers with page numbers, pictures, page setup, fonts, colours, rulers, footnote marks, merge fields; spreadsheet/database documents as tables; paintings | done |
+| Frame placement, drawings, charts, paint frames in PDF; spreadsheet cell formats | planned |
 | Page setup, font names (+ encoding hint), colours, paragraph rulers, named styles | done (model; 341/345 page setups match libmwaw) |
 | Footnote / field tokens, character styles | next (see roadmap) |
 | Frame placement, drawings, spreadsheets, databases, charts | planned |
@@ -72,8 +72,9 @@ extracts is found (see [reports/images.md](reports/images.md)). The 7 PICT fallb
 upstream decoder bug ([docs/learnings/oxideav-pict-bug.md](docs/learnings/oxideav-pict-bug.md)).
 
 `cwk pdf` lays the document out itself (pure Rust, bundled Liberation fonts) and writes
-`<name>.pdf`, or `--out FILE`; it warns about pictures it could not decode. Pages are US
-Letter with one-inch margins and text is left-aligned until page setup and rulers are parsed
+`<name>.pdf`, or `--out FILE`; it warns about pictures it could not decode. It uses the
+document's page size, margins, fonts, colours and paragraph formats; spreadsheets and
+databases print as tables. Text boxes and drawings are not placed yet
 (see [docs/specs/pdf-rendering.md](docs/specs/pdf-rendering.md)). Characters outside the
 fonts (CJK) are drawn as boxes.
 

@@ -2,6 +2,36 @@
 
 Approaches tried that did not work, with the evidence. Newest first.
 
+## PDF: first header frame by position (2026-12-29)
+
+- **Tried:** drawing the first text frame typed header (and footer) on every page.
+- **Observed:** infinite-mac `Olympic Project` has two header frames (zone 6, 1 byte; zone 13,
+  28 bytes with a page-number token) and its `DocInfo` names no header at all; `Rain Forest
+  Project` has two headers and two footers. The first-by-position pick drew an empty or
+  stale header.
+- **Why:** header and footer frames can outlive the setting that shows them. The `DocInfo`
+  zone ids decide now; the position fallback is only used when the `DocInfo` did not validate.
+
+## PDF: stored page margins as is (2026-12-29)
+
+- **Tried:** using the `DocHeader` margins unchanged for the PDF page.
+- **Observed:** 34 of the 343 files whose print-record paper equals the page store margins
+  smaller than the printer's imageable area, mostly 0: teacurran `alice_landscape` (all 0),
+  the reduced `alice_NN%` pages (left/right 0), `blank_*` paper sizes. Text ran to the paper
+  edge; the saved previews show margins.
+- **Why:** ClarisWorks cannot print outside the imageable area. Margins are now widened to
+  the print record's insets (18 pt and more) when its paper matches the page.
+
+## PDF tables: column width from every cell (2026-12-29)
+
+- **Tried:** each column as wide as its widest cell text, capped at 180 pt.
+- **Observed:** titles and notes in column A (e.g. "Outstanding Accounts Receivable (in
+  thousands)" in `Accounts Receivable Aging`) made the column 180 pt wide and were still
+  clipped; with three 180 pt columns per page, `Medical CW2DBase For Mac` took 131 pages.
+- **Why:** spreadsheet text spills over empty neighbours instead of widening its column.
+  Text with an empty right neighbour no longer counts for the width and spills; the cap is now
+  144 pt (105 pages for that database).
+
 ## Bitmap size from the child records (2026-12-29)
 
 - **Tried:** taking a bitmap's size from the last 22-byte child record after the bitmap zone

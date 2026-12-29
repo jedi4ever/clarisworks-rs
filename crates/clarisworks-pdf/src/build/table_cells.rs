@@ -1,0 +1,70 @@
+//! One table cell: its style, text width, room to spill into, and paragraph.
+
+use super::table_grid::GridCell;
+use crate::layout::TextMeasure;
+use crate::style::{Alignment, FontFamily, Paragraph, ParagraphFormat, StyledText, TextStyle};
+
+/// Cell text size (ClarisWorks' default spreadsheet font is 9–10 pt).
+const CELL_SIZE: f32 = 9.0;
+
+/// Cell text style: sans at [`CELL_SIZE`], bold for field names.
+pub fn cell_style(bold: bool) -> TextStyle {
+    TextStyle {
+        family: FontFamily::Sans,
+        size: CELL_SIZE,
+        bold,
+        ..TextStyle::default()
+    }
+}
+
+/// Advance width of the cell's text on one line.
+pub fn text_width(cell: &GridCell, measure: &dyn TextMeasure) -> f32 {
+    let style = cell_style(cell.bold);
+    cell.text.chars().map(|c| measure.advance(&style, c)).sum()
+}
+
+/// Whether the cell's text may run on over the empty cell to its right, as spreadsheet
+/// text does (numbers and field names stay in their column).
+pub fn spills(row: &[GridCell], column: usize) -> bool {
+    let next_empty = row.get(column + 1).is_some_and(|next| next.text.is_empty());
+    row.get(column).is_some_and(|cell| !cell.numeric && !cell.bold) && next_empty
+}
+
+/// The width a cell's text may use: its column, plus the following empty cells when it
+/// spills; the last text of a row may run on to the edge of the content area (`to_edge`).
+pub fn cell_room(row: &[GridCell], column: usize, width: f32, following: &[f32], to_edge: f32) -> f32 {
+    if !spills(row, column) {
+        return width;
+    }
+    let empty = following
+        .iter()
+        .zip(&row[column + 1..])
+        .take_while(|(_, cell)| cell.text.is_empty())
+        .count();
+    if empty == following.len() {
+        to_edge.max(width)
+    } else {
+        width + following[..empty].iter().sum::<f32>()
+    }
+}
+
+/// The cell as one paragraph: numbers right-aligned, text left-aligned.
+pub fn cell_paragraph(cell: &GridCell) -> Paragraph {
+    let style = cell_style(cell.bold);
+    Paragraph {
+        runs: vec![StyledText {
+            text: cell.text.clone(),
+            style,
+        }],
+        format: ParagraphFormat {
+            alignment: if cell.numeric {
+                Alignment::Right
+            } else {
+                Alignment::Left
+            },
+            ..ParagraphFormat::default()
+        },
+        page_break_before: false,
+        empty_style: style,
+    }
+}

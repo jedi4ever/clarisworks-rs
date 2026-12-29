@@ -4,6 +4,7 @@
 //! tested with a fixed-width fake and run with the bundled fonts.
 
 mod flow;
+mod justify;
 mod line_break;
 mod place;
 mod tabs;
