@@ -5,7 +5,7 @@
 //! text comes from [`hooks::token_text`]. Each run's bytes are decoded separately, so run
 //! boundaries survive multi-byte encodings.
 
-use super::hooks;
+use super::hooks::{self, PageNumbers};
 use crate::style::{Paragraph, StyledText, TextStyle};
 use clarisworks::{CharRun, Document, Encoding, TextFrame};
 
@@ -17,37 +17,58 @@ const DEFAULT_SIZE: f32 = 12.0;
 /// Splits `frame` into paragraphs with styles from its runs and the hooks.
 #[must_use]
 pub fn frame_paragraphs(doc: &Document, frame: &TextFrame, encoding: Encoding) -> Vec<Paragraph> {
+    frame_paragraphs_on_page(doc, frame, encoding, None)
+}
+
+/// Like [`frame_paragraphs`], for text laid out on one known page (headers, footers,
+/// placed frames), so page-number tokens show.
+#[must_use]
+pub fn frame_paragraphs_on_page(
+    doc: &Document,
+    frame: &TextFrame,
+    encoding: Encoding,
+    pages: Option<PageNumbers>,
+) -> Vec<Paragraph> {
     let text = frame.text.strip_suffix(&[PARAGRAPH_END]).unwrap_or(&frame.text);
     if text.is_empty() {
         return Vec::new();
     }
+    let context = Context {
+        doc,
+        frame,
+        encoding,
+        pages,
+    };
     let mut paragraphs = Vec::new();
     let mut start = 0;
     let mut page_break_before = false;
     for (index, &byte) in text.iter().enumerate() {
         if byte == PARAGRAPH_END || byte == PAGE_BREAK {
-            paragraphs.push(paragraph(doc, frame, encoding, start..index, page_break_before));
+            paragraphs.push(paragraph(&context, start..index, page_break_before));
             page_break_before = byte == PAGE_BREAK;
             start = index + 1;
         }
     }
-    paragraphs.push(paragraph(
-        doc,
-        frame,
-        encoding,
-        start..text.len(),
-        page_break_before,
-    ));
+    paragraphs.push(paragraph(&context, start..text.len(), page_break_before));
     paragraphs
 }
 
-fn paragraph(
-    doc: &Document,
-    frame: &TextFrame,
+/// What every paragraph of one frame needs.
+#[derive(Clone, Copy)]
+struct Context<'a> {
+    doc: &'a Document,
+    frame: &'a TextFrame,
     encoding: Encoding,
-    range: std::ops::Range<usize>,
-    page_break_before: bool,
-) -> Paragraph {
+    pages: Option<PageNumbers>,
+}
+
+fn paragraph(context: &Context, range: std::ops::Range<usize>, page_break_before: bool) -> Paragraph {
+    let Context {
+        doc,
+        frame,
+        encoding,
+        pages,
+    } = *context;
     let mut runs: Vec<StyledText> = Vec::new();
     let mut piece_start = range.start;
     let push = |runs: &mut Vec<StyledText>, text: String, at: usize| {
@@ -73,7 +94,7 @@ fn paragraph(
             piece_start = offset;
         }
         if is_token {
-            if let Some(text) = hooks::token_text(doc, frame, offset, byte) {
+            if let Some(text) = hooks::token_text(doc, frame, offset, byte, encoding, pages) {
                 push(&mut runs, text, offset);
             }
             piece_start = offset + 1;

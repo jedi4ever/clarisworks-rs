@@ -7,6 +7,8 @@
 
 use super::page_setup::geometry_from_setup;
 use super::ruler_format::{format_from_ruler, ruler_at};
+use super::tokens::token_string;
+pub use super::tokens::PageNumbers;
 use super::PlacedItem;
 use crate::fonts::{classic_font_name, family_for_font_name};
 use crate::layout::TextMeasure;
@@ -85,12 +87,20 @@ pub fn paragraph_format(doc: &Document, frame: &TextFrame, start: usize) -> Para
     ruler_at(&doc.rulers, frame, start).map_or_else(ParagraphFormat::default, format_from_ruler)
 }
 
-/// HOOK(tokens): the text a control byte at `offset` stands for (footnote mark, page
-/// number, date, merge field). `None` drops the byte, as plain text does today.
+/// HOOK(tokens): the text a control byte at `offset` stands for: footnote marks `[n]`,
+/// merge fields `«name»`, and with `pages` (headers and footers) the page number and count.
+/// `None` drops the byte (other tokens, control bytes without a token).
 #[must_use]
-pub fn token_text(doc: &Document, frame: &TextFrame, offset: usize, byte: u8) -> Option<String> {
-    let _ = (doc, frame, offset, byte);
-    None
+pub fn token_text(
+    doc: &Document,
+    frame: &TextFrame,
+    offset: usize,
+    byte: u8,
+    encoding: Encoding,
+    pages: Option<PageNumbers>,
+) -> Option<String> {
+    let _ = byte;
+    token_string(doc, frame, offset, encoding, pages)
 }
 
 /// HOOK(graphics layout): the frames that flow as body text. Today the body frame, or when

@@ -10,13 +10,14 @@ mod pictures;
 mod reading_order;
 mod ruler_format;
 mod text_runs;
+mod tokens;
 
-pub use hooks::PageGeometry;
+pub use hooks::{PageGeometry, PageNumbers};
 pub use page_setup::geometry_from_setup;
 pub use pictures::{decode_pict, fitted_size, image_or_placeholder, picture_item};
 pub use reading_order::{reading_order, FlowBlock, FlowDoc, MediaBlock};
 pub use ruler_format::{format_from_ruler, ruler_at};
-pub use text_runs::{frame_paragraphs, run_style};
+pub use text_runs::{frame_paragraphs, frame_paragraphs_on_page, run_style};
 
 use crate::layout::{flow_paragraphs, lay_out_block, PageCursor, TextMeasure};
 use crate::model::{Rect, RenderItem, RenderPage, TextBlock, TextLine};
@@ -56,15 +57,26 @@ pub fn build_pages_with(doc: &Document, encoding: Encoding, measure: &dyn TextMe
         pages[page].items.push(item);
     }
     let (header_rect, footer_rect) = hooks::header_footer_rects(doc, &geometry);
-    for (position, rect) in [
+    let boxes: Vec<(&TextFrame, Rect)> = [
         (FramePosition::Header, header_rect),
         (FramePosition::Footer, footer_rect),
-    ] {
-        if let Some(frame) = doc.text_frames.iter().find(|f| f.position == position) {
-            let block = frame_block(doc, frame, rect, encoding, measure);
-            for page in &mut pages {
-                page.items.push(RenderItem::TextBlock(block.clone()));
-            }
+    ]
+    .into_iter()
+    .filter_map(|(position, rect)| {
+        let frame = doc.text_frames.iter().find(|f| f.position == position)?;
+        Some((frame, rect))
+    })
+    .collect();
+    let count = pages.len();
+    for (index, page) in pages.iter_mut().enumerate() {
+        let numbers = PageNumbers {
+            page: index + 1,
+            count,
+        };
+        for &(frame, rect) in &boxes {
+            let paragraphs = frame_paragraphs_on_page(doc, frame, encoding, Some(numbers));
+            page.items
+                .push(RenderItem::TextBlock(lay_out_block(rect, &paragraphs, measure)));
         }
     }
     pages
