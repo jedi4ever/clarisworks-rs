@@ -28,6 +28,9 @@ png = "=0.18.1"
 [dev-dependencies]
 # Pure-Rust PDF reader (MIT) to check that the output parses and holds the text.
 lopdf = { version = "=0.48.0", default-features = false }
+# Pure-Rust CommonMark + GFM parser (MIT) to check that the Markdown writer's output parses
+# to the intended structure (ADR 0026). Tests only; no default features (no CLI, no HTML).
+pulldown-cmark = { version = "=0.13.6", default-features = false }
 
 [lints]
 workspace = true

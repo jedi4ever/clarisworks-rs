@@ -9,7 +9,7 @@
 //! text is escaped).
 
 mod escape;
-mod image;
+pub(crate) mod image;
 mod svg;
 mod text;
 
