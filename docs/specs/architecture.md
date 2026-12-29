@@ -18,9 +18,12 @@
 | `text_frame` | `TextFrame`, `parse_text_frame`: validates one text `DSET` zone |
 | `text_blocks` | length-prefixed blocks and chunk descriptors after a text zone |
 | `char_run` | `CharRun`, `Face`, `parse_runs` |
+| `token` | `Token`, `TokenKind`, `parse_tokens`: the token block and field names |
+| `zone_summary` | `ZoneSummary`, `ZoneKind`, `GroupObject`: non-text zones, graphics-group objects |
 | `frame_position` | `FramePosition` from the text-type nibble |
 | `encoding` | `Encoding`: Mac Roman, Windows-1252, Shift-JIS |
-| `plain_text` | renders raw text the way libmwaw's text output does |
+| `encoding_detection` | `EncodingChoice`, `Document::detect_encoding` |
+| `plain_text` | `Renderer`: text the way libmwaw's text output reads it (footnotes, fields, inline graphics) |
 | `picture` | `Picture`, `PictureKind`, `Frame`, `find_pictures`: embedded PICT and the preview |
 | `document` | `Document`, `parse`: ties the pieces together |
 | `error` | `ParseError` |
