@@ -1,0 +1,163 @@
+//! The routes: every path parameter goes through [`Catalogue::document`] first.
+
+use super::args::encoding_name;
+use super::conversions::Conversions;
+use super::convert::{Step, PDF_NAME};
+use super::file_page::{file_page, step_for, tab_named, FileView};
+use super::html::{esc, page};
+use super::http::{Request, Response};
+use super::index_page::{index_page, matches};
+use super::listing::Catalogue;
+use super::paths::{percent_encode, query_params};
+use std::collections::HashMap;
+use std::path::PathBuf;
+
+/// Everything a request needs: the documents, the conversions and the default encoding.
+pub struct App {
+    pub catalogue: Catalogue,
+    pub conversions: Conversions,
+    pub encoding: &'static str,
+}
+
+type Params = HashMap<String, String>;
+
+impl App {
+    /// Answers one request.
+    #[must_use]
+    pub fn handle(&self, request: &Request) -> Response {
+        let params = query_params(&request.query);
+        match request.path.as_str() {
+            "/" => self.index(&params),
+            "/file" => self.with_document(&params, |path| self.file(&params, &path)),
+            "/html" => self.with_document(&params, |path| self.html(&params, &path)),
+            "/pdf" => self.with_document(&params, |path| self.pdf(&params, &path)),
+            "/json" => self.with_document(&params, |path| self.json(&path)),
+            "/asset" => self.with_document(&params, |path| self.asset(&params, &path)),
+            _ => Response::status(404),
+        }
+    }
+
+    fn with_document(&self, params: &Params, route: impl FnOnce(PathBuf) -> Response) -> Response {
+        let relative = params.get("p").map_or("", String::as_str);
+        self.catalogue
+            .document(relative)
+            .map_or_else(|| Response::status(404), route)
+    }
+
+    fn encoding(&self, params: &Params) -> &'static str {
+        params
+            .get("enc")
+            .and_then(|name| encoding_name(name).ok())
+            .unwrap_or(self.encoding)
+    }
+
+    fn index(&self, params: &Params) -> Response {
+        let everything = self.catalogue.documents();
+        let query = params.get("q").map_or("", |q| q.trim());
+        let total = everything.len();
+        let shown: Vec<_> = everything
+            .into_iter()
+            .filter(|e| matches(&e.path, query))
+            .collect();
+        Response::html(index_page(&shown, total, query))
+    }
+
+    fn file(&self, params: &Params, path: &std::path::Path) -> Response {
+        let relative = params["p"].clone();
+        let query = params.get("q").map_or("", |q| q.trim()).to_string();
+        let documents: Vec<String> = self
+            .catalogue
+            .documents()
+            .into_iter()
+            .map(|entry| entry.path)
+            .filter(|p| matches(p, &query))
+            .collect();
+        let position = documents.iter().position(|p| *p == relative);
+        let previous = position
+            .and_then(|i| i.checked_sub(1))
+            .map(|i| documents[i].clone());
+        let following = position.and_then(|i| documents.get(i + 1).cloned());
+        let tab = tab_named(params.get("tab").map_or("", String::as_str));
+        let encoding = self.encoding(params);
+        let view = FileView {
+            path: relative,
+            tab,
+            query,
+            encoding,
+            previous,
+            following,
+        };
+        let output = match step_for(tab, encoding) {
+            Some(step) => self.conversions.get(path, step),
+            None => std::sync::Arc::default(),
+        };
+        Response::html(file_page(&view, &output))
+    }
+
+    fn html(&self, params: &Params, path: &std::path::Path) -> Response {
+        let output = self.conversions.get(path, Step::Document(self.encoding(params)));
+        let body = if output.failed {
+            let detail = esc(&output.problems.join("\n"));
+            page(
+                "document",
+                &format!("<pre class=\"error\">document: failed\n{detail}</pre>"),
+            )
+        } else {
+            output.text.clone()
+        };
+        Response::html(body).with_header("Content-Security-Policy", "sandbox")
+    }
+
+    fn pdf(&self, params: &Params, path: &std::path::Path) -> Response {
+        let output = self.conversions.get(path, Step::Pdf(self.encoding(params)));
+        let Some(pdf) = output.asset(PDF_NAME) else {
+            return Response::text(500, &format!("pdf: failed\n{}", output.problems.join("\n")));
+        };
+        let stem = path
+            .file_stem()
+            .map_or("document".into(), |s| s.to_string_lossy());
+        let name = format!("{stem}.pdf");
+        Response::new(200, "application/pdf", pdf.bytes.clone()).with_header(
+            "Content-Disposition",
+            &disposition(&name, params.contains_key("download")),
+        )
+    }
+
+    fn json(&self, path: &std::path::Path) -> Response {
+        let output = self.conversions.get(path, Step::Json);
+        if output.failed {
+            return Response::text(500, &format!("json: failed\n{}", output.problems.join("\n")));
+        }
+        Response::new(
+            200,
+            "application/json; charset=utf-8",
+            output.text.clone().into_bytes(),
+        )
+    }
+
+    fn asset(&self, params: &Params, path: &std::path::Path) -> Response {
+        let step = match params.get("step").map(String::as_str) {
+            Some("pictures") => Step::Pictures,
+            Some("tables") => Step::Tables(self.encoding(params)),
+            _ => return Response::status(404),
+        };
+        let output = self.conversions.get(path, step);
+        let name = params.get("name").map_or("", String::as_str);
+        let Some(asset) = output.asset(name) else {
+            return Response::status(404);
+        };
+        let download = asset.content_type != "image/png";
+        Response::new(200, asset.content_type, asset.bytes.clone())
+            .with_header("Content-Disposition", &disposition(&asset.name, download))
+    }
+}
+
+/// `inline` or `attachment` with an RFC 5987 file name (never raw bytes in a header).
+fn disposition(name: &str, download: bool) -> String {
+    let kind = if download { "attachment" } else { "inline" };
+    format!("{kind}; filename*=UTF-8''{}", percent_encode(name))
+}
+
+#[cfg(test)]
+#[path = "routes_test.rs"]
+mod tests;

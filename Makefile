@@ -17,7 +17,7 @@ lint-python:
 	uvx --quiet ruff format --check tools scripts
 
 lint-shell:
-	shellcheck .githooks/pre-commit .githooks/pre-push scripts/*.sh
+	shellcheck .githooks/pre-commit .githooks/pre-push scripts/*.sh tools/visual/run.sh
 	node --check tools/wasm/smoke.cjs
 
 lint-md:
@@ -29,6 +29,8 @@ test:
 test-python:
 	cd scripts && $(PYTHON) -m unittest -q test_check_file_size
 	cd tools/coverage && $(PYTHON) -m unittest -q test_ascii_dump
+	cd tools/viewer && $(PYTHON) -m unittest -q
+	cd tools/visual && $(PYTHON) -m unittest -q test_report test_score
 
 file-size:
 	$(PYTHON) scripts/check_file_size.py
@@ -89,3 +91,12 @@ ksy-check:
 FUZZ_SECONDS ?= 300
 fuzz:
 	cd fuzz && cargo +nightly fuzz run parse -- -max_total_time=$(FUZZ_SECONDS) -max_len=131072 -rss_limit_mb=2048 -timeout=10
+
+# Release binaries cross-compiled with cargo-zigbuild + Zig (ADR 0020, docs/building.md).
+# Not part of `make check`. Output in target/dist/.
+.PHONY: macos dist-linux
+macos:
+	scripts/build-macos.sh
+
+dist-linux:
+	scripts/build-linux-musl.sh

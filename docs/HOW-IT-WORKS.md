@@ -40,7 +40,7 @@ Document { header, text_frames, zones, pictures, bitmaps, postscript, spreadshee
 Document { header, text_frames, pictures, page, fonts, rulers, styles } ─> plain_text(encoding)   (body frame, CR → newline)
                                            ─> cwk images: PNG via oxideav-pict, else .pct
                                  ─> serde JSON               (cwk json, parseToJson)
-                                 ─> clarisworks-pdf          (cwk pdf, renderPdf)
+                                 ─> clarisworks-pdf          (cwk pdf, renderPdf; cwk html, renderHtml)
 ```
 
 PDF (`crates/clarisworks-pdf`, [specs/pdf-rendering.md](specs/pdf-rendering.md)):
@@ -50,6 +50,7 @@ Document ─> reading_order ─> FlowDoc (paragraphs, media, notes, warnings)
          ─> layout: line breaking + pagination, plus hooks (frames, tables, bitmaps,
             header/footer) ─> RenderPage { size, items }
          ─> pdf_writer (krilla, subset Liberation fonts) ─> PDF bytes
+         ─> html_writer (spans, PNG data: URIs, inline SVG) ─> one HTML page (ADR 0018)
 ```
 
 - `byte_reader.rs`: every read is bounds-checked and returns `Option`; the parser cannot panic
@@ -82,6 +83,12 @@ writes `main-1.ascii`: one line per structure with offset, decoded fields and he
 libmwaw only names generically (`f0=`, `g1=`, `unkn=`, `dim?=`, `###`) are counted per zone
 type: that ranking is the to-do list for reverse engineering.
 
+To look at many documents by eye, `cwk serve --root DIR` serves a folder and shows every
+`cwk` output of each document in tabs, with the problems of each conversion (parse errors, PDF
+warnings, caught panics) above it (`docs/viewer.md`). Conversions run in process under
+`Limits::default()` and are cached in memory by (path, mtime, size, tab). The earlier Python
+viewer (`tools/viewer/cwk_viewer.py`) stays until `cwk serve` is deployed (ADR 0019).
+
 ## Data formats
 
 - `cwk json` / `parseToJson`: `{ header: { generation, generation_byte, kind }, text_frames:
@@ -98,6 +105,14 @@ type: that ranking is the to-do list for reverse engineering.
   styles }`. Distances are in points as stored (ADR 0013).
   `text` is a byte array on purpose (no lossy decoding).
 - Oracle files: libmwaw's UTF-8 text, one file per corpus file.
+
+## Release builds
+
+`make macos` cross-compiles a universal macOS `cwk` from Linux with cargo-zigbuild and Zig (no
+Apple SDK: every dependency is pure Rust and links only `libSystem`); `make dist-linux` builds a
+static musl binary. Both land in `target/dist/` with a tarball of the README and licences.
+Tagged releases are also built and tested natively on macOS by
+`.github/workflows/release.yml`. Details: [building.md](building.md), ADR 0020.
 
 ## Troubleshooting
 
@@ -127,9 +142,13 @@ type: that ranking is the to-do list for reverse engineering.
   layouts, summaries and the stored record order are not used.
 - Painting bitmaps and embedded EPS are not extracted yet; 7 corpus pictures do not decode to
   PNG (written as `.pct`).
-- PDF pages are US Letter with one-inch margins, left-aligned serif text and no text boxes
-  until page setup, rulers, font names and frame placement are wired into
-  `clarisworks-pdf/src/build/hooks.rs`. CJK text is drawn as boxes (no CJK font bundled).
+- PDF pages use the stored page setup, fonts, colours and rulers, but text boxes, drawings
+  and paint frames are not placed yet (they flow after the body or are left out) until the
+  frame hooks in `clarisworks-pdf/src/build/hooks.rs` are wired. Table cells show unformatted
+  numbers (no cell formats). CJK text is drawn as boxes (no CJK font bundled).
+- `cwk html` shows the same pages; it uses the browser's fonts (Liberation or the
+  metric-compatible Times New Roman / Arial / Courier New), so widths can differ slightly
+  where neither is installed. Copied text has one line per styled segment.
 - Tokens (footnotes, mail-merge fields, page numbers), paragraph rulers, font names, styles,
   spreadsheets, databases, graphics and charts are not decoded yet (see roadmap).
 - Page setup, font names, colours, paragraph rulers and named styles are decoded (ADR 0013);

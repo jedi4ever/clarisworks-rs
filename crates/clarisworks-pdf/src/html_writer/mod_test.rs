@@ -1,0 +1,116 @@
+use super::*;
+use crate::model::{ImageItem, Rect, RgbaImage, ShapeGeometry, ShapeItem, TableItem, TextBlock};
+use crate::model::{TextLine, TextSegment};
+use crate::style::{Rgb, TextStyle};
+
+fn letter(items: Vec<RenderItem>) -> RenderPage {
+    RenderPage {
+        size: PageSize {
+            width: 612.0,
+            height: 792.0,
+        },
+        items,
+    }
+}
+
+fn block(text: &str, baseline: f32) -> TextBlock {
+    TextBlock {
+        rect: Rect::default(),
+        lines: vec![TextLine {
+            baseline,
+            segments: vec![TextSegment {
+                x: 72.0,
+                width: 30.0,
+                text: text.into(),
+                style: TextStyle::default(),
+            }],
+        }],
+    }
+}
+
+fn square(x: f32) -> RenderItem {
+    RenderItem::Shape(ShapeItem {
+        geometry: ShapeGeometry::Rectangle(Rect {
+            x,
+            y: 10.0,
+            width: 5.0,
+            height: 5.0,
+        }),
+        fill: Some(Rgb::BLACK),
+        stroke: None,
+        stroke_width: 1.0,
+    })
+}
+
+#[test]
+fn writes_a_self_contained_document_with_one_box_per_page() {
+    let html = write_html(&[letter(vec![]), letter(vec![])]);
+    assert!(html.starts_with("<!DOCTYPE html>"));
+    assert!(html.contains(HTML_CONTENT_SECURITY_POLICY));
+    assert_eq!(html.matches("<section class=\"page\"").count(), 2);
+    assert!(html.contains("aria-label=\"Page 2\" style=\"width:612pt;height:792pt\""));
+    for forbidden in ["<script", "<link", "http:", "https:", "@import", "url("] {
+        assert!(!html.contains(forbidden), "{forbidden}");
+    }
+}
+
+#[test]
+fn escapes_the_title() {
+    let html = write_html_titled(&[], "</title><script>x</script>");
+    assert!(html.contains("<title>&lt;/title&gt;&lt;script&gt;x&lt;/script&gt;</title>"));
+}
+
+#[test]
+fn keeps_painting_order_and_groups_consecutive_shapes() {
+    let page = letter(vec![
+        square(1.0),
+        square(2.0),
+        RenderItem::TextBlock(block("over", 40.0)),
+        square(3.0),
+    ]);
+    let html = write_html(&[page]);
+    assert_eq!(html.matches("<svg").count(), 2, "{html}");
+    let first_svg = html.find("<svg").unwrap();
+    let text = html.find(">over<").unwrap();
+    let last_rect = html.rfind("<rect x=\"3\"").unwrap();
+    assert!(first_svg < text && text < last_rect);
+}
+
+#[test]
+fn writes_images_and_tables() {
+    let image = RenderItem::Image(ImageItem {
+        rect: Rect {
+            x: 100.0,
+            y: 200.0,
+            width: 50.0,
+            height: 25.0,
+        },
+        image: RgbaImage {
+            width: 1,
+            height: 1,
+            pixels: vec![0, 0, 0, 255],
+        },
+    });
+    let broken = RenderItem::Image(ImageItem {
+        rect: Rect::default(),
+        image: RgbaImage {
+            width: 9,
+            height: 9,
+            pixels: vec![],
+        },
+    });
+    let table = RenderItem::Table(TableItem {
+        rect: Rect::default(),
+        column_widths: vec![10.0],
+        row_heights: vec![10.0],
+        cells: vec![block("A1", 8.0)],
+        grid: true,
+    });
+    let html = write_html(&[letter(vec![image, broken, table])]);
+    assert_eq!(html.matches("<img").count(), 1);
+    assert!(html.contains("src=\"data:image/png;base64,"));
+    assert!(html.contains("style=\"left:100pt;top:200pt;width:50pt;height:25pt\""));
+    assert!(html.contains("<div class=\"tbl\"><svg"));
+    assert!(html.contains("<div class=\"cell\"><span"));
+    assert!(html.contains(">A1</span>"));
+}

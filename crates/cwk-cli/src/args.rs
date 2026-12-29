@@ -8,7 +8,10 @@ pub const USAGE: &str = "usage:
   cwk json   <file>
   cwk images [--out DIR] [--format png|pict] [--no-preview] <file>
   cwk table  [--encoding ...] [--out DIR] <file>
-  cwk pdf    [--out FILE] [--encoding auto|mac-roman|windows-1252|shift-jis] <file>";
+  cwk pdf    [--out FILE] [--encoding auto|mac-roman|windows-1252|shift-jis] <file>
+  cwk html   [--out FILE] [--encoding auto|mac-roman|windows-1252|shift-jis] <file>
+  cwk serve  [--root DIR] [--host ADDR] [--port N] [--allow-any-host] [--encoding ...]
+             [--workers N] [--cache-mb N]   (browse a folder in a browser)";
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Action {
@@ -20,6 +23,8 @@ pub enum Action {
     Table,
     /// Render to PDF.
     Pdf,
+    /// Render to one self-contained HTML document.
+    Html,
 }
 
 /// How `cwk images` writes pictures.
@@ -43,7 +48,8 @@ pub struct Command {
     pub out_dir_given: bool,
     pub image_format: ImageFormat,
     pub include_preview: bool,
-    /// Output file for `pdf` (default: `<stem>.pdf` in the current directory).
+    /// Output file for `pdf` and `html` (default: `<stem>.pdf` / `<stem>.html` in the
+    /// current directory).
     pub out_file: Option<String>,
 }
 
@@ -56,6 +62,7 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
         "images" => Action::Images,
         "table" => Action::Table,
         "pdf" => Action::Pdf,
+        "html" => Action::Html,
         other => return Err(format!("unknown command '{other}'\n{USAGE}")),
     };
     let mut command = Command {

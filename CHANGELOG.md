@@ -2,6 +2,10 @@
 
 ## 0.1.0 (unreleased)
 
+- macOS builds from Linux: `make macos` cross-compiles a universal (arm64 + x86_64, macOS 11+)
+  `cwk` with cargo-zigbuild and Zig, no Apple SDK, into `target/dist/` with a tarball holding
+  the README and licences; `make dist-linux` builds a static musl binary; a tag-triggered
+  release workflow builds and tests natively on macOS (ADR 0020, `docs/building.md`).
 - Header: generation byte (ClarisWorks 1 to AppleWorks 6) and document kind.
 - Text frames found by scanning `DSET` tags and validated against the chunk descriptors.
 - Character runs (font id, face bits, size) for all generations.
@@ -37,11 +41,23 @@
   `cwk table` prints CSV or writes one file per table (`--out`); table documents' plain text is
   their tab-separated grid. Differential compares with `mwaw2csv` (`reports/tables.md`): 90 of
   92 tables match; text matches rise from 159 to 196 files.
+- HTML rendering (ADR 0018): `clarisworks_pdf::write_html` / `render_html`, a second writer
+  of the PDF layout model (absolutely placed text spans, PNG `data:` URIs, inline SVG shapes
+  and table grids, escaped text, strict CSP, no script); `cwk html [--out FILE] [--encoding
+  ...]`, WASM `renderHtml(bytes, encoding)` (feature `pdf`).
 - PDF rendering in pure Rust (`clarisworks-pdf`, ADR 0016): reading-order layer, line
   breaking, pagination, headers/footers, embedded pictures, bundled Liberation fonts (OFL 1.1)
   subset into the PDF; `cwk pdf [--out FILE] [--encoding ...]`, WASM `renderPdf(bytes,
   encoding)` (cargo feature `pdf`), `make pdf-smoke`. Page setup, font names, rulers, frames,
   tables and bitmaps plug in through `build/hooks.rs`.
+- PDF: hooks wired to the parsed model. Page size and margins from the page setup (sanity
+  checks, margins kept inside the printer's imageable area), header/footer frames by the
+  `DocInfo` zone ids and laid out per page with page numbers; font families from the font
+  table; run colours; paragraph rulers (alignment, indents, spacing, fixed line heights, tabs)
+  with justified lines and right/centre/decimal tabs in the line layout; footnote marks `[n]`,
+  numbered end notes and `«merge fields»`; column and section breaks end paragraphs;
+  spreadsheet and database documents as paginated table grids (down, then across); painting
+  documents' bitmaps as images. Corpus: 349/349 render, 1 809 pages.
 - Styles and page setup (ADR 0013): `Document.page` (size, margins, header/footer zones, page
   counts, print record), `Document.fonts` with `font_name` and `font_encoding_hint` for every
   generation, `CharRun.color`, `TextFrame.paragraphs` with resolved `ruler_id`,
@@ -50,6 +66,19 @@
   `make page-oracle` + `reports/pages.md` compare page setups with libmwaw.
 - Linting for every language: clippy pedantic, ruff, shellcheck, pymarkdown; all in `make check`
   and the pre-commit hook.
+- Web viewer (`tools/viewer/cwk_viewer.py`, standard-library Python, `docs/viewer.md`): browse a
+  folder of documents with search and a folder tree; per document `cwk` info, text (encoding
+  selector), tables as HTML, pictures as a grid, PDF inline and JSON, with exit code and stderr
+  of every run. Runs `cwk` on demand (timeout, worker limit) and caches per document version and
+  `cwk` build; GET only, root-confined paths, escaped HTML and a strict CSP.
+- `cwk serve` (ADR 0019, `docs/viewer.md`): the web viewer inside the CLI, pure Rust, no new
+  dependency. Tabs document (first; the `cwk html` rendering in a sandboxed frame),
+  info, text, tables, pictures, pdf, json; conversions in process under `Limits::default()`,
+  cached in memory (LRU by bytes, keyed by path, mtime, size); files without an extension are
+  listed when their header says ClarisWorks. Same security rules as the Python viewer on a
+  small hand-written HTTP/1.1 server: GET/HEAD only, 8 KiB heads, bounded workers, root
+  confinement, CSP and nosniff, panics caught per request. `cwk images`/`table` now render in
+  memory before writing (same files). The Python viewer is retired once `cwk serve` is deployed.
 - Encoding detection asks for positive evidence: Shift-JIS needs a Japanese font, Windows-1252
   needs a Windows-only lowercase accent or apostrophe and no undefined byte (ADR 0010
   amendment). `tools/survey/encoding_check.py` checks detection against an oracle set.

@@ -1,62 +1,119 @@
 # PDF rendering
 
 `clarisworks-pdf` turns a parsed `Document` into PDF without any external program
-(decision and library choice: [ADR 0016](../adrs/0016-pdf-rendering.md)).
+(decision and library choice: [ADR 0016](../adrs/0016-pdf-rendering.md)), and into one
+self-contained HTML page from the same layout ([ADR 0018](../adrs/0018-html-as-a-second-writer.md)).
 
 ## Pipeline
 
 ```text
-Document ─> reading_order ─> FlowDoc { blocks: Paragraph | Media | Notes, warnings }
-   │                              │
-   │                              └─ flow_blocks: line breaking + pagination (layout/)
-   ├─ hooks::placed_items / table_items / bitmap_items ─> absolutely placed items
-   └─ hooks::header_footer_rects ─> header and footer on every page
+Document ─> hooks::table_items ─> the document's own table, from page 0 (spreadsheets, databases)
+   ├─ reading_order ─> FlowDoc { blocks: Paragraph | Media | Notes, warnings }
+   │                        └─ flow_blocks: line breaking + pagination (after the table pages)
+   ├─ hooks::placed_items / bitmap_items ─> absolutely placed items
+   └─ hooks::header_footer_frames / _rects ─> header and footer, laid out per page
                                   ▼
                  Vec<RenderPage { size, items: Vec<RenderItem> }>
                                   ▼
                  pdf_writer (krilla): glyph runs, images, paths ─> PDF bytes
+                 html_writer: spans, PNG data: URIs, inline SVG  ─> HTML string
 ```
 
 | Module | Responsibility |
 |---|---|
 | `style` | `TextStyle`, `FontFamily`, `Rgb`, `ParagraphFormat`, `TabStop`, `Paragraph` |
 | `model` | `RenderPage`, `RenderItem::{TextBlock, Image, Shape, Table}`, `Rect` (points, origin top-left, y down) |
-| `build/reading_order` | `FlowDoc`, `FlowBlock`, `MediaBlock`, `reading_order`: the page-free reading order |
-| `build/text_runs` | text frame bytes + char runs to styled `Paragraph`s (CR ends a paragraph, 0x0b breaks the page) |
+| `build/reading_order` | `FlowDoc`, `FlowBlock`, `MediaBlock`, `reading_order`: the page-free reading order; notes numbered `[n]` |
+| `build/text_runs` | text frame bytes + char runs to styled `Paragraph`s (CR, column and section breaks end a paragraph, 0x0b breaks the page); `frame_paragraphs_on_page` for text on a known page |
+| `build/page_setup` | `PageSetup` to `PageGeometry` (sanity checks, printable-area margins); header/footer frames by zone id |
+| `build/ruler_format` | a `Ruler` as `ParagraphFormat` (clamped lengths) |
+| `build/tokens` | footnote marks, merge fields, page numbers (`PageNumbers`) |
+| `build/table_grid`, `table_cells`, `table_layout` | the main table as cell text, then paginated `TableItem`s |
+| `build/bitmaps` | painting bitmaps as images |
 | `build/pictures` | PICT to RGBA (`oxideav-pict`), placeholder frame for undecodable pictures |
 | `build/hooks` | the extension points below |
 | `build/mod` | `build_pages_with`: ties it together |
-| `layout/line_break` | greedy line breaking, tabs, alignment, indents, line spacing |
+| `layout/line_break` | greedy line breaking, alignment, indents, line spacing (multiple or fixed points) |
+| `layout/tabs` | left, centre, right and decimal tab stops |
+| `layout/justify` | justified lines: slack shared by the spaces after the last tab |
 | `layout/flow` | `PageCursor`, `flow_paragraphs`: pagination |
 | `layout/place` | `lay_out_block`: text inside a fixed box (frames, headers, cells), clipped |
 | `fonts` | bundled Liberation fonts, Mac font-name mapping, `FontSet` measuring via `skrifa` |
 | `pdf_writer` | draws the model with krilla; knows nothing about ClarisWorks |
+| `html_writer` | writes the model as HTML (`write_html`); knows nothing about ClarisWorks |
 
-Defaults today: US Letter (612 × 792 pt), 72 pt margins, serif 12 pt black, left-aligned,
-tab stops every 36 pt, header box in the top margin's lower half, footer box below the body.
+Without data: US Letter (612 × 792 pt), 72 pt margins, serif 12 pt black, left-aligned, tab
+stops every 36 pt, header box in the top margin's lower half, footer box below the body.
 
-## Hooks to wire
+## Hooks
 
 All in `crates/clarisworks-pdf/src/build/hooks.rs`. Each is the only place its data enters
-rendering; wiring one means replacing its body, nothing else.
+rendering.
 
-| Hook | Signature | Today | Wire to |
+| # | Hook | Status | Data and rules |
 |---|---|---|---|
-| page setup | `page_geometry(&Document) -> PageGeometry` | US Letter, 72 pt margins | `Document.page: Option<PageSetup>` (`width_pt`, `height_pt`, margins) |
-| page setup | `header_footer_rects(&Document, &PageGeometry) -> (Rect, Rect)` | middle of top margin / below the body | stored header/footer heights in the page setup |
-| font names | `font_family(&Document, &CharRun) -> FontFamily` | CW 1–3 classic font numbers, else serif | `Document::font_name(run.font_id)` then `fonts::family_for_font_name` |
-| char colours | `run_color(&Document, &CharRun) -> Rgb` | black | `CharRun.color` |
-| rulers | `paragraph_format(&Document, &TextFrame, start: usize) -> ParagraphFormat` | default ruler | `TextFrame.paragraphs` (alignment, indents, spacing, tabs) for the paragraph starting at byte `start` |
-| tokens | `token_text(&Document, &TextFrame, offset: usize, byte: u8) -> Option<String>` | `None` (control byte dropped) | footnote marks, page numbers, dates, merge fields |
-| frames | `body_frames(&Document) -> Vec<&TextFrame>` | body frame, else all text boxes in file order | once `placed_items` places text boxes: body frame only |
-| frames | `flows_after_body(&Document, &Picture) -> bool` | every embedded picture flows after the body | `false` for pictures the frame layout places |
-| frames | `placed_items(&Document, Encoding, &PageGeometry, &dyn TextMeasure) -> Vec<PlacedItem>` | none | `Document.graphics` per-page layout: text frames by zone id via `build::frame_block`, pictures via `build::picture_item`, shapes as `RenderItem::Shape` |
-| tables | `table_items(&Document, Encoding, &PageGeometry, &dyn TextMeasure) -> Vec<PlacedItem>` | none | `Document.spreadsheets`, `Document.databases` as `RenderItem::Table` (cells via `layout::lay_out_block`) |
-| bitmaps | `bitmap_items(&Document, &PageGeometry) -> Vec<PlacedItem>` | none | `Document.bitmaps` (RGBA) as `RenderItem::Image` |
+| 1 | `page_geometry(&Document) -> PageGeometry` | wired | `Document.page`: size and margins. Rejected (US Letter instead) when a side is not positive or over 14 400 pt (PDF limit), a margin is negative, or less than 36 pt is left. Margins widen to the print record's imageable area when its paper is this page (34 of 343 corpus files: landscape and reduced pages store 0 margins) |
+| 2 | `header_footer_rects(&Document, &PageGeometry) -> (Rect, Rect)` | wired (geometry only) | lower half of the top margin / below the body, from the real margins. The model stores no header or footer height |
+| 2 | `header_footer_frames(&Document)` | wired | the frames `PageSetup.header_zone` / `footer_zone` name when the `DocInfo` was read (none when it names none), else the first frame of each position |
+| 3 | `font_family(&Document, &CharRun) -> FontFamily` | wired | `Document::font_name` (font table v4–6, stored or classic Mac numbers v1–3) then `fonts::family_for_font_name` |
+| 4 | `run_color(&Document, &CharRun) -> Rgb` | wired | `CharRun.color` (default palette), black without |
+| 5 | `paragraph_format(&Document, &TextFrame, start) -> ParagraphFormat` | wired | the ruler of the paragraph run covering `start`: alignment, indents (right indent from the right edge), first-line indent, space before/after, proportional or fixed-point line spacing, tabs with alignment and decimal character. Lengths clamped to ±720 pt |
+| 6 | `token_text(&Document, &TextFrame, offset, byte, Encoding, Option<PageNumbers>) -> Option<String>` | wired | footnote anchors `[n]` (citation order, only when the note frame exists, as `plain_text`), merge fields `«name»`, page number and page count when the page is known (headers and footers are laid out per page); dropped in flowing text, and for section numbers, inline graphics and unknown tokens |
+| 7 | `body_frames(&Document) -> Vec<&TextFrame>` | not wired (graphics layout) | body frame, else all text boxes in file order |
+| 8 | `flows_after_body(&Document, &Picture) -> bool` | not wired (graphics layout) | every embedded picture flows after the body |
+| 9 | `placed_items(&Document, Encoding, &PageGeometry, &dyn TextMeasure)` | not wired (graphics layout) | none; text frames by zone id via `build::frame_block` or `frame_paragraphs_on_page`, pictures via `build::picture_item`, shapes as `RenderItem::Shape` |
+| 10 | `table_items(&Document, Encoding, &PageGeometry, &dyn TextMeasure)` | wired | spreadsheet or database **documents** only (zone 1): see Tables |
+| 11 | `bitmap_items(&Document, &PageGeometry)` | wired | painting **documents** only: each bitmap on its own page at one pixel per point, shrunk to the content area. Bitmaps in other documents are paint frames the graphics layout will place (hook 9), so they are skipped |
 
-Footnote frames (`FramePosition::Footnote`) already flow as end notes after the body
-(`FlowBlock::Notes`); real footnotes at the page bottom need `token_text` for the marks and a
-per-page reservation in `flow_blocks`.
+Footnote frames (`FramePosition::Footnote`) flow as end notes after the body
+(`FlowBlock::Notes`), cited ones first in mark order, each starting with its mark `[n]`.
+
+## Paragraph layout
+
+- Alignment left, centre, right; justify stretches every line except the last of the
+  paragraph and lines ending at a soft break, sharing the slack among the spaces after the
+  line's last tab.
+- Tabs: left stops start the text at the stop; right, centre and decimal stops end, centre or
+  put the decimal character of the text up to the next tab at the stop, never left of the tab
+  position. Leaders are not drawn.
+- Indents that leave less than 36 pt (a quarter of narrower boxes) are cut back.
+
+## Tables
+
+The main table of a spreadsheet or database document comes first, from page 0; text that
+flows (text boxes the graphics layout does not place yet) follows on the next pages.
+
+- Cell text is the parser's text rendering (`Spreadsheet::to_text`, `Database::to_text`), so
+  numbers and dates look as in `cwk text`: cell number formats (currency, percent, date
+  styles) are not parsed yet. Numbers are right-aligned. Sans 9 pt.
+- Databases get a bold header row of field names, repeated on every page.
+- Column width: widest cell text + 6 pt, between 24 and 144 pt. Text whose right neighbour
+  is empty spills over it (and, when the rest of the row is empty, to the content edge)
+  and does not widen its column; other text is clipped by its cell.
+- Empty trailing rows and columns are dropped. Columns that do not fit continue on further
+  pages: each band of columns is printed down all rows before the next band.
+
+## HTML writer
+
+Both writers read only `Vec<RenderPage>`, so a wired hook shows up in both. Entry points:
+`write_html(&[RenderPage]) -> String`, `write_html_titled(&[RenderPage], &str)`,
+`render_html(&Document, Encoding) -> Result<String, RenderError>` and
+`HTML_CONTENT_SECURITY_POLICY`. Used by `cwk html`, WASM `renderHtml` and the document tab of
+`cwk serve` (which calls `render_html` in-process and sends the policy as a header).
+
+| Model | HTML |
+|---|---|
+| `RenderPage` | `<section class="page">`, `width`/`height` in `pt`, white, shadow, 16 pt gap |
+| `TextSegment` | `<span class="t serif\|sans\|mono [b] [i]">` at `left: x`, `top: baseline - size`, `font-size`, `color`, `text-decoration`; baseline exact through `line-height: 0` and a `1em` `::after` strut |
+| `ImageItem` | `<img>` with a PNG `data:` URI, scaled into its rect |
+| `ShapeItem` | SVG `rect` (`rx` for round rects), `ellipse`, `line`, `polyline`, `polygon`; consecutive shapes share one page-sized `<svg>` |
+| `TableItem` | `<div class="tbl">`: SVG grid path, then one `<div class="cell">` of spans per cell |
+
+Font stacks: `"Liberation Serif", "Times New Roman", Tinos, Times, serif` (sans: Arial,
+Arimo, Helvetica; mono: Courier New, Cousine, Courier); Liberation is metric-compatible with
+the second name, so widths match the PDF where either is installed. Text, title and numbers
+are escaped or formatted by the writer; the page has no script and no external URL, and its
+`<meta http-equiv="Content-Security-Policy">` allows only `data:` images and inline styles.
 
 ## Fonts
 
@@ -66,27 +123,48 @@ per-page reservation in `flow_blocks`.
 | helvetica, geneva, chicago, arial, charcoal, system, ms sans serif, verdana, lucida, … | sans | Liberation Sans |
 | anything else (times, new york, palatino, bookman, unknown) | serif | Liberation Serif |
 
-Until font names are parsed, ClarisWorks 1–3 runs are named from their classic Mac font
-family number (Inside Macintosh: Text, Font Manager: 0 Chicago, 2 New York, 3 Geneva,
-4 Monaco, 16 Palatino, 20 Times, 21 Helvetica, 22 Courier, …). Evidence: corpus CW 1–3 runs
-use ids 3, 16, 20 and 21, and libmwaw's `mwaw2raw` names Geneva, Palatino, Times and
-Helvetica in the same files. Later versions index a font table, so they stay serif.
+ClarisWorks 1–3 runs without a stored name are named from their classic Mac font family
+number (Inside Macintosh: Text, Font Manager: 0 Chicago, 2 New York, 3 Geneva, 4 Monaco,
+16 Palatino, 20 Times, 21 Helvetica, 22 Courier, …). Evidence: corpus CW 1–3 runs use ids 3,
+16, 20 and 21, and libmwaw's `mwaw2raw` names Geneva, Palatino, Times and Helvetica in the
+same files.
 
 Bold and italic select the matching file; underline and strike-through are drawn as bars;
 outline, shadow, condense and extend are not drawn. Characters missing from the fonts draw
-the `.notdef` box and are not searchable in the PDF (ADR 0016).
+the `.notdef` box and are not searchable in the PDF (ADR 0016). Symbol-font runs are decoded
+as Mac Roman (the per-run `font_encoding_hint` is not used yet).
+
+## Page setup notes
+
+- Reduced or enlarged pages (Page Setup scale, e.g. teacurran `alice_50%`) are stored as a
+  larger page (1224 × 1584 pt for 50 %); the PDF uses that page, which a viewer shows at the
+  same proportions as the scaled print.
 
 ## Verification
 
-- Unit tests: line breaking, tabs, alignment and indents, pagination, block clipping, font
-  mapping, font coverage of all of Mac Roman, measuring.
+- Unit tests: line breaking, tabs (all four alignments), justification, fixed line height,
+  oversized indents, alignment and indents, pagination, block clipping, font mapping, font
+  coverage of all of Mac Roman, measuring.
 - Integration tests (`crates/clarisworks-pdf/tests/`): synthetic documents through
-  `build_pages` and `render_pdf`, re-read with `lopdf` (page count, extracted text), headers on
-  every page, pictures after the text, every truncation length renders.
+  `build_pages` and `render_pdf`, re-read with `lopdf`; one file per hook group
+  (`hooks_page_test`, `hooks_style_test`, `hooks_ruler_test`, `hooks_token_test`,
+  `hooks_table_test`, `hooks_bitmap_test`): page sizes and sanity fallbacks, printable-area
+  margins, header frames by zone id, font families, colours, ruler mapping, footnote marks,
+  merge fields, numbered footers on every page, tables paginated down and across, spilling
+  text, painting images at natural and fitted size; every truncation length renders.
 - `make pdf-smoke`: five corpus files through `cwk pdf`, checked with `pdftotext` when
   poppler is installed.
-- Corpus (manual, 2026-12-29): 349 of 349 files render, 1 803 pages, all open in `pdfinfo`;
-  7 picture warnings (the 7 PICTs `oxideav-pict` rejects). First pages were compared by eye
-  with the 55 saved previews: text flow matches; differences come from the unwired hooks
-  (centred titles and indents need rulers, drawings need graphics, zoomed previews show the
-  window's zoom).
+- Corpus (manual, 2026-12-29, all hooks above wired): 349 of 349 files render, 1 809 pages
+  (1 805 before wiring; tables add pages, page setup removes some), all open in `pdfinfo`.
+  First pages compared by eye with the saved previews: centred and coloured titles, indents,
+  right-tab footers (`Page 1`), merge fields and footnote marks match; spreadsheets and
+  databases print as grids. Painting bitmaps were checked by forcing three drawings to the
+  painting kind: the images `pdfimages` extracts equal `cwk images` pixel for pixel.
+- HTML (`html_writer` unit tests: escaping, numbers, segment placement, shapes, grids, PNG
+  and base64; `tests/html_test.rs`: every segment of a synthetic letter at its place, hostile
+  text, CJK as text, every truncation length). Corpus (manual, 2026-12-29): 349 of 349 files
+  through `cwk html` (1 805 pages, no `<script` anywhere); first pages of 12 varied files
+  (AppleWorks 6 novel and form, drawings, letters with pictures, spreadsheets, databases,
+  Japanese, ClarisWorks 1) screenshotted in Chromium next to `pdftoppm` renders of the PDF:
+  same text positions, line breaks, pictures and shapes. The CJK file shows real text in HTML
+  where the PDF has boxes.

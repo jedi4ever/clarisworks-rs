@@ -22,6 +22,14 @@ pub fn to_pdf(bytes: &[u8], encoding: &str) -> Result<Vec<u8>, String> {
     clarisworks_pdf::render_pdf(&doc, choice.resolve(&doc)).map_err(|e| e.to_string())
 }
 
+#[cfg(feature = "pdf")]
+/// The document rendered as one self-contained HTML page (layout as `cwk html`).
+pub fn to_html(bytes: &[u8], encoding: &str) -> Result<String, String> {
+    let choice = EncodingChoice::from_name(encoding).ok_or(format!("unknown encoding '{encoding}'"))?;
+    let doc = parse(bytes).map_err(|e| e.to_string())?;
+    clarisworks_pdf::render_html(&doc, choice.resolve(&doc)).map_err(|e| e.to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -54,5 +62,14 @@ mod tests {
         let pdf = to_pdf(&minimal_header(), "auto").unwrap();
         assert!(pdf.starts_with(b"%PDF-"));
         assert!(to_pdf(b"not a cwk file", "mac-roman").is_err());
+    }
+
+    #[cfg(feature = "pdf")]
+    #[test]
+    fn renders_a_header_only_file_as_one_empty_html_page() {
+        let html = to_html(&minimal_header(), "auto").unwrap();
+        assert_eq!(html.matches("class=\"page\"").count(), 1);
+        assert!(to_html(b"not a cwk file", "mac-roman").is_err());
+        assert!(to_html(&minimal_header(), "ebcdic").is_err());
     }
 }
