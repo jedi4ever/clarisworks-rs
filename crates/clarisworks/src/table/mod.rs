@@ -2,6 +2,8 @@
 //! owned by a spreadsheet or database `DSET` zone, cell values, formulas,
 //! and the database field directory. Layout: `docs/format/tables.md`.
 
+mod cell_display;
+mod cell_format;
 mod cell_table;
 mod database;
 mod db_value;
@@ -18,6 +20,7 @@ mod sheet_cell;
 mod spreadsheet;
 mod value;
 
+pub use cell_format::{CellAlignment, CellFormat, DateFormat, NumberFormat, TimeFormat};
 pub use database::Database;
 pub use field::{DatabaseField, FieldKind};
 pub use formula::{BinaryOp, CellRef, Expr, UnaryOp};
@@ -27,6 +30,8 @@ pub use spreadsheet::Spreadsheet;
 pub use value::{Cell, CellValue};
 
 use crate::byte_reader::ByteReader;
+use crate::style::StyleSheet;
+pub(crate) use cell_format::parse_cell_formats;
 use cell_table::parse_cell_table;
 
 const KIND_SPREADSHEET: u8 = 2;
@@ -97,4 +102,26 @@ fn table_zone(reader: &ByteReader, tag: usize) -> Option<TableZone> {
         kind,
         zone_id: reader.u16_at(tag + ZONE_ID_AT)?,
     })
+}
+
+/// Gives every v4–6 cell the format its style names (style lookup → definition →
+/// `CELL` record); cells whose style does not resolve keep the general format.
+pub fn resolve_cell_formats(
+    sheets: &mut [Spreadsheet],
+    styles: &StyleSheet,
+    formats: &[CellFormat],
+    generation_byte: u8,
+) {
+    if generation_byte < 4 {
+        return;
+    }
+    for cell in sheets.iter_mut().flat_map(|sheet| sheet.cells.iter_mut()) {
+        let format = styles
+            .style(cell.style_id)
+            .and_then(|style| usize::try_from(style.cell_format_id).ok())
+            .and_then(|id| formats.get(id));
+        if let Some(format) = format {
+            cell.format = *format;
+        }
+    }
 }

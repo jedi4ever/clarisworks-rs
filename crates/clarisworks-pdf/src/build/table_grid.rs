@@ -5,7 +5,7 @@
 //! the same values as `cwk text`. Numbers are flagged to be right-aligned. A database gets its
 //! field names as a header row, repeated on every page.
 
-use clarisworks::{CellValue, Document, DocumentKind, Encoding};
+use clarisworks::{CellAlignment, CellValue, Document, DocumentKind, Encoding, Spreadsheet};
 
 /// One cell's text and how it is drawn.
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -15,6 +15,8 @@ pub struct GridCell {
     pub numeric: bool,
     /// Drawn bold (field names).
     pub bold: bool,
+    /// The cell format's alignment (`General`: numbers right, text left).
+    pub align: CellAlignment,
 }
 
 /// Rows of cells; the first `header_rows` repeat at the top of every page.
@@ -30,16 +32,8 @@ pub fn main_table_grid(doc: &Document, encoding: Encoding) -> Option<Grid> {
     let grid = match doc.header.kind {
         DocumentKind::Spreadsheet => {
             let sheet = doc.main_spreadsheet()?;
-            let numeric: Vec<Vec<bool>> = sheet
-                .rows()
-                .map(|row| {
-                    row.iter()
-                        .map(|cell| cell.is_some_and(|c| is_number(&c.value)))
-                        .collect()
-                })
-                .collect();
             Grid {
-                rows: text_rows(&sheet.to_text(encoding), &numeric),
+                rows: sheet_rows(sheet, encoding),
                 header_rows: 0,
             }
         }
@@ -54,6 +48,7 @@ pub fn main_table_grid(doc: &Document, encoding: Encoding) -> Option<Grid> {
                 text: encoding.decode(&field.name),
                 numeric: false,
                 bold: true,
+                align: CellAlignment::General,
             });
             let mut rows = vec![names.collect::<Vec<_>>()];
             if !db.records.is_empty() {
@@ -85,6 +80,26 @@ fn text_rows(text: &str, numeric: &[Vec<bool>]) -> Vec<Vec<GridCell>> {
                         .copied()
                         .unwrap_or(false),
                     bold: false,
+                    align: CellAlignment::General,
+                })
+                .collect()
+        })
+        .collect()
+}
+
+/// Spreadsheet rows: each cell's shown text (number formats applied), one line.
+fn sheet_rows(sheet: &Spreadsheet, encoding: Encoding) -> Vec<Vec<GridCell>> {
+    sheet
+        .rows()
+        .map(|row| {
+            row.iter()
+                .map(|cell| {
+                    cell.map_or_else(GridCell::default, |cell| GridCell {
+                        text: cell.shown_text(encoding).replace(['\n', '\r'], " "),
+                        numeric: is_number(&cell.value),
+                        bold: false,
+                        align: cell.format.alignment,
+                    })
                 })
                 .collect()
         })

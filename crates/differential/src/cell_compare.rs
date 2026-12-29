@@ -2,6 +2,8 @@
 //! writes `%g`, currency, percent, date and time formats), booleans without
 //! case, text exactly except line breaks (libmwaw's CSV drops them).
 
+use crate::cell_dates::{date_days, time_of_day};
+
 /// A cell reduced to what is compared.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Normal {
@@ -15,6 +17,8 @@ pub enum Normal {
 }
 
 const RELATIVE: f64 = 6e-6;
+/// Slack on "half the last printed digit" for binary rounding (59.5 printed as `60`).
+const ROUNDING_SLACK: f64 = 1.0 + 1e-9;
 
 pub fn normalise(cell: &str) -> Normal {
     if cell.is_empty() {
@@ -34,9 +38,11 @@ pub fn normalise(cell: &str) -> Normal {
         };
     }
     if let Some(days) = date_days(cell) {
+        // libmwaw rounds a date with a time of day to the nearest day; ClarisWorks shows the
+        // day (docs/learnings/upstream-issues.md), so whole days may be one apart.
         return Normal::Number {
             value: days,
-            tolerance: 0.0,
+            tolerance: 1.0,
         };
     }
     let flat: String = cell.chars().filter(|c| !matches!(c, '\n' | '\r')).collect();
@@ -60,7 +66,7 @@ pub fn same(ours: &str, theirs: &str) -> bool {
             },
         ) => {
             let scale = a.abs().max(b.abs());
-            (a - b).abs() <= ta.max(tb).max(scale * RELATIVE)
+            (a - b).abs() <= (ta.max(tb) * ROUNDING_SLACK).max(scale * RELATIVE)
         }
         (a, b) => a == b,
     }
@@ -68,6 +74,9 @@ pub fn same(ours: &str, theirs: &str) -> bool {
 
 /// `-12.5`, `$1,234.00`, `1.2e+06`, `37.5%`; tolerance = half the last printed digit.
 fn number(cell: &str) -> Option<(f64, f64)> {
+    if let Some(inner) = cell.strip_prefix('(').and_then(|c| c.strip_suffix(')')) {
+        return number(inner).map(|(value, tolerance)| (-value, tolerance));
+    }
     let (body, percent) = match cell.strip_suffix('%') {
         Some(body) => (body, true),
         None => (cell, false),
@@ -95,83 +104,6 @@ fn number(cell: &str) -> Option<(f64, f64)> {
     })
 }
 
-/// `HH:MM:SS` or `H:MM AM` as a fraction of a day.
-fn time_of_day(cell: &str) -> Option<f64> {
-    let (clock, pm) = match cell.rsplit_once(' ') {
-        Some((clock, "AM")) => (clock, Some(false)),
-        Some((clock, "PM")) => (clock, Some(true)),
-        _ => (cell, None),
-    };
-    let parts: Vec<u32> = clock.split(':').map(|p| p.parse().ok()).collect::<Option<_>>()?;
-    let (hour, minute, second) = match parts[..] {
-        [h, m] if pm.is_some() => (h, m, 0),
-        [h, m, s] => (h, m, s),
-        _ => return None,
-    };
-    let hour = match pm {
-        Some(pm) => hour % 12 + if pm { 12 } else { 0 },
-        None => hour,
-    };
-    (hour < 24 && minute < 60 && second < 60)
-        .then(|| f64::from(hour * 3600 + minute * 60 + second) / 86_400.0)
-}
-
-const MONTHS: [&str; 12] = [
-    "january",
-    "february",
-    "march",
-    "april",
-    "may",
-    "june",
-    "july",
-    "august",
-    "september",
-    "october",
-    "november",
-    "december",
-];
-
-/// `YYYY-MM-DD`, `MM/DD/YY(YY)` or `Month D, YYYY` as days since 1904-01-01.
-fn date_days(cell: &str) -> Option<f64> {
-    let (year, month, day) = if let Some((y, rest)) = cell.split_once('-').filter(|(y, _)| y.len() == 4) {
-        let (m, d) = rest.split_once('-')?;
-        (y.parse().ok()?, m.parse().ok()?, d.parse().ok()?)
-    } else if cell.matches('/').count() == 2 {
-        let mut parts = cell.split('/');
-        let (m, d, y) = (parts.next()?, parts.next()?, parts.next()?);
-        let year: i64 = y.parse().ok()?;
-        let year = match y.len() {
-            2 if year < 4 => 2000 + year,
-            2 => 1900 + year,
-            4 => year,
-            _ => return None,
-        };
-        (year, m.parse().ok()?, d.parse().ok()?)
-    } else {
-        let (month_day, year) = cell.split_once(", ")?;
-        let (month, day) = month_day.split_once(' ')?;
-        let month = MONTHS.iter().position(|m| m.eq_ignore_ascii_case(month))? + 1;
-        (year.parse().ok()?, u32::try_from(month).ok()?, day.parse().ok()?)
-    };
-    if !(1..=12).contains(&month) || !(1..=31).contains(&day) {
-        return None;
-    }
-    // Exact: day counts are small whole numbers.
-    #[allow(clippy::cast_precision_loss)]
-    Some((days_from_civil(year, month, day) - days_from_civil(1904, 1, 1)) as f64)
-}
-
-/// Days since 1970-01-01 (Hinnant's algorithm).
-fn days_from_civil(year: i64, month: u32, day: u32) -> i64 {
-    let year = if month <= 2 { year - 1 } else { year };
-    let era = year.div_euclid(400);
-    let year_of_era = year.rem_euclid(400);
-    let month = i64::from(month);
-    let day_of_year = (153 * (if month > 2 { month - 3 } else { month + 9 }) + 2) / 5 + i64::from(day) - 1;
-    let day_of_era = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
-    era * 146_097 + day_of_era - 719_468
-}
-
 #[cfg(test)]
 mod tests {
     use super::same;
@@ -196,5 +128,13 @@ mod tests {
         assert!(same("a\nb", "ab"));
         assert!(same("0.6875", "16:30:00"));
         assert!(same("0.625", "3:00 PM"));
+        assert!(same("(5.0)", "-5"));
+        assert!(same("($1,000.00)", "-1000"));
+        assert!(same("60%", "59.5%"));
+        assert!(same("July 07, 97", "07/07/97"));
+        assert!(same("Sunday, January 18 1998", "01/18/98"));
+        assert!(same("Mon, Jan 19 98", "01/19/98"));
+        assert!(same("07/07/97", "07/08/97"));
+        assert!(!same("07/07/97", "07/09/97"));
     }
 }

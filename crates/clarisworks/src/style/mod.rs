@@ -21,6 +21,7 @@ pub use font_table::{mac_font_name, FontName};
 pub use page_setup::{Margins, PageSetup};
 pub use paragraph_run::{parse_paragraph_runs, ParagraphRun};
 pub use print_info::PrintRecord;
+pub(crate) use record_list::RecordList;
 pub use ruler::{Alignment, LineSpacing, Ruler, TabAlignment, TabStop};
 pub use style_sheet::{StyleDef, StyleName, StyleSheet};
 pub use symbol_charset::{decode_symbol, symbol_char};
@@ -38,6 +39,8 @@ pub struct Styles {
     pub fonts: Vec<FontName>,
     pub rulers: Vec<Ruler>,
     pub sheet: StyleSheet,
+    /// Spreadsheet cell formats (`CELL` list, v4–6); style definitions index it.
+    pub cell_formats: Vec<crate::CellFormat>,
 }
 
 /// Reads page setup, font names, rulers and named styles.
@@ -60,11 +63,16 @@ pub fn parse_styles(reader: &ByteReader, file_len: usize, generation: Generation
         ),
     };
     let sheet = style_sheet::parse_style_sheet(zone.list(*b"STYL"), zone.list(*b"LKUP"), zone.list(*b"NAME"));
+    let cell_formats = zone
+        .list(*b"CELL")
+        .map(crate::table::parse_cell_formats)
+        .unwrap_or_default();
     Styles {
         page,
         fonts,
         rulers,
         sheet,
+        cell_formats,
     }
 }
 

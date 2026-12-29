@@ -61,8 +61,8 @@ pub use style::{
 };
 pub use summary::DocumentSummary;
 pub use table::{
-    column_name, function_name, BinaryOp, Cell, CellRef, CellValue, Database, DatabaseField, Expr, FieldKind,
-    Spreadsheet, UnaryOp,
+    column_name, function_name, BinaryOp, Cell, CellAlignment, CellFormat, CellRef, CellValue, Database,
+    DatabaseField, DateFormat, Expr, FieldKind, NumberFormat, Spreadsheet, TimeFormat, UnaryOp,
 };
 pub use text_frame::TextFrame;
 pub use text_section::TextSection;

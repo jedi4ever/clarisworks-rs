@@ -22,6 +22,7 @@ Status: `draft` (evidence written down), `ready` (issue text written, sample fil
 | L8 | Drawing pages (v5) are stretched to the drawing's extent instead of the stored page size | 3 of the 4 page mismatches in [reports/pages.md](../../reports/pages.md) | — | not a bug (likely deliberate, for display) |
 | L9 | List levels: left indent reduced by 0.2 in per level | 217 of 3320 rulers ([styles.md](../format/styles.md)) | — | not a bug (likely deliberate) |
 | L10 | Master-page text of single-page drawings is sent twice ("Page of" printed twice) | Butterfly, Busy Bees, Calculator Slide, Paper and Pencil 1 (dexvert/infinite-mac drawings): content fits one page with either page height, libmwaw still sends a second page; DEAD-ENDS "Page count from the print record" | duplicated header text in text output; 4 drawings stay "Contained" | draft (cause not found) |
+| L12 | A date cell whose value has a time of day is written as the nearest day, not the day | `=NOW()` in infinite-mac `Direct Mail Analysis` (row 11, column H) and `Financial Statement Analysis`: value 34156.953 (1997-07-07 22:52) printed `07/08/97` | dates one day late in CSV and text output | draft |
 | L11 | Text inside groups drawn as generated pictures is left out of the text output | "Letter Apology" and others ([graphics.md](../format/graphics.md), `layout/picture_rules.rs`) | real text missing from `mwaw2text` | not a bug (deliberate: the group becomes one picture) |
 
 ## oxideav-pict (github.com/OxideAV/oxideav-pict, MIT)

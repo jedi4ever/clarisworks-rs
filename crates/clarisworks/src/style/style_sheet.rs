@@ -18,6 +18,8 @@ pub struct StyleDef {
     pub ruler_id: i16,
     /// Index into the style zone's `CHAR` list, or -1.
     pub char_style_id: i16,
+    /// Index into the style zone's `CELL` list (spreadsheet cell formats), or -1.
+    pub cell_format_id: i16,
     /// Index into [`StyleSheet::names`], or -1 for an unnamed style.
     pub name_id: i16,
 }
@@ -92,6 +94,7 @@ fn parse_styles(list: &RecordList) -> Option<Vec<StyleDef>> {
             let name_at = if record.len() >= 30 { 28 } else { 26 };
             Some(StyleDef {
                 char_style_id: i16_at(&r, 18)?,
+                cell_format_id: i16_at(&r, 20)?,
                 ruler_id: i16_at(&r, 24)?,
                 name_id: i16_at(&r, name_at)?,
             })

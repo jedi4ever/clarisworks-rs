@@ -2,6 +2,12 @@
 
 ## 0.1.0 (unreleased)
 
+- Spreadsheet cell formats: `Cell.format` (`CellFormat`: `NumberFormat` general / currency /
+  percent / scientific / fixed / 5 dates / 4 times, digits, thousands, parentheses,
+  `CellAlignment`, wrap, lock) from the `CELL` style list (v4–6) or the cell header (v1–3),
+  `Cell.style_id`, `StyleDef.cell_format_id`, `Cell::shown_text`. `cwk table` and the PDF/HTML
+  table show `$1,234.00`, `42.53%`, `01/19/98` instead of `1234`, `0.425296`, `34352`, aligned
+  as the cell says; `cwk text` follows libmwaw's spelling: text matches 287 → 298 of 346.
 - Document summary: `Document.summary` (`DocumentSummary`: title, category, description,
   author, version, keywords from the v4–6 header). `cwk info` prints it; PDFs carry it as their
   document information and HTML pages in `<title>` and meta tags (`write_pdf_with_info`,

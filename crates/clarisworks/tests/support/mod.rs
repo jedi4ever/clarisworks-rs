@@ -5,6 +5,7 @@
 #![allow(dead_code, clippy::cast_possible_truncation)]
 
 pub mod bitmap;
+pub mod cell_format;
 pub mod graphics;
 pub mod layout;
 pub mod pict;

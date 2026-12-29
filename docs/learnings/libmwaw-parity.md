@@ -65,9 +65,9 @@ it, or no file uses it). Effort: S (hours), M (a day), L (days).
 |---|---|---|---|---|
 | cells: numbers, text, booleans, errors, blanks | `readRecordSS`, `readRecordSSV1` | emit sheet: 92 / 7 | done (90/92 CSV match) | – |
 | formulas (all functions, references, ranges) | `readFormula`, `readCellInFormula` | emit: 59 / 0 | done (6003/6003 decode) | – |
-| number formats: general, currency, percent, scientific, fixed, 5 date and 4 time formats; digits, thousands separator, negative in parentheses | `readCellStyles` (`CELL` list), cell style → style → cell format; v1–3 format nibble; `send` | emit currency 18 / 0, percent 20 / 0, date 44 / 0, time 7 / 0, decimals 23 / 0, grouping 9 / 0, boolean 9 / 0; read non-general cell styles: 56 / 0 | missing (raw values: `34351` for a date, `0.425296` for 42.53 %) | M |
-| horizontal alignment per cell | `CellFormat.m_hAlign` | emit: 47 / 7 | missing (numbers right, text left) | S |
-| wrap, locked | `CellFormat` | not counted | missing | S |
+| number formats: general, currency, percent, scientific, fixed, 5 date and 4 time formats; digits, thousands separator, negative in parentheses | `readCellStyles` (`CELL` list), cell style → style → cell format; v1–3 format nibble; `send` | emit currency 18 / 0, percent 20 / 0, date 44 / 0, time 7 / 0, decimals 23 / 0, grouping 9 / 0, boolean 9 / 0; read non-general cell styles: 56 / 0 | **done**: `Cell.format`; CSV, PDF, HTML show `$1,234.00`, `42.53%`, `01/19/98`; `cwk text` writes libmwaw's spelling (text matches 287 → 298) | – |
+| horizontal alignment per cell | `CellFormat.m_hAlign` | emit: 47 / 7 | **done**: `CellFormat.alignment`, used by the PDF/HTML table | – |
+| wrap, locked | `CellFormat` | not counted | model done (`CellFormat.wrap`, `locked`); wrap not drawn | S |
 | borders per cell | `CellFormat.m_borders` | emit: see graphics2 branch | graphics2 branch | – |
 | fill colour, cell font | style → graphic style / font | emit fill 11 / 7, bold 48 / 7 | graphics2 branch (fills); fonts missing | M |
 | column widths | `SpreadsheetCol` (256 bytes in the zone) | emit non-default widths: 92 / 7 | missing (PDF sizes columns by their text) | S |

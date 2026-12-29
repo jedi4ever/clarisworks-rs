@@ -80,6 +80,43 @@ result value of the result kind. Generations 1–3: token length (1), tokens, pa
 offset, a two-byte header whose high nibble is the result kind, the result (corpus: 97 formulas
 in `MEASURE.KITCHEN`, all decoded).
 
+## Cell formats
+
+How a cell shows its number. Generations 4–6: the cell's style word (cell +4) is a style
+lookup id; the style definition (`STYL` list of the style zone, word at +20) indexes the
+`CELL` list, whose records (18 bytes or more) hold:
+
+| Offset | Size | Meaning |
+|---|---|---|
+| 0 | 6 | three words, not decoded |
+| 6 | 4 | four bytes, not decoded |
+| 10 | 1 | format code |
+| 11 | 1 | decimal digits |
+| 12 | 1 | alignment: 0 general, 1 left, 2 centre, 3 right |
+| 13 | 1 | borders (0–15; drawn by the graphics work) |
+| 14, 15, 16, 17 | 1 each | 1 = thousands separators, negatives in parentheses, wrap, locked |
+
+Format codes (v4–6): 0 general, 1 currency, 2 percent, 3 scientific, 4 fixed, 5–9 dates
+(`%m/%d/%y`, `%B %d, %y`, `%B %d, %Y`, `%a, %b %d %y`, `%A, %B %d %Y`), 10–11 not named,
+12–15 times (`%H:%M`, `%H:%M:%S`, `%I:%M %p`, `%I:%M:%S %p`). Generations 1–3 keep the code
+in the low nibble of the cell's first byte, with the times as 10–13 in the order
+`%I:%M %p`, `%I:%M:%S %p`, `%H:%M`, `%H:%M:%S`; the flag byte has thousands (0x08),
+parentheses (0x04), lock (0x02) and the digits in its high nibble. Sources: libmwaw
+`ClarisWksStyleManager::readCellStyles`, `ClarisWksDbaseContent::readRecordSS`,
+`readRecordSSV1`; corpus: 56 public files have a non-general cell style; the CSV of all 90
+matching tables still matches `mwaw2csv` with the formats applied. The date and time
+spellings are libmwaw's patterns; how ClarisWorks itself spells them (abbreviations, zero
+padding) is not verified.
+
+`Cell.format` holds the resolved format (`CellFormat`: `NumberFormat`, digits, thousands,
+parentheses, `CellAlignment`, wrap, lock) and `Cell.style_id` the stored style word. Writers:
+`cwk table` (CSV) and the PDF/HTML table show the number as ClarisWorks does
+(`Cell::shown_text`: `$1,234.00`, `42.53%`, `1.23e+03`, `(5.0)`, `01/19/98`, `04:30 PM`;
+general numbers stay exact in CSV and `%g` in PDF); `cwk text` writes them as libmwaw's text
+output does (`%g` with a `$` or `%` suffix, dates `MM/DD/YYYY`). Dates show the day of the
+value (a value with a time of day is not rounded up; libmwaw rounds,
+[upstream L12](../learnings/upstream-issues.md)).
+
 ## Extended numbers
 
 The IEEE 754 80-bit extended type of SANE: sign bit, 15-bit exponent (bias 16383), 64-bit

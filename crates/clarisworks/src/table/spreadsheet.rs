@@ -2,7 +2,7 @@
 
 use crate::byte_reader::ByteReader;
 use crate::table::cell_table::CellTable;
-use crate::table::render::{csv_line, csv_value, text_value};
+use crate::table::render::{csv_cell, csv_line, text_cell};
 use crate::table::sheet_cell::parse_sheet_cell;
 use crate::table::value::Cell;
 use crate::Encoding;
@@ -82,7 +82,7 @@ impl Spreadsheet {
         for row in self.rows() {
             let values: Vec<String> = row
                 .iter()
-                .map(|cell| cell.map_or_else(String::new, |c| csv_value(&c.value, encoding)))
+                .map(|cell| cell.map_or_else(String::new, |c| csv_cell(c, encoding)))
                 .collect();
             out.push_str(&csv_line(&values));
         }
@@ -95,7 +95,7 @@ impl Spreadsheet {
         self.rows()
             .map(|row| {
                 row.iter()
-                    .map(|cell| cell.map_or_else(String::new, |c| text_value(&c.value, encoding)))
+                    .map(|cell| cell.map_or_else(String::new, |c| text_cell(c, encoding)))
                     .collect::<Vec<_>>()
                     .join("\t")
             })

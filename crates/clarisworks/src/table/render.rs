@@ -1,8 +1,9 @@
 //! Writes cell values as CSV fields and as plain text.
 
+use crate::table::cell_display::{libmwaw_text_number, shown_number};
 use crate::table::field::{DatabaseField, FieldKind};
 use crate::table::number_format::{date_from_days, exact_number, general_number};
-use crate::table::value::CellValue;
+use crate::table::value::{Cell, CellValue};
 use crate::Encoding;
 
 /// How numbers and dates are written.
@@ -42,6 +43,34 @@ pub fn csv_value(value: &CellValue, encoding: Encoding) -> String {
 #[must_use]
 pub fn text_value(value: &CellValue, encoding: Encoding) -> String {
     write(value, encoding, Style::Text)
+}
+
+/// A spreadsheet cell as a CSV field: formatted numbers as shown, general ones exact.
+#[must_use]
+pub fn csv_cell(cell: &Cell, encoding: Encoding) -> String {
+    formatted(cell, shown_number).unwrap_or_else(|| csv_value(&cell.value, encoding))
+}
+
+/// A spreadsheet cell as libmwaw's text output writes it (`%g` plus `$` or `%`, dates).
+#[must_use]
+pub fn text_cell(cell: &Cell, encoding: Encoding) -> String {
+    formatted(cell, libmwaw_text_number).unwrap_or_else(|| text_value(&cell.value, encoding))
+}
+
+fn formatted(cell: &Cell, write: fn(f64, crate::table::CellFormat) -> Option<String>) -> Option<String> {
+    match cell.value.shown() {
+        CellValue::Number { value, .. } => write(*value, cell.format),
+        _ => None,
+    }
+}
+
+impl Cell {
+    /// The text the cell shows: its number in its format (general numbers with six
+    /// significant digits), text, `TRUE` / `FALSE`, `#ERROR!`.
+    #[must_use]
+    pub fn shown_text(&self, encoding: Encoding) -> String {
+        formatted(self, shown_number).unwrap_or_else(|| text_value(&self.value, encoding))
+    }
 }
 
 /// A database value as a CSV field, using the field's kind.

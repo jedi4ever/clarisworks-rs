@@ -61,6 +61,10 @@ pub struct Cell {
     pub value: CellValue,
     /// File offset of the cell's stored bytes.
     pub offset: usize,
+    /// The style lookup id stored with a v4–6 cell (0 in v1–3).
+    pub style_id: i16,
+    /// How the cell shows its number (resolved through `style_id` in v4–6).
+    pub format: super::cell_format::CellFormat,
 }
 
 /// Builds a number from stored integer bytes (big-endian, signed).

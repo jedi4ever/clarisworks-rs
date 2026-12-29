@@ -3,6 +3,7 @@
 //! style. Layout: `docs/format/tables.md#spreadsheet-cells`.
 
 use crate::byte_reader::ByteReader;
+use crate::table::cell_format::{early_cell_format, CellFormat};
 use crate::table::cell_table::CellSlot;
 use crate::table::formula::{parse_formula, FormulaContext};
 use crate::table::formula_text::formula_text;
@@ -21,16 +22,20 @@ pub fn parse_sheet_cell(reader: &ByteReader, slot: &CellSlot, generation_byte: u
         column: slot.column,
         wide_references: generation_byte >= 6,
     };
-    let value = if generation_byte >= 4 {
-        sized_cell(bytes, context)?
+    let (value, style_id, format) = if generation_byte >= 4 {
+        let style_id = i16::from_be_bytes([*bytes.get(4)?, *bytes.get(5)?]);
+        (sized_cell(bytes, context)?, style_id, CellFormat::default())
     } else {
-        early_cell(bytes, context)?
+        let format = early_cell_format(*bytes.first()?, *bytes.get(1)?);
+        (early_cell(bytes, context)?, 0, format)
     };
     Some(Cell {
         row: slot.row,
         column: slot.column,
         value,
         offset: slot.offset,
+        style_id,
+        format,
     })
 }
 
