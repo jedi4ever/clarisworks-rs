@@ -53,3 +53,7 @@
 - Encoding detection asks for positive evidence: Shift-JIS needs a Japanese font, Windows-1252
   needs a Windows-only lowercase accent or apostrophe and no undefined byte (ADR 0010
   amendment). `tools/survey/encoding_check.py` checks detection against an oracle set.
+- Plain text decodes `Symbol`-font runs with the Symbol character set (`symbol_char`,
+  `decode_symbol`).
+- Pictures holding a QuickTime `'tiff'` image (AppleWorks 6 photos) decode in `cwk images` and
+  the PDF renderer instead of turning black (`clarisworks_pdf::pict::decode_pict`).
