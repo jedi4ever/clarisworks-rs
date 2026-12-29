@@ -128,7 +128,10 @@ absolute one). A page is the printable height of `Document.page` (paper minus to
 bottom margins of the `DocHeader`, `page-setup.md`; US Letter with 36-point margins when it
 does not validate). An object belongs to
 the page of its bottom edge, pulled up a page when it straddles a break by more than a tenth
-of a page (libmwaw `DSET::updateChildPositions`). A zone's own page record overrides the
+of a page (libmwaw `DSET::updateChildPositions`). A bottom edge exactly on a break belongs to
+the page above (libmwaw moves it down a page): **corpus:** in 46 private word-processing
+files a short body frame (a section's last column region) ends exactly on a break, and
+AppleWorks' stored page count has no page for it (ADR 0029). A zone's own page record overrides the
 height when it lies between half and the whole paper height. In a drawing, the master-page
 record (zone type 0xa, at the origin of zone 1) gives the page height when it lies between
 half and all of the printable height; a smaller one is not the page height (corpus: one
