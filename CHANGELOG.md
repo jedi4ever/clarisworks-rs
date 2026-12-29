@@ -2,6 +2,10 @@
 
 ## 0.1.0 (unreleased)
 
+- HTML pictures: full resolution again by default (`cwk html`, WASM `renderHtml`, the viewer's
+  new "download HTML" link); only the viewer's on-screen document tab shrinks them
+  (`HtmlImages::FitToFrame`, `render_html_with`). PDF and `cwk images` never shrink.
+
 - Limits: the default file cap is 512 MiB (was 64 MiB); `cwk serve` refused real AppleWorks 6
   documents with photos (up to ~100 MB).
 - Graphics: gradient fills (`Document::gradient`, `Document::gradients`, `Gradient`,
@@ -11,7 +15,7 @@
   (`StyleSheet::graphics`, `GraphStyle`, `StyleDef::graphic_id`), `Document::cell_fill`,
   stored column widths (`Spreadsheet::column_widths`) — cell fills under the grid, columns at
   their stored width, 14 pt rows. Private visual score 1128 → 1132 of 1364.
-- HTML: pictures shrunk to at most 2 pixels per frame point before encoding, opaque PNGs as
+- HTML (viewer screen only, see above): pictures shrunk to at most 2 pixels per frame point before encoding, opaque PNGs as
   RGB, oversized JPEGs replaced by a smaller PNG; pictures decoded once per layout. A 72 MB
   photo document's HTML went from 61.7 MB / 10.6 s to 3.1 MB / 1.3 s.
 - PDF/HTML layout (ADR 0023): lines advance by QuickDraw's whole-point font metrics — the

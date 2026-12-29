@@ -1,16 +1,30 @@
-//! Raster images as `data:` URIs, so the page needs no other file: JPEG payloads as they
-//! are (unless far larger than their frame), decoded pixels as PNG shrunk to the size they
-//! are shown at (`image_scale`).
+//! Raster images as `data:` URIs, so the page needs no other file. [`HtmlImages::Original`]
+//! (the default: `cwk html`, WASM, downloads) keeps every stored pixel and JPEG bytes as they
+//! are; [`HtmlImages::FitToFrame`] (the viewer's screen rendering) shrinks pictures to the
+//! size they are shown at (`image_scale`).
 
 use super::image_scale::fit_to_frame;
 use crate::model::{Rect, RgbaImage};
 
-/// The image shown in `frame` as a data URI: its JPEG bytes when it has them (unless the
-/// picture shrunk to its frame is smaller even as raw RGB, the most a PNG of it takes), else
-/// PNG of the picture shrunk to its frame.
+/// How pictures are encoded into the HTML.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum HtmlImages {
+    /// Full resolution: stored JPEG bytes as they are, else PNG of every decoded pixel.
+    #[default]
+    Original,
+    /// For display only: at most two pixels per frame point (much smaller pages).
+    FitToFrame,
+}
+
+/// The image shown in `frame` as a data URI. With [`HtmlImages::FitToFrame`]: its JPEG bytes
+/// when it has them (unless the picture shrunk to its frame is smaller even as raw RGB, the
+/// most a PNG of it takes), else PNG of the picture shrunk to its frame.
 #[must_use]
-pub fn data_uri(image: &RgbaImage, frame: Rect) -> Option<String> {
-    let smaller = fit_to_frame(image, frame);
+pub fn data_uri(image: &RgbaImage, frame: Rect, images: HtmlImages) -> Option<String> {
+    let smaller = match images {
+        HtmlImages::Original => None,
+        HtmlImages::FitToFrame => fit_to_frame(image, frame),
+    };
     match (&image.jpeg, smaller) {
         (Some(jpeg), Some(smaller)) if raw_rgb_size(&smaller) < jpeg.len() => png_data_uri(&smaller),
         (Some(jpeg), _) => Some(format!("data:image/jpeg;base64,{}", base64(jpeg))),
@@ -83,88 +97,5 @@ pub fn base64(data: &[u8]) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn encodes_base64_like_rfc_4648() {
-        for (input, expected) in [
-            (&b""[..], ""),
-            (b"f", "Zg=="),
-            (b"fo", "Zm8="),
-            (b"foo", "Zm9v"),
-            (b"foob", "Zm9vYg=="),
-            (b"fooba", "Zm9vYmE="),
-            (b"foobar", "Zm9vYmFy"),
-            (&[0xff, 0xfe, 0xfd], "//79"),
-        ] {
-            assert_eq!(base64(input), expected);
-        }
-    }
-
-    #[test]
-    fn writes_a_png_data_uri() {
-        let image = RgbaImage {
-            width: 2,
-            height: 1,
-            pixels: vec![255, 0, 0, 255, 0, 0, 255, 128],
-            jpeg: None,
-        };
-        let uri = png_data_uri(&image).unwrap();
-        // "\x89PNG\r\n\x1a\n" in base64.
-        assert!(uri.starts_with("data:image/png;base64,iVBORw0KGgo"), "{uri}");
-    }
-
-    #[test]
-    fn refuses_mismatched_pixel_buffers() {
-        let image = RgbaImage {
-            width: 3,
-            height: 3,
-            pixels: vec![0; 8],
-            jpeg: None,
-        };
-        assert_eq!(png_data_uri(&image), None);
-        let empty = RgbaImage {
-            width: 0,
-            height: 5,
-            pixels: vec![],
-            jpeg: None,
-        };
-        assert_eq!(png_data_uri(&empty), None);
-    }
-
-    fn photo(jpeg_len: usize) -> RgbaImage {
-        RgbaImage {
-            width: 400,
-            height: 200,
-            pixels: vec![200; 400 * 200 * 4],
-            jpeg: Some(std::sync::Arc::new(vec![0xff; jpeg_len])),
-        }
-    }
-
-    fn frame(width: f32, height: f32) -> Rect {
-        Rect {
-            x: 0.0,
-            y: 0.0,
-            width,
-            height,
-        }
-    }
-
-    #[test]
-    fn a_jpeg_much_larger_than_its_frame_becomes_a_small_png() {
-        let uri = data_uri(&photo(1_000_000), frame(50.0, 25.0)).unwrap();
-        assert!(uri.starts_with("data:image/png;"), "{}", &uri[..30]);
-    }
-
-    #[test]
-    fn a_jpeg_that_fits_its_frame_stays_jpeg() {
-        let fits = data_uri(&photo(1_000_000), frame(400.0, 200.0)).unwrap();
-        assert!(fits.starts_with("data:image/jpeg;"));
-        let small_file = data_uri(&photo(10_000), frame(50.0, 25.0)).unwrap();
-        assert!(
-            small_file.starts_with("data:image/jpeg;"),
-            "the JPEG is already smaller"
-        );
-    }
-}
+#[path = "image_test.rs"]
+mod tests;

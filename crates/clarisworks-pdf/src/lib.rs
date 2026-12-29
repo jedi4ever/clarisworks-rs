@@ -27,7 +27,9 @@ pub mod pict;
 pub mod style;
 
 pub use error::RenderError;
-pub use html_writer::{write_html, write_html_titled, HTML_CONTENT_SECURITY_POLICY};
+pub use html_writer::{
+    write_html, write_html_titled, write_html_with, HtmlImages, HTML_CONTENT_SECURITY_POLICY,
+};
 pub use model::{RenderItem, RenderPage};
 
 use clarisworks::{Document, Encoding};
@@ -65,11 +67,26 @@ pub fn render_pdf(doc: &Document, encoding: Encoding) -> Result<Vec<u8>, RenderE
 }
 
 /// Lays out `doc` and writes it as one self-contained HTML document (see [`write_html`]):
-/// the same pages as [`render_pdf`], with real, selectable text.
+/// the same pages as [`render_pdf`], with real, selectable text and full-resolution pictures.
 ///
 /// # Errors
 ///
 /// As [`build_pages`].
 pub fn render_html(doc: &Document, encoding: Encoding) -> Result<String, RenderError> {
-    Ok(write_html(&build_pages(doc, encoding)?))
+    render_html_with(doc, encoding, HtmlImages::Original)
+}
+
+/// As [`render_html`], with pictures encoded as `images` says ([`HtmlImages::FitToFrame`]
+/// for screen display only).
+///
+/// # Errors
+///
+/// As [`build_pages`].
+pub fn render_html_with(
+    doc: &Document,
+    encoding: Encoding,
+    images: HtmlImages,
+) -> Result<String, RenderError> {
+    let pages = build_pages(doc, encoding)?;
+    Ok(write_html_with(&pages, "ClarisWorks document", images))
 }

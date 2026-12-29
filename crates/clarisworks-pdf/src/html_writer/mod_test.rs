@@ -146,9 +146,24 @@ fn photo_in(width: f32, height: f32) -> RenderPage {
     })])
 }
 
+fn screen(pages: &[RenderPage]) -> String {
+    write_html_with(pages, "ClarisWorks document", HtmlImages::FitToFrame)
+}
+
 #[test]
-fn pictures_are_encoded_at_twice_their_frame_size_at_most() {
+fn screen_pictures_are_encoded_at_twice_their_frame_size_at_most() {
+    let small_frame = screen(&[photo_in(50.0, 25.0)]).len();
+    let large_frame = screen(&[photo_in(400.0, 200.0)]).len();
+    assert!(small_frame * 8 < large_frame, "{small_frame} vs {large_frame}");
+}
+
+#[test]
+fn by_default_pictures_keep_every_pixel() {
     let small_frame = write_html(&[photo_in(50.0, 25.0)]).len();
     let large_frame = write_html(&[photo_in(400.0, 200.0)]).len();
-    assert!(small_frame * 8 < large_frame, "{small_frame} vs {large_frame}");
+    assert!(
+        small_frame.abs_diff(large_frame) < 10,
+        "{small_frame} vs {large_frame}"
+    );
+    assert!(screen(&[photo_in(50.0, 25.0)]).len() * 8 < small_frame);
 }
