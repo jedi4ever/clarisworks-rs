@@ -47,6 +47,18 @@ fn page_break_before_starts_a_page() {
 }
 
 #[test]
+fn a_saved_column_start_moves_on_even_with_room_left() {
+    let mut second = line_paragraph("b");
+    second.stored.columns = 1;
+    let mut first = line_paragraph("a");
+    first.stored.columns = 1; // at the top of the page already: no blank page
+    let mut cursor = PageCursor::new(area());
+    let placed = flow_paragraphs(&[first, second], &HalfEm, &mut cursor);
+    let pages: Vec<usize> = placed.iter().map(|(page, _)| *page).collect();
+    assert_eq!(pages, [0, 1]);
+}
+
+#[test]
 fn sections_set_columns_and_column_breaks_move_to_the_next() {
     let mut first = line_paragraph("a");
     first.section = Some(SectionStart {

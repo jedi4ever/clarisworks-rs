@@ -2,7 +2,7 @@
 
 use super::table_grid::GridCell;
 use crate::layout::TextMeasure;
-use crate::style::{Alignment, FontFamily, Paragraph, ParagraphFormat, StyledText, TextStyle};
+use crate::style::{Alignment, FontFamily, Paragraph, ParagraphFormat, StoredBreak, StyledText, TextStyle};
 use clarisworks::CellAlignment;
 
 /// Cell text size (ClarisWorks' default spreadsheet font is 9–10 pt).
@@ -76,5 +76,6 @@ pub fn cell_paragraph(cell: &GridCell) -> Paragraph {
         column_break_before: false,
         empty_style: style,
         section: None,
+        stored: StoredBreak::default(),
     }
 }
