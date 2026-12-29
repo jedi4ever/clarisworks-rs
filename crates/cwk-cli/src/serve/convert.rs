@@ -9,7 +9,7 @@ use crate::commands::{info, json};
 use crate::image_export::{file_stem, render_pictures};
 use crate::table_export::all_tables;
 use clarisworks::{parse_with, Document, EncodingChoice, Limits};
-use clarisworks_render::markdown_writer::render_markdown;
+use clarisworks_render::render_markdown;
 use clarisworks_render::HtmlImages;
 use std::path::Path;
 
@@ -176,7 +176,9 @@ fn pdf(doc: &Document, encoding: &str) -> Result<StepOutput, String> {
     let encoding = resolve(doc, encoding);
     let options = crate::clock::render_options()?;
     let pdf = clarisworks_render::render_pdf_with(doc, encoding, &options).map_err(|e| e.to_string())?;
-    let warnings = clarisworks_render::build::reading_order(doc, encoding).warnings;
+    let warnings = clarisworks_render::Converter::new(doc)
+        .encoding(encoding)
+        .warnings();
     let asset = Asset {
         name: PDF_NAME.into(),
         content_type: "application/pdf",

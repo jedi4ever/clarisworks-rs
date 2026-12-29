@@ -30,8 +30,8 @@ cargo build -p clarisworks-wasm --target wasm32-unknown-unknown --release
 wasm-bindgen --target web --out-dir pkg target/wasm32-unknown-unknown/release/clarisworks_wasm.wasm
 ```
 
-The cargo feature `pdf` (default) adds `renderPdf`, `renderHtml`, `renderMarkdown` and
-`ViewerDocument`; the module is then about 7.2 MB (3.6 MB gzipped), 4.2 MB of it the bundled
+The cargo feature `pdf` (default) adds `ViewerDocument`, `renderPdf`, `renderHtml`,
+`renderMarkdown` and `renderSvg`; the module is then about 7.2 MB (3.6 MB gzipped), 4.2 MB of it the bundled
 fonts. `--no-default-features` builds the parser only (about 0.26 MB): `parseToJson` and
 `plainText`.
 
@@ -40,11 +40,18 @@ fonts. `--no-default-features` builds the parser only (about 0.26 MB): `parseToJ
 In a browser (an ES module, served over `http:`; `file:` URLs cannot load modules or workers):
 
 ```js
-import init, { plainText, ViewerDocument } from "./pkg/clarisworks_wasm.js";
+import init, { ViewerDocument } from "./pkg/clarisworks_wasm.js";
 
 await init(); // fetches pkg/clarisworks_wasm_bg.wasm next to the glue
 const bytes = new Uint8Array(await file.arrayBuffer()); // a File from <input type=file>
-console.log(plainText(bytes, "auto"));
+const doc = new ViewerDocument(bytes, file.name);
+try {
+  console.log(doc.text("auto"));
+  const pdf = doc.pdf("auto"); // Uint8Array
+  const pages = doc.svg("auto"); // one SVG string per page
+} finally {
+  doc.free();
+}
 ```
 
 `init()` also takes a URL, a `Response` or a compiled `WebAssembly.Module` (the viewer
@@ -58,29 +65,14 @@ const bytes = require("node:fs").readFileSync("letter.cwk");
 console.log(cwk.plainText(bytes, "auto"));
 ```
 
-## One-shot functions
+## `ViewerDocument`: the way to use the module
 
-Each takes the whole file as a `Uint8Array` and parses it again on every call. `encoding` is
-`"auto"` (detect per document), `"mac-roman"`, `"windows-1252"` or `"shift-jis"`. On failure
-they throw an `Error` whose message is the parser's (for example `file is truncated: needs 8 bytes, has 3`,
-`missing the BOBO signature`) or `unknown encoding 'x'`.
-
-| Function | Returns | Notes |
-| --- | --- | --- |
-| `parseToJson(bytes)` | `string` | the document model as pretty JSON, as `cwk json` |
-| `plainText(bytes, encoding)` | `string` | body text in reading order, as `cwk text` |
-| `renderPdf(bytes, encoding)` | `Uint8Array` | the PDF, as `cwk pdf`; feature `pdf` |
-| `renderHtml(bytes, encoding)` | `string` | one self-contained HTML page, no script, full-resolution pictures as `data:` URIs; show it in `<iframe sandbox srcdoc>` or a blob URL; feature `pdf` |
-| `renderMarkdown(bytes, encoding)` | `string` | CommonMark + GFM in reading order, `\[picture N\]` placeholders; feature `pdf` |
-
-These parse under the same safety limits as `ViewerDocument` (`Limits::default()`), but parse
-again on every call; to show several outputs of one file, use `ViewerDocument`.
-
-## `ViewerDocument`
-
-Parses once under `Limits::default()` and renders each output on demand: the API of the web
-viewer's worker. Requires feature `pdf`. Call `free()` when done; the parsed document lives in
-wasm memory, not in the JavaScript heap.
+Open a file once, then ask the document for each output: parsed once under
+`Limits::default()`, rendered on demand. This is the object API the web viewer's worker uses,
+and the one to reach for whenever you need more than one output of a file. `encoding` is
+`"auto"` (detect per document), `"mac-roman"`, `"windows-1252"` or `"shift-jis"`. Requires
+feature `pdf`. Call `free()` when done; the parsed document lives in wasm memory, not in the
+JavaScript heap.
 
 | Member | Returns | Notes |
 | --- | --- | --- |
@@ -94,6 +86,7 @@ wasm memory, not in the JavaScript heap.
 | `markdown(encoding)` | `string` | as `renderMarkdown` |
 | `markdownPreview(encoding)` | `string` | the Markdown as HTML that is safe to insert: raw HTML shown as text, only `http`/`https`/`mailto` links, no images |
 | `pdf(encoding)` | `Uint8Array` | the PDF, with the clock from `setClock` |
+| `svg(encoding)` | `string[]` | one SVG document per page of the drawing layout, as `cwk svg` |
 | `pdfWarnings(encoding)` | `string[]` | what the layout could not show faithfully |
 | `tables(encoding)` | `ViewerFile[]` | every spreadsheet, then every database, as CSV |
 | `pictures()` | `ViewerFile[]` | pictures, the saved preview, bitmaps and EPS programs at full resolution (PNG, JPEG or as stored) |
@@ -114,6 +107,24 @@ try {
   doc.free();
 }
 ```
+
+## One-shot functions
+
+Conveniences for a single output: each takes the whole file as a `Uint8Array` and parses it
+again on every call. `encoding` as for `ViewerDocument`. On failure they throw an `Error` whose message is the parser's (for example `file is truncated: needs 8 bytes, has 3`,
+`missing the BOBO signature`) or `unknown encoding 'x'`.
+
+| Function | Returns | Notes |
+| --- | --- | --- |
+| `parseToJson(bytes)` | `string` | the document model as pretty JSON, as `cwk json` |
+| `plainText(bytes, encoding)` | `string` | body text in reading order, as `cwk text` |
+| `renderPdf(bytes, encoding)` | `Uint8Array` | the PDF, as `cwk pdf`; feature `pdf` |
+| `renderHtml(bytes, encoding)` | `string` | one self-contained HTML page, no script, full-resolution pictures as `data:` URIs; show it in `<iframe sandbox srcdoc>` or a blob URL; feature `pdf` |
+| `renderMarkdown(bytes, encoding)` | `string` | CommonMark + GFM in reading order, `\[picture N\]` placeholders; feature `pdf` |
+| `renderSvg(bytes, encoding)` | `string[]` | one SVG document per page of the drawing layout, as `cwk svg`; feature `pdf` |
+
+These parse under the same safety limits as `ViewerDocument` (`Limits::default()`), but parse
+again on every call; to show several outputs of one file, use `ViewerDocument`.
 
 ## Workers, memory and size
 

@@ -22,6 +22,7 @@ const MAX_DEPTH: usize = 8;
 
 /// File names (relative links) for the media, by position in the document's lists.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct MediaLinks {
     /// One entry per `Document::pictures` item (`None`: no file, e.g. the preview).
     pub pictures: Vec<Option<String>>,
@@ -31,8 +32,25 @@ pub struct MediaLinks {
     pub postscript: Vec<Option<String>>,
 }
 
+impl MediaLinks {
+    /// Links for the pictures, bitmaps and EPS programs, one entry per item of each list.
+    #[must_use]
+    pub fn new(
+        pictures: Vec<Option<String>>,
+        bitmaps: Vec<Option<String>>,
+        postscript: Vec<Option<String>>,
+    ) -> Self {
+        MediaLinks {
+            pictures,
+            bitmaps,
+            postscript,
+        }
+    }
+}
+
 /// How pictures are written.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum MediaMode {
     /// `\[picture N\]` placeholders (no files).
     #[default]

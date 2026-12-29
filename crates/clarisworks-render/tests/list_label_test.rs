@@ -7,7 +7,7 @@ mod support;
 use clarisworks::{
     parse, Alignment, Document, Encoding, LineSpacing, ListLabel, ListStyle, ParagraphRun, Ruler,
 };
-use clarisworks_render::build::frame_paragraphs;
+use clarisworks_render::internals::build::frame_paragraphs;
 use support::{document, text_frame, TextFrameSpec};
 
 fn ruler(list: Option<ListLabel>) -> Ruler {

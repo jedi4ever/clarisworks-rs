@@ -4,9 +4,9 @@
 mod support;
 
 use clarisworks::{parse, Document, Encoding, Token, TokenKind};
-use clarisworks_render::build::hooks::{token_text, PageNumbers};
-use clarisworks_render::build::FlowBlock;
 use clarisworks_render::build_pages;
+use clarisworks_render::internals::build::hooks::{token_text, PageNumbers};
+use clarisworks_render::internals::build::FlowBlock;
 use clarisworks_render::model::{RenderItem, RenderPage};
 use support::{document, text_frame, TextFrameSpec};
 
@@ -92,7 +92,7 @@ fn footnote_marks_count_up_and_fields_show_their_name() {
 #[test]
 fn notes_start_with_their_mark() {
     let doc = doc();
-    let flow = clarisworks_render::build::reading_order(&doc, Encoding::MacRoman);
+    let flow = clarisworks_render::internals::build::reading_order(&doc, Encoding::MacRoman);
     let notes = flow
         .blocks
         .iter()

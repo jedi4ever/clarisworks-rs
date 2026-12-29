@@ -2,7 +2,7 @@
 
 use crate::args::Command;
 use crate::image_export::file_stem;
-use clarisworks::{Document, DocumentKind, Encoding};
+use clarisworks::{Document, Encoding};
 use std::fmt::Write;
 use std::path::Path;
 
@@ -16,10 +16,12 @@ pub struct TableCsv {
 /// `--out` writes every table to `<stem>-sheet<zone>.csv` / `<stem>-db<zone>.csv`.
 pub fn tables(doc: &Document, command: &Command) -> Result<String, String> {
     let stem = file_stem(Path::new(&command.path));
-    let all = all_tables(doc, &stem, command.encoding.resolve(doc));
+    let encoding = command.encoding.resolve(doc);
     if !command.out_dir_given {
-        return main_table(doc, all).ok_or_else(|| "no spreadsheet or database found".into());
+        let main = doc.main_table().map(|table| table.to_csv(encoding));
+        return main.ok_or_else(|| "no spreadsheet or database found".into());
     }
+    let all = all_tables(doc, &stem, encoding);
     let out_dir = Path::new(&command.out_dir);
     std::fs::create_dir_all(out_dir).map_err(|e| format!("{}: {e}", out_dir.display()))?;
     let mut out = String::new();
@@ -34,30 +36,12 @@ pub fn tables(doc: &Document, command: &Command) -> Result<String, String> {
     Ok(out)
 }
 
-/// Every spreadsheet, then every database, as CSV.
+/// Every spreadsheet, then every database, as CSV ([`Document::tables`]).
 pub fn all_tables(doc: &Document, stem: &str, encoding: Encoding) -> Vec<TableCsv> {
-    let sheets = doc.spreadsheets.iter().map(|sheet| TableCsv {
-        file_name: format!("{stem}-sheet{}.csv", sheet.zone_id),
-        csv: sheet.to_csv(encoding),
-    });
-    let databases = doc.databases.iter().map(|db| TableCsv {
-        file_name: format!("{stem}-db{}.csv", db.zone_id),
-        csv: db.to_csv(encoding),
-    });
-    sheets.chain(databases).collect()
-}
-
-/// The table a spreadsheet or database document is about, else the first.
-fn main_table(doc: &Document, all: Vec<TableCsv>) -> Option<String> {
-    let preferred = match doc.header.kind {
-        DocumentKind::Spreadsheet => doc.spreadsheets.iter().position(|s| s.zone_id == 1),
-        DocumentKind::Database => doc
-            .databases
-            .iter()
-            .position(|d| d.zone_id == 1)
-            .map(|i| i + doc.spreadsheets.len()),
-        _ => None,
-    };
-    let index = preferred.unwrap_or(0);
-    all.into_iter().nth(index).map(|table| table.csv)
+    (doc.tables().iter())
+        .map(|table| TableCsv {
+            file_name: table.file_name(stem),
+            csv: table.to_csv(encoding),
+        })
+        .collect()
 }

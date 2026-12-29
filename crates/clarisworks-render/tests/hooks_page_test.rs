@@ -4,8 +4,10 @@
 mod support;
 
 use clarisworks::{parse, Document, Encoding, Frame, Margins, PageSetup, PrintRecord};
-use clarisworks_render::build::hooks::{header_footer_frames, header_footer_rects, page_geometry, US_LETTER};
 use clarisworks_render::build_pages;
+use clarisworks_render::internals::build::hooks::{
+    header_footer_frames, header_footer_rects, page_geometry, US_LETTER,
+};
 use support::{document, text_frame, TextFrameSpec};
 
 fn doc_with_page(page: Option<PageSetup>) -> Document {

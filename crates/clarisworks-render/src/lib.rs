@@ -1,71 +1,96 @@
 //! Lays parsed ClarisWorks documents out on pages and writes them as PDF, HTML, SVG or
 //! Markdown, in pure Rust (ADRs 0016, 0018, 0026). Developer guide: `docs/library.md`.
 //!
-//! One call per format, all at the crate root (ADR 0037): [`render_pdf`] (bytes),
-//! [`render_html`] (one self-contained page), [`render_markdown`] (reading order, not page
-//! layout) and [`render_svg`] (one SVG per page of the drawing layout). The `_with` forms take
-//! options: [`RenderOptions`] for PDF and HTML (the moment date and time fields show,
-//! [`ConversionTime`], `None` leaving them empty so output is reproducible; how HTML encodes
-//! pictures, [`HtmlImages::Original`] at full resolution unless the page is only for a
-//! screen), [`MarkdownOptions`] for Markdown. Pictures: [`decode_picture`] gives RGBA pixels,
-//! [`picture_png`] / [`encode_png`] / [`bitmap_png`] PNG files.
+//! # Quick start
+//!
+//! Open a file (safely, under the default [`clarisworks::Limits`]), then ask the document for
+//! what you need: one call per format, through the [`DocumentExt`] methods the [`prelude`]
+//! brings in (ADR 0038).
 //!
 //! ```
-//! use clarisworks::{parse_with, Limits};
-//! use clarisworks_render::{render_html_with, render_markdown, render_pdf_with, render_svg};
-//! use clarisworks_render::{ConversionTime, RenderOptions};
+//! use clarisworks_render::prelude::*;
 //!
-//! let bytes = include_bytes!("../../clarisworks/tests/fixtures/hello.cwk");
-//! let doc = parse_with(bytes, &Limits::default())?;
-//! let now = ConversionTime { year: 2026, month: 7, day: 3, hour: 9, minute: 5, second: 0 };
-//! let options = RenderOptions { now: Some(now), ..RenderOptions::default() };
-//! let encoding = doc.detect_encoding();
+//! let doc = open("../clarisworks/tests/fixtures/hello.cwk")?;
+//! println!("{:?} from {:?}, {} page(s)", doc.kind(), doc.generation(), doc.page_count()?);
+//! assert!(doc.text().starts_with("Hello from ClarisWorks."));
 //!
-//! let pdf = render_pdf_with(&doc, encoding, &options)?;
-//! assert!(pdf.starts_with(b"%PDF-"));
-//! let html = render_html_with(&doc, encoding, &options)?;
-//! assert!(html.contains("Hello from ClarisWorks."));
-//! assert!(render_markdown(&doc, encoding).starts_with("Hello from ClarisWorks."));
-//! assert_eq!(render_svg(&doc, encoding).len(), 1);
+//! let pdf: Vec<u8> = doc.to_pdf()?;
+//! let html: String = doc.to_html()?;
+//! let markdown: String = doc.to_markdown();
+//! let svg_pages: Vec<String> = doc.to_svg();
+//! assert!(pdf.starts_with(b"%PDF-") && html.contains("Hello from ClarisWorks."));
+//! assert!(markdown.starts_with("Hello from ClarisWorks.") && svg_pages.len() == 1);
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 //!
-//! Underneath are two stages with a model in between: [`build_pages`] turns a
-//! [`clarisworks::Document`] into [`RenderPage`]s of absolutely placed items (text broken
-//! into lines, pictures decoded; data the parser does not provide yet enters through
-//! [`build::hooks`]), and [`write_pdf`] / [`write_html`] draw those pages.
+//! Options go through a small builder, [`Converter`], only when you need them: the text
+//! encoding (detected by default), the moment date and time fields show ([`ConversionTime`];
+//! none by default, so output is reproducible), how HTML encodes pictures ([`HtmlImages`]),
+//! the [`MarkdownOptions`]:
+//!
+//! ```
+//! use clarisworks_render::prelude::*;
+//! use clarisworks_render::{ConversionTime, MarkdownOptions, MediaMode};
+//!
+//! let doc = open("../clarisworks/tests/fixtures/hello.cwk")?;
+//! let now = ConversionTime { year: 2026, month: 7, day: 3, hour: 9, minute: 5, second: 0 };
+//! let pdf = doc.convert().encoding(Encoding::MacRoman).now(now).pdf()?;
+//! let markdown = doc.convert().markdown_options(MarkdownOptions::default().media(MediaMode::Embed)).markdown();
+//! assert!(pdf.starts_with(b"%PDF-") && markdown.starts_with("Hello"));
+//! # Ok::<(), Box<dyn std::error::Error>>(())
+//! ```
+//!
+//! Pictures as files with names and extensions: [`DocumentExt::picture_files`]; tables as
+//! CSV: [`clarisworks::Document::tables`]. The parser crate is re-exported as [`clarisworks`],
+//! so this crate is the only dependency you need.
+//!
+//! # Low-level layer
+//!
+//! Underneath are plain functions, one per format, each with a `_with` form for options
+//! (ADR 0037): [`render_pdf`], [`render_html`], [`render_markdown`], [`render_svg`]; picture
+//! helpers [`decode_picture`], [`picture_png`], [`encode_png`], [`bitmap_png`]; and the two
+//! stages with a model in between: [`build_pages`] turns a document into [`RenderPage`]s of
+//! absolutely placed items, [`write_pdf`] / [`write_html`] draw them. Everything else is in
+//! the unstable, undocumented `internals` module.
 
 #![warn(missing_docs)]
 
 mod alignment;
-pub mod build;
 mod colour_font;
+mod convert;
+mod document_ext;
+mod entry_points;
 mod error;
-pub mod fonts;
 mod html_writer;
-pub mod inline_object;
-pub mod layout;
-pub mod links;
-pub mod markdown_writer;
-pub mod metadata;
+#[doc(hidden)]
+pub mod internals;
 pub mod model;
 mod page_breaks;
 mod pdf_writer;
-pub mod pict;
+mod picture_files;
 mod png_export;
 mod render_options;
-pub mod run_field;
 mod shape_model;
 mod shape_paint;
 pub mod style;
 mod svg_writer;
 
+use internals::{build, fonts, inline_object, layout, links, markdown_writer, metadata, pict, run_field};
+
 pub use build::field_clock::ConversionTime;
+pub use clarisworks;
+pub use convert::Converter;
+pub use document_ext::{prelude, DocumentExt};
+pub use entry_points::{
+    build_pages, build_pages_with_options, render_html, render_html_with, render_pdf, render_pdf_with,
+    write_pdf, write_pdf_with_info,
+};
 pub use error::RenderError;
 pub use html_writer::{
     write_html, write_html_titled, write_html_with, write_html_with_info, HtmlImages,
     HTML_CONTENT_SECURITY_POLICY,
 };
+pub use links::safe_url;
 pub use markdown_writer::{
     render_markdown, render_markdown_with, FrontMatter, MarkdownDocument, MarkdownOptions, MediaLinks,
     MediaMode,
@@ -73,6 +98,7 @@ pub use markdown_writer::{
 pub use metadata::DocumentInfo;
 pub use model::{RenderItem, RenderPage, RgbaImage};
 pub use pict::decode_picture;
+pub use picture_files::{has_decoder, picture_files, OutputFile};
 pub use png_export::{bitmap_png, encode_png, picture_png};
 pub use render_options::RenderOptions;
 pub use svg_writer::render_svg;
@@ -81,106 +107,3 @@ pub use svg_writer::render_svg;
 #[cfg(doctest)]
 #[doc = include_str!("../../../docs/library.md")]
 pub struct LibraryGuideExamples;
-
-use clarisworks::{Document, Encoding};
-use fonts::FontSet;
-
-/// Lays `doc` out on pages, measuring with the bundled fonts.
-///
-/// # Errors
-///
-/// [`RenderError::Fonts`] only if a bundled font fails to parse (tested, so never in a
-/// release build).
-pub fn build_pages(doc: &Document, encoding: Encoding) -> Result<Vec<RenderPage>, RenderError> {
-    build_pages_with_options(doc, encoding, &RenderOptions::default())
-}
-
-/// Like [`build_pages`], with `options` (the moment date and time fields show).
-///
-/// # Errors
-///
-/// As [`build_pages`].
-pub fn build_pages_with_options(
-    doc: &Document,
-    encoding: Encoding,
-    options: &RenderOptions,
-) -> Result<Vec<RenderPage>, RenderError> {
-    let fonts = FontSet::bundled().ok_or(RenderError::Fonts)?;
-    Ok(build::field_clock::with_clock(options.now, || {
-        build::build_pages_with(doc, encoding, &fonts)
-    }))
-}
-
-/// Writes laid-out pages as PDF.
-///
-/// # Errors
-///
-/// [`RenderError::Fonts`] for a damaged bundled font, [`RenderError::Pdf`] when the PDF
-/// library rejects the content.
-pub fn write_pdf(pages: &[RenderPage]) -> Result<Vec<u8>, RenderError> {
-    write_pdf_with_info(pages, &DocumentInfo::default())
-}
-
-/// Writes laid-out pages as PDF with `info` (title, author, …) as its metadata.
-///
-/// # Errors
-///
-/// As [`write_pdf`].
-pub fn write_pdf_with_info(pages: &[RenderPage], info: &DocumentInfo) -> Result<Vec<u8>, RenderError> {
-    let fonts = FontSet::bundled().ok_or(RenderError::Fonts)?;
-    pdf_writer::write_pdf(pages, &fonts, info)
-}
-
-/// Lays out and writes `doc` as PDF in one call, its summary as the PDF metadata.
-///
-/// # Errors
-///
-/// As [`build_pages`] and [`write_pdf`].
-pub fn render_pdf(doc: &Document, encoding: Encoding) -> Result<Vec<u8>, RenderError> {
-    render_pdf_with(doc, encoding, &RenderOptions::default())
-}
-
-/// [`render_pdf`] with `options`.
-///
-/// # Errors
-///
-/// As [`render_pdf`].
-pub fn render_pdf_with(
-    doc: &Document,
-    encoding: Encoding,
-    options: &RenderOptions,
-) -> Result<Vec<u8>, RenderError> {
-    let pages = build_pages_with_options(doc, encoding, options)?;
-    write_pdf_with_info(&pages, &DocumentInfo::for_pdf(doc, encoding))
-}
-
-/// Lays out `doc` and writes it as one self-contained HTML document (see [`write_html`]):
-/// the same pages as [`render_pdf`], with real, selectable text and full-resolution pictures.
-///
-/// # Errors
-///
-/// As [`build_pages`].
-pub fn render_html(doc: &Document, encoding: Encoding) -> Result<String, RenderError> {
-    render_html_with(doc, encoding, &RenderOptions::default())
-}
-
-/// [`render_html`] with `options`: the moment date and time fields show, and how pictures
-/// are encoded ([`HtmlImages::FitToFrame`] for screen display only).
-///
-/// # Errors
-///
-/// As [`render_html`].
-pub fn render_html_with(
-    doc: &Document,
-    encoding: Encoding,
-    options: &RenderOptions,
-) -> Result<String, RenderError> {
-    let pages = build_pages_with_options(doc, encoding, options)?;
-    let info = DocumentInfo::from_document(doc, encoding);
-    Ok(write_html_with_info(
-        &pages,
-        "ClarisWorks document",
-        &info,
-        options.images,
-    ))
-}

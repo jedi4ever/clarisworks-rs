@@ -13,7 +13,7 @@ pub fn export_html(doc: &Document, command: &Command) -> Result<String, String> 
     let pages =
         clarisworks_render::build_pages_with_options(doc, encoding, &options).map_err(|e| e.to_string())?;
     let stem = file_stem(Path::new(&command.path));
-    let info = clarisworks_render::metadata::DocumentInfo::from_document(doc, encoding);
+    let info = clarisworks_render::DocumentInfo::from_document(doc, encoding);
     let html = clarisworks_render::write_html_with_info(
         &pages,
         &stem,

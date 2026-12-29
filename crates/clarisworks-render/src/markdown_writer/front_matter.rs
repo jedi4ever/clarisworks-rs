@@ -9,11 +9,30 @@ use std::fmt::Write;
 
 /// What the caller knows about the document beyond the parsed model.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[non_exhaustive]
 pub struct FrontMatter {
     /// Title when the document has none of its own (normally the file name without extension).
     pub title: String,
     /// The source file name, if it should be recorded.
     pub source: Option<String>,
+}
+
+impl FrontMatter {
+    /// Front matter titled `title` when the document stores no title of its own.
+    #[must_use]
+    pub fn new(title: impl Into<String>) -> Self {
+        FrontMatter {
+            title: title.into(),
+            source: None,
+        }
+    }
+
+    /// Records `source` (the file name) in the front matter.
+    #[must_use]
+    pub fn source(mut self, source: impl Into<String>) -> Self {
+        self.source = Some(source.into());
+        self
+    }
 }
 
 /// The title and author of the document summary (`Document::summary`), decoded with

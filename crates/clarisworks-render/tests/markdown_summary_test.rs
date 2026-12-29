@@ -4,17 +4,11 @@
 mod support;
 
 use clarisworks::{parse, Encoding};
-use clarisworks_render::markdown_writer::{render_markdown_with, FrontMatter, MarkdownOptions};
+use clarisworks_render::internals::markdown_writer::{render_markdown_with, FrontMatter, MarkdownOptions};
 use support::summary::file_with_summary;
 
 fn with_front_matter() -> MarkdownOptions {
-    MarkdownOptions {
-        front_matter: Some(FrontMatter {
-            title: "file-name".into(),
-            source: None,
-        }),
-        ..MarkdownOptions::default()
-    }
+    MarkdownOptions::default().front_matter(FrontMatter::new("file-name"))
 }
 
 #[test]

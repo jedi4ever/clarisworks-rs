@@ -12,9 +12,6 @@ use clarisworks_render::HtmlImages;
 ///
 /// The renderer's message when the document cannot be laid out.
 pub fn document_html(doc: &Document, encoding: Encoding, images: HtmlImages) -> Result<String, String> {
-    let options = clarisworks_render::RenderOptions {
-        images,
-        ..crate::clock::render_options()?
-    };
+    let options = crate::clock::render_options()?.images(images);
     clarisworks_render::render_html_with(doc, encoding, &options).map_err(|e| e.to_string())
 }

@@ -1,4 +1,4 @@
-//! `cwk md`: the document as Markdown (`clarisworks_render::markdown_writer`, ADR 0026), on
+//! `cwk md`: the document as Markdown (`clarisworks_render::render_markdown_with`, ADR 0026), on
 //! stdout or in a file; pictures written like `cwk images` and linked, embedded, or left
 //! as placeholders.
 
@@ -6,9 +6,7 @@ use crate::args::{Command, ImageFormat};
 use crate::bitmap_export::render_bitmaps;
 use crate::image_export::{file_stem, render_pictures, write_all, RenderedImage};
 use clarisworks::{Document, PictureKind};
-use clarisworks_render::markdown_writer::{
-    render_markdown_with, FrontMatter, MarkdownOptions, MediaLinks, MediaMode,
-};
+use clarisworks_render::{render_markdown_with, FrontMatter, MarkdownOptions, MediaLinks, MediaMode};
 use std::path::{Path, PathBuf};
 
 /// Converts `doc`; returns the Markdown (no `--out`) or the message to print.
@@ -27,16 +25,18 @@ pub fn export_markdown(doc: &Document, command: &Command) -> Result<String, Stri
     let source = Path::new(&command.path)
         .file_name()
         .map(|n| n.to_string_lossy().into_owned());
-    let options = MarkdownOptions {
-        html_inline: flags.html_inline,
-        guess_headings: !flags.no_heading_guess,
-        headers: flags.headers,
-        front_matter: flags.front_matter.then(|| FrontMatter {
-            title: stem.clone(),
-            source,
-        }),
-        media,
-    };
+    let mut options = MarkdownOptions::default()
+        .html_inline(flags.html_inline)
+        .guess_headings(!flags.no_heading_guess)
+        .headers(flags.headers)
+        .media(media);
+    if flags.front_matter {
+        let front_matter = FrontMatter::new(stem.clone());
+        options = options.front_matter(match source {
+            Some(source) => front_matter.source(source),
+            None => front_matter,
+        });
+    }
     let markdown = render_markdown_with(doc, command.encoding.resolve(doc), &options);
     for warning in &markdown.warnings {
         eprintln!("cwk: warning: {warning}");
@@ -125,11 +125,7 @@ pub fn markdown_media(
         .iter()
         .map(|_| other_names.next().flatten())
         .collect();
-    let links = MediaLinks {
-        pictures: picture_links,
-        bitmaps,
-        postscript,
-    };
+    let links = MediaLinks::new(picture_links, bitmaps, postscript);
     Ok((links, pictures.into_iter().chain(others).collect()))
 }
 

@@ -14,10 +14,7 @@ pub fn render_options() -> Result<RenderOptions, String> {
         Ok(text) => parse_now(&text)?,
         Err(_) => conversion_time(jiff::ZonedDateTime::now().datetime()),
     };
-    Ok(RenderOptions {
-        now: Some(now),
-        ..RenderOptions::default()
-    })
+    Ok(RenderOptions::default().now(now))
 }
 
 /// A `CWK_NOW` value: an ISO 8601 civil date-time, or a date alone (midnight).

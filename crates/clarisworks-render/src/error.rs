@@ -4,6 +4,7 @@ use std::fmt;
 
 /// A rendering failure (parsing errors are reported by `clarisworks::parse` before this).
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum RenderError {
     /// A bundled font could not be parsed.
     Fonts,

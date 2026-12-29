@@ -4,7 +4,7 @@
 mod support;
 
 use clarisworks::{parse, Encoding};
-use clarisworks_render::build::{reading_order, FlowBlock};
+use clarisworks_render::internals::build::{reading_order, FlowBlock};
 use support::pict::{embedded, pict_v2};
 use support::{document, text_frame, TextFrameSpec};
 

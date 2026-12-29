@@ -17,6 +17,8 @@ const pdf = cwk.renderPdf(header, "mac-roman");
 assert.ok(pdf instanceof Uint8Array);
 assert.strictEqual(new TextDecoder().decode(pdf.subarray(0, 5)), "%PDF-");
 assert.strictEqual(cwk.renderMarkdown(header, "auto"), "");
+const svg = cwk.renderSvg(header, "auto");
+assert.ok(Array.isArray(svg) && svg.length === 1 && svg[0].startsWith("<svg "));
 // The static web viewer's API (ADR 0032): one parse, every tab.
 const viewer = new cwk.ViewerDocument(header, "letter.cwk");
 viewer.setClock(2026, 7, 3, 9, 5, 0);
@@ -25,6 +27,7 @@ assert.ok(viewer.html("auto", true).includes('class="page"'));
 assert.ok(viewer.html("auto", false).includes('class="page"'));
 assert.strictEqual(viewer.text("auto"), "");
 assert.strictEqual(new TextDecoder().decode(viewer.pdf("auto").subarray(0, 5)), "%PDF-");
+assert.deepStrictEqual(viewer.svg("auto"), svg);
 assert.strictEqual(viewer.tables("auto").length, 0);
 assert.strictEqual(viewer.pictures().length, 0);
 assert.throws(() => viewer.text("ebcdic"), /unknown encoding/);

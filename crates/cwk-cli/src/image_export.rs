@@ -3,7 +3,6 @@
 
 use crate::args::ImageFormat;
 use clarisworks::{Picture, PictureFormat, PictureKind, QuickTimeImage};
-use clarisworks_render::pict::DECODED_QUICKTIME_CODECS;
 use clarisworks_render::RenderError;
 use std::path::Path;
 
@@ -80,7 +79,7 @@ pub fn render_pictures(
 /// other `QTIM` image as its raw data (`.pdf` for `'PDF '`, else `.bin`), a PICT as PNG or `.pct`. A
 /// QuickTime codec without a decoder is never drawn (it would come out black).
 fn render_one(picture: &Picture, format: ImageFormat) -> (Vec<u8>, &'static str, String) {
-    let undecoded = picture.quicktime.as_ref().filter(|q| !decodable(picture, q));
+    let undecoded = (picture.quicktime.as_ref()).filter(|_| !clarisworks_render::has_decoder(picture));
     let warning = |image: &QuickTimeImage| {
         format!(
             "{}; QuickTime '{}' image has no decoder, kept as stored",
@@ -110,13 +109,6 @@ fn render_one(picture: &Picture, format: ImageFormat) -> (Vec<u8>, &'static str,
             "pct",
             format!("{}; could not decode: {e}", describe(picture)),
         ),
-    }
-}
-
-fn decodable(picture: &Picture, image: &QuickTimeImage) -> bool {
-    match picture.format {
-        PictureFormat::QuickTimeRecord => image.is_jpeg(),
-        PictureFormat::Pict => DECODED_QUICKTIME_CODECS.contains(&image.codec.as_str()),
     }
 }
 

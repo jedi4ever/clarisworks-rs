@@ -33,6 +33,24 @@ fn opens_a_header_only_file_and_serves_every_tab() {
 }
 
 #[test]
+fn svg_gives_one_page_per_layout_page_as_render_svg_does() {
+    let doc = OpenedDocument::open(&minimal_header(), "letter.cwk").unwrap();
+    let pages = doc.svg("auto").unwrap();
+    assert_eq!(pages.len(), 1);
+    assert!(
+        pages[0].starts_with("<svg xmlns=\"http://www.w3.org/2000/svg\""),
+        "{}",
+        pages[0]
+    );
+    let parsed = clarisworks::parse(&minimal_header()).unwrap();
+    assert_eq!(
+        pages,
+        clarisworks_render::render_svg(&parsed, clarisworks::Encoding::MacRoman)
+    );
+    assert!(doc.svg("ebcdic").is_err());
+}
+
+#[test]
 fn refuses_bad_input_and_unknown_encodings() {
     assert!(OpenedDocument::open(b"not a cwk file", "x").is_err());
     let doc = OpenedDocument::open(&minimal_header(), "x").unwrap();
