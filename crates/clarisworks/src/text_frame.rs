@@ -51,7 +51,8 @@ pub fn parse_text_frame(reader: &ByteReader, offset: usize, generation: Generati
     let blocks = read_blocks(reader, zone_end, BLOCKS_BEFORE_CHUNKS + chunk_count)?;
     let runs = parse_runs(blocks[1].body, generation)?;
     let descriptors = parse_descriptors(blocks[3].body, chunk_count)?;
-    let mut text = Vec::with_capacity(char_count + 1);
+    // Reserve what the chunks hold, never what the (unchecked) count field says.
+    let mut text = Vec::with_capacity(blocks[BLOCKS_BEFORE_CHUNKS..].iter().map(|b| b.body.len()).sum());
     for (descriptor, chunk) in descriptors.iter().zip(&blocks[BLOCKS_BEFORE_CHUNKS..]) {
         if chunk.body.len() != usize::from(descriptor.length) {
             return None;
