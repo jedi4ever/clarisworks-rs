@@ -8,7 +8,7 @@ use crate::bitmap::find_bitmaps;
 use crate::byte_reader::ByteReader;
 use crate::graphics::find_graphics_zones;
 use crate::limits::{LimitExceeded, LimitKind, Limits};
-use crate::picture::find_pictures;
+use crate::picture::{find_pictures, QuickTimeImage};
 use crate::postscript::find_postscript;
 use crate::text_frame::parse_text_frame;
 use crate::{parse_header, Document, ParseError};
@@ -76,6 +76,15 @@ pub fn parse_with(bytes: &[u8], limits: &Limits) -> Result<Document, LimitedPars
     }
     let pictures = find_pictures(&reader, bytes.len());
     limits.check(LimitKind::Pictures, pictures.len())?;
+    let largest_image = pictures
+        .iter()
+        .filter_map(|p| p.quicktime.as_ref())
+        .map(QuickTimeImage::pixels)
+        .max();
+    limits.check(
+        LimitKind::QuickTimePixels,
+        usize::try_from(largest_image.unwrap_or(0)).unwrap_or(usize::MAX),
+    )?;
     let graphics = find_graphics_zones(&reader, header.generation, &text_frames, limits)?;
     let (spreadsheets, databases) = crate::table::find_tables(&reader, header.generation_byte);
     let styles = crate::style::parse_styles(&reader, bytes.len(), header.generation);

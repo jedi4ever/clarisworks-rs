@@ -10,6 +10,7 @@ use crate::graphics::geometry::Point;
 use crate::graphics::object::ObjectKind;
 use crate::graphics::polygon::parse_polygon;
 use crate::graphics::record::{Record, RecordType};
+use crate::picture::parse_quicktime_record;
 use crate::text_blocks::{read_block, Block};
 use crate::Generation;
 
@@ -30,7 +31,13 @@ pub fn read_group_data(reader: &ByteReader, start: usize, records: &mut [Record]
             RecordType::Polygon | RecordType::OldTextBox => 1,
             RecordType::Chart if generation == Generation::ClarisWorks1 => 1,
             RecordType::Picture | RecordType::Movie | RecordType::Chart => 2,
-            RecordType::QuickTime => return,
+            RecordType::QuickTime => {
+                let Some(next) = quicktime_record(reader, at, &mut empty_block_seen, record) else {
+                    return;
+                };
+                at = next;
+                0
+            }
             _ => 0,
         };
         if needed > 0 {
@@ -78,6 +85,27 @@ fn fill(record: &mut Record, block: &Block, body_offset: usize) {
         }
         _ => {}
     }
+}
+
+/// A QuickTime object's data is a `QTIM` record, not a block (libmwaw
+/// `readGroupData` then `readQTimeData`), after at most one zero word; returns
+/// the offset after it.
+fn quicktime_record(
+    reader: &ByteReader,
+    at: usize,
+    empty_block_seen: &mut bool,
+    record: &mut Record,
+) -> Option<usize> {
+    let mut at = at;
+    if reader.u32_at(at) == Some(0) && !*empty_block_seen {
+        *empty_block_seen = true;
+        at += 4;
+    }
+    let picture = parse_quicktime_record(reader, at)?;
+    if let ObjectKind::QuickTime { data_offset } = &mut record.object.kind {
+        *data_offset = Some(at);
+    }
+    Some(at + picture.data.len())
 }
 
 /// Skips the group header struct, its int lists and the optional second
