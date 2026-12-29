@@ -23,6 +23,7 @@ mod header;
 mod layout;
 mod limits;
 mod picture;
+mod picture_source;
 mod plain_text;
 mod postscript;
 mod style;
@@ -48,6 +49,7 @@ pub use header::{parse_header, DocumentKind, Generation, Header};
 pub use layout::{PageLayout, PlacedObject};
 pub use limits::{LimitExceeded, LimitKind, Limits};
 pub use picture::{Frame, Picture, PictureKind};
+pub use picture_source::{at_source_resolution, source_frame};
 pub use postscript::PostScript;
 pub use style::{
     font_encoding, mac_font_name, palette_color, Alignment, FontEncoding, FontName, LineSpacing, Margins,

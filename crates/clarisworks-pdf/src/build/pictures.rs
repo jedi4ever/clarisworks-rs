@@ -12,10 +12,17 @@ const PLACEHOLDER_GREY: Rgb = Rgb {
     blue: 160,
 };
 
-/// Decodes PICT data (without the 512-byte file header) to RGBA pixels.
+/// Largest canvas a picture is decoded at its source resolution (pixels); bigger ones are
+/// decoded at their 72 dpi frame.
+const MAX_SOURCE_PIXELS: u64 = 16_000_000;
+
+/// Decodes PICT data (without the 512-byte file header) to RGBA pixels. Pictures with an
+/// extended header are drawn on their source rectangle (their native resolution), which
+/// the caller scales into the frame (`docs/format/pictures.md`).
 #[must_use]
 pub fn decode_pict(data: &[u8]) -> Option<RgbaImage> {
-    let image = oxideav_pict::decode(data).ok()?;
+    let data = clarisworks::at_source_resolution(data, MAX_SOURCE_PIXELS);
+    let image = oxideav_pict::decode(&data).ok()?;
     let pixels = image.to_rgba8();
     let (width, height) = (image.width(), image.height());
     let expected = usize::try_from(u64::from(width) * u64::from(height) * 4).ok()?;
@@ -54,3 +61,7 @@ pub fn fitted_size(media: &MediaBlock, area: Rect) -> (f32, f32) {
     let scale = (area.width / width).min(area.height / height).min(1.0);
     (width * scale, height * scale)
 }
+
+#[cfg(test)]
+#[path = "pictures_test.rs"]
+mod tests;

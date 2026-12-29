@@ -38,6 +38,22 @@ entry length of picture length + 5.
   with `ff`
 - offsets inside an accepted picture are not searched again
 
+## Extended version 2 header: source rectangle
+
+After the `0c00` header opcode, a version word `ff fe` marks the extended header (Inside
+Macintosh: Imaging With QuickDraw, A-22): reserved word, horizontal and vertical resolution
+(Fixed, bytes 20 and 24 of the PICT data), the **source rectangle** (bytes 28–35: top, left,
+bottom, right) and a reserved long. The drawing opcodes use the source rectangle's
+coordinates (the native resolution); the frame at bytes 2–9 is the same picture at 72 dpi.
+**corpus (private set):** 1,140 of 1,613 version 2 pictures in 258 files have a source
+rectangle bigger than the frame (990 of them at 200 dpi); scanned photos and maps.
+
+`oxideav-pict 0.0.8` draws onto the frame without scaling, so those pictures showed their
+top-left part, 1.5–3x enlarged (or nothing: `NoRaster` when no opcode touched the frame).
+`picture_source.rs` (`at_source_resolution`) rewrites the frame to the source rectangle
+before decoding (canvas capped at 16 Mpx); the renderer then scales the image into the
+picture's frame. Upstream: [../learnings/upstream-issues.md](../learnings/upstream-issues.md).
+
 ## Not covered
 
 - Bitmap zones are not PICT: see [bitmaps.md](bitmaps.md) (`Document.bitmaps`).
