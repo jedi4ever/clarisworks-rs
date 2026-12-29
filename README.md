@@ -27,6 +27,8 @@ and byte experiments, and every step is checked against libmwaw's output on 349 
 | Character runs (font id, face, size) | done |
 | Encodings: Mac Roman, Windows-1252, Shift-JIS (chosen by caller) | done |
 | Pictures: embedded PICT and the saved preview, exported as PNG or PICT | done |
+| Painting bitmaps (PNG) and embedded EPS (`.eps`) | done |
+| Fuzzing: cargo-fuzz target + stable mutation test | done |
 | Footnote / field tokens, paragraph rulers, font names | next (see roadmap) |
 | Frame placement, drawings, spreadsheets, databases, charts | planned |
 
@@ -46,9 +48,12 @@ cargo build --release -p cwk-cli
 
 `cwk images` writes `<name>-picture-<n>.png` for every embedded picture and
 `<name>-preview.png` for the thumbnail the application saved (skip it with `--no-preview`).
+Painting bitmaps become `<name>-bitmap-<n>.png` and embedded EPS graphics
+`<name>-eps-<n>.eps` (copied unchanged).
 Pictures the PNG decoder cannot handle are written as `.pct` instead, and the output says so.
-On the corpus: 182 pictures, 175 as PNG, and every picture libmwaw extracts is found
-(see [reports/images.md](reports/images.md)).
+On the corpus: 182 pictures (175 as PNG), 594 bitmaps and 2 EPS programs; every picture libmwaw
+extracts is found (see [reports/images.md](reports/images.md)). The 7 PICT fallbacks are an
+upstream decoder bug ([docs/learnings/oxideav-pict-bug.md](docs/learnings/oxideav-pict-bug.md)).
 
 To extract every picture from a folder of old documents:
 
@@ -74,6 +79,7 @@ WebAssembly: `make wasm`, then `wasm-bindgen --target web` on
 make check          # all formatters, linters, the 200-line limit and every test (see Linting)
 make corpus oracle  # fetch the sample files and libmwaw's text for them (not committed)
 make differential   # compare text and pictures with libmwaw: reports/differential.md, images.md
+make fuzz           # cargo-fuzz on parse (nightly + cargo-fuzz; docs/fuzzing.md)
 make coverage       # needs scripts/build-libmwaw-debug.sh; writes reports/coverage.md
 ```
 

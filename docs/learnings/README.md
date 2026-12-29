@@ -7,3 +7,4 @@ Facts gathered while building this, with sources and dates.
 | [prior-art.md](prior-art.md) | existing parsers, specs and tools; what each covers and lacks |
 | [corpus.md](corpus.md) | where the sample files come from and what they contain |
 | [reference-tools.md](reference-tools.md) | libmwaw tools and the full-debug dump used as references |
+| [oxideav-pict-bug.md](oxideav-pict-bug.md) | why 7 PICTs do not decode: `fontName` length; upstream issue draft (not filed) |
