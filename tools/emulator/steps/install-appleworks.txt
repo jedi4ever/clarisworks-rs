@@ -1,0 +1,24 @@
+# Install AppleWorks 6.0.4 from the original CD (Z691-2722-A) onto Macintosh HD.
+# Precondition: prepare_system.sh output booted with the CD attached (boot.sh RUN aw601.iso);
+# the Finder opens the CD window at the top left on its own.
+# Checkpoints are mean colours of screen boxes measured on the first recorded run.
+
+expect cd-window-installer-icon 48 200 32 32 151 151 146 10 240
+click 64 215 2
+expect splash 292 190 440 360 232 231 230 10 90
+keys ret
+expect license 200 210 620 330 211 211 212 10 60
+# Accept
+click 762 558
+expect easy-install-text 285 296 455 130 234 234 234 8 60
+# Install on Macintosh HD (the default location; needs about 55 MB)
+keys ret
+expect restart-warning-stop-icon 350 340 30 30 223 75 70 20 60
+keys ret
+expect success-icon 320 338 34 32 130 122 132 15 900
+# Quit the installer (no restart), then Special > Shut Down
+click 597 440
+expect finder-menu-bar 0 0 1024 20 194 194 194 6 60
+click 246 9
+sleep 1
+click 270 136

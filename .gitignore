@@ -3,3 +3,12 @@
 /vendor-build
 __pycache__/
 *.pyc
+# Emulator (tools/emulator): Apple software, disk images and print output never go in git.
+*.dsk
+*.img
+*.iso
+*.hda
+*.qcow2
+*.7z
+*.ps
+*.pcap
