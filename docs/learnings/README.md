@@ -12,3 +12,4 @@ Facts gathered while building this, with sources and dates.
 | [upstream-issues.md](upstream-issues.md) | bugs found in libmwaw, oxideav-pict, fmptools: evidence and status, to report upstream |
 | [visual-checks.md](visual-checks.md) | saved preview thumbnails vs our renders: method, limits, findings |
 | [libmwaw-parity.md](libmwaw-parity.md) | every ClarisWorks feature libmwaw reads or emits vs ours, with corpus usage counts; what is next |
+| [demand.md](demand.md) | what users and archives ask for, other tools, what it means for the roadmap |
