@@ -50,7 +50,7 @@ it, or no file uses it). Effort: S (hours), M (a day), L (days).
 | list labels: bullet, diamond, checkbox, Harvard, legal, A., a., 1., I., i., leader | ruler label type and level (v4–6), `updateListLevel`; emit list levels | read: 15 / 9 (bullet 12 / 9, numbered 9 / 6); emit ordered 5 / 0, unordered 9 / 0 | **done**: `Ruler.list` (15 / 15 files as libmwaw); labels in PDF/HTML; plain text without labels, as libmwaw | – |
 | outline levels, collapsed / hidden topics | paragraph-run flags (printed only) | read level: 4 / 0; collapsed 0 / 0 | missing (libmwaw does not emit it either) | S |
 | named paragraph styles | `getRulerName` (disabled in libmwaw) | read: 332 / 1367 | done (`StyleSheet`, names) | – |
-| character styles (`CHAR` list) | `readStyleFonts` | read: 332 / 1367 | partial (style ids kept, `CHAR` records not decoded) | M |
+| character styles (`CHAR` list) | `readStyleFonts` | read: 332 / 1367 | partial: records decoded for spreadsheet cells (`Cell.font`); text runs carry their own font | S |
 | footnote tokens, merge fields, graphic tokens | `readTokens` | read: 92 / 622 | done | – |
 | page number, section number, page count fields | token kind 2; emit `PageNumber` / `PageCount` | emit page number 19 / 536, page count 4 / 0 | done in headers/footers; flowing text drops them | M |
 | date and time fields (`0x04`, `0x05`) | emit `Date`, `Time` (`%H:%M`) fields | emit date: 18 / 98; time: 0 / 0 | **done**: empty in plain text (as libmwaw); PDF/HTML show the conversion moment (`RenderOptions::now`, ADR 0024) | – |
@@ -69,7 +69,7 @@ it, or no file uses it). Effort: S (hours), M (a day), L (days).
 | horizontal alignment per cell | `CellFormat.m_hAlign` | emit: 47 / 7 | **done**: `CellFormat.alignment`, used by the PDF/HTML table | – |
 | wrap, locked | `CellFormat` | not counted | model done (`CellFormat.wrap`, `locked`); wrap not drawn | S |
 | borders per cell | `CellFormat.m_borders` | emit: see graphics2 branch | graphics2 branch | – |
-| fill colour, cell font | style → graphic style / font | emit fill 11 / 7, bold 48 / 7 | graphics2 branch (fills); fonts missing | M |
+| fill colour, cell font | style → graphic style / font | emit fill 11 / 7, bold 48 / 7 | graphics2 branch (fills); **fonts done**: `Cell.font` from the `CHAR` list, PDF/HTML | – |
 | column widths | `SpreadsheetCol` (256 bytes in the zone) | emit non-default widths: 92 / 7 | **done**: `Spreadsheet.column_widths` (equal to libmwaw in 50 / 50), PDF/HTML | – |
 | row heights | `readRowHeightZone` | emit non-default heights: 42 / 0 | **done**: `Spreadsheet.row_heights` (49 / 50 equal, 1 hidden-row difference), PDF/HTML, hidden rows left out | – |
 | `SpreadsheetZone1` (row/column pairs), `SpreadsheetZone2` | read, meaning unknown | read: 43 / 0, 65 / 7 | n/a | – |
@@ -114,5 +114,4 @@ Ranked by files that use the feature (public + private) and are still missing or
 | bookmarks and URL marks | 36 / 0 | libmwaw does not emit them either; would become PDF links |
 | character styles (`CHAR` records) | 332 / 1367 lists, usage unknown | the run's font already carries the effect; useful for DOCX export |
 | footnotes at the page bottom | 3 / 46 | layout work |
-| spreadsheet cell fonts | 48 / 7 | the cell style's font id (`CHAR` list) needs decoding first |
 | presentations, AW6 tables, Zapf Dingbats / Wingdings | 0 / 0 | no sample file |

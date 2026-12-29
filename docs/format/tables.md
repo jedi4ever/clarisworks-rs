@@ -117,6 +117,17 @@ output does (`%g` with a `$` or `%` suffix, dates `MM/DD/YYYY`). Dates show the 
 value (a value with a time of day is not rounded up; libmwaw rounds,
 [upstream L12](../learnings/upstream-issues.md)).
 
+## Cell fonts
+
+A v4–6 cell's style definition also names a character style (word at +18, an index into the
+style zone's `CHAR` list). `CHAR` records are 20 bytes: a word, six words not decoded, the font
+id (index into the font table), the face bits, the size in points and a palette colour index.
+Source: libmwaw `ClarisWksStyleManager::readStyleFonts`, `readFont`; corpus: 20-byte records
+in all 332 v4–6 files; libmwaw gives cells a non-default font in 48 public and 7 private files
+(bold, colours such as the stationery's blue input cells). Model: `Cell.font` (a `CharRun`);
+the PDF/HTML table draws the cell text in it, rows as high as their largest text when no
+height is stored.
+
 ## Column widths and row heights
 
 - **Widths:** 256 bytes inside the spreadsheet `DSET` zone, from tag +76 (generations 2–5) or

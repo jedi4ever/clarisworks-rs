@@ -49,6 +49,32 @@ pub fn shown_number(value: f64, format: CellFormat) -> Option<String> {
     Some(text)
 }
 
+/// A general-format number as a cell shows it: whole numbers in full (below 10^15), others
+/// with up to ten significant digits, scientific notation only for very large or small ones.
+#[must_use]
+pub fn shown_general(value: f64) -> String {
+    if value.fract() == 0.0 && value.abs() < 1e15 {
+        return format!("{value:.0}");
+    }
+    let exponent: f64 = if value == 0.0 {
+        0.0
+    } else {
+        value.abs().log10().floor()
+    };
+    if !(-5.0..15.0).contains(&exponent) {
+        return general_number(value);
+    }
+    // 0 ≤ 9 − exponent ≤ 14: a small whole number.
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    let decimals = (9.0 - exponent).max(0.0) as usize;
+    let text = format!("{value:.decimals$}");
+    if text.contains('.') {
+        text.trim_end_matches('0').trim_end_matches('.').to_string()
+    } else {
+        text
+    }
+}
+
 /// `value` the way libmwaw's text output writes this format: `%g` with a `%` or `$`
 /// suffix, dates as `MM/DD/YYYY`, times as `HH:MM:SS`; `None` for general.
 #[must_use]

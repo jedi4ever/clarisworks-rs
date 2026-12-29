@@ -1,4 +1,4 @@
-use super::{libmwaw_text_number, shown_number};
+use super::{libmwaw_text_number, shown_general, shown_number};
 use crate::table::cell_format::{CellFormat, DateFormat, NumberFormat, TimeFormat};
 
 fn format(number: NumberFormat, digits: u8) -> CellFormat {
@@ -70,4 +70,13 @@ fn libmwaw_text_writes_g_with_suffixes() {
     let date = format(NumberFormat::Date(DateFormat::Numeric), 0);
     assert_eq!(libmwaw_text_number(34_352.0, date).unwrap(), "01/19/1998");
     assert_eq!(libmwaw_text_number(2.5, format(NumberFormat::Fixed, 2)), None);
+}
+
+#[test]
+fn general_numbers_show_whole_numbers_in_full() {
+    assert_eq!(shown_general(1_214_950.0), "1214950");
+    assert_eq!(shown_general(-42.0), "-42");
+    assert_eq!(shown_general(0.117_457_816_794_304), "0.1174578168");
+    assert_eq!(shown_general(1234.5), "1234.5");
+    assert_eq!(shown_general(0.1 + 0.2), "0.3");
 }

@@ -65,6 +65,8 @@ pub struct Cell {
     pub style_id: i16,
     /// How the cell shows its number (resolved through `style_id` in v4–6).
     pub format: super::cell_format::CellFormat,
+    /// The font of a v4–6 cell's style (font id, face, size, colour), when it has one.
+    pub font: Option<crate::CharRun>,
 }
 
 /// Builds a number from stored integer bytes (big-endian, signed).

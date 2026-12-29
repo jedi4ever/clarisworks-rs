@@ -88,12 +88,7 @@ pub fn parse_with(bytes: &[u8], limits: &Limits) -> Result<Document, LimitedPars
     let graphics = find_graphics_zones(&reader, header.generation, &text_frames, limits)?;
     let (mut spreadsheets, databases) = crate::table::find_tables(&reader, header.generation_byte);
     let styles = crate::style::parse_styles(&reader, bytes.len(), header.generation);
-    crate::table::resolve_cell_formats(
-        &mut spreadsheets,
-        &styles.sheet,
-        &styles.cell_formats,
-        header.generation_byte,
-    );
+    crate::table::resolve_cell_styles(&mut spreadsheets, &styles, header.generation_byte);
     crate::style::resolve_rulers(&mut text_frames, &styles, header.generation);
     Ok(Document {
         header,

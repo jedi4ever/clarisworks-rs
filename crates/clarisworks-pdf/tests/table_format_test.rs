@@ -58,3 +58,23 @@ fn cells_show_formatted_numbers_and_their_alignment() {
     let segment = &date.lines[0].segments[0];
     assert!(segment.x - date.rect.x < 4.0, "left-aligned date");
 }
+
+#[test]
+fn cells_use_the_font_of_their_style() {
+    let cells = [stored(0, 0, styled_cell_v5(1, 0, &1234i32.to_be_bytes()))];
+    let cells = cells_of(&styled_spreadsheet(
+        &cells,
+        &[cell_format_record(0, 0, 0, false, false)],
+    ));
+    let style = &cells[0].lines[0].segments[0].style;
+    assert!(style.bold);
+    assert!((style.size - 10.0).abs() < 0.01);
+    assert_eq!(
+        style.color,
+        clarisworks_pdf::style::Rgb {
+            red: 0,
+            green: 0x99,
+            blue: 0xff
+        }
+    );
+}

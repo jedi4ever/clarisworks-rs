@@ -111,3 +111,29 @@ fn truncating_a_styled_sheet_never_panics() {
         let _ = parse(&file[..len]);
     }
 }
+
+#[test]
+fn cells_take_the_font_of_their_style() {
+    let cells = [stored(0, 0, styled_cell_v5(1, 0, &7i32.to_be_bytes()))];
+    let doc = parse(&styled_spreadsheet(
+        &cells,
+        &[cell_format_record(0, 0, 0, false, false)],
+    ))
+    .unwrap();
+    let font = doc
+        .main_spreadsheet()
+        .unwrap()
+        .cell(0, 0)
+        .unwrap()
+        .font
+        .expect("font");
+    assert_eq!((font.font_id, font.size, font.face.bold()), (0, 10, true));
+    assert_eq!(
+        font.color,
+        Some(clarisworks::Rgb {
+            r: 0,
+            g: 0x99,
+            b: 0xff
+        })
+    );
+}

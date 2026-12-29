@@ -18,9 +18,14 @@ pub fn cell_style(bold: bool) -> TextStyle {
     }
 }
 
+/// The style a grid cell's text is drawn in: its own font, else [`cell_style`].
+pub fn grid_cell_style(cell: &GridCell) -> TextStyle {
+    cell.style.unwrap_or_else(|| cell_style(cell.bold))
+}
+
 /// Advance width of the cell's text on one line.
 pub fn text_width(cell: &GridCell, measure: &dyn TextMeasure) -> f32 {
-    let style = cell_style(cell.bold);
+    let style = grid_cell_style(cell);
     cell.text.chars().map(|c| measure.advance(&style, c)).sum()
 }
 
@@ -55,7 +60,7 @@ pub fn cell_room(row: &[GridCell], column: usize, width: f32, following: &[f32],
 /// The cell as one paragraph in its format's alignment; general: numbers right-aligned,
 /// text left-aligned.
 pub fn cell_paragraph(cell: &GridCell) -> Paragraph {
-    let style = cell_style(cell.bold);
+    let style = grid_cell_style(cell);
     Paragraph {
         runs: vec![StyledText::plain(cell.text.clone(), style)],
         format: ParagraphFormat {

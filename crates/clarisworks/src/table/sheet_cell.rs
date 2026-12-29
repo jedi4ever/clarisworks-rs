@@ -36,6 +36,7 @@ pub fn parse_sheet_cell(reader: &ByteReader, slot: &CellSlot, generation_byte: u
         offset: slot.offset,
         style_id,
         format,
+        font: None,
     })
 }
 

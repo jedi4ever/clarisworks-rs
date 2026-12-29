@@ -2,6 +2,7 @@
 //! Decisions: ADR 0013; format notes: `docs/format/page-setup.md`,
 //! `docs/format/styles.md`.
 
+mod char_style;
 mod colors;
 mod end_table;
 mod font_encoding;
@@ -43,6 +44,8 @@ pub struct Styles {
     pub sheet: StyleSheet,
     /// Spreadsheet cell formats (`CELL` list, v4–6); style definitions index it.
     pub cell_formats: Vec<crate::CellFormat>,
+    /// Character styles (`CHAR` list, v4–6) as runs; style definitions index it.
+    pub character_fonts: Vec<crate::CharRun>,
 }
 
 /// Reads page setup, font names, rulers and named styles.
@@ -69,12 +72,17 @@ pub fn parse_styles(reader: &ByteReader, file_len: usize, generation: Generation
         .list(*b"CELL")
         .map(crate::table::parse_cell_formats)
         .unwrap_or_default();
+    let char_styles = zone
+        .list(*b"CHAR")
+        .map(|list| char_style::parse_char_styles(list, generation))
+        .unwrap_or_default();
     Styles {
         page,
         fonts,
         rulers,
         sheet,
         cell_formats,
+        character_fonts: char_styles,
     }
 }
 

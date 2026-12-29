@@ -31,7 +31,6 @@ pub use spreadsheet::Spreadsheet;
 pub use value::{Cell, CellValue};
 
 use crate::byte_reader::ByteReader;
-use crate::style::StyleSheet;
 pub(crate) use cell_format::parse_cell_formats;
 use cell_table::parse_cell_table;
 
@@ -106,24 +105,23 @@ fn table_zone(reader: &ByteReader, tag: usize) -> Option<TableZone> {
     })
 }
 
-/// Gives every v4–6 cell the format its style names (style lookup → definition →
-/// `CELL` record); cells whose style does not resolve keep the general format.
-pub fn resolve_cell_formats(
-    sheets: &mut [Spreadsheet],
-    styles: &StyleSheet,
-    formats: &[CellFormat],
-    generation_byte: u8,
-) {
+/// Gives every v4–6 cell the format and font its style names (style lookup → definition →
+/// `CELL` and `CHAR` records); cells whose style does not resolve keep the general format.
+pub fn resolve_cell_styles(sheets: &mut [Spreadsheet], styles: &crate::style::Styles, generation_byte: u8) {
     if generation_byte < 4 {
         return;
     }
+    let pick = |list: &[CellFormat], id: i16| usize::try_from(id).ok().and_then(|i| list.get(i)).copied();
     for cell in sheets.iter_mut().flat_map(|sheet| sheet.cells.iter_mut()) {
-        let format = styles
-            .style(cell.style_id)
-            .and_then(|style| usize::try_from(style.cell_format_id).ok())
-            .and_then(|id| formats.get(id));
-        if let Some(format) = format {
-            cell.format = *format;
+        let Some(style) = styles.sheet.style(cell.style_id) else {
+            continue;
+        };
+        if let Some(format) = pick(&styles.cell_formats, style.cell_format_id) {
+            cell.format = format;
         }
+        cell.font = usize::try_from(style.char_style_id)
+            .ok()
+            .and_then(|id| styles.character_fonts.get(id))
+            .copied();
     }
 }

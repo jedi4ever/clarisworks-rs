@@ -2,6 +2,9 @@
 
 ## 0.1.0 (unreleased)
 
+- Spreadsheet cell fonts: `Cell.font` (font, face, size, colour from the style's `CHAR`
+  record); the PDF/HTML table draws cells in it; general numbers show in full there
+  (`1214950`, not `1.21495e+06`).
 - List labels: `Ruler.list` (`ListLabel`, `ListStyle`: bullet, diamond, checkbox, leader,
   Harvard, legal, A./a./1./I./i.; outline level) from v4–6 rulers; PDF and HTML paragraphs start
   with their label, numbered per level. Plain text unchanged (libmwaw prints no labels).

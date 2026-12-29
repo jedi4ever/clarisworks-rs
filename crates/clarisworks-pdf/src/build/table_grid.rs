@@ -5,6 +5,8 @@
 //! the same values as `cwk text`. Numbers are flagged to be right-aligned. A database gets its
 //! field names as a header row, repeated on every page.
 
+use super::text_runs::run_style;
+use crate::style::TextStyle;
 use clarisworks::{CellAlignment, CellValue, Document, DocumentKind, Encoding, Spreadsheet};
 
 /// One cell's text and how it is drawn.
@@ -17,6 +19,8 @@ pub struct GridCell {
     pub bold: bool,
     /// The cell format's alignment (`General`: numbers right, text left).
     pub align: CellAlignment,
+    /// The font of the cell's style (spreadsheets); `None`: the default cell text style.
+    pub style: Option<TextStyle>,
 }
 
 /// Rows of cells; the first `header_rows` repeat at the top of every page.
@@ -36,7 +40,7 @@ pub fn main_table_grid(doc: &Document, encoding: Encoding) -> Option<Grid> {
     let grid = match doc.header.kind {
         DocumentKind::Spreadsheet => {
             let sheet = doc.main_spreadsheet()?;
-            let rows = sheet_rows(sheet, encoding);
+            let rows = sheet_rows(doc, sheet, encoding);
             let stored = |has: bool, count: usize, size: &dyn Fn(u32) -> f32| {
                 (has).then(|| {
                     (0..count)
@@ -70,6 +74,7 @@ pub fn main_table_grid(doc: &Document, encoding: Encoding) -> Option<Grid> {
                 numeric: false,
                 bold: true,
                 align: CellAlignment::General,
+                style: None,
             });
             let mut rows = vec![names.collect::<Vec<_>>()];
             if !db.records.is_empty() {
@@ -106,6 +111,7 @@ fn text_rows(text: &str, numeric: &[Vec<bool>]) -> Vec<Vec<GridCell>> {
                         .unwrap_or(false),
                     bold: false,
                     align: CellAlignment::General,
+                    style: None,
                 })
                 .collect()
         })
@@ -113,7 +119,7 @@ fn text_rows(text: &str, numeric: &[Vec<bool>]) -> Vec<Vec<GridCell>> {
 }
 
 /// Spreadsheet rows: each cell's shown text (number formats applied), one line.
-fn sheet_rows(sheet: &Spreadsheet, encoding: Encoding) -> Vec<Vec<GridCell>> {
+fn sheet_rows(doc: &Document, sheet: &Spreadsheet, encoding: Encoding) -> Vec<Vec<GridCell>> {
     sheet
         .rows()
         .map(|row| {
@@ -124,6 +130,7 @@ fn sheet_rows(sheet: &Spreadsheet, encoding: Encoding) -> Vec<Vec<GridCell>> {
                         numeric: is_number(&cell.value),
                         bold: false,
                         align: cell.format.alignment,
+                        style: cell.font.as_ref().map(|font| run_style(doc, font)),
                     })
                 })
                 .collect()

@@ -55,6 +55,7 @@ pub fn styled_spreadsheet(cells: &[StoredCell], formats: &[Vec<u8>]) -> Vec<u8> 
         .map(|i| (i as i16).to_be_bytes().to_vec())
         .collect();
     let lists = vec![
+        tagged_list(*b"CHAR", 20, &[&char_record(0, 0x1, 10, 10)]),
         tagged_list(*b"STYL", 28, &refs(&styles)),
         tagged_list(*b"CELL", 18, &refs(formats)),
         tagged_list(*b"LKUP", 2, &refs(&lookup)),
@@ -66,4 +67,13 @@ pub fn styled_spreadsheet(cells: &[StoredCell], formats: &[Vec<u8>]) -> Vec<u8> 
 
 fn refs(list: &[Vec<u8>]) -> Vec<&[u8]> {
     list.iter().map(Vec::as_slice).collect()
+}
+
+/// One `CHAR` record (20 bytes): a word, six words, font id, face bits, size, colour index.
+pub fn char_record(font: u16, face: u16, size: u8, color: u8) -> Vec<u8> {
+    let mut out = vec![0xff, 0xff, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0];
+    out.extend_from_slice(&font.to_be_bytes());
+    out.extend_from_slice(&face.to_be_bytes());
+    out.extend_from_slice(&[size, color]);
+    out
 }

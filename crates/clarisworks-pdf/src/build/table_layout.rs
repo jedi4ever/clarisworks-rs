@@ -7,8 +7,8 @@
 //! later pages, the way ClarisWorks prints a wide sheet: every band of columns is printed
 //! down all its rows before the next band starts.
 
-use super::table_cells::{cell_paragraph, cell_room, cell_style, spills, text_width};
-use super::table_grid::Grid;
+use super::table_cells::{cell_paragraph, cell_room, cell_style, grid_cell_style, spills, text_width};
+use super::table_grid::{Grid, GridCell};
 use super::PlacedItem;
 use crate::layout::{lay_out_block, TextMeasure};
 use crate::model::{Rect, RenderItem, TableItem};
@@ -23,10 +23,14 @@ const PADDING: f32 = 3.0;
 #[must_use]
 pub fn grid_items(grid: &Grid, area: Rect, first_page: usize, measure: &dyn TextMeasure) -> Vec<PlacedItem> {
     let widths = column_widths(grid, area.width, measure);
-    let metrics = measure.metrics(&cell_style(false));
-    let line = metrics.ascent + metrics.descent + metrics.leading;
+    let lines: Vec<f32> = grid.rows.iter().map(|row| row_line(row, measure)).collect();
     let heights: Vec<f32> = (0..grid.rows.len())
-        .map(|row| grid.row_heights.get(row).copied().unwrap_or(line + 2.0 * PADDING))
+        .map(|row| {
+            grid.row_heights
+                .get(row)
+                .copied()
+                .unwrap_or(lines[row] + 2.0 * PADDING)
+        })
         .collect();
     let header = grid.header_rows.min(grid.rows.len());
     let body_rows: Vec<usize> = (header..grid.rows.len())
@@ -41,7 +45,7 @@ pub fn grid_items(grid: &Grid, area: Rect, first_page: usize, measure: &dyn Text
             let sizes = Sizes {
                 widths: &widths,
                 heights: &heights,
-                line,
+                lines: &lines,
             };
             let item = table_item(grid, &rows, &sizes, band.clone(), area, measure);
             items.push(PlacedItem {
@@ -76,7 +80,19 @@ fn row_pages(rows: &[usize], heights: &[f32], room: f32) -> Vec<Vec<usize>> {
 struct Sizes<'a> {
     widths: &'a [f32],
     heights: &'a [f32],
-    line: f32,
+    lines: &'a [f32],
+}
+
+/// The line height of a row: that of its largest cell text style.
+fn row_line(row: &[GridCell], measure: &dyn TextMeasure) -> f32 {
+    let line = |style| {
+        let metrics = measure.metrics(&style);
+        metrics.ascent + metrics.descent + metrics.leading
+    };
+    row.iter()
+        .filter(|cell| !cell.text.is_empty())
+        .map(|cell| line(grid_cell_style(cell)))
+        .fold(line(cell_style(false)), f32::max)
 }
 
 fn column_widths(grid: &Grid, max_width: f32, measure: &dyn TextMeasure) -> Vec<f32> {
@@ -130,9 +146,9 @@ fn table_item(
     let mut cells = Vec::new();
     let mut top = area.y;
     for &row in rows {
-        let row_height = sizes.heights[row];
+        let (row_height, line) = (sizes.heights[row], sizes.lines[row]);
         // Stored rows can be lower than the text with padding: the text keeps its line.
-        let pad = PADDING.min(((row_height - sizes.line) / 2.0).max(0.0));
+        let pad = PADDING.min(((row_height - line) / 2.0).max(0.0));
         let mut x = area.x;
         for (index, (column, width)) in band.clone().zip(&column_widths).enumerate() {
             let cell = &grid.rows[row][column];
@@ -143,7 +159,7 @@ fn table_item(
                     x: x + PADDING,
                     y: top + pad,
                     width: room - 2.0 * PADDING,
-                    height: (row_height - 2.0 * pad).max(sizes.line),
+                    height: (row_height - 2.0 * pad).max(line),
                 };
                 cells.push(lay_out_block(rect, &[cell_paragraph(cell)], measure));
             }
