@@ -25,6 +25,12 @@ pub enum Inline {
     NoteRef(u16),
     /// An inline graphic: indexes into `Document::pictures`.
     Pictures(Vec<usize>),
+    /// The start of a link's text: the link's index into `Document::marks`.
+    LinkStart(u32),
+    /// The end of the link's text.
+    LinkEnd,
+    /// The place of a bookmark (its index into `Document::marks`).
+    Bookmark(u32),
 }
 
 /// One paragraph with its ruler.

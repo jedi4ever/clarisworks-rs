@@ -5,12 +5,14 @@ use super::blocks::render_paragraphs;
 use super::front_matter::front_matter;
 use super::headings::HeadingGuess;
 use super::inline::{render_inlines, InlineContext, NoteNumbers};
+use super::links::MarkdownLinks;
 use super::notes::definitions;
 use super::paragraphs::{frame_paragraphs, MdParagraph};
 use super::pictures::Media;
 use super::tables::{frame_tables, main_table, MarkdownTable};
 use super::{MarkdownDocument, MarkdownOptions};
 use crate::build::hooks::header_footer_frames;
+use crate::links::LinkTable;
 use clarisworks::{
     body_reading_order, text_reading_order, Document, DocumentKind, Encoding, FramePosition, TextPiece,
 };
@@ -47,6 +49,11 @@ pub fn write(doc: &Document, encoding: Encoding, options: &MarkdownOptions) -> M
     let mut warnings = Vec::new();
     let mut media = Media::new(doc, &options.media);
     let mut notes = NoteNumbers::default();
+    let table = LinkTable::from_document(doc, encoding);
+    let links = MarkdownLinks {
+        table: &table,
+        html_anchors: options.html_inline,
+    };
     {
         let mut picture = |index: usize| media.picture(index);
         let mut context = InlineContext {
@@ -54,6 +61,7 @@ pub fn write(doc: &Document, encoding: Encoding, options: &MarkdownOptions) -> M
             note_zones: &note_zones,
             notes: &mut notes,
             picture: &mut picture,
+            links: Some(links),
         };
         for part in &parts {
             match part {
@@ -77,6 +85,7 @@ pub fn write(doc: &Document, encoding: Encoding, options: &MarkdownOptions) -> M
         note_zones: &note_zones,
         notes: &mut notes,
         picture: &mut no_pictures,
+        links: Some(links),
     };
     let definitions = definitions(&mut context, &notes_of);
     let uncited: Vec<u16> = note_zones

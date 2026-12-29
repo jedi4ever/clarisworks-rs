@@ -14,6 +14,7 @@ use super::run_font::run_font_name;
 use super::sections::section_start;
 use crate::fonts::{width_for_font_name, MacFont};
 use crate::inline_object::OBJECT_CHARACTER;
+use crate::links::{mark_edges, marks_at};
 use crate::style::{Paragraph, StyledText, TextStyle};
 use clarisworks::{CharRun, Document, Encoding, TextFrame};
 
@@ -100,6 +101,7 @@ fn paragraph(context: &Context, range: std::ops::Range<usize>, page_break_before
         pages,
     } = *context;
     let mut runs: Vec<StyledText> = Vec::new();
+    let edges = mark_edges(doc, frame);
     let mut piece_start = range.start;
     let push = |runs: &mut Vec<StyledText>, text: String, at: usize| {
         if text.is_empty() {
@@ -113,7 +115,9 @@ fn paragraph(context: &Context, range: std::ops::Range<usize>, page_break_before
     };
     for offset in range.clone() {
         let byte = frame.text[offset];
-        let starts_run = offset > range.start && frame.runs.iter().any(|r| r.start as usize == offset);
+        let starts_run = offset > range.start
+            && (frame.runs.iter().any(|r| r.start as usize == offset)
+                || edges.binary_search(&offset).is_ok());
         let is_token = byte < 0x20 && byte != b'\t' && byte != b'\n';
         if starts_run || is_token {
             push(
@@ -151,14 +155,21 @@ fn paragraph(context: &Context, range: std::ops::Range<usize>, page_break_before
     }
 }
 
-/// The style of the run covering byte `offset` (the last run starting at or before it).
+/// The style of the run covering byte `offset` (the last run starting at or before it),
+/// with the link and bookmark over that byte.
 fn style_at(doc: &Document, frame: &TextFrame, offset: usize) -> TextStyle {
-    frame
+    let style = frame
         .runs
         .iter()
         .take_while(|run| run.start as usize <= offset)
         .last()
-        .map_or_else(TextStyle::default, |run| run_style(doc, run))
+        .map_or_else(TextStyle::default, |run| run_style(doc, run));
+    let marks = marks_at(doc, frame, offset);
+    TextStyle {
+        link: marks.link,
+        bookmark: marks.bookmark,
+        ..style
+    }
 }
 
 /// Face bits, size, family and colour of one character run.
@@ -178,6 +189,8 @@ pub fn run_style(doc: &Document, run: &CharRun) -> TextStyle {
         color: hooks::run_color(doc, run),
         width: run_width(doc, run),
         mac_font: run_font_name(doc, run).and_then(|name| MacFont::from_name(&name)),
+        link: None,
+        bookmark: None,
     }
 }
 

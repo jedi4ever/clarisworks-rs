@@ -34,6 +34,7 @@ fn render_with(inlines: &[Inline], html_underline: bool) -> String {
         note_zones: &[7, 9],
         notes: &mut notes,
         picture: &mut picture,
+        links: None,
     };
     render_inlines(inlines, &mut context)
 }

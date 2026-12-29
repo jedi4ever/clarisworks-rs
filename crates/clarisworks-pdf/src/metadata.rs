@@ -12,14 +12,20 @@ pub struct DocumentInfo {
     pub keywords: Option<String>,
     pub category: Option<String>,
     pub version: Option<String>,
+    /// Link targets and bookmark names (ADR 0028).
+    pub links: crate::links::LinkTable,
 }
 
 impl DocumentInfo {
     /// The summary of `doc` decoded with `encoding`; blank fields are left out.
     #[must_use]
     pub fn from_document(doc: &Document, encoding: Encoding) -> Self {
+        let links = crate::links::LinkTable::from_document(doc, encoding);
         let Some(summary) = &doc.summary else {
-            return DocumentInfo::default();
+            return DocumentInfo {
+                links,
+                ..DocumentInfo::default()
+            };
         };
         let text = |bytes: &[u8]| {
             let decoded = encoding.decode(bytes);
@@ -37,6 +43,7 @@ impl DocumentInfo {
             keywords: text(&summary.keywords),
             category: text(&summary.category),
             version: text(&summary.version),
+            links,
         }
     }
 

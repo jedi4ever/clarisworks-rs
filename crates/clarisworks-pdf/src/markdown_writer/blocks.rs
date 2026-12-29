@@ -65,7 +65,7 @@ fn is_blank(paragraph: &MdParagraph) -> bool {
         && !paragraph
             .inlines
             .iter()
-            .any(|i| matches!(i, Inline::Pictures(_) | Inline::NoteRef(_)))
+            .any(|i| matches!(i, Inline::Pictures(_) | Inline::NoteRef(_) | Inline::Bookmark(_)))
 }
 
 /// `# text` on one line; bold is implied, so it is dropped.

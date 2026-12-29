@@ -20,6 +20,7 @@ pub mod escape;
 mod front_matter;
 pub mod headings;
 pub mod inline;
+pub mod links;
 pub mod lists;
 mod markers;
 mod notes;
@@ -82,4 +83,4 @@ pub fn render_markdown(doc: &Document, encoding: Encoding) -> String {
 }
 
 #[cfg(test)]
-mod test_doc;
+pub(crate) mod test_doc;

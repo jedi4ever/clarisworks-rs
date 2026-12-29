@@ -9,9 +9,11 @@
 //! field its `«name»`, an inline graphic the pictures it holds; date, time and page fields
 //! show nothing (as in `cwk text`).
 
+use super::links::MarkState;
 use super::pictures::inline_pictures;
 pub use super::pieces::{Face, Inline, MdParagraph};
 use crate::build::{hooks, run_style};
+use crate::links::mark_edges;
 use clarisworks::{decode_runs, Document, Encoding, Generation, TextFrame, TokenKind};
 
 const PARAGRAPH_END: u8 = 0x0d;
@@ -54,6 +56,8 @@ fn paragraph(
 ) -> MdParagraph {
     let mut inlines: Vec<Inline> = Vec::new();
     let mut piece_start = range.start;
+    let mut marks = MarkState::default();
+    let edges = mark_edges(doc, frame);
     let push_text = |inlines: &mut Vec<Inline>, from: usize, to: usize| {
         if from >= to {
             return;
@@ -64,11 +68,15 @@ fn paragraph(
     };
     for offset in range.clone() {
         let byte = frame.text[offset];
+        let at_edge = edges.binary_search(&offset).is_ok();
         let starts_run = offset > range.start && frame.runs.iter().any(|r| r.start as usize == offset);
         let is_control = byte < 0x20 && byte != TAB;
-        if starts_run || is_control {
+        if starts_run || is_control || at_edge {
             push_text(&mut inlines, piece_start, offset);
             piece_start = offset;
+        }
+        if at_edge || offset == range.start {
+            marks.update(&mut inlines, doc, frame, offset);
         }
         if is_control {
             if byte == LINE_BREAK {
@@ -80,6 +88,7 @@ fn paragraph(
         }
     }
     push_text(&mut inlines, piece_start, range.end);
+    marks.finish(&mut inlines);
     MdParagraph {
         inlines,
         format: hooks::paragraph_format(doc, frame, range.start),

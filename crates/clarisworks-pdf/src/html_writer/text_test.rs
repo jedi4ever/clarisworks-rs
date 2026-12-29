@@ -38,6 +38,7 @@ fn writes_face_colour_and_decorations() {
         },
         width: 0.82,
         mac_font: None,
+        ..TextStyle::default()
     };
     let mut out = String::new();
     write_segment(&mut out, &segment("x", style), 100.0);

@@ -48,6 +48,11 @@ pub struct TextStyle {
     /// The classic Mac font the run names, whose QuickDraw metrics set the line height
     /// (ADR 0023); `None` uses the drawn face's own metrics.
     pub mac_font: Option<crate::fonts::MacFont>,
+    /// The link this text belongs to: an index into `Document::marks`, resolved by a
+    /// [`crate::links::LinkTable`] (ADR 0028).
+    pub link: Option<u32>,
+    /// The bookmark placed on this text (an index into `Document::marks`).
+    pub bookmark: Option<u32>,
 }
 
 impl Default for TextStyle {
@@ -62,6 +67,8 @@ impl Default for TextStyle {
             color: Rgb::BLACK,
             width: 1.0,
             mac_font: None,
+            link: None,
+            bookmark: None,
         }
     }
 }
