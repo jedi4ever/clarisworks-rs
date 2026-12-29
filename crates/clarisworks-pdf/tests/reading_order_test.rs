@@ -57,6 +57,16 @@ fn column_and_section_breaks_end_the_paragraph() {
     let flow = reading_order(&doc, Encoding::MacRoman);
     let texts: Vec<String> = flow.blocks.iter().map(block_text).collect();
     assert_eq!(texts, ["one", "two", "three"]);
+    let breaks: Vec<bool> = flow
+        .blocks
+        .iter()
+        .map(|b| matches!(b, FlowBlock::Paragraph(p) if p.column_break_before))
+        .collect();
+    assert_eq!(
+        breaks,
+        [false, true, true],
+        "linked frames start a new frame there"
+    );
 }
 
 #[test]
@@ -67,7 +77,7 @@ fn empty_document_has_no_blocks() {
 }
 
 #[test]
-fn inline_pictures_take_the_place_of_their_token_paragraph() {
+fn inline_pictures_stay_in_their_token_paragraph() {
     use support::graphics::{graphics_zone, group_data, picture_blocks, record, RecordSpec};
     use support::tokens::{token_blocks, TokenSpec};
     let mut spec = support::TextFrameSpec::main(5, vec![b"One\r\x03\rTwo\0"]);
@@ -81,5 +91,9 @@ fn inline_pictures_take_the_place_of_their_token_paragraph() {
     let doc = parse(&document(5, &zones)).unwrap();
     let flow = reading_order(&doc, Encoding::MacRoman);
     let texts: Vec<String> = flow.blocks.iter().map(block_text).collect();
-    assert_eq!(texts, ["One", "media:24x12", "Two"]);
+    assert_eq!(
+        texts,
+        ["One", "\u{fffc}", "Two"],
+        "an object run, not a media block after the body"
+    );
 }

@@ -67,6 +67,21 @@ impl Default for TextStyle {
 pub struct StyledText {
     pub text: String,
     pub style: TextStyle,
+    /// A character-anchored picture or group this run stands for (its text is then
+    /// [`crate::inline_object::OBJECT_CHARACTER`]).
+    pub inline: Option<crate::inline_object::InlineRef>,
+}
+
+impl StyledText {
+    /// Plain text in one style.
+    #[must_use]
+    pub fn plain(text: impl Into<String>, style: TextStyle) -> Self {
+        StyledText {
+            text: text.into(),
+            style,
+            inline: None,
+        }
+    }
 }
 
 /// Horizontal alignment of a paragraph's lines.
@@ -150,6 +165,9 @@ pub struct Paragraph {
     pub runs: Vec<StyledText>,
     pub format: ParagraphFormat,
     pub page_break_before: bool,
+    /// Starts after a column or section break: a body flowing through linked frames
+    /// continues in the next frame (single-column flow ignores it).
+    pub column_break_before: bool,
     /// Style for an empty paragraph's line height (the style at its position).
     pub empty_style: TextStyle,
 }

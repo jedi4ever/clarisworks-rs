@@ -38,6 +38,22 @@ entry length of picture length + 5.
   with `ff`
 - offsets inside an accepted picture are not searched again
 
+## Extended version 2 header: source rectangle
+
+After the `0c00` header opcode, a version word `ff fe` marks the extended header (Inside
+Macintosh: Imaging With QuickDraw, A-22): reserved word, horizontal and vertical resolution
+(Fixed, bytes 20 and 24 of the PICT data), the **source rectangle** (bytes 28–35: top, left,
+bottom, right) and a reserved long. The drawing opcodes use the source rectangle's
+coordinates (the native resolution); the frame at bytes 2–9 is the same picture at 72 dpi.
+**corpus (private set):** 1,140 of 1,613 version 2 pictures in 258 files have a source
+rectangle bigger than the frame (990 of them at 200 dpi); scanned photos and maps.
+
+`oxideav-pict 0.0.8` draws onto the frame without scaling, so those pictures showed their
+top-left part, 1.5–3x enlarged (or nothing: `NoRaster` when no opcode touched the frame).
+`picture_source.rs` (`at_source_resolution`) rewrites the frame to the source rectangle
+before decoding (canvas capped at 16 Mpx); the renderer then scales the image into the
+picture's frame. Upstream: [../learnings/upstream-issues.md](../learnings/upstream-issues.md).
+
 ## QuickTime images inside pictures
 
 AppleWorks 6 stores pasted photos as a version 2 PICT whose only image is a
@@ -106,10 +122,10 @@ A graphic token (0x03 in the text, `TokenKind::Graphic`) points at a graphics gr
 to that character, so no page layout places it. `Document::inline_pictures(zone_id)` returns
 the group's picture objects as `Picture`s, matched by the data offset the graphics parser found
 for each (`ObjectKind::Picture::data_offset`, from the blocks after the group: libmwaw
-`ClarisWksGraph::readGroupData`). The PDF reading order puts them at their token's paragraph
-(a paragraph holding only the token gives way to them) instead of after the body. Private test
-set: in the visual check, 33 of the 45 pages that lacked one coloured element had such an
-inline picture.
+`ClarisWksGraph::readGroupData`). The PDF and HTML pages draw the whole group in the token's
+text line, sized by its object bounds ([text-tokens.md](text-tokens.md), "Placement in the
+PDF and HTML pages"), instead of after the body. Private test set: in the visual check, 33 of
+the 45 pages that lacked one coloured element had such an inline picture.
 
 ## Not covered
 

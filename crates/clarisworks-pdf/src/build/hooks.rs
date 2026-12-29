@@ -131,8 +131,8 @@ pub fn body_frames(doc: &Document) -> Vec<&TextFrame> {
 #[must_use]
 pub fn flows_after_body(doc: &Document, picture: &Picture) -> bool {
     picture.kind == PictureKind::Embedded
-        && !super::reading_order::inline_picture_offsets(doc).contains(&picture.offset)
         && !super::frames::placed_picture_offsets(doc).contains(&picture.offset)
+        && !super::inline_objects::inline_picture_offsets(doc).contains(&picture.offset)
 }
 
 /// HOOK(graphics layout): absolutely placed items from `Document::layout()` (shapes, text

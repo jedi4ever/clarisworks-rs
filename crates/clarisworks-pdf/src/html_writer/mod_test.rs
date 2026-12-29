@@ -23,6 +23,7 @@ fn block(text: &str, baseline: f32) -> TextBlock {
                 width: 30.0,
                 text: text.into(),
                 style: TextStyle::default(),
+                inline: None,
             }],
         }],
     }

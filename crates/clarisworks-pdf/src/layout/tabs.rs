@@ -59,7 +59,7 @@ pub fn tab_x(
         if c == target.decimal && before_decimal.is_none() {
             before_decimal = Some(width);
         }
-        width += measure.advance(&paragraph.runs[run].style, c);
+        width += super::run_measure::run_advance(paragraph, run, c, measure);
     }
     let start = match target.alignment {
         TabAlignment::Center => target.position - width / 2.0,

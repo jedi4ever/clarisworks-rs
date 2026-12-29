@@ -8,7 +8,9 @@
 //! boundaries survive multi-byte encodings.
 
 use super::hooks::{self, PageNumbers};
+use super::inline_objects::inline_graphic;
 use crate::fonts::width_for_font_name;
+use crate::inline_object::OBJECT_CHARACTER;
 use crate::style::{Paragraph, StyledText, TextStyle};
 use clarisworks::{CharRun, Document, Encoding, TextFrame};
 
@@ -47,14 +49,20 @@ pub fn frame_paragraphs_on_page(
     let mut paragraphs = Vec::new();
     let mut start = 0;
     let mut page_break_before = false;
+    let mut column_break_before = false;
     for (index, &byte) in text.iter().enumerate() {
         if ends_paragraph(frame, index, byte) {
-            paragraphs.push(paragraph(&context, start..index, page_break_before));
+            let mut done = paragraph(&context, start..index, page_break_before);
+            done.column_break_before = column_break_before;
+            paragraphs.push(done);
             page_break_before = byte == PAGE_BREAK;
+            column_break_before = matches!(byte, COLUMN_BREAK | SECTION_BREAK);
             start = index + 1;
         }
     }
-    paragraphs.push(paragraph(&context, start..text.len(), page_break_before));
+    let mut last = paragraph(&context, start..text.len(), page_break_before);
+    last.column_break_before = column_break_before;
+    paragraphs.push(last);
     paragraphs
 }
 
@@ -63,15 +71,6 @@ fn ends_paragraph(frame: &TextFrame, index: usize, byte: u8) -> bool {
     let soft_break = matches!(byte, COLUMN_BREAK | SECTION_BREAK)
         && !frame.tokens.iter().any(|t| t.position as usize == index);
     byte == PARAGRAPH_END || byte == PAGE_BREAK || soft_break
-}
-
-/// Index, in [`frame_paragraphs`], of the paragraph holding byte `offset`.
-#[must_use]
-pub fn paragraph_index(frame: &TextFrame, offset: usize) -> usize {
-    let end = offset.min(frame.text.len());
-    (0..end)
-        .filter(|&i| ends_paragraph(frame, i, frame.text[i]))
-        .count()
 }
 
 /// What every paragraph of one frame needs.
@@ -98,8 +97,8 @@ fn paragraph(context: &Context, range: std::ops::Range<usize>, page_break_before
         }
         let style = style_at(doc, frame, at);
         match runs.last_mut() {
-            Some(last) if last.style == style => last.text.push_str(&text),
-            _ => runs.push(StyledText { text, style }),
+            Some(last) if last.style == style && last.inline.is_none() => last.text.push_str(&text),
+            _ => runs.push(StyledText::plain(text, style)),
         }
     };
     for offset in range.clone() {
@@ -115,7 +114,13 @@ fn paragraph(context: &Context, range: std::ops::Range<usize>, page_break_before
             piece_start = offset;
         }
         if is_token {
-            if let Some(text) = hooks::token_text(doc, frame, offset, byte, encoding, pages) {
+            if let Some(object) = inline_graphic(doc, frame, offset) {
+                runs.push(StyledText {
+                    text: OBJECT_CHARACTER.to_string(),
+                    style: style_at(doc, frame, offset),
+                    inline: Some(object),
+                });
+            } else if let Some(text) = hooks::token_text(doc, frame, offset, byte, encoding, pages) {
                 push(&mut runs, text, offset);
             }
             piece_start = offset + 1;
@@ -130,6 +135,7 @@ fn paragraph(context: &Context, range: std::ops::Range<usize>, page_break_before
         runs,
         format: hooks::paragraph_format(doc, frame, range.start),
         page_break_before,
+        column_break_before: false,
         empty_style: style_at(doc, frame, range.start),
     }
 }

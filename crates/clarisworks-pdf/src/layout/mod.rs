@@ -7,11 +7,12 @@ mod flow;
 mod justify;
 mod line_break;
 mod place;
+mod run_measure;
 mod tabs;
 
 pub use flow::{flow_paragraphs, PageCursor};
 pub use line_break::{break_paragraph, BrokenLine};
-pub use place::lay_out_block;
+pub use place::{lay_out_block, to_text_line};
 
 use crate::style::TextStyle;
 

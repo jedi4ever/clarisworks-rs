@@ -1,0 +1,109 @@
+//! Objects anchored to a character of the text (AppleWorks inline graphics): a picture or a
+//! group that sits in a line like a big glyph, bottom on the baseline.
+//!
+//! Layout treats an [`InlineObject`] run as one unbreakable box of its width whose ascent
+//! is its height; [`lift_inline_objects`] then turns every placed box into page items, so the
+//! writers only ever see plain items.
+
+use crate::model::{Rect, RenderItem, RenderPage, ShapeGeometry, TextBlock};
+use std::sync::Arc;
+
+/// The text a run holding an inline object carries (one character, never drawn).
+pub const OBJECT_CHARACTER: char = '\u{fffc}';
+
+/// What an inline graphic draws, in points relative to its top-left corner.
+#[derive(Debug, Clone, PartialEq)]
+pub struct InlineObject {
+    pub width: f32,
+    pub height: f32,
+    pub items: Vec<RenderItem>,
+}
+
+/// A shared inline object (paragraphs and lines are cloned during layout).
+pub type InlineRef = Arc<InlineObject>;
+
+/// Replaces every inline-object segment of the pages' text blocks (and table cells) by the
+/// object's items, placed with their bottom on the segment's baseline.
+pub fn lift_inline_objects(pages: &mut [RenderPage]) {
+    for page in pages {
+        let mut lifted = Vec::new();
+        for item in &mut page.items {
+            match item {
+                RenderItem::TextBlock(block) => lift_from_block(block, &mut lifted),
+                RenderItem::Table(table) => {
+                    for cell in &mut table.cells {
+                        lift_from_block(cell, &mut lifted);
+                    }
+                }
+                _ => {}
+            }
+        }
+        page.items.extend(lifted);
+    }
+}
+
+fn lift_from_block(block: &mut TextBlock, lifted: &mut Vec<RenderItem>) {
+    for line in &mut block.lines {
+        for segment in &line.segments {
+            if let Some(object) = &segment.inline {
+                let (dx, dy) = (segment.x, line.baseline - object.height);
+                lifted.extend(object.items.iter().map(|item| translated(item, dx, dy)));
+            }
+        }
+        line.segments.retain(|segment| segment.inline.is_none());
+    }
+}
+
+/// `item` moved by (`dx`, `dy`) points.
+#[must_use]
+pub fn translated(item: &RenderItem, dx: f32, dy: f32) -> RenderItem {
+    let rect = |r: Rect| Rect {
+        x: r.x + dx,
+        y: r.y + dy,
+        ..r
+    };
+    let point = |(x, y): (f32, f32)| (x + dx, y + dy);
+    let mut item = item.clone();
+    match &mut item {
+        RenderItem::TextBlock(block) => move_block(block, dx, dy),
+        RenderItem::Image(image) => image.rect = rect(image.rect),
+        RenderItem::Table(table) => {
+            table.rect = rect(table.rect);
+            for cell in &mut table.cells {
+                move_block(cell, dx, dy);
+            }
+        }
+        RenderItem::Shape(shape) => match &mut shape.geometry {
+            ShapeGeometry::Line { from, to } => {
+                *from = point(*from);
+                *to = point(*to);
+            }
+            ShapeGeometry::Rectangle(r)
+            | ShapeGeometry::Oval(r)
+            | ShapeGeometry::RoundRect { rect: r, .. } => {
+                *r = rect(*r);
+            }
+            ShapeGeometry::Polyline { points, .. } => {
+                for p in points {
+                    *p = point(*p);
+                }
+            }
+        },
+    }
+    item
+}
+
+fn move_block(block: &mut TextBlock, dx: f32, dy: f32) {
+    block.rect.x += dx;
+    block.rect.y += dy;
+    for line in &mut block.lines {
+        line.baseline += dy;
+        for segment in &mut line.segments {
+            segment.x += dx;
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "inline_object_test.rs"]
+mod tests;

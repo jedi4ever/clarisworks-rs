@@ -5,6 +5,7 @@
 //! (left, right, centre or decimal aligned, `tabs`); justified lines stretch (`justify`).
 
 use super::justify::justify;
+use super::run_measure::{run_advance, run_metrics};
 use super::tabs::tab_x;
 use super::{LineMetrics, TextMeasure};
 use crate::model::TextSegment;
@@ -89,14 +90,18 @@ fn find_break(
             let position = indent + x;
             tab_x(paragraph, &chars[i + 1..], position, measure) - position
         } else {
-            measure.advance(&paragraph.runs[run].style, c)
+            run_advance(paragraph, run, c, measure)
         };
+        let object = paragraph.runs[run].inline.is_some();
+        if object && i > 0 {
+            last_break = Some(i);
+        }
         if x + advance > available && c != ' ' && i > 0 {
             let at = last_break.unwrap_or(i);
             return (at, at);
         }
         x += advance;
-        if c == ' ' {
+        if c == ' ' || object {
             last_break = Some(i + 1);
         }
     }
@@ -128,11 +133,12 @@ fn build_line(
                 width: 0.0,
                 text: String::new(),
                 style: *style,
+                inline: paragraph.runs[run].inline.clone(),
             });
-            metrics.push(measure.metrics(style));
+            metrics.push(run_metrics(paragraph, run, measure));
             open_run = Some(run);
         }
-        let advance = measure.advance(style, c);
+        let advance = run_advance(paragraph, run, c, measure);
         let segment = segments.last_mut().expect("a segment was just opened");
         segment.text.push(c);
         segment.width += advance;

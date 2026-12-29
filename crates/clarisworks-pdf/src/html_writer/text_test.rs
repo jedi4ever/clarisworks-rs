@@ -8,6 +8,7 @@ fn segment(text: &str, style: TextStyle) -> TextSegment {
         width: 40.0,
         text: text.into(),
         style,
+        inline: None,
     }
 }
 

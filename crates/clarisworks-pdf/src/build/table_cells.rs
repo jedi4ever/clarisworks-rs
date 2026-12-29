@@ -52,10 +52,7 @@ pub fn cell_room(row: &[GridCell], column: usize, width: f32, following: &[f32],
 pub fn cell_paragraph(cell: &GridCell) -> Paragraph {
     let style = cell_style(cell.bold);
     Paragraph {
-        runs: vec![StyledText {
-            text: cell.text.clone(),
-            style,
-        }],
+        runs: vec![StyledText::plain(cell.text.clone(), style)],
         format: ParagraphFormat {
             alignment: if cell.numeric {
                 Alignment::Right
@@ -65,6 +62,7 @@ pub fn cell_paragraph(cell: &GridCell) -> Paragraph {
             ..ParagraphFormat::default()
         },
         page_break_before: false,
+        column_break_before: false,
         empty_style: style,
     }
 }

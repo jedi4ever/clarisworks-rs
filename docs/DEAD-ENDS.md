@@ -108,6 +108,9 @@ Approaches tried that did not work, with the evidence. Newest first.
   (`Document::layout`), not by the reading order, so the inline pictures were drawn nowhere.
 - **Why:** only the frames the reading order flows place their inline pictures. Now just
   those pictures leave the after-body flow (`reading_order::inline_picture_offsets`): 910.
+- **Later:** inline graphics became runs of their paragraph (`build/inline_objects.rs`), so
+  every frame (column chains, text boxes, headers) draws them in its lines and all of them
+  leave the after-body flow; `reading_order::inline_picture_offsets` is gone.
 
 ## Requiring an exact COLM length (2026-12-29)
 

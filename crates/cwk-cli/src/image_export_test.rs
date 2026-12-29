@@ -96,6 +96,26 @@ fn skips_the_preview_when_asked() {
         .is_empty());
 }
 
+/// Extended version 2 header: frame 2 x 2 at 72 dpi, source rectangle 4 x 4 at 144 dpi,
+/// one red `PaintRect` in the source rectangle's bottom-right quarter.
+fn double_resolution_pict() -> Vec<u8> {
+    let mut data = vec![0, 0, 0, 0, 0, 0, 0, 2, 0, 2, 0x00, 0x11, 0x02, 0xff, 0x0c, 0x00];
+    data.extend_from_slice(&[0xff, 0xfe, 0, 0, 0, 0x90, 0, 0, 0, 0x90, 0, 0]);
+    data.extend_from_slice(&[0, 0, 0, 0, 0, 4, 0, 4, 0, 0, 0, 0]);
+    data.extend_from_slice(&[
+        0x00, 0x1a, 0xff, 0xff, 0, 0, 0, 0, 0x00, 0x31, 0, 2, 0, 2, 0, 4, 0, 4,
+    ]);
+    data.extend_from_slice(&[0x00, 0xff]);
+    data
+}
+
+#[test]
+fn exports_extended_pictures_at_their_source_resolution() {
+    let png = picture_png(&picture(PictureKind::Embedded, double_resolution_pict())).expect("png");
+    // IHDR width and height
+    assert_eq!(&png[16..24], &[0, 0, 0, 4, 0, 0, 0, 4]);
+}
+
 #[test]
 fn writes_qtim_jpegs_as_they_are() {
     let jpeg = b"\xff\xd8 not decoded here \xff\xd9";

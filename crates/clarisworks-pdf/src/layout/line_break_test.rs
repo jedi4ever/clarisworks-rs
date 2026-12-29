@@ -5,13 +5,13 @@ use crate::style::{Alignment, Paragraph, ParagraphFormat, StyledText, TextStyle}
 /// Paragraph of one 10 pt run: every character is 5 pt wide.
 fn paragraph(text: &str) -> Paragraph {
     Paragraph {
-        runs: vec![StyledText {
-            text: text.into(),
-            style: TextStyle {
+        runs: vec![StyledText::plain(
+            text,
+            TextStyle {
                 size: 10.0,
                 ..TextStyle::default()
             },
-        }],
+        )],
         ..Paragraph::default()
     }
 }
@@ -79,13 +79,13 @@ fn tab_moves_to_the_next_stop_and_splits_segments() {
 #[test]
 fn styles_become_separate_segments_with_tallest_metrics() {
     let mut p = paragraph("ab");
-    p.runs.push(StyledText {
-        text: "CD".into(),
-        style: TextStyle {
+    p.runs.push(StyledText::plain(
+        "CD",
+        TextStyle {
             size: 20.0,
             ..TextStyle::default()
         },
-    });
+    ));
     let lines = break_paragraph(&p, 200.0, &HalfEm);
     assert_eq!(texts(&lines), ["abCD"]);
     assert_eq!(lines[0].segments.len(), 2);
@@ -115,4 +115,40 @@ fn alignment_and_indents_shift_lines() {
     let indented = break_paragraph(&p, 60.0, &HalfEm);
     assert!((indented[0].segments[0].x - 30.0).abs() < 0.001);
     assert!((indented[1].segments[0].x - 20.0).abs() < 0.001);
+}
+
+fn with_object(mut p: Paragraph, width: f32, height: f32) -> Paragraph {
+    let object = crate::inline_object::InlineObject {
+        width,
+        height,
+        items: Vec::new(),
+    };
+    p.runs.push(StyledText {
+        text: crate::inline_object::OBJECT_CHARACTER.to_string(),
+        style: p.runs[0].style,
+        inline: Some(std::sync::Arc::new(object)),
+    });
+    p
+}
+
+#[test]
+fn inline_objects_are_boxes_as_tall_as_the_object() {
+    let mut p = with_object(paragraph("ab"), 30.0, 40.0);
+    p.runs.push(StyledText::plain("cd", p.runs[0].style));
+    let lines = break_paragraph(&p, 200.0, &HalfEm);
+    assert_eq!(lines.len(), 1);
+    let segments = &lines[0].segments;
+    assert_eq!(segments.len(), 3);
+    assert!(segments[1].inline.is_some());
+    assert!((segments[1].x - 10.0).abs() < 0.001 && (segments[1].width - 30.0).abs() < 0.001);
+    assert!((segments[2].x - 40.0).abs() < 0.001);
+    assert!((lines[0].ascent - 40.0).abs() < 0.001);
+}
+
+#[test]
+fn inline_objects_wrap_like_words() {
+    let p = with_object(with_object(paragraph("ab "), 30.0, 10.0), 30.0, 10.0);
+    let lines = break_paragraph(&p, 50.0, &HalfEm);
+    assert_eq!(lines.len(), 2);
+    assert_eq!(lines[1].segments.len(), 1);
 }

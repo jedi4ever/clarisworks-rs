@@ -73,6 +73,18 @@ What libmwaw prints for an inline graphic (`ClarisWksGraph::sendGroup`, `canSend
 Corpus: `Flyer 3` ("Minnesota"), `TIFF (IBMpc to Mac).doc -cw` match; `Read Me` keeps its
 heading text box out (group of one text box, drawn whole), as libmwaw does.
 
+### Placement in the PDF and HTML pages
+
+The token's zone is drawn where the token sits in the text, like one big character: its
+size is the union of the zone's object bounds (stored relative to the zone, from 0,0), its
+bottom on the line's baseline, and the line grows to its height. A picture is drawn at its
+object's bounds, not the PICT frame: AppleWorks stores the scaled size there (private set:
+a 788 x 549 chart placed at 481 x 335, the page width). **private set:** 1,662 graphic
+tokens in 274 files; before, the pictures flowed after the body, which put charts on page 2
+and rows of side-by-side photos one per line. Pictures, shapes and nested groups are drawn;
+text boxes inside an inline group and QuickTime objects are not yet
+(`clarisworks-pdf/src/build/inline_objects.rs`, `inline_object.rs`).
+
 ## Rendering summary
 
 | Token | Plain text |

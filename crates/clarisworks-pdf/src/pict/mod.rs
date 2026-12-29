@@ -53,11 +53,18 @@ impl QuickTimeImageDecoder for ClarisQuickTime {
     }
 }
 
-/// Decodes PICT data (without the 512-byte file header) to RGBA pixels.
+/// Largest canvas a picture is decoded at its source resolution (pixels); bigger ones are
+/// decoded at their 72 dpi frame.
+const MAX_SOURCE_PIXELS: u64 = 16_000_000;
+
+/// Decodes PICT data (without the 512-byte file header) to RGBA pixels. Pictures with an
+/// extended version 2 header are drawn on their source rectangle (their native resolution:
+/// `clarisworks::at_source_resolution`), which callers scale into the frame.
 #[must_use]
 pub fn decode_pict(data: &[u8]) -> Option<RgbaImage> {
+    let data = clarisworks::at_source_resolution(data, MAX_SOURCE_PIXELS);
     let mut quicktime = ClarisQuickTime::default();
-    let image = oxideav_pict::decode_with_quicktime(data, &DecodeOptions::default(), &mut quicktime).ok()?;
+    let image = oxideav_pict::decode_with_quicktime(&data, &DecodeOptions::default(), &mut quicktime).ok()?;
     let pixels = image.to_rgba8();
     let (width, height) = (image.width(), image.height());
     let expected = usize::try_from(u64::from(width) * u64::from(height) * 4).ok()?;
@@ -89,6 +96,10 @@ pub fn decode_picture(picture: &Picture) -> Option<RgbaImage> {
 #[cfg(test)]
 #[path = "quicktime_test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "source_resolution_test.rs"]
+mod source_resolution_tests;
 
 #[cfg(test)]
 #[path = "jpeg_test.rs"]
