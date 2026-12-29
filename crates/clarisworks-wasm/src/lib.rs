@@ -26,3 +26,16 @@ pub fn parse_to_json(bytes: &[u8]) -> Result<String, JsError> {
 pub fn plain_text(bytes: &[u8], encoding: &str) -> Result<String, JsError> {
     convert::to_plain_text(bytes, encoding).map_err(|e| JsError::new(&e))
 }
+
+/// The document rendered as PDF (a `Uint8Array` in JavaScript); `encoding` as for
+/// [`plain_text`]. Fonts are bundled: with this export (cargo feature `pdf`, on by
+/// default) the module is about 7.5 MB instead of 0.26 MB (ADR 0016).
+///
+/// # Errors
+///
+/// Throws for an unknown encoding name or a file that is not ClarisWorks.
+#[cfg(feature = "pdf")]
+#[wasm_bindgen(js_name = renderPdf)]
+pub fn render_pdf(bytes: &[u8], encoding: &str) -> Result<Vec<u8>, JsError> {
+    convert::to_pdf(bytes, encoding).map_err(|e| JsError::new(&e))
+}

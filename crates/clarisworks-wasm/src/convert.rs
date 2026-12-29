@@ -13,6 +13,14 @@ pub fn to_plain_text(bytes: &[u8], encoding: &str) -> Result<String, String> {
     Ok(parse(bytes).map_err(|e| e.to_string())?.plain_text(encoding))
 }
 
+#[cfg(feature = "pdf")]
+/// The document rendered to PDF bytes (layout and fonts as `cwk pdf`).
+pub fn to_pdf(bytes: &[u8], encoding: &str) -> Result<Vec<u8>, String> {
+    let encoding = Encoding::from_name(encoding).ok_or(format!("unknown encoding '{encoding}'"))?;
+    let doc = parse(bytes).map_err(|e| e.to_string())?;
+    clarisworks_pdf::render_pdf(&doc, encoding).map_err(|e| e.to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -36,5 +44,13 @@ mod tests {
     fn reports_errors_as_text() {
         assert!(to_json(b"not a cwk file").unwrap_err().contains("BOBO"));
         assert!(to_plain_text(&minimal_header(), "ebcdic").is_err());
+    }
+
+    #[cfg(feature = "pdf")]
+    #[test]
+    fn renders_a_header_only_file_as_one_empty_page() {
+        let pdf = to_pdf(&minimal_header(), "mac-roman").unwrap();
+        assert!(pdf.starts_with(b"%PDF-"));
+        assert!(to_pdf(b"not a cwk file", "mac-roman").is_err());
     }
 }

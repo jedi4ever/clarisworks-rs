@@ -5,15 +5,23 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
-rust-version.workspace = true
+# clarisworks-pdf (krilla) needs Rust 1.92 (ADR 0016).
+rust-version = "1.92"
 
 [lib]
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 clarisworks = { path = "../clarisworks" }
+clarisworks-pdf = { path = "../clarisworks-pdf", optional = true }
 serde_json.workspace = true
 wasm-bindgen = "0.2"
+
+[features]
+# renderPdf: about 7 MB more wasm (fonts 4.2 MB); build with --no-default-features for the
+# 0.26 MB parser-only module (ADR 0016).
+default = ["pdf"]
+pdf = ["dep:clarisworks-pdf"]
 
 [lints]
 workspace = true
