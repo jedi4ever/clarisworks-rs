@@ -14,6 +14,27 @@ Status: **done** (we read it and show it where it shows), **partial**, **missing
 better** (we decode or show more than libmwaw), **n/a** (libmwaw reads it but does nothing with
 it, or no file uses it). Effort: S (hours), M (a day), L (days).
 
+## Status at a glance
+
+64 features: **36 done** (7 of them added by the parity work: document summary, cell number
+formats, cell alignment, cell fonts, column widths, row heights, list labels, plus date and
+time fields), **6 partial** (model only or simplified: tab leaders, cell wrap, charts,
+character styles, record order, sections in the layout work), **8 missing**, **2 ours
+better**, **8 n/a** (libmwaw reads and drops them), 4 handled in the parallel graphics and
+layout work.
+
+Measured with the parity work (public corpus; private set of 1367 AppleWorks 6 files):
+
+| Measure | Before | After |
+|---|---|---|
+| text matches libmwaw (`make differential`) | 287 / 346 | 298 / 346 |
+| tables match `mwaw2csv` (formats applied) | 90 / 92 | 90 / 92 |
+| pictures found by both / pages matching | 143 / 341 | 143 / 341 |
+| files with a document summary (ours = libmwaw) | – | 281 / 132 |
+| files with list labels (ours = libmwaw) | – | 15 / 9 |
+| spreadsheet widths / heights equal to libmwaw's | – | 50 of 50 / 49 of 50 |
+| private visual score (`tools/visual`, page 1 vs saved preview) | 1128 / 1364 | 1131 / 1364 |
+
 ## Document level (`ClarisWksDocument`, the `*Parser` files)
 
 | Feature | libmwaw | Evidence (public / private) | Ours | Effort |

@@ -20,6 +20,7 @@ version that turned them green.
 | 0.1 | HTML rendering: `write_html`/`render_html`, `cwk html`, `renderHtml`, the document tab of `cwk serve` (ADR 0018) | 349/349 corpus files render; 12 match their PDF by eye | done |
 | 0.1 | web viewer in the CLI: `cwk serve` (ADR 0019), replaced the Python viewer (removed) | security rules of the Python viewer kept (tests), corpus browsed: index, letter, spreadsheet, drawing, AW6 preview, PDF | done |
 | 0.1 | PDF rendering: `clarisworks-pdf`, `cwk pdf`, `renderPdf`; reading-order layer (`FlowDoc`), hooks for page setup, fonts, rulers, frames, tables, bitmaps (ADR 0016); frames, shapes and pictures from `Document::layout()` | 349/349 corpus files render and open in poppler | done |
+| 0.1 | libmwaw parity: document summary, spreadsheet cell formats / fonts / column widths / row heights, list labels, date and time fields ([libmwaw-parity.md](../learnings/libmwaw-parity.md), ADR 0024) | text 287 → 298 of 346; tables 90 of 92; summary 281 / 132 and lists 15 / 9 files as libmwaw; private visual 1128 → 1131 of 1364 | done |
 | 0.8 | real text metrics in SVG; frames wrapping text | visual diff against saved previews | planned |
 | 0.7 | v4–6 formulas, charts, AW6 presentations, encoding detection | test files generated in ClarisWorks 5 (Infinite Mac) | planned |
 
@@ -33,6 +34,6 @@ Supporting work:
   the frame hooks (`body_frames`, `flows_after_body`, `placed_items`) wait for the graphics
   layout ([pdf-rendering.md](pdf-rendering.md)). Still open: footnotes at the page bottom
   instead of end notes; tab leaders; page numbers in flowing text and placed frames; cell
-  number formats in tables; an optional CJK font feature.
+  an optional CJK font feature (cell number formats: done).
 - Reuse the reading-order layer (`clarisworks_pdf::build::reading_order`) for HTML/Markdown
   export; move it into its own crate when a second back end needs it.

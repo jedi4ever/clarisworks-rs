@@ -104,8 +104,9 @@ tab and keyboard shortcuts make it quick to step through a large folder (ADR 002
   tokens: [ { position, kind, offset } ], sections, paragraphs } ], graphics: [ { offset,
   zone_id, objects: [ { bounds, kind, style, .. } ] } ], page, fonts, rulers, styles,
   pictures: [ … ] }`.
-  `text` is a byte array on purpose (no lossy decoding). `spreadsheets: [ { zone_id, cells:
-  [ { row, column, value } ] } ]` and `databases: [ { zone_id, fields: [ { name, kind, .. } ],
+  `text` is a byte array on purpose (no lossy decoding). `summary: { title, category,
+  description, author, version, keywords }` (bytes, or null). `spreadsheets: [ { zone_id,
+  column_widths, row_heights, cells: [ { row, column, value, style_id, format, font } ] } ]` and `databases: [ { zone_id, fields: [ { name, kind, .. } ],
   records } ]`; values are tagged (`Number { value, raw }`, `Text`, `Formula { tokens, expr,
   text, cached }`, `Blank`, ..).
 - Oracle CSV: libmwaw's `mwaw2csv` output; its header line is `Col1..N`, not field names.

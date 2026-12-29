@@ -33,10 +33,12 @@ and byte experiments, and every step is checked against libmwaw's output on 349 
 | Painting bitmaps (PNG) and embedded EPS (`.eps`) | done |
 | Fuzzing: cargo-fuzz target + stable mutation test | done |
 | Spreadsheets and databases: cells, formulas, saved results, fields, records, CSV export | done |
+| Spreadsheet cell formats (currency, percent, dates, times…), alignment, fonts, column widths, row heights | done |
+| Document summary (title, author, keywords) in `cwk info`, PDF and HTML metadata; list labels; date/time fields | done |
 | PDF rendering (`cwk pdf`, `renderPdf`): body text, headers/footers with page numbers, pictures, page setup, fonts, colours, rulers, footnote marks, merge fields; spreadsheet/database documents as tables; paintings; placed frames, shapes and paint frames from the graphics layout | done |
 | HTML rendering (`cwk html`, `renderHtml`): the PDF's pages as one self-contained HTML file, real text | done |
 | Web viewer `cwk serve`: browse a folder in a browser (document, info, text, tables, pictures, PDF, JSON), converted in process | done |
-| Charts, spreadsheet cell formats, text wrap around objects, rotated shapes | planned |
+| Charts, text wrap around objects, rotated shapes | planned |
 | Page setup, font names (+ encoding hint), colours, paragraph rulers, named styles | done (model; 341/345 page setups match libmwaw) |
 
 Differential results on the corpus: **287 of 346 files have the same text as libmwaw** (all 154

@@ -131,3 +131,11 @@ tools/visual/run.sh target/release/cwk DIR WORK && head -1 WORK/report.txt
 
 Compare the `visual score` line and the cluster counts at the end of `report.txt` with the
 numbers above.
+
+## libmwaw parity work (summary, cell formats, list labels, fields)
+
+Private set, page 1 against the saved preview, `CWK_NOW=2026-12-29T12:00`: main (794daf2)
+1128 / 1364 match; after the parity work 1131 / 1364 (aspect flags 15 → 11, layout 88 → 84;
+colour flags unchanged). Only 7 private files are spreadsheets, so the table changes barely
+show here; the public spreadsheets were checked by eye (formatted dates and percentages,
+stationery blue input cells, stored column widths).
