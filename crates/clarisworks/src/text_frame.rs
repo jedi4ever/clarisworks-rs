@@ -38,7 +38,9 @@ const ZONE_KIND_TEXT: u8 = 1;
 /// Paragraph runs, character runs, tokens (then field names, chunk descriptors).
 const BLOCKS_BEFORE_DESCRIPTORS: usize = 3;
 
-/// Tries to read a text frame at `offset`; `None` if anything fails to validate.
+/// Tries to read a text frame at `offset`; `None` if its blocks or text do
+/// not validate. Character runs and tokens that do not validate are dropped
+/// and the text kept.
 pub fn parse_text_frame(reader: &ByteReader, offset: usize, generation: Generation) -> Option<TextFrame> {
     let at = |field: usize| offset.checked_add(field);
     let size = reader.u32_at(at(field::SIZE)?)? as usize;
@@ -52,7 +54,8 @@ pub fn parse_text_frame(reader: &ByteReader, offset: usize, generation: Generati
     let chunk_count = usize::from(reader.u16_at(at(field::CHUNK_COUNT)?)?);
 
     let head = read_blocks(reader, zone_end, BLOCKS_BEFORE_DESCRIPTORS)?;
-    let runs = parse_runs(head[1].body, generation)?;
+    // libmwaw still prints text whose runs do not validate: keep it unstyled.
+    let runs = parse_runs(head[1].body, generation).unwrap_or_default();
     let (tokens, after_tokens) = parse_tokens(reader, head[2], generation);
     let tail = read_blocks(reader, after_tokens, 1 + chunk_count)?;
     let descriptors = parse_descriptors(tail[0].body, chunk_count)?;
