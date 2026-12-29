@@ -18,7 +18,7 @@ keys ret
 expect success-icon 320 338 34 32 130 122 132 15 900
 # Quit the installer (no restart), then Special > Shut Down
 click 597 440
-expect finder-menu-bar 0 0 1024 20 194 194 194 6 60
+expect finder-app-menu 915 3 45 13 161 161 174 3 60
 click 246 9
 sleep 1
 click 270 136

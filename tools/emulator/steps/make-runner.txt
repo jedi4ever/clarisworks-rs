@@ -1,0 +1,23 @@
+# Compile the cwk-runner applet. Precondition: the text guest/runner.applescript is in the
+# Startup Items folder as "cwk-runner source" (TEXT/ToyS), so Script Editor opens it at boot.
+# Saved as an application on the desktop; setup.sh then moves it into Startup Items.
+
+expect script-editor-buttons 10 120 270 30 180 179 179 10 240
+# File > Save As...
+click 53 9
+click 80 113
+expect save-dialog-title 300 222 425 16 185 185 185 10 60
+type cwk-runner
+# Format popup: Application
+click 476 445
+goto 410 498
+click
+expect applet-options 320 480 300 30 198 198 198 10 30
+keys ret
+sleep 4
+keys meta_l-q
+sleep 4
+expect finder-app-menu 915 3 45 13 161 161 174 3 60
+click 246 9
+sleep 1
+click 270 136

@@ -6,7 +6,7 @@ A step file has one command per line (blank lines and `#` comments ignored):
   expect NAME X Y W H R G B [TOL] [TIMEOUT]   wait until the mean colour of the box is R,G,B
                                               (each channel within TOL, default 12; TIMEOUT
                                               seconds, default 120); stop with an error if not
-  click X Y [N]                               steer the pointer to X,Y and click N times
+  click [X Y [N]]                             (steer the pointer to X,Y and) click N times
   goto X Y                                    steer the pointer only (opens submenus)
   keys COMBO...                               QEMU key chords, e.g. meta_l-p ret
   type TEXT                                   type ASCII text
@@ -71,7 +71,8 @@ def run_step(qmp: Qmp, words: list[str], sock_dir: Path) -> None:
     if verb == "expect":
         expect(qmp, args, sock_dir)
     elif verb == "click":
-        goto(qmp, int(args[0]), int(args[1]))
+        if args:
+            goto(qmp, int(args[0]), int(args[1]))
         for _ in range(int(args[2]) if len(args) > 2 else 1):
             qmp.click()
     elif verb == "goto":

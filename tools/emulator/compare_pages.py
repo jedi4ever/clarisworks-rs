@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""Compare AppleWorks's own printed pages with our `cwk pdf` render, page by page.
+
+Inputs per document folder OUT_DIR/<id>/ (made by print_docs.sh and compare.sh):
+  page-NNN.png, page-NNN.words.tsv   AppleWorks via LaserWriter 8 + ghostscript (150 dpi)
+  ours.pdf, ours.info                `cwk pdf` and `cwk info` of the same source file
+Per page pair (up to the smaller page count): `layout` = tools/visual/score.py's
+layout_difference of the full pages' 32x32 darkness maps (0 same, 1 disjoint) after scaling
+ours to AppleWorks's pixel size; `words` = share of AppleWorks's words found in the same
+order on our page (difflib); `size_match` = same page size within 2 %.
+Writes OUT_DIR/compare.jsonl (one line per document) and prints a summary.
+
+Usage: compare_pages.py OUT_DIR      (needs numpy, Pillow, pdftoppm, pdftotext: cwk-visual)
+"""
+
+import difflib
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "visual"))
+from score import layout_difference  # noqa: E402
+
+DPI = 150
+
+
+def stored_pages(info: str) -> int | None:
+    """Pages across x down from `cwk info` (the page grid the file stores)."""
+    match = re.search(r"pages: (\d+) across x (\d+) down", info)
+    return int(match.group(1)) * int(match.group(2)) if match else None
+
+
+def our_pages(folder: Path) -> list[Path]:
+    """Rasterise ours.pdf once at DPI; return the page images in order."""
+    pages = sorted(folder.glob("ours-*.png"))
+    if not pages and (folder / "ours.pdf").exists():
+        subprocess.run(
+            ["pdftoppm", "-r", str(DPI), "-png", str(folder / "ours.pdf"), str(folder / "ours")],
+            check=False,
+            capture_output=True,
+        )
+        pages = sorted(folder.glob("ours-*.png"))
+    return pages
+
+
+def our_words(folder: Path, page: int) -> list[str]:
+    """Words of our page (pdftotext)."""
+    result = subprocess.run(
+        ["pdftotext", "-f", str(page), "-l", str(page), str(folder / "ours.pdf"), "-"],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    return result.stdout.split()
+
+
+def compare_page(aw_png: Path, our_png: Path, aw_words: list[str], ours: list[str]) -> dict:
+    """Scores for one page pair."""
+    aw, our = Image.open(aw_png).convert("RGB"), Image.open(our_png).convert("RGB")
+    # LaserWriter 8 prints a landscape page as portrait media with the drawing turned by
+    # 90 degrees; we write landscape pages. Compare such pages turned back (best direction).
+    turned = aw.size == our.size[::-1] and aw.size[0] != aw.size[1]
+    candidates = [aw.transpose(Image.Transpose.ROTATE_90), aw.transpose(Image.Transpose.ROTATE_270)]
+    size_match = turned or all(abs(a - b) <= 0.02 * a for a, b in zip(aw.size, our.size, strict=True))
+    layouts = []
+    for candidate in candidates if turned else [aw]:
+        resized = our.resize(candidate.size, Image.Resampling.BOX)
+        layouts.append(
+            layout_difference(np.asarray(candidate, dtype=np.float64), np.asarray(resized, dtype=np.float64))
+        )
+    layout = min(layouts)
+    matcher = difflib.SequenceMatcher(a=aw_words, b=ours, autojunk=False)
+    found = sum(block.size for block in matcher.get_matching_blocks())
+    words = found / len(aw_words) if aw_words else (1.0 if not ours else 0.0)
+    return {
+        "layout": round(layout, 3),
+        "words": round(words, 3),
+        "size_match": size_match,
+        "turned": turned,
+    }
+
+
+def compare_document(folder: Path) -> dict:
+    """Page counts and per-page scores for one document folder."""
+    aw_pages = sorted(folder.glob("page-[0-9][0-9][0-9].png"))
+    ours = our_pages(folder)
+    info = (folder / "ours.info").read_text() if (folder / "ours.info").exists() else ""
+    pages = []
+    for number, (aw_png, our_png) in enumerate(zip(aw_pages, ours, strict=False), 1):
+        tsv = folder / f"page-{number:03d}.words.tsv"
+        aw_words = [row.split("\t", 1)[0] for row in tsv.read_text().splitlines()] if tsv.exists() else []
+        pages.append(compare_page(aw_png, our_png, aw_words, our_words(folder, number)))
+    return {
+        "id": folder.name,
+        "aw_pages": len(aw_pages),
+        "our_pages": len(ours),
+        "stored_pages": stored_pages(info),
+        "pages": pages,
+    }
+
+
+def main() -> None:
+    """Entry point."""
+    if len(sys.argv) != 2:
+        raise SystemExit(__doc__)
+    out = Path(sys.argv[1])
+    results = []
+    with (out / "compare.jsonl").open("w") as report:
+        for folder in sorted(out.glob("f[0-9][0-9][0-9][0-9]")):
+            if (folder / "ours.pdf").exists() and any(folder.glob("page-*.png")):
+                result = compare_document(folder)
+                results.append(result)
+                report.write(json.dumps(result) + "\n")
+    same = sum(r["aw_pages"] == r["our_pages"] for r in results)
+    scored = [p for r in results for p in r["pages"]]
+    layout = np.mean([p["layout"] for p in scored]) if scored else float("nan")
+    words = np.mean([p["words"] for p in scored]) if scored else float("nan")
+    print(f"documents {len(results)}, same page count {same}, pages compared {len(scored)}, ")
+    print(f"mean layout difference {layout:.3f}, mean words found {words:.3f}")
+
+
+if __name__ == "__main__":
+    main()

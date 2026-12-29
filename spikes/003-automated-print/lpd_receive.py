@@ -33,9 +33,12 @@ def read_line(stream) -> bytes:
 def receive_file(stream, count: int, line: bytes, reply) -> bytes:
     """Read ``count`` bytes plus the trailing 0x00 (count 0 = until EOF).
 
-    The Mac OS 9 LPR client (Desktop Printer Spooler) sends every subcommand line twice and
-    waits for a second acknowledgement before the bytes (seen in a packet capture), so a
-    repeat of ``line`` at the start of the data is acknowledged and dropped.
+    The Mac OS 9 LPR client (Desktop Printer Spooler) resends the subcommand line after an
+    acknowledgement (seen in a packet capture); a repeat of ``line`` at the start of the data
+    is acknowledged and dropped. With this version one spooled job went through once (a
+    386,638-byte PostScript file; the 40-byte control file arrived as zero bytes); a fresh
+    job right before had looped on the repeated line. Not reproduced further: the print
+    route moved to LaserWriter 8 "Destination: File" (see README.md).
     """
     data = bytearray()
     while len(data) < len(line) and data == line[: len(data)]:

@@ -379,3 +379,21 @@ Approaches tried that did not work, with the evidence. Newest first.
   corpus letter.
 - **Why:** the writer takes zone order from `text_reading_order` and builds its own paragraph
   pieces; lone punctuation keeps the open faces (ADR 0026).
+
+## Emulator: printing to an LPR printer captured by the host (2026-12-29)
+
+- **Tried:** a LaserWriter 8 desktop printer of type "Printer (LPR)" at 10.0.2.100, handed by
+  QEMU's `guestfwd` to a small RFC 1179 receiver in the container (spike 003).
+- **Observed:** a packet capture shows the Mac sending the control-file subcommand line again
+  after every acknowledgement and never the file itself; one spooled job did arrive once
+  (386,638 bytes of PostScript, the control file as 40 zero bytes) and could not be repeated.
+- **Why:** LaserWriter's "Destination: File" writes the same PostScript with the document's
+  name and lets the guest see when it is done; the host copies it out of the disk overlay.
+
+## Emulator: AppleScript `print` in AppleWorks 6.0.4 (2026-12-29)
+
+- **Tried:** `print front document`, `print document 1`, `print window 1`, `print alias …`,
+  `print … without print dialog`, Finder `print file …`.
+- **Observed:** error -10000 ("Can't continue") for every AppleWorks form; the Finder form
+  returns without printing anything.
+- **Why:** the host drives the print dialog instead (`tools/emulator/print_loop.py`).

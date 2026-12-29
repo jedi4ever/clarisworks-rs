@@ -1,0 +1,78 @@
+# Emulator ground truth: AppleWorks 6 prints our test documents
+
+Runs the real AppleWorks 6.0.4 on Mac OS 9.2.2 in QEMU (PowerPC `mac99`), sandboxed in Docker
+without network, and prints documents to PostScript through the LaserWriter 8 driver. The
+pages AppleWorks prints are the ground truth for `cwk pdf` (full pages, every page), unlike
+the 128 px preview thumbnails `tools/visual` uses. Decision and licensing: ADR 0031.
+Learnings, timings and dead ends: `docs/learnings/emulator.md`. Spikes: `spikes/00*`.
+
+No Apple software is in this repository: `fetch.sh` downloads it into a cache outside the
+repo, checks SHA-256 (`SOURCES.md`) and only the emulator runs it.
+
+## Requirements
+
+Linux x86-64 with Docker (no root needed, no KVM needed), about 2 GB of disk for the cache,
+2 CPU cores and 600 MB of RAM per emulator running at once.
+
+## Steps
+
+```sh
+export CWK_EMU_HOME=~/cwk-emu        # cache, work and run dirs (default ~/cwk-emu)
+tools/emulator/setup.sh              # once: about 8 min with a full cache, 14 min from empty
+tools/emulator/print_docs.sh SRC_DIR OUT_DIR
+tools/emulator/compare.sh path/to/cwk SRC_DIR OUT_DIR
+```
+
+- `setup.sh`: builds the `cwk-emu` image, `fetch.sh` (downloads, checksums), prepares the
+  disks (`prepare_system.sh`), then boots four times and replays `steps/*.txt` (install
+  AppleWorks from its CD, compile the runner applet, create the desktop printer, set
+  LaserWriter's "Save as File" options). Result: `$CWK_EMU_HOME/cache/ready.img` and its
+  SHA-256. A checkpoint mismatch stops it and saves `setup/FAILED-<checkpoint>.png`.
+- `print_docs.sh SRC_DIR OUT_DIR`: every file under SRC_DIR, in batches
+  (`CWK_EMU_BATCH`, default 20 per boot; `CWK_EMU_JOBS`, default 4 boots at a time).
+  Output: `manifest.jsonl` (`id`, `source`, `status` printed/failed/not-run, `pages`,
+  `seconds`, `bytes`), `sources.tsv`, and per document `fNNNN/fNNNN.ps`, `page-NNN.png`
+  (150 dpi, `CWK_EMU_DPI`), `page-NNN.txt` (ghostscript txtwrite: spans with font, size and
+  per-glyph boxes) and `page-NNN.words.tsv` (word, x0, baseline y, x1, font, size; points
+  from the top-left). Batch logs, guest logs and screenshots of stuck states are in
+  `OUT_DIR/batches/`.
+- `compare.sh CWK SRC_DIR OUT_DIR`: renders each printed document with `cwk pdf`, then
+  `compare_pages.py` writes `compare.jsonl`: page counts (AppleWorks, ours, stored in the
+  file) and per page `layout` (tools/visual darkness-map difference of the full pages,
+  0 = same), `words` (share of AppleWorks's words found in order on our page), `size_match`
+  and `turned` (landscape: LaserWriter prints it as turned portrait media).
+
+Private documents: run on the machine that holds them, keep `OUT_DIR` there (it contains
+renders and text), report only counts.
+
+## How a print run works
+
+1. A fresh 200 MB HFS disk "Work" gets the documents (`in:dNNN`, type `CWWP`, creator `BOBO`)
+   and `job.applescript` (`guest/print-documents.applescript`, Mac Roman, CR).
+2. The ready image boots through a throw-away qcow2 overlay. The `cwk-runner` applet in
+   Startup Items runs the job with `run script`.
+3. The job opens one document, tells the host "ready" (an HTTP GET to 10.0.2.101, which
+   QEMU's user network hands to `signal_receive.py` inside the container), waits until
+   `Macintosh HD:AppleWorks 6:<window>.ps` stops growing, closes the document, next.
+4. `print_loop.py` answers each "ready": Cmd-P, Destination popup to "File" (checked by the
+   colour of the popup), Save, Return. AppleWorks alerts ("previous version", "margins
+   smaller than the minimum") are recognised by their OK button and accepted; anything else
+   that stalls gets a screenshot and Escape. AppleScript's own `print` does not work in
+   AppleWorks 6.0.4 (error -10000).
+5. After the last document the guest shuts down (that flushes the disk), `print_batch.sh`
+   copies the `.ps` files out of the overlay with hfsutils.
+
+## Files
+
+| File | Role |
+|---|---|
+| `Dockerfile` | Ubuntu 24.04 + QEMU 8.2 (ppc), hfsutils, 7z, bchunk, ghostscript, poppler |
+| `fetch.sh`, `fetch_infinite_mac_disk.py`, `SOURCES.md` | downloads and their checksums |
+| `apm.py`, `prepare_system.sh` | partition map + drivers around the bare volume; disk edits |
+| `boot.sh` | one emulator in a container (`--network none`), QMP sockets |
+| `qmp.py`, `pointer.py`, `replay.py`, `steps/` | keys, closed-loop mouse, recorded GUI steps |
+| `setup.sh` | the whole unattended install, snapshot `ready.img` |
+| `guest/` | AppleScript run in the guest (runner, print job, printer utility) |
+| `print_docs.sh`, `print_batch.sh`, `print_loop.py`, `signal_receive.py` | batch printing |
+| `manifest.py`, `rasterize.sh`, `words.py` | manifest, page PNGs, text boxes |
+| `compare.sh`, `compare_pages.py` | page-by-page comparison with `cwk pdf` |
