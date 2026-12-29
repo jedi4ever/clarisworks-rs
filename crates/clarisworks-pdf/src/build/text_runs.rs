@@ -9,7 +9,7 @@
 use super::hooks::{self, PageNumbers};
 use super::inline_objects::inline_graphic;
 use super::list_labels::{prepend_label, ListCounter};
-use super::paragraph_ranges::{cut_at_starts, paragraph_ranges, stored_starts};
+use super::paragraph_ranges::{cut_at_starts, has_saved_layout, paragraph_ranges, stored_starts};
 use super::run_style::style_at;
 use super::sections::section_start;
 use super::tokens::deferred_field;
@@ -64,7 +64,8 @@ fn split_paragraphs(
         deferred,
     };
     let mut pieces = paragraph_ranges(frame, text);
-    if deferred {
+    let saved_layout = deferred && has_saved_layout(frame);
+    if saved_layout {
         pieces = cut_at_starts(pieces, &stored_starts(frame));
     }
     let mut lists = ListCounter::default();
@@ -82,6 +83,7 @@ fn split_paragraphs(
         }
         done.column_break_before = piece.column_break_before;
         done.stored = piece.stored;
+        done.stored.saved_layout = saved_layout;
         paragraphs.push(done);
     }
     paragraphs

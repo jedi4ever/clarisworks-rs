@@ -14,6 +14,7 @@ fn paragraph(text: &str, columns: u16) -> Paragraph {
         stored: StoredBreak {
             columns,
             continues: false,
+            saved_layout: true,
         },
         ..Paragraph::default()
     }
@@ -67,6 +68,21 @@ fn a_frame_appleworks_left_empty_stays_empty() {
         (0, rect(line * 3.0)),
         (1, rect(line * 3.0)),
     ];
+    let items = flow_through_frames(&paragraphs, &frames, rect(line * 3.0), &HalfEm);
+    assert_eq!(blocks(&items), [(0, 1), (1, 1)]);
+}
+
+#[test]
+fn a_one_column_saved_layout_keeps_its_text_in_the_frame() {
+    let mut paragraphs = [paragraph("a", 0), paragraph("b", 0)];
+    let line = break_paragraph(&paragraphs[0], 100.0, &HalfEm)[0].height();
+    let frames = [(0, rect(line * 1.5))];
+    let items = flow_through_frames(&paragraphs, &frames, rect(line * 3.0), &HalfEm);
+    assert_eq!(blocks(&items), [(0, 2)]);
+    // Without a saved layout the second line moves on to a new page.
+    for p in &mut paragraphs {
+        p.stored.saved_layout = false;
+    }
     let items = flow_through_frames(&paragraphs, &frames, rect(line * 3.0), &HalfEm);
     assert_eq!(blocks(&items), [(0, 1), (1, 1)]);
 }

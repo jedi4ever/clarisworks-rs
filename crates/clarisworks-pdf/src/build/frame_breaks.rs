@@ -17,9 +17,12 @@ pub fn starts_from(paragraphs: &[Paragraph], start: impl Fn(&Paragraph) -> bool)
 }
 
 /// The frame AppleWorks put each paragraph in (counting the saved column starts so far),
-/// when the paragraphs hold saved starts for exactly `frame_count` frames; else `None`.
+/// when the paragraphs come from a saved layout of exactly `frame_count` frames; else `None`.
 #[must_use]
 pub fn saved_frames(paragraphs: &[Paragraph], frame_count: usize) -> Option<Vec<usize>> {
+    if !paragraphs.first()?.stored.saved_layout {
+        return None;
+    }
     let mut frame = 0usize;
     let frames: Vec<usize> = paragraphs
         .iter()
@@ -28,7 +31,7 @@ pub fn saved_frames(paragraphs: &[Paragraph], frame_count: usize) -> Option<Vec<
             frame
         })
         .collect();
-    (frame > 0 && frame + 1 == frame_count).then_some(frames)
+    (frame + 1 == frame_count).then_some(frames)
 }
 
 /// Pages (counted from the first) up to the last one holding visible text.

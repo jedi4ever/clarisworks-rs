@@ -176,6 +176,8 @@ pub struct StoredBreak {
     pub columns: u16,
     /// The paragraph goes on in the next piece: its last line is not the paragraph's last.
     pub continues: bool,
+    /// The piece comes from a body whose saved column layout is known (even one column).
+    pub saved_layout: bool,
 }
 
 impl StoredBreak {

@@ -63,6 +63,12 @@ fn ends_paragraph(frame: &TextFrame, index: usize, byte: u8) -> bool {
     byte == PARAGRAPH_END || byte == PAGE_BREAK || soft_break
 }
 
+/// Whether `frame` is the body and AppleWorks saved its column layout.
+#[must_use]
+pub fn has_saved_layout(frame: &TextFrame) -> bool {
+    frame.position == FramePosition::Main && !frame.stored_columns.is_empty()
+}
+
 /// The saved column starts of a body frame after its first column (empty for other frames).
 /// A start repeats when AppleWorks left a column empty.
 #[must_use]
