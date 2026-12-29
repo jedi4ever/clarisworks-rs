@@ -82,8 +82,11 @@ writes `main-1.ascii`: one line per structure with offset, decoded fields and he
 libmwaw only names generically (`f0=`, `g1=`, `unkn=`, `dim?=`, `###`) are counted per zone
 type: that ranking is the to-do list for reverse engineering.
 
-To look at many documents by eye, `tools/viewer/cwk_viewer.py` serves a folder and shows every
-`cwk` output of each document, with the exit code and stderr of each run (`docs/viewer.md`).
+To look at many documents by eye, `cwk serve --root DIR` serves a folder and shows every
+`cwk` output of each document in tabs, with the problems of each conversion (parse errors, PDF
+warnings, caught panics) above it (`docs/viewer.md`). Conversions run in process under
+`Limits::default()` and are cached in memory by (path, mtime, size, tab). The earlier Python
+viewer (`tools/viewer/cwk_viewer.py`) stays until `cwk serve` is deployed (ADR 0019).
 
 ## Data formats
 

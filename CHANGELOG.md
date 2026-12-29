@@ -55,3 +55,11 @@
   selector), tables as HTML, pictures as a grid, PDF inline and JSON, with exit code and stderr
   of every run. Runs `cwk` on demand (timeout, worker limit) and caches per document version and
   `cwk` build; GET only, root-confined paths, escaped HTML and a strict CSP.
+- `cwk serve` (ADR 0019, `docs/viewer.md`): the web viewer inside the CLI, pure Rust, no new
+  dependency. Tabs document (first; sandboxed frame, preview + text until `render_html` lands),
+  info, text, tables, pictures, pdf, json; conversions in process under `Limits::default()`,
+  cached in memory (LRU by bytes, keyed by path, mtime, size); files without an extension are
+  listed when their header says ClarisWorks. Same security rules as the Python viewer on a
+  small hand-written HTTP/1.1 server: GET/HEAD only, 8 KiB heads, bounded workers, root
+  confinement, CSP and nosniff, panics caught per request. `cwk images`/`table` now render in
+  memory before writing (same files). The Python viewer is retired once `cwk serve` is deployed.

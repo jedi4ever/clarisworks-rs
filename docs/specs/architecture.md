@@ -8,7 +8,7 @@
 | `cwk-cli` | `cwk info|text|json|images|table` | `clarisworks`, `serde_json`, `oxideav-pict`, `png` |
 | `clarisworks-wasm` | `parseToJson`, `plainText` for browsers | `clarisworks`, `wasm-bindgen` |
 | `clarisworks-pdf` | layout model, line breaking, pagination, PDF writer ([pdf-rendering.md](pdf-rendering.md)) | `clarisworks`, `krilla`, `skrifa`, `oxideav-pict`; bundled Liberation fonts |
-| `cwk-cli` | `cwk info|text|json|images|pdf` | `clarisworks`, `clarisworks-pdf`, `serde_json`, `oxideav-pict`, `png` |
+| `cwk-cli` | `cwk info|text|json|images|table|pdf|serve` | `clarisworks`, `clarisworks-pdf`, `serde_json`, `oxideav-pict`, `png` |
 | `clarisworks-wasm` | `parseToJson`, `plainText`, `renderPdf` (feature `pdf`) for browsers | `clarisworks`, `clarisworks-pdf` (optional), `wasm-bindgen` |
 | `differential` | corpus comparison with libmwaw | `clarisworks` |
 
@@ -43,6 +43,21 @@
 | `table::render`, `number_format` | CSV and text writing, `%g`, 1904 dates, times |
 | `document` | `Document`, `parse`: ties the pieces together |
 | `error` | `ParseError` |
+
+## `cwk serve` modules (`crates/cwk-cli/src/serve/`, ADR 0019)
+
+| Module | Responsibility |
+|---|---|
+| `args` | `ServeOptions`, `parse_options`, `check` (refuses every interface without `--allow-any-host`) |
+| `http/` | `request` (head parsing, 8 KiB cap, GET/HEAD), `response` (security headers), `server` (bounded worker pool, `catch_unwind` per request) |
+| `paths` | `resolve_inside` (root confinement), query decoding, percent-encoding |
+| `listing` | `Catalogue`: documents by extension or `BOBO` header, cached probes, `document()` lookup |
+| `convert` | `Step`, `StepOutput`, `convert`: parse with `Limits::default()`, render one tab in memory |
+| `conversions` | cache + running conversions: per-step threads, time budget, panic to failed step |
+| `cache` | `ByteLru`: least-recently-used cache capped by bytes |
+| `routes` | `App::handle`: `/`, `/file`, `/html`, `/pdf`, `/json`, `/asset` |
+| `index_page`, `file_page`, `tabs`, `csv_table`, `html` | HTML: tree and search, tabs, tables, escaping |
+| `document_html` | the document tab's HTML (`render_html` once merged) |
 
 ## Principles
 
