@@ -56,8 +56,29 @@ Colour bytes index a 256-colour palette from generation 2 on: 16 fixed colours, 
 green, blue and grey ramps (libmwaw `ClarisWksStyleManager` default list; reconstructed,
 256 entries equal). The palette is the shared one of `style/colors.rs` (`palette_color`,
 also used for character colours; generation 1 has its own 81 colours there, see
-`styles.md`). Patterns are the 64 standard 8×8 patterns (`graphics/pattern.rs`); we keep
-their coverage (set pixels / 64) to blend the colour on white (`Rgb::on_white`).
+`styles.md`). Patterns are the 64 standard 8×8 patterns (`graphics/pattern.rs`,
+`pattern_rows`: libmwaw's default list; files may append their own as ids 65+ in a
+`PatternList`, not read). A set bit paints the object's colour, a clear bit white (libmwaw
+`readGroupDef` sets the pattern's second colour to the line or surface colour); the coverage
+(set pixels / 64) blends the colour on white (`Rgb::on_white`) for a mean colour. The PDF and
+HTML renderer tile two-colour patterns (ids 3–64 that are neither empty nor solid) as 8×8
+point tiles aligned to the page, for fills and lines (ADR 0030). Public corpus: 121 patterned
+fills in 51 files, 53 patterned lines in 22; private set: 36 fills in 14 files. The private
+visual score is the same with the tiles as with the mean colour (1,210 of 1,364).
+
+Fill kind 1 makes the fill-pattern byte a 1-based wallpaper id: 20 built-in colour textures
+(libmwaw `setDefaultWallPaperList`; no file stores them). We keep only the representative
+colour libmwaw gives each (`wallpaper_colour`), not the textures (the application's
+artwork). No public or private file uses a wallpaper.
+
+### Rotation
+
+Shapes (line, rectangle, round rectangle, oval, arc, polygon) of generations 4–6 store a
+rotation word: the last word of the record (generation 6: six bytes before its end; libmwaw
+`readShape`). The stored bounds are the unrotated shape; libmwaw turns it by the negated
+angle about the centre of those bounds, so the stored angle is counter-clockwise on the page.
+The renderer turns the whole shape (and its arrow heads) so (`ShapeItem.rotation`). No public
+or private file has a rotated shape; other objects store no rotation in libmwaw's layout.
 
 ### Gradients
 
@@ -128,7 +149,10 @@ absolute one). A page is the printable height of `Document.page` (paper minus to
 bottom margins of the `DocHeader`, `page-setup.md`; US Letter with 36-point margins when it
 does not validate). An object belongs to
 the page of its bottom edge, pulled up a page when it straddles a break by more than a tenth
-of a page (libmwaw `DSET::updateChildPositions`). A zone's own page record overrides the
+of a page (libmwaw `DSET::updateChildPositions`). A bottom edge exactly on a break belongs to
+the page above (libmwaw moves it down a page): **corpus:** in 46 private word-processing
+files a short body frame (a section's last column region) ends exactly on a break, and
+AppleWorks' stored page count has no page for it (ADR 0029). A zone's own page record overrides the
 height when it lies between half and the whole paper height. In a drawing, the master-page
 record (zone type 0xa, at the origin of zone 1) gives the page height when it lies between
 half and all of the printable height; a smaller one is not the page height (corpus: one

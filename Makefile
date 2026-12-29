@@ -1,9 +1,9 @@
 # One entry point for every gate. `make check` is what the hooks run.
 PYTHON ?= /usr/bin/python3
 
-.PHONY: check fmt lint lint-md lint-python lint-shell image-oracle oracle test test-python file-size wasm wasm-smoke corpus differential coverage fuzz pdf-smoke page-oracle
+.PHONY: check fmt lint lint-md lint-python lint-shell lint-web test-web web image-oracle oracle test test-python file-size wasm wasm-smoke corpus differential coverage fuzz pdf-smoke page-oracle cli-docs
 
-check: fmt lint lint-md lint-python lint-shell file-size test test-python
+check: fmt lint lint-md lint-python lint-shell lint-web file-size test test-python test-web
 
 fmt:
 	cargo fmt --all -- --check
@@ -38,6 +38,18 @@ file-size:
 wasm:
 	cargo build -p clarisworks-wasm --target wasm32-unknown-unknown --release
 
+# The static web viewer (docs/web-viewer.md, ADR 0032). `make check` runs only the cheap
+# parts (syntax check and unit tests of the page's JavaScript, Node 18+); `make web` builds
+# web/dist (wasm-bindgen-cli at the Cargo.lock version; wasm-opt when installed).
+lint-web:
+	for f in web/src/*.js web/src/lib/*.js web/test/*.js; do node --check "$$f" || exit 1; done
+
+test-web:
+	cd web && node --test test/
+
+web:
+	scripts/build-web.sh
+
 # Needs wasm-bindgen-cli at the version in Cargo.lock, and Node.
 wasm-smoke: wasm
 	wasm-bindgen --target nodejs --out-dir target/wasm-node target/wasm32-unknown-unknown/release/clarisworks_wasm.wasm
@@ -64,13 +76,17 @@ image-oracle:
 differential:
 	cargo run --quiet -p differential
 
+# docs/cli.md from the help text (ADR 0033); `make test` fails when it drifts.
+cli-docs:
+	CWK_BLESS_CLI_DOCS=1 cargo test --quiet -p cwk-cli --test cli_doc_test
+
 coverage:
 	$(PYTHON) tools/coverage/coverage_report.py
 
 # Optional gates that need extra tools (ADR 0017); not part of `make check`.
 MSRV := $(shell sed -n 's/^rust-version = "\(.*\)"/\1/p' Cargo.toml)
 KSC ?= kaitai-struct-compiler
-.PHONY: deny msrv ksy-check
+.PHONY: deny msrv ksy-check licenses
 
 # Licences, advisories, sources (config: deny.toml). Needs `cargo install cargo-deny`.
 deny:
@@ -97,6 +113,9 @@ fuzz:
 .PHONY: macos dist-linux
 macos:
 	scripts/build-macos.sh
+
+licenses:
+	$(PYTHON) tools/licenses/third_party.py target/THIRD-PARTY-LICENSES.md
 
 dist-linux:
 	scripts/build-linux-musl.sh

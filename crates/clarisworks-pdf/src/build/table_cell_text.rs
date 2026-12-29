@@ -1,0 +1,87 @@
+//! A table cell's text block and the rectangle it is clipped to.
+//!
+//! A cell whose format wraps breaks its text into lines inside its column (all lines are
+//! laid out; the clip shows those inside the row). Other cells keep their text on one
+//! line: text longer than the cell is not broken but clipped, anchored at the side its
+//! alignment names, the way a spreadsheet cuts it off.
+
+use super::table_cells::{cell_paragraph, text_width};
+use super::table_grid::GridCell;
+use crate::layout::{lay_out_block, TextMeasure};
+use crate::model::{Rect, TextBlock};
+use crate::style::Alignment;
+
+/// Space between the cell border and its text.
+pub const PADDING: f32 = 3.0;
+/// Height given to wrapped text before clipping (far more lines than any row shows).
+const UNBOUNDED: f32 = 10_000.0;
+
+/// Where one cell sits: its left edge, top, the width its text may use (`room`, wider than
+/// the column when it spills), the row's height and the row's line height.
+pub struct CellPlace {
+    pub x: f32,
+    pub top: f32,
+    pub room: f32,
+    pub row_height: f32,
+    pub line: f32,
+}
+
+/// The cell's laid-out text and its clip rectangle (`room` wide, the row tall).
+pub fn cell_block(cell: &GridCell, place: &CellPlace, measure: &dyn TextMeasure) -> (TextBlock, Rect) {
+    let CellPlace {
+        x,
+        top,
+        room,
+        row_height,
+        line,
+    } = *place;
+    // Stored rows can be lower than the text with padding: the text keeps its line.
+    let pad = PADDING.min(((row_height - line) / 2.0).max(0.0));
+    let paragraph = cell_paragraph(cell);
+    let inner = room - 2.0 * PADDING;
+    let mut rect = Rect {
+        x: x + PADDING,
+        y: top + pad,
+        width: inner,
+        height: (row_height - 2.0 * pad).max(line),
+    };
+    if cell.wrap {
+        rect.height = UNBOUNDED;
+    } else {
+        let single = text_width(cell, measure) + 1.0;
+        if single > inner {
+            rect.width = single;
+            match paragraph.format.alignment {
+                Alignment::Right => rect.x = x + room - PADDING - single,
+                Alignment::Center => rect.x = x + (room - single) / 2.0,
+                _ => {}
+            }
+        }
+    }
+    let clip = Rect {
+        x,
+        y: top,
+        width: room,
+        height: row_height,
+    };
+    (lay_out_block(rect, &[paragraph], measure), clip)
+}
+
+/// Height a wrapping cell needs in a column `width` wide (its lines plus padding); 0 for a
+/// cell that does not wrap.
+pub fn wrapped_height(cell: &GridCell, width: f32, line: f32, measure: &dyn TextMeasure) -> f32 {
+    if !cell.wrap || cell.text.is_empty() {
+        return 0.0;
+    }
+    let place = CellPlace {
+        x: 0.0,
+        top: 0.0,
+        room: width,
+        row_height: line + 2.0 * PADDING,
+        line,
+    };
+    let (block, _) = cell_block(cell, &place, measure);
+    #[allow(clippy::cast_precision_loss)] // a handful of lines
+    let lines = block.lines.len().max(1) as f32;
+    lines * line + 2.0 * PADDING
+}

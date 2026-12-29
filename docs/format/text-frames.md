@@ -27,7 +27,36 @@ Offsets from the `DSET` tag:
 | 36 | 2 | character-run count |
 
 Child entries (one per column/page) sit in the last *N* × 24 / 28 / 30 bytes of the zone
-(v1 / v2 / v4–6). Not decoded yet.
+(v1 / v2 / v4–6); see "Stored page columns" below.
+
+## Stored page columns
+
+The child entries are the layout AppleWorks saved: one record per column of each page (per
+column region when a page holds several sections), in page order, decoded into
+`TextFrame.stored_columns` for ClarisWorks 4–5 and AppleWorks 6 (30-byte records). Source:
+libmwaw `ClarisWksText::readDSETZone` ("DSETT-i" entries: `posC`, box, `f0`, `y[real]`,
+`order?`), meanings checked on the corpus.
+
+| Offset | Size | Field |
+|---|---|---|
+| 0 | 4 | first character shown in the column |
+| 4 | 2 | column box width (points) |
+| 6 | 2 | column box height (points) |
+| 8 | 4 | in-memory pointer (ignored) |
+| 12 | 2 | number of text lines in the column |
+| 14 | 2 | height those lines use (points) |
+| 16 | 6 | unknown (libmwaw `f1`–`f3`; 0 in `alice`) |
+| 22 | 2 | order: 0, 1, 2 … |
+| 24 | 4 | id (v2 and later) |
+| 28 | 2 | unknown |
+
+**corpus:** in teacurran `alice` (62 pages, 12 pt lines) every record holds 54 lines and
+648 points but the last, 44 lines and 528 points. For word-processing bodies with one section
+and one column, the record count equals the stored page count in 144 of the 145 public files
+that have records and 591 of 591 private ones. A column AppleWorks left empty (the unused
+column of a section that ends early) has 0 lines and the same first character as the next
+record. The parser keeps the records only when the first characters never decrease and none
+passes the character count; else the list is empty.
 
 ## Blocks after the zone
 
@@ -63,7 +92,7 @@ All must hold or the candidate is skipped (ADR 0005), except where noted:
 |---|---|---|
 | 1, 2–3 | 10 | start u32, font u16, face u16, size u8, color index u8 |
 | 4, 5 | 12 | as above, then a 16-bit style reference |
-| 6 | 18 | as above, then six bytes not decoded |
+| 6 | 18 | as above, then a style reference (+10), a second face word (+12), four bytes not decoded |
 
 Face bits (libmwaw `ClarisWksStyleManager::readFontAndPos`): 0x1 bold, 0x2 italic,
 0x4 underline, 0x8 outline, 0x10 shadow, 0x20 condensed, 0x40 extended, 0x80 strike-through,
@@ -71,4 +100,12 @@ Face bits (libmwaw `ClarisWksStyleManager::readFontAndPos`): 0x1 bold, 0x2 itali
 as a baseline 20 % of the size up and 0x200 as 20 % down at full size, 0x400 / 0x800 as 33 %
 up / down at 58 % of the size; a later bit wins. The PDF and HTML renderer draws them so,
 rounded to whole points (ADR 0027).
+The second face word of v6 runs (`CharRun.line_face`; libmwaw reads it for 14-byte and
+longer runs) adds 0x1 underline, 0x2 double underline and 0x20 strike-through. Condensed and
+extended letters are 1 point closer / further apart (libmwaw's letter spacing -1 / +1, the
+QuickDraw condense / extend pixel); the renderer adds that after every character and counts
+it when breaking lines (ADR 0030). Private set: 1,700 condensed runs in 255 files, 18
+extended runs in 12; public: 23 / 56 runs in 3 / 8 files; no run uses outline, shadow or a
+double underline in either set. Counting the spacing raised the private files whose page
+count equals the stored one from 1,202 to 1,213 of 1,360 (11 better, none worse).
 In v4–6 the font field indexes the document's font table; in v1–3 it is a Mac font number.

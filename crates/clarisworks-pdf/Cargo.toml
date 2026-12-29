@@ -12,8 +12,9 @@ include = ["src/**", "fonts/**", "Cargo.toml"]
 [dependencies]
 clarisworks = { path = "../clarisworks", version = "=0.1.0" }
 # PDF writer (MIT OR Apache-2.0): CID fonts with subsetting, images, paths. Pinned (ADR 0016).
-# No default features: we shape text ourselves (no rustybuzz); `raster-images` gives Image.
-krilla = { version = "=0.8.2", default-features = false, features = ["raster-images"] }
+# No default features: we shape text ourselves (no rustybuzz); `raster-images` gives Image;
+# `pdf` embeds the pages of QuickTime 'PDF ' pictures as vector XObjects (ADR 0030).
+krilla = { version = "=0.8.2", default-features = false, features = ["raster-images", "pdf"] }
 # Font tables (MIT OR Apache-2.0): cmap, advances, vertical metrics. Same version krilla uses.
 skrifa = { version = "=0.42.0", default-features = false, features = ["std"] }
 # Clean-room QuickDraw PICT decoder (MIT); 0.0.x, so pinned exactly (ADR 0008).

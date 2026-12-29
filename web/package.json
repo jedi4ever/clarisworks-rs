@@ -1,0 +1,10 @@
+{
+  "name": "clarisworks-web-viewer",
+  "private": true,
+  "license": "MIT OR Apache-2.0",
+  "description": "Static, client-side ClarisWorks viewer (ADR 0032). No dependencies.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/"
+  }
+}

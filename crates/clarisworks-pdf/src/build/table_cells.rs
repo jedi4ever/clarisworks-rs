@@ -2,7 +2,7 @@
 
 use super::table_grid::GridCell;
 use crate::layout::TextMeasure;
-use crate::style::{Alignment, FontFamily, Paragraph, ParagraphFormat, StyledText, TextStyle};
+use crate::style::{Alignment, FontFamily, Paragraph, ParagraphFormat, StoredBreak, StyledText, TextStyle};
 use clarisworks::CellAlignment;
 
 /// Cell text size (ClarisWorks' default spreadsheet font is 9–10 pt).
@@ -35,7 +35,7 @@ pub fn spills(row: &[GridCell], column: usize) -> bool {
     let next_empty = row.get(column + 1).is_some_and(|next| next.text.is_empty());
     let flows_right = |cell: &GridCell| matches!(cell.align, CellAlignment::General | CellAlignment::Left);
     row.get(column)
-        .is_some_and(|cell| !cell.numeric && !cell.bold && flows_right(cell))
+        .is_some_and(|cell| !cell.numeric && !cell.bold && !cell.wrap && flows_right(cell))
         && next_empty
 }
 
@@ -76,5 +76,6 @@ pub fn cell_paragraph(cell: &GridCell) -> Paragraph {
         column_break_before: false,
         empty_style: style,
         section: None,
+        stored: StoredBreak::default(),
     }
 }

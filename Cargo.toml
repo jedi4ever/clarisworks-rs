@@ -22,3 +22,11 @@ unsafe_code = "forbid"
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }
 pedantic = { level = "warn", priority = -1 }
+
+# The static web viewer's wasm (`make web`, ADR 0032): release, plus whole-program LTO and
+# one codegen unit for a smaller module. Only scripts/build-web.sh uses it.
+[profile.wasm-web]
+inherits = "release"
+lto = true
+codegen-units = 1
+opt-level = "s"

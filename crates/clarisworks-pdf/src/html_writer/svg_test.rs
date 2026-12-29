@@ -1,4 +1,5 @@
 use super::*;
+use crate::model::{PatternFill, Rotation};
 
 const RED: Rgb = Rgb {
     red: 255,
@@ -22,6 +23,9 @@ fn shape(geometry: ShapeGeometry, fill: Option<Rgb>, stroke: Option<Rgb>) -> Str
         stroke,
         stroke_width: 1.5,
         gradient: None,
+        fill_pattern: None,
+        stroke_pattern: None,
+        rotation: None,
     })
     .unwrap_or_default()
 }
@@ -84,6 +88,7 @@ fn draws_a_table_grid_only_when_asked() {
         column_widths: vec![40.0, 60.0],
         row_heights: vec![20.0],
         cells: vec![],
+        clips: vec![],
         grid: true,
     };
     let grid = grid_element(&table).unwrap();
@@ -93,4 +98,29 @@ fn draws_a_table_grid_only_when_asked() {
     );
     table.grid = false;
     assert_eq!(grid_element(&table), None);
+}
+
+#[test]
+fn patterned_and_rotated_shapes_point_at_their_pattern_and_turn() {
+    let pattern = PatternFill {
+        rows: [0xaa, 0x55, 0xaa, 0x55, 0xaa, 0x55, 0xaa, 0x55],
+        foreground: RED,
+        background: Rgb::WHITE,
+    };
+    let out = shape_element(&ShapeItem {
+        geometry: ShapeGeometry::Rectangle(rect()),
+        fill: Some(RED),
+        stroke: Some(RED),
+        stroke_width: 2.0,
+        gradient: None,
+        fill_pattern: Some(pattern),
+        stroke_pattern: Some(pattern),
+        rotation: Rotation::about(90.0, (60.0, 45.0)),
+    })
+    .unwrap_or_default();
+    let (id, _) = super::super::svg_pattern::pattern_definition(&pattern);
+    assert!(out.starts_with("<defs><pattern"), "{out}");
+    assert!(out.contains(&format!("fill=\"url(#{id})\"")), "{out}");
+    assert!(out.contains(&format!("stroke=\"url(#{id})\"")), "{out}");
+    assert!(out.ends_with(" transform=\"rotate(-90 60 45)\"/>"), "{out}");
 }

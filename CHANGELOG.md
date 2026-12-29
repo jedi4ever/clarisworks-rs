@@ -2,6 +2,52 @@
 
 ## 0.1.0 (unreleased)
 
+- Licence settled (ADR 0006 addendum): `MIT OR Apache-2.0`, copyright Patrick Debois and
+  contributors; new `NOTICE` (AI authorship, clean room, bundled fonts, what is not included,
+  trademarks). Release archives and `web/dist` now ship `NOTICE` and `THIRD-PARTY-LICENSES.md`
+  (licence texts of the 94 crates compiled in, `tools/licenses/third_party.py`, `make licenses`).
+- Conventional CLI help (ADR 0033, `docs/cli.md`): `cwk --help` / `-h` / `help` shows the
+  commands grouped (Inspect, Convert, Extract, Browse) with one-line summaries, global options
+  and examples; `cwk help <command>` and `cwk <command> --help` show the command's purpose,
+  usage, every option with its default, output file names and examples; `cwk --version` /
+  `-V` prints the version and licence. Errors are one line plus the command's usage and a
+  pointer to its help. Exit codes: 2 for a usage error, now **1** (was 2) for a failed
+  conversion. Parsing is unchanged (same flags, defaults, aliases). `docs/cli.md` is
+  generated from the help text (`make cli-docs`) and a test fails when it drifts; the README's
+  command notes became a commands table.
+- Static web viewer (`web/`, ADR 0032, `docs/web-viewer.md`): one page plus a module worker
+  and the wasm module, no server: drop files or folders, see the document (sandboxed frame),
+  info, text (encoding selector), tables (CSV downloads), pictures (PNG/JPEG/EPS downloads at
+  full resolution), PDF, JSON and Markdown (safe preview), with `cwk serve`'s keys. Nothing is
+  uploaded; strict CSP, no network after load. `make web` builds `web/dist/` (7.2 MB module,
+  3.6 MB gzipped, with the new `wasm-web` cargo profile and `wasm-opt -Oz`); `make check` runs
+  `node --check` and `node --test` on the page's scripts. `clarisworks-wasm` exports
+  `ViewerDocument` (parse once under `Limits::default()`, then `summaryJson`, `json`, `text`,
+  `html(encoding, screen)`, `markdown`, `markdownPreview`, `pdf`, `pdfWarnings`, `tables`,
+  `pictures`, `setClock`, `maxFileBytes`) and `ViewerFile`. A tag-triggered workflow
+  (`.github/workflows/web.yml`) builds `web/dist` as an artifact; GitHub Pages is not enabled.
+- Page breaks as AppleWorks saved them (ADR 0029): `TextFrame.stored_columns` (`StoredColumn`:
+  first character, box, line count and used height of each page column, from the child
+  records at the end of a text zone, `docs/format/text-frames.md`). The PDF/HTML layout cuts
+  the body at those starts; a body in AppleWorks 6 frames puts each piece into the frame
+  AppleWorks saved it in (empty saved columns stay empty, taller lines stay in their frame);
+  the single flow moves to the next column there; an object whose bottom edge lies on a page
+  break stays on the page above. Private set: page count equal to the stored count
+  1,202 → 1,355 of 1,360 (151 more / 7 fewer → 5 / 0), visual 1,210 → 1,222 of 1,364; public
+  149 → 153 of 154. Differential unchanged.
+- Rendering gaps closed (ADR 0030): two-colour fill and line patterns are tiled 8×8 patterns
+  in the PDF (krilla tiling pattern) and HTML (SVG `<pattern>`) instead of their mean colour
+  (`clarisworks::pattern_rows`, `ShapeItem.fill_pattern` / `stroke_pattern`); stored shape
+  rotations turn the shape about its centre (`ShapeItem.rotation`; the CLI's SVG turned the
+  wrong way); wallpapers fill with libmwaw's colour for them (`wallpaper_colour`); QuickTime
+  `'PDF '` pictures are embedded as their own vector page in the PDF (krilla `pdf` feature,
+  `RgbaImage.pdf`), a grey stand-in in HTML; spreadsheet cells follow their wrap flag
+  (wrapping cells break into lines, others stay on one line) and are clipped to their cell
+  (`TableItem.clips`); condensed / extended runs are 1 point tighter / looser and measured
+  (`TextStyle.letter_spacing`), double underlines (face 0x2000 and the AW6 second face word,
+  `CharRun.line_face`) draw two bars, outline and shadow draw hollow letters. Private set:
+  visual 1,210 → 1,220 of 1,364, stored page count matched 1,202 → 1,213 of 1,360; public
+  visual 41 / 41, differential unchanged.
 - PDF/HTML pagination (ADR 0027): page number, page count, section number and page-in-section
   fields in flowing body text and frame chains show the page they land on (laid out as
   placeholders, filled after pagination: `clarisworks_pdf::run_field`); footnotes sit at the

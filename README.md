@@ -1,214 +1,187 @@
 # clarisworks-rs
 
-A Rust parser for **ClarisWorks and AppleWorks 5/6** documents (`.cwk`, `.cws`, creator `BOBO`),
-with a CLI and a WebAssembly build.
+Open old **ClarisWorks and AppleWorks** documents (`.cwk`, `.cws`, or no extension) without
+AppleWorks, LibreOffice or a Mac: read them as text, JSON, CSV, pictures, PDF, HTML or
+Markdown, from the command line, a browser, or Rust and JavaScript code.
 
-The format was never published. This is a clean, from-scratch parser (not a port): format facts
-come from published notes, black-box observation of [libmwaw](https://sourceforge.net/projects/libmwaw/)
-and byte experiments, and every step is checked against libmwaw's output on 349 sample files.
+> [!CAUTION]
+> **This project was written by AI agents** (Claude, directed and reviewed by a human), code,
+> tests and docs alike. It is tested heavily (see [How we know it works](#how-we-know-it-works)),
+> but it has not had a line-by-line human review. Treat the output as a good conversion, not a
+> certified copy: keep your original files, check important documents by eye, and do not rely
+> on it alone where exact content matters (legal, archival, financial).
 
-- How it works: [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md)
-- What did not work: [docs/DEAD-ENDS.md](docs/DEAD-ENDS.md)
-- Format notes: [docs/format/](docs/format/README.md)
-- Roadmap: [docs/specs/roadmap.md](docs/specs/roadmap.md)
+## What it does
 
-```text
- .cwk bytes ──> header ──> DSET text frames ──> Document (JSON / plain text)
-                               │
-          libmwaw mwaw2text ───┴──> differential report (reports/differential.md)
-```
+ClarisWorks (1991) and AppleWorks 5/6 (until 2007) saved word processing, drawings, paintings,
+spreadsheets, databases and presentations in one undocumented format. Today nothing from Apple
+opens them, and LibreOffice (through libmwaw) converts text but loses most layout, drawings and
+pictures. This parser was written from scratch (not a port) and lays the pages out itself.
 
-## Status (v0.2)
-
-| Area | State |
+| You have | You get |
 |---|---|
-| Header: generation (CW1–AW6) and document kind | done |
-| Text frames: body, headers, footers, footnotes, text boxes | done |
-| Character runs (font id, face, size) | done |
-| Encodings: Mac Roman, Windows-1252, Shift-JIS (detected, or chosen by caller) | done |
-| Tokens: footnotes, mail-merge fields, page-number fields, inline graphics | done |
-| Pictures: embedded PICT and the saved preview, exported as PNG or PICT; QuickTime images (TIFF, raw, JPEG; `.jpg`) | done |
-| Graphics zones: shapes, polygons, pictures, styles, frames; page placement; reading order | done |
-| Drawings and page layouts as SVG (`cwk svg`) | done (text wrapping estimated) |
-| Painting bitmaps (PNG) and embedded EPS (`.eps`) | done |
-| Fuzzing: cargo-fuzz target + stable mutation test | done |
-| Spreadsheets and databases: cells, formulas, saved results, fields, records, CSV export | done |
-| Spreadsheet cell formats (currency, percent, dates, times…), alignment, fonts, column widths, row heights | done |
-| Document summary (title, author, keywords) in `cwk info`, PDF and HTML metadata; list labels; date/time fields | done |
-| PDF rendering (`cwk pdf`, `renderPdf`): body text, headers/footers with page numbers, pictures, page setup, fonts, colours, rulers, footnote marks, merge fields; spreadsheet/database documents as tables; paintings; placed frames, shapes and paint frames from the graphics layout | done |
-| HTML rendering (`cwk html`, `renderHtml`): the PDF's pages as one self-contained HTML file, real text | done |
-| Markdown export (`cwk md`, `renderMarkdown`, serve tab): CommonMark + GFM in reading order: emphasis, headings (named styles + guess), lists, footnotes, pipe tables, links, pictures linked or embedded and placed near their text | done (349/349 corpus files; 1367/1367 private documents) |
-| Links and bookmarks (`MARK` zone): PDF link annotations, named destinations and outline; HTML and Markdown links (http/https/mailto only) | done (49 public files; none in the private set) |
-| Web viewer `cwk serve`: browse a folder in a browser (document, info, text, tables, pictures, PDF, JSON), converted in process | done |
-| Charts, text wrap around objects, rotated shapes | planned |
-| Page setup, font names (+ encoding hint), colours, paragraph rulers, named styles | done (model; 341/345 page setups match libmwaw) |
-
-Differential results on the corpus: **287 of 346 files have the same text as libmwaw** (all 154
-word-processing files, 95 of 99 drawings, the spreadsheet and database grids that match) — see
-[reports/differential.md](reports/differential.md) (text), [reports/tables.md](reports/tables.md)
-(CSV) and [reports/images.md](reports/images.md). Spreadsheet and database documents' text is
-their tab-separated grid.
+| A letter, report or newsletter | PDF or HTML with its fonts, pictures, columns, headers and footers; plain text; Markdown |
+| A drawing or page layout | PDF or one SVG per page |
+| A spreadsheet or database | CSV with real field names and shown values; a PDF table |
+| Photos and pictures inside documents | every picture as PNG or JPEG at full resolution, including QuickTime-compressed ones |
+| A folder of old files | a local web viewer to browse them all, or a batch loop |
 
 ## Quick start
 
 ```sh
-cargo build --release -p cwk-cli
-./target/release/cwk info letter.cwk
-./target/release/cwk text letter.cwk                     # encoding detected; or --encoding mac-roman
-./target/release/cwk info letter.cwk          # kind, frames, page size, margins, fonts, rulers
-./target/release/cwk text --encoding mac-roman letter.cwk
-./target/release/cwk json letter.cwk
-./target/release/cwk images --out pictures letter.cwk     # PNG; --format pict keeps the originals
-./target/release/cwk svg --out pages letter.cwk           # one SVG per page
-./target/release/cwk table budget.cws > budget.csv        # first table as CSV; --out DIR writes all
-./target/release/cwk pdf --out letter.pdf letter.cwk      # PDF, no external programs needed
-CWK_NOW=2026-07-03T09:05 ./target/release/cwk pdf letter.cwk   # fixed date for date/time fields
-./target/release/cwk html letter.cwk                      # letter.html: same pages, open in a browser
-./target/release/cwk md --out export/ letter.cwk          # export/letter.md + its pictures
-./target/release/cwk serve --root old-docs --port 8640    # browse a folder at http://127.0.0.1:8640/
+cargo build --release -p cwk-cli          # Rust 1.95+; produces target/release/cwk
+cwk=target/release/cwk
+
+$cwk info letter.cwk                      # kind, version, pages, fonts, summary
+$cwk pdf letter.cwk                       # letter.pdf (no external programs)
+$cwk text letter.cwk                      # plain text (encoding detected)
+$cwk md --out export/ letter.cwk          # export/letter.md + its pictures
+$cwk images --out pictures letter.cwk     # every picture, full resolution
+$cwk table budget.cws > budget.csv        # spreadsheet or database as CSV
+$cwk serve --root old-docs                # browse a folder at http://127.0.0.1:8640/
 ```
 
-`cwk table` prints the document's own spreadsheet or database as CSV: shown values (formula
-results), exact numbers, database dates as `YYYY-MM-DD`, and the real field names as the header
-line. With `--out DIR` it writes every table, including spreadsheet frames, as
-`<name>-sheet<zone>.csv` / `<name>-db<zone>.csv`. On the corpus 90 of 92 tables have the same
-cells as libmwaw's `mwaw2csv` (see [reports/tables.md](reports/tables.md)).
-
-`cwk svg` writes `<name>-page-<n>.svg`: shapes with their line and fill colours, polygons and
-curves, text frames with their text, embedded pictures as PNG.
-
-`cwk images` writes `<name>-picture-<n>.png` for every embedded picture and
-`<name>-preview.png` for the thumbnail the application saved (skip it with `--no-preview`).
-Painting bitmaps become `<name>-bitmap-<n>.png` and embedded EPS graphics
-`<name>-eps-<n>.eps` (copied unchanged).
-Pictures the PNG decoder cannot handle are written as `.pct` instead, and the output says so.
-QuickTime JPEG pictures (AppleWorks 6 photos) are written as `.jpg` as stored; QuickTime images
-with a codec we do not decode keep their data (`.pdf`, `.bin`) with a note.
-On the corpus: 182 pictures (175 as PNG), 594 bitmaps and 2 EPS programs; every picture libmwaw
-extracts is found (see [reports/images.md](reports/images.md)). The 7 PICT fallbacks are an
-upstream decoder bug ([docs/learnings/oxideav-pict-bug.md](docs/learnings/oxideav-pict-bug.md)).
-
-`cwk pdf` lays the document out itself (pure Rust, bundled Liberation fonts) and writes
-`<name>.pdf`, or `--out FILE`; it warns about pictures it could not decode. It uses the
-document's page size, margins, fonts, colours and paragraph formats; spreadsheets and
-databases print as tables. Text boxes and drawings are not placed yet
-(see [docs/specs/pdf-rendering.md](docs/specs/pdf-rendering.md)). Characters outside the
-fonts (CJK) are drawn as boxes.
-
-`cwk html [--out FILE] [--encoding ...]` writes the same pages as one self-contained
-`<name>.html`: fixed-size page boxes with real, selectable text, pictures inline as PNG, shapes
-as SVG; no script, no external files, and a Content-Security-Policy that blocks everything else
-([ADR 0018](docs/adrs/0018-html-as-a-second-writer.md)). CJK text stays text here.
-
-`cwk md [--out FILE|DIR] [--images DIR|--no-images] [--embed] [--html-inline]
-[--no-heading-guess] [--headers] [--front-matter] <file>` writes CommonMark with GFM tables,
-footnotes and strike-through, in reading order (not page layout): bold, italic and
-strike-through, headings from heading styles or (switchable) short bold larger lines, lists
-from typed bullets and numbers, footnotes as `[^n]`, spreadsheets and databases as pipe
-tables, pictures as links to the files `cwk images` writes (full resolution), `data:` URIs
-(`--embed`) or placeholders. Without `--out` it prints to stdout. Mapping and options:
-[docs/specs/markdown.md](docs/specs/markdown.md) ([ADR 0026](docs/adrs/0026-markdown-reading-order-writer.md)).
-
-`cwk serve` serves a folder to a browser: a searchable folder tree (files without an
-extension are recognised by their header), and per document the tabs document, info, text
-(with an encoding selector), tables, pictures, pdf, json and markdown (rendered with its pictures,
-plus `.md` and `.zip` downloads). Conversions run in process with
-the untrusted-input limits and are cached in memory. File pages have a folder sidebar,
-breadcrumbs and previous/next links that keep the tab; keyboard shortcuts (`←`/`→`, `1`–`8`,
-`u`, `/`, `?`) come from one small embedded script and everything also works without
-JavaScript (ADR 0022). It binds `127.0.0.1` by default and
-refuses every interface without `--allow-any-host`; there is no login. Options, routes and the
-security rules: [docs/viewer.md](docs/viewer.md).
-
-To extract every picture from a folder of old documents:
+Convert a whole folder:
 
 ```sh
-for f in old-docs/*; do cwk images --out pictures "$f"; done
+for f in old-docs/*; do target/release/cwk pdf --out "pdf/$(basename "$f").pdf" "$f"; done
 ```
 
-Library:
+## Ways to use it
+
+| Interface | How | Details |
+|---|---|---|
+| **CLI** `cwk` | ten commands, [below](#commands); `cwk help <command>` for options | [docs/cli.md](docs/cli.md) |
+| **Local web viewer** `cwk serve` | searchable folder tree; per document: page view, info, text, tables, pictures, PDF, JSON, Markdown; keyboard shortcuts (`←`/`→`, `1`–`8`, `/`, `?`) | [docs/viewer.md](docs/viewer.md) |
+| **Browser only, no server** | `make web` → `web/dist/`; drop files on the page; everything runs in the tab, nothing is uploaded | [docs/web-viewer.md](docs/web-viewer.md) |
+| **Rust library** | `clarisworks::parse_with(&bytes, &Limits::default())` | [below](#library) |
+| **WebAssembly** | `make wasm`; `parseToJson`, `plainText`, `renderPdf`, `renderHtml`, `renderMarkdown`, `ViewerDocument` | [below](#webassembly) |
+
+### Commands
+
+| Command | What it does | Typical example |
+|---|---|---|
+| `info` | kind, version, page, fonts, pictures | `cwk info letter.cwk` |
+| `text` | plain text in reading order | `cwk text letter.cwk > letter.txt` |
+| `json` | the parsed document model | `cwk json letter.cwk \| jq .header` |
+| `pdf` | the pages as PDF (bundled fonts, no external programs) | `cwk pdf --out pdf/letter.pdf letter.cwk` |
+| `html` | the pages as one self-contained HTML file, no scripts | `cwk html letter.cwk` |
+| `md` | Markdown (CommonMark + GFM) with its pictures | `cwk md --out export/ letter.cwk` |
+| `svg` | one SVG per page | `cwk svg --out pages drawing.cwk` |
+| `images` | every picture, painting and EPS at full resolution | `cwk images --out pictures letter.cwk` |
+| `table` | a spreadsheet or database as CSV | `cwk table budget.cws > budget.csv` |
+| `serve` | browse a folder in a browser (binds `127.0.0.1`; no login) | `cwk serve --root old-docs` |
+
+`cwk help <command>` (or `cwk <command> --help`) lists a command's options, defaults, output
+file names and examples; [docs/cli.md](docs/cli.md) has all of them. Text encodings (Mac Roman,
+Windows-1252, Shift-JIS) are detected or forced with `--encoding`; `CWK_NOW` fixes the date
+fields in PDF and HTML. Exit codes: 0 success, 1 the conversion failed, 2 a usage error.
+
+### Library
 
 ```rust
 let bytes = std::fs::read("letter.cwk")?;
-let doc = clarisworks::parse(&bytes)?; // trusted input
 let doc = clarisworks::parse_with(&bytes, &clarisworks::Limits::default())?; // untrusted input
 println!("{:?} {}", doc.header.kind, doc.plain_text(doc.detect_encoding()));
+let pdf = clarisworks_pdf::render_pdf(&doc, doc.detect_encoding())?;
 ```
 
-WebAssembly: `make wasm`, then `wasm-bindgen --target web` on
-`target/wasm32-unknown-unknown/release/clarisworks_wasm.wasm`. Exports `parseToJson(bytes)`,
-`plainText(bytes, encoding)` and `renderPdf(bytes, encoding)` (a `Uint8Array`; `encoding`:
-`auto`, `mac-roman`, `windows-1252` or `shift-jis`). With
-`renderPdf` the module is 7.5 MB (3.3 MB gzipped, mostly fonts); build with
-`--no-default-features` for the 0.26 MB parser-only module.
+`parse_with` bounds every read and allocation (untrusted files are fuzzed); `parse` skips the
+limits for trusted input. No `unsafe` code.
 
-### On a Mac
+### WebAssembly
 
-Download `cwk-<version>-macos-universal.tar.gz` (Apple Silicon and Intel, macOS 11 or later), then:
+`make wasm`, then `wasm-bindgen --target web target/wasm32-unknown-unknown/release/clarisworks_wasm.wasm`.
+The full module is about 7 MB (3.6 MB gzipped, mostly fonts); `--no-default-features` gives a
+0.26 MB parser-only module.
 
-```sh
-tar xzf cwk-*-macos-universal.tar.gz && cd cwk-*-macos-universal
-xattr -d com.apple.quarantine cwk   # the binary is ad-hoc signed, not notarised
-./cwk info letter.cwk
+### Other platforms
+
+- **Static Linux binary**: `make dist-linux` (musl, into `target/dist/`).
+- **macOS universal binary** from Linux: `make macos` (needs Zig + cargo-zigbuild). On a Mac:
+  install rustup and `xcode-select --install`, then `cargo build --release -p cwk-cli`. An
+  ad-hoc signed binary needs `xattr -d com.apple.quarantine cwk` once. See [docs/building.md](docs/building.md).
+
+## Status
+
+| Area | State |
+|---|---|
+| All generations: ClarisWorks 1–5, AppleWorks 5–6, Mac and Windows | done |
+| Word processing: text, styles, rulers, tabs, lists, columns, sections, headers/footers, footnotes, fields, links | done |
+| Pictures: PICT (incl. high-resolution), QuickTime JPEG/TIFF, paintings, EPS, thumbnails | done |
+| Drawings and page layouts: shapes, text boxes, groups, patterns, gradients, arrows, wrap | done |
+| Spreadsheets and databases: cells, formulas and results, number/date formats, fields, records | done |
+| Document summary (title, author, keywords), page setup | done |
+| Charts | partial (frames and shapes; no chart drawing) |
+| Database form layouts and reports; AppleWorks 6 presentations | not yet |
+
+Feature-by-feature comparison with libmwaw (65 features, with usage counts): [docs/learnings/libmwaw-parity.md](docs/learnings/libmwaw-parity.md).
+Plans: [docs/specs/roadmap.md](docs/specs/roadmap.md).
+
+## How we know it works
+
+| Check | Result |
+|---|---|
+| Same text as libmwaw on the public 346-file corpus | 298 files (details in [reports/differential.md](reports/differential.md)) |
+| Pictures found, compared with libmwaw | 143 by both, 0 missed, 22 that only we find ([reports/images.md](reports/images.md)) |
+| Spreadsheet/database CSV equal to libmwaw's | 90 of 92 tables ([reports/tables.md](reports/tables.md)) |
+| Page size and margins equal to libmwaw's | 341 of 345 |
+| A private set of 1,367 real AppleWorks 6 documents (kept off the repo) | text matches libmwaw in 1,366; page 1 matches AppleWorks' own saved thumbnail in 1,226 of 1,364; page count equals the stored count in 1,355 of 1,360 |
+| Fuzzing and limits | cargo-fuzz target, mutation tests, every read bounded ([docs/fuzzing.md](docs/fuzzing.md)) |
+| Reference renders from AppleWorks itself | in progress: AppleWorks 6 runs in an emulator (Mac OS 9 in QEMU) and prints each document, for page-by-page comparison |
+
+What did not work, and why: [docs/DEAD-ENDS.md](docs/DEAD-ENDS.md). Bugs found in libmwaw and
+other libraries: [docs/learnings/upstream-issues.md](docs/learnings/upstream-issues.md).
+
+## How it works
+
+```text
+.cwk bytes ─> header ─> zones (text, graphics, tables, pictures) ─> Document model ─┬─> text / JSON / CSV
+                                                                                    ├─> layout ─> PDF / HTML / SVG
+                                                                                    └─> Markdown
 ```
 
-To build it on the Mac instead: install rustup and `xcode-select --install`, then
-`cargo build --release -p cwk-cli`. To build the Mac binary from Linux: `make macos`
-(needs Zig and cargo-zigbuild; see [docs/building.md](docs/building.md), ADR 0020).
+The format facts come from published notes, black-box observation of
+[libmwaw](https://sourceforge.net/projects/libmwaw/)'s output and debug dumps, and byte
+experiments, never from translating its code. Read more:
+
+- [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md): the pipeline, step by step
+- [docs/format/](docs/format/README.md): the file format as we understand it (plus a Kaitai spec)
+- [docs/adrs/](docs/adrs/README.md): the decisions and their reasons
+- [docs/learnings/](docs/learnings/README.md): research, corpus, visual checks, who needs this
 
 ## Development
 
 ```sh
-make check          # all formatters, linters, the 200-line limit and every test (see Linting)
-make corpus oracle  # fetch the sample files and libmwaw's text for them (not committed)
-tools/corpus/make_csv_oracle.py  # libmwaw's CSV for every table document (corpus/oracle-csv/)
-make differential   # compare text, pictures, tables with libmwaw: reports/*.md
-make fuzz           # cargo-fuzz on parse (nightly + cargo-fuzz; docs/fuzzing.md)
-make coverage       # needs scripts/build-libmwaw-debug.sh; writes reports/coverage.md
-make deny           # licences/advisories/sources of dependencies (needs cargo-deny; deny.toml)
-make msrv           # build with the rust-version in Cargo.toml (needs rustup)
-make ksy-check      # docs/format/clarisworks.ksy vs the corpus (needs Java, Kaitai compiler, uv)
-make macos          # universal macOS binary from Linux into target/dist/ (docs/building.md)
-make dist-linux     # static x86_64 Linux (musl) binary into target/dist/
-make pdf-smoke      # renders five corpus files with cwk pdf (checks text with pdftotext)
-cargo run -q -p cwk-cli -- serve --root DIR  # web viewer (docs/viewer.md)
+make check          # formatters, linters, 200-line file limit, all tests (also the pre-commit hook)
+make corpus oracle  # fetch the public sample files and libmwaw's output (not committed)
+make differential   # compare with libmwaw: reports/*.md
+make fuzz           # cargo-fuzz (nightly); docs/fuzzing.md
+make deny           # dependency licences and advisories (cargo-deny)
+make web            # static browser viewer into web/dist/
 ```
 
-Private test files (never in git) can be surveyed with
-`tools/survey/survey.py --cwk target/release/cwk --log OUTSIDE_REPO.jsonl DIR`: it runs every
-`cwk` command on every file and prints totals only (exit codes, panics, slowest run, pages).
+Enable the hooks with `git config core.hooksPath .githooks`. Conventions for people and
+agents: [AGENTS.md](AGENTS.md). Rust is linted with `clippy` pedantic (warnings are errors,
+`unsafe` forbidden), Python with `ruff`, shell with `shellcheck`, Markdown with `pymarkdown`.
 
-### Linting
-
-| Language | Tools | Config | Make target |
-|---|---|---|---|
-| Rust | `rustfmt`, `clippy` with `all` + `pedantic`, warnings are errors, `unsafe` forbidden | `rustfmt.toml`, `clippy.toml`, `[workspace.lints]` in `Cargo.toml` | `fmt`, `lint` |
-| Python (tools, scripts) | `ruff check` (E, F, W, I, B, UP, N, SIM, PL) and `ruff format` | `ruff.toml` | `lint-python` |
-| Shell, hooks | `shellcheck`; `node --check` for the WASM smoke script | defaults | `lint-shell` |
-| Markdown | `pymarkdown` (line length, duplicate headings, inline HTML allowed) | flags in `Makefile` | `lint-md` |
-
-`ruff` and `pymarkdown` run through `uvx`, so only `uv`, `shellcheck` and Node are needed.
-Lint exceptions are local and commented (`#[allow(...)]` with the reason), never global.
-
-Hooks live in `.githooks/` (`git config core.hooksPath .githooks`). Conventions for humans and
-agents: [AGENTS.md](AGENTS.md). Decisions: [docs/adrs/](docs/adrs/README.md).
-
-## Layout
+Testing on private documents: `tools/survey/survey.py` and `tools/visual/` print totals only;
+`tools/privacy/audit.py` checks that no private name or text has reached the repository.
 
 | Path | What |
 |---|---|
 | `crates/clarisworks` | the parser library |
-| `crates/cwk-cli` | `cwk` command-line tool |
-| `crates/clarisworks-pdf` | PDF renderer: layout model, pagination, fonts (Liberation, OFL 1.1) |
-| `crates/clarisworks-wasm` | WebAssembly bindings |
-| `crates/differential` | `cwk-differential`: compares with libmwaw over the corpus |
-| `tools/corpus` | fetches the public sample files and libmwaw's text for them |
-| `tools/coverage` | reads libmwaw debug dumps into `reports/coverage.md` |
-| `tools/research` | one-off helpers used while working out the format |
-| `docs/` | how it works, dead ends, format notes, ADRs, specs, learnings |
+| `crates/clarisworks-pdf` | layout and the PDF, HTML, SVG and Markdown writers (bundled Liberation fonts) |
+| `crates/cwk-cli` | the `cwk` command and `cwk serve` |
+| `crates/clarisworks-wasm`, `web/` | WebAssembly bindings and the browser-only viewer |
+| `crates/differential` | the comparison with libmwaw over the corpus |
+| `tools/` | corpus fetching, visual checks, surveys, privacy audit, research helpers |
+| `docs/` | how it works, format notes, ADRs, specs, learnings |
 
 ## License
 
-MIT OR Apache-2.0, at your option (see [ADR 0006](docs/adrs/0006-license-mit-or-apache.md)).
-The bundled Liberation fonts in `crates/clarisworks-pdf/fonts/` are under the SIL Open Font
-License 1.1 (licence text alongside them; [ADR 0016](docs/adrs/0016-pdf-rendering.md)).
+MIT OR Apache-2.0, at your option ([LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE),
+[ADR 0006](docs/adrs/0006-license-mit-or-apache.md)). [NOTICE](NOTICE) covers the AI authorship,
+the clean-room rule, the bundled Liberation fonts (SIL Open Font License 1.1) and what is not
+included (sample documents, Apple software). Release archives and `web/dist` also carry the
+licences of every Rust crate compiled in (`make licenses` writes the same file).

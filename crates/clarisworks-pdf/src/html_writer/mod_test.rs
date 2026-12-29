@@ -42,6 +42,9 @@ fn square(x: f32) -> RenderItem {
         stroke: None,
         stroke_width: 1.0,
         gradient: None,
+        fill_pattern: None,
+        stroke_pattern: None,
+        rotation: None,
     })
 }
 
@@ -93,6 +96,7 @@ fn writes_images_and_tables() {
             height: 1,
             pixels: vec![0, 0, 0, 255],
             jpeg: None,
+            pdf: None,
         },
     });
     let broken = RenderItem::Image(ImageItem {
@@ -102,6 +106,7 @@ fn writes_images_and_tables() {
             height: 9,
             pixels: vec![],
             jpeg: None,
+            pdf: None,
         },
     });
     let table = RenderItem::Table(TableItem {
@@ -109,6 +114,7 @@ fn writes_images_and_tables() {
         column_widths: vec![10.0],
         row_heights: vec![10.0],
         cells: vec![block("A1", 8.0)],
+        clips: vec![],
         grid: true,
     });
     let html = write_html(&[letter(vec![image, broken, table])]);
@@ -118,6 +124,27 @@ fn writes_images_and_tables() {
     assert!(html.contains("<div class=\"tbl\"><svg"));
     assert!(html.contains("<div class=\"cell\"><span"));
     assert!(html.contains(">A1</span>"));
+}
+
+#[test]
+fn clipped_cells_sit_in_a_hidden_overflow_box_at_page_coordinates() {
+    let table = RenderItem::Table(TableItem {
+        rect: Rect::default(),
+        column_widths: vec![10.0],
+        row_heights: vec![10.0],
+        cells: vec![block("A1", 8.0)],
+        clips: vec![Rect {
+            x: 20.0,
+            y: 30.0,
+            width: 40.0,
+            height: 14.0,
+        }],
+        grid: false,
+    });
+    let html = write_html(&[letter(vec![table])]);
+    let clip = "<div class=\"clip\" style=\"left:20pt;top:30pt;width:40pt;height:14pt\">\
+                <div class=\"cell\" style=\"left:-20pt;top:-30pt\"><span";
+    assert!(html.contains(clip), "{html}");
 }
 
 fn photo_in(width: f32, height: f32) -> RenderPage {
@@ -143,6 +170,7 @@ fn photo_in(width: f32, height: f32) -> RenderPage {
             height: 200,
             pixels,
             jpeg: None,
+            pdf: None,
         },
     })])
 }

@@ -14,6 +14,7 @@ pub mod pict;
 pub mod quicktime;
 pub mod rulers;
 pub mod sheet_geometry;
+pub mod stored_columns;
 pub mod styles;
 pub mod summary;
 pub mod table;

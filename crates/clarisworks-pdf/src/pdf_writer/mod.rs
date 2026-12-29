@@ -1,9 +1,11 @@
 //! Writes [`RenderPage`]s as a PDF with `krilla` (ADR 0016). Layout is already done; this
 //! module only draws: glyph runs with subset TrueType fonts, images and paths.
 
+mod embedded_pdf;
 mod gradient;
 mod links;
 mod outline;
+mod pattern;
 mod shape;
 mod text;
 
@@ -83,8 +85,19 @@ fn draw_item(surface: &mut Surface, item: &RenderItem, fonts: &FontSet, krilla_f
         RenderItem::Shape(shape) => shape::draw_shape(surface, shape),
         RenderItem::Table(table) => {
             shape::draw_table_grid(surface, table);
-            for cell in &table.cells {
+            for (index, cell) in table.cells.iter().enumerate() {
+                let clip = table.clips.get(index).and_then(|r| {
+                    let mut path = krilla::geom::PathBuilder::new();
+                    path.push_rect(krilla::geom::Rect::from_xywh(r.x, r.y, r.width, r.height)?);
+                    path.finish()
+                });
+                if let Some(path) = &clip {
+                    surface.push_clip_path(path, &krilla::paint::FillRule::NonZero);
+                }
                 text::draw_text_block(surface, cell, fonts, krilla_fonts);
+                if clip.is_some() {
+                    surface.pop();
+                }
             }
         }
     }
@@ -94,6 +107,15 @@ fn draw_image(surface: &mut Surface, item: &ImageItem) {
     let Some(size) = Size::from_wh(item.rect.width, item.rect.height) else {
         return;
     };
+    if let Some(document) = item
+        .image
+        .pdf
+        .as_deref()
+        .and_then(|data| embedded_pdf::embeddable(data))
+    {
+        embedded_pdf::draw_pdf_picture(surface, &document, item.rect.x, item.rect.y, size);
+        return;
+    }
     // A JPEG goes in as it is (DCTDecode); the pixels when krilla refuses it.
     let jpeg = item
         .image

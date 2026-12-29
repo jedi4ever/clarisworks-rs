@@ -9,6 +9,9 @@
 use crate::layout::zone_graph::{Role, ZoneGraph, MAIN_ZONE};
 use crate::{DocumentKind, GraphicsZone, PageSetup, Rect};
 
+/// How far (points) a bottom edge may pass a page break and still count as on it.
+const EDGE_SLACK: f32 = 0.001;
+
 /// Page height for the objects of `zone`: its own page record when it
 /// lies between half and the whole paper height, else the document's.
 #[must_use]
@@ -61,7 +64,12 @@ pub fn page_of(bounds: Rect, page_height: f32) -> Option<(u16, f32)> {
     if page_height <= 0.0 {
         return Some((1, 0.0));
     }
-    let below = (bounds.bottom / page_height).trunc();
+    let mut below = (bounds.bottom / page_height).trunc();
+    // A bottom edge on a break belongs to the page above (corpus: short frames filling a
+    // page's last points; AppleWorks' stored page count leaves no page for them).
+    if below >= 1.0 && bounds.bottom <= below * page_height + EDGE_SLACK {
+        below -= 1.0;
+    }
     if below < 0.0 {
         return None;
     }
@@ -144,5 +152,13 @@ mod tests {
         assert_eq!(page_of(rect(95.0, 105.0), 100.0), Some((2, -95.0)));
         assert_eq!(page_of(rect(50.0, 105.0), 100.0), Some((1, 0.0)));
         assert_eq!(page_of(rect(-300.0, -200.0), 100.0), None);
+    }
+
+    #[test]
+    fn a_bottom_edge_on_a_page_break_stays_on_the_page_above() {
+        // A short object filling the last points of page 1 (AppleWorks counts it there).
+        assert_eq!(page_of(rect(95.0, 100.0), 100.0), Some((1, 0.0)));
+        assert_eq!(page_of(rect(190.0, 200.0), 100.0), Some((2, -100.0)));
+        assert_eq!(page_of(rect(0.0, 100.0), 100.0), Some((1, 0.0)));
     }
 }

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src blob: data:; object-src blob:; frame-src blob:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width">
+<title>ClarisWorks viewer</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<div class="layout">
+<nav class="sidebar" aria-label="files">
+<div class="pickers">
+<label class="button" for="pick-files">open files…</label>
+<input id="pick-files" type="file" multiple hidden>
+<label class="button" for="pick-folder">open folder…</label>
+<input id="pick-folder" type="file" webkitdirectory multiple hidden>
+</div>
+<input id="q" type="search" placeholder="filter (/)" aria-label="filter the files">
+<p id="count" class="meta">no files yet</p>
+<ol id="files"></ol>
+</nav>
+<main>
+<div class="topbar">
+<div class="bar"><h1 id="title">ClarisWorks viewer</h1><span class="pos" id="pos"></span></div>
+<div class="bar">
+<nav class="tabs" id="tabs" aria-label="tabs"></nav>
+<label>encoding <select id="enc">
+<option value="auto">auto</option>
+<option value="mac-roman">Mac Roman</option>
+<option value="windows-1252">Windows-1252</option>
+<option value="shift-jis">Shift JIS</option>
+</select></label>
+<a href="#help" id="help-link">? keys</a>
+</div>
+<div id="status" class="status" hidden><span id="status-text"></span> <button type="button" id="cancel">cancel</button></div>
+</div>
+<div id="content">
+<section class="welcome">
+<h2>Drop ClarisWorks or AppleWorks files here</h2>
+<p>Documents, spreadsheets, databases, drawings and paintings (ClarisWorks and AppleWorks up to version 6:
+<code>.cwk</code>, <code>.cws</code>, <code>.cwd</code>, or Mac files without extension).
+Drop single files or whole folders, or use <em>open files…</em> / <em>open folder…</em>.</p>
+<p><strong>Nothing is uploaded.</strong> The files are read and converted in this browser tab,
+by the clarisworks-rs parser compiled to WebAssembly; the page makes no network requests after it
+has loaded.</p>
+<noscript><p class="error">This viewer needs JavaScript and WebAssembly (module workers).</p></noscript>
+</section>
+</div>
+</main>
+</div>
+<div id="help" role="dialog" aria-label="keyboard shortcuts">
+<div class="box">
+<h2>Keyboard shortcuts</h2>
+<table>
+<tr><td><kbd>j</kbd> <kbd>→</kbd> / <kbd>k</kbd> <kbd>←</kbd></td><td>next / previous file (same tab)</td></tr>
+<tr><td><kbd>1</kbd> … <kbd>8</kbd></td><td>document, info, text, tables, pictures, pdf, json, markdown</td></tr>
+<tr><td><kbd>d</kbd></td><td>download what the tab shows (full resolution)</td></tr>
+<tr><td><kbd>o</kbd></td><td>open files</td></tr>
+<tr><td><kbd>/</kbd></td><td>filter the file list (<kbd>Esc</kbd> leaves it)</td></tr>
+<tr><td><kbd>?</kbd></td><td>show or hide this help (<kbd>Esc</kbd> closes it)</td></tr>
+</table>
+<p>Keys do nothing while you type in the filter or with Ctrl, Alt or Cmd held. After a click
+inside the document frame the frame has the keyboard; click outside it to get the shortcuts back.</p>
+<p><a href="#" data-nav="close-help">close</a></p>
+</div>
+</div>
+<div id="drop-overlay"><p>Drop to open — nothing leaves this computer</p></div>
+</body>
+</html>

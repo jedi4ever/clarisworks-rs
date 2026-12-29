@@ -40,8 +40,12 @@ pub fn run_style(doc: &Document, run: &CharRun) -> TextStyle {
         family: hooks::font_family(doc, run),
         bold: run.face.bold(),
         italic: run.face.italic(),
-        underline: run.face.underline(),
-        strike_through: run.face.strike_through(),
+        underline: run.underline(),
+        strike_through: run.strike_through(),
+        double_underline: run.double_underline(),
+        outline: run.face.outline(),
+        shadow: run.face.shadow(),
+        letter_spacing: letter_spacing(run.face),
         // QuickDraw draws whole point sizes and moves the pen by whole points.
         size: (size * scale).round().max(1.0),
         color: hooks::run_color(doc, run),
@@ -68,6 +72,12 @@ fn script_shift(face: u16) -> (f32, f32) {
     } else {
         (0.0, 1.0)
     }
+}
+
+/// Points between letters for the condense (-1) and extend (+1) face bits (libmwaw
+/// `readFontAndPos`: letter spacing -1 / +1); both set cancel out.
+fn letter_spacing(face: clarisworks::Face) -> f32 {
+    f32::from(i8::from(face.extended()) - i8::from(face.condensed()))
 }
 
 /// Horizontal glyph scale for the run's font name (narrow designs; 1 otherwise).

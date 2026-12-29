@@ -40,6 +40,9 @@ pub fn flow_paragraphs_with_notes(
         } else if paragraph.column_break_before && cursor.column_count() > 1 {
             cursor.next_column();
         }
+        if paragraph.stored.starts_column() && !cursor.at_page_top() {
+            cursor.next_column();
+        }
         if !cursor.at_page_top() {
             cursor.skip(paragraph.format.space_before);
         }

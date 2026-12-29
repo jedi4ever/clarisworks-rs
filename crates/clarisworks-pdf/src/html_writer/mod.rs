@@ -15,6 +15,8 @@ mod image_scale;
 mod links;
 mod svg;
 mod svg_gradient;
+mod svg_pattern;
+mod table_cell;
 mod text;
 
 use crate::metadata::DocumentInfo;
@@ -22,6 +24,7 @@ use crate::model::{PageSize, RenderItem, RenderPage};
 use escape::{escape, num};
 pub use image::HtmlImages;
 use std::fmt::Write;
+use table_cell::write_table_cell;
 
 /// The policy in the page's `<meta http-equiv>`; servers should send the same header.
 pub const HTML_CONTENT_SECURITY_POLICY: &str = "default-src 'none'; img-src data:; style-src 'unsafe-inline'";
@@ -40,6 +43,7 @@ box-shadow:0 1pt 4pt rgba(0,0,0,.35)}\
 .b{font-weight:bold}.i{font-style:italic}\
 .g{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}\
 .p{position:absolute}\
+.clip{position:absolute;overflow:hidden}.clip>.cell{position:absolute}\
 @media print{body{padding:0;background:none}.page{margin:0;box-shadow:none;break-after:page}}";
 
 /// Writes `pages` as an HTML document titled "ClarisWorks document".
@@ -147,8 +151,8 @@ fn write_page(
                     vectors.push(out, page.size, &grid);
                     vectors.close(out);
                 }
-                for cell in &table.cells {
-                    text::write_linked_block(out, cell, "cell", Some(links));
+                for (index, cell) in table.cells.iter().enumerate() {
+                    write_table_cell(out, cell, table.clips.get(index), links);
                 }
                 out.push_str("</div>");
             }

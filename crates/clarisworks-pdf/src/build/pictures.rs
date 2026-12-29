@@ -25,6 +25,9 @@ pub fn image_or_placeholder(image: Option<RgbaImage>, rect: Rect) -> RenderItem 
             stroke: Some(PLACEHOLDER_GREY),
             stroke_width: 1.0,
             gradient: None,
+            fill_pattern: None,
+            stroke_pattern: None,
+            rotation: None,
         }),
     }
 }

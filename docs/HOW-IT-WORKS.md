@@ -61,6 +61,9 @@ Document ─> text_reading_order (zones) ─> markdown_writer: paragraph pieces 
             page-anchored pictures between the paragraphs the body flow puts around them
 Document.marks (MARK zone) ─> TextStyle.link / .bookmark ─> PDF link annotations, named
             destinations, outline; HTML <a href>, id; Markdown [text](url) (ADR 0028)
+GraphicStyle patterns, rotation ─> ShapeItem.fill_pattern / stroke_pattern / rotation ─>
+            PDF tiling patterns + transform; SVG <pattern> + rotate(); QTIM 'PDF ' ─>
+            RgbaImage.pdf ─> embedded page (PDF), grey stand-in (HTML) (ADR 0030)
 ```
 
 - `byte_reader.rs`: every read is bounds-checked and returns `Option`; the parser cannot panic
@@ -102,6 +105,10 @@ warnings, caught panics) above it (`docs/viewer.md`). Conversions run in process
 `Limits::default()` and are cached in memory by (path, mtime, size, tab). It replaced the
 earlier Python viewer (removed, ADR 0019). A folder sidebar, previous/next links that keep the
 tab and keyboard shortcuts make it quick to step through a large folder (ADR 0022).
+
+Without a server, `web/` (`make web`, `docs/web-viewer.md`, ADR 0032) does the same in the
+browser: a module worker holds the wasm module and one `ViewerDocument` (parsed once under
+`Limits::default()`), and the page asks it for each tab; the files never leave the machine.
 
 ## Data formats
 
@@ -171,7 +178,9 @@ Tagged releases are also built and tested natively on macOS by
   stored column widths. `cwk html`, WASM and downloads keep full-resolution pictures; only the
   viewer's on-screen document tab shrinks them to 2 pixels per frame point (`HtmlImages`), and
   each picture is decoded once per layout. A body shown in linked frames flows line by line, so a
-  paragraph taller than its frame continues in the next. Lines advance by QuickDraw's
+  paragraph taller than its frame continues in the next; when AppleWorks saved the body's
+  column layout (`TextFrame.stored_columns`), each page column starts at the character it
+  saved (ADR 0029: 1,355 of 1,360 private page counts as stored). Lines advance by QuickDraw's
   whole-point font metrics (classic Mac families: measured Mac OS 9 values; other fonts:
   Liberation's rounded), single-flow bodies fill their section columns, and text wraps around
   page objects by their bounding boxes (ADR 0023). Table cells show unformatted

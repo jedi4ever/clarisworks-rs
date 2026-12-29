@@ -16,11 +16,13 @@ it, or no file uses it). Effort: S (hours), M (a day), L (days).
 
 ## Status at a glance
 
-64 features: **38 done** (9 of them added by the parity work: document summary, cell number
+65 features: **40 done** (9 of them added by the parity work: document summary, cell number
 formats, cell alignment, cell fonts, column widths, row heights, list labels, plus date and
 time fields; then ADR 0027: superscript / subscript, tab leaders; page-number fields in flowing
-text and footnotes at the page bottom completed), **5 partial** (model only or simplified: cell
-wrap, charts, character styles, record order, sections in the layout work), **7 missing**,
+text and footnotes at the page bottom completed; ADR 0030 completed cell wrap, double
+underline and condensed / extended spacing, and added pattern tiles, rotation and PDF
+pictures), **5 partial** (model only or simplified: charts, character styles, record order,
+sections in the layout work, wallpapers as their mean colour), **6 missing**,
 **2 ours better**, **8 n/a** (libmwaw reads and drops them), 4 handled in the parallel graphics
 and layout work.
 
@@ -64,9 +66,9 @@ Measured with the parity work (public corpus; private set of 1367 AppleWorks 6 f
 | Feature | libmwaw | Evidence | Ours | Effort |
 |---|---|---|---|---|
 | text, character runs (font, size, colour) | `readFonts`, `readFontAndPos` | read: 316 / 1363 | done | – |
-| bold, italic, underline, strike, outline, shadow | face bits 0x1–0x80 | emit bold 212 / 1020, italic 89 / 460, underline 57 / 129, strike 1 / 0 | done (outline and shadow as plain text in PDF) | – |
+| bold, italic, underline, strike, outline, shadow | face bits 0x1–0x80 | emit bold 212 / 1020, italic 89 / 460, underline 57 / 129, strike 1 / 0; outline, shadow 0 / 0 | done (outline and shadow as hollow letters, ADR 0030) | – |
 | superscript / subscript | face bits 0x100–0x800 | emit: 4 / 21 | **done**: PDF/HTML raise or lower the run (0x100/0x200 by 20 %, 0x400/0x800 by 33 % at 58 % size) and the line makes room (ADR 0027) | – |
-| double underline, condensed / extended letter spacing | face bits 0x2000, 0x20, 0x40 | not counted | missing in PDF | S |
+| double underline, condensed / extended letter spacing | face bits 0x2000, 0x20, 0x40; v6 second face word 0x1, 0x2, 0x20 | runs: condensed 23 / 1700 (3 / 255 files), extended 56 / 18 (8 / 12 files), double underline 0 / 0 | done (ADR 0030): letter spacing ±1 pt, measured; two underline bars; `CharRun.line_face`; private stored page count 1202 → 1213 | – |
 | paragraph rulers: alignment, indents, spacing, tabs | `readParagraph` | read: 349 / 1367 | done | – |
 | tab leaders | tab flags | emit: 1 / 0 | **done**: PDF/HTML repeat the leader (dots, dashes, underscores) from the tab up to the text | – |
 | list labels: bullet, diamond, checkbox, Harvard, legal, A., a., 1., I., i., leader | ruler label type and level (v4–6), `updateListLevel`; emit list levels | read: 15 / 9 (bullet 12 / 9, numbered 9 / 6); emit ordered 5 / 0, unordered 9 / 0 | **done**: `Ruler.list` (15 / 15 files as libmwaw); labels in PDF/HTML; plain text without labels, as libmwaw | – |
@@ -89,7 +91,7 @@ Measured with the parity work (public corpus; private set of 1367 AppleWorks 6 f
 | formulas (all functions, references, ranges) | `readFormula`, `readCellInFormula` | emit: 59 / 0 | done (6003/6003 decode) | – |
 | number formats: general, currency, percent, scientific, fixed, 5 date and 4 time formats; digits, thousands separator, negative in parentheses | `readCellStyles` (`CELL` list), cell style → style → cell format; v1–3 format nibble; `send` | emit currency 18 / 0, percent 20 / 0, date 44 / 0, time 7 / 0, decimals 23 / 0, grouping 9 / 0, boolean 9 / 0; read non-general cell styles: 56 / 0 | **done**: `Cell.format`; CSV, PDF, HTML show `$1,234.00`, `42.53%`, `01/19/98`; `cwk text` writes libmwaw's spelling (text matches 287 → 298) | – |
 | horizontal alignment per cell | `CellFormat.m_hAlign` | emit: 47 / 7 | **done**: `CellFormat.alignment`, used by the PDF/HTML table | – |
-| wrap, locked | `CellFormat` | not counted | model done (`CellFormat.wrap`, `locked`); wrap not drawn | S |
+| wrap, locked | `CellFormat` | wrap: 273 cells in 9 / 0 files | done (ADR 0030): wrapping cells break in their column, others stay on one line; cells clipped; unstored rows grow | – |
 | borders per cell | `CellFormat.m_borders` | emit: see graphics2 branch | graphics2 branch | – |
 | fill colour, cell font | style → graphic style / font | emit fill 11 / 7, bold 48 / 7 | graphics2 branch (fills); **fonts done**: `Cell.font` from the `CHAR` list, PDF/HTML | – |
 | column widths | `SpreadsheetCol` (256 bytes in the zone) | emit non-default widths: 92 / 7 | **done**: `Spreadsheet.column_widths` (equal to libmwaw in 50 / 50), PDF/HTML | – |
@@ -114,12 +116,13 @@ Measured with the parity work (public corpus; private set of 1367 AppleWorks 6 f
 | Feature | libmwaw | Evidence | Ours | Effort |
 |---|---|---|---|---|
 | graphics groups, frames, z-order, page anchoring | `readGroupDef`, `readGroupData` | read: 349 / 1367 | done (ADR 0014) | – |
-| rectangles, ovals, round rectangles, arcs, lines, polygons, splines | `readShape`, `readPolygonData` | emit rect 45 / 806, polygon 43 / 740, ellipse 2 / 3 | done (SVG, PDF); rotations and arrows in graphics2 | – |
+| rectangles, ovals, round rectangles, arcs, lines, polygons, splines | `readShape`, `readPolygonData` | emit rect 45 / 806, polygon 43 / 740, ellipse 2 / 3; rotated 0 / 0 | done (SVG, PDF); rotation turns the shape about its centre (ADR 0030) | – |
 | arrows | line flags | emit: 0 / 636 | graphics2 branch | – |
-| fill and line colours, patterns, line widths, shadows | `readGraphStyles`, `readPatternList` | emit pattern 1 / 9 | done (patterns as grey levels) | – |
+| fill and line colours, patterns, line widths, shadows | `readGraphStyles`, `readPatternList` | emit pattern 1 / 9; two-colour fills 51 / 14 files, lines 22 / 0 | done (8×8 tiles in PDF and SVG, ADR 0030); file-defined patterns (ids 65+) not read | – |
+| wallpapers | `updateWallPaper`, default list of 20 textures | 0 / 0 | partial: libmwaw's mean colour; textures not copied (ADR 0030) | – |
 | gradients (`GradientList`) | `readGradientList`, `updateGradient` | emit 3 / 3; read list 17 / 0 | graphics2 branch | – |
 | colour palette (`ColorList`) | `readColorList`, default lists | read: 0 / 0 (always the default) | done | – |
-| embedded PICT, QuickTime, PostScript, OLE | `readPICT`, `readQTimeData`, `readPS`, `readOLE` | emit pict 71 / 282; read QTIM 0 / 16, PostScript 2 / 0, OLE 0 / 0 | done (OLE: no file) | – |
+| embedded PICT, QuickTime, PostScript, OLE | `readPICT`, `readQTimeData`, `readPS`, `readOLE` | emit pict 71 / 282; read QTIM 0 / 16 (`'PDF '` 0 / 2), PostScript 2 / 0, OLE 0 / 0 | done (OLE: no file; `'PDF '` pictures as vector pages in the PDF, a stand-in in HTML, ADR 0030) | – |
 | bitmaps (painting frames) | `readBitmapColorMap`, `readBitmapData` | read: 75 / 0 | done | – |
 | drawing documents, master page, page tiling | `sendPageGraphics`, `findMasterPage` | read: 99 public drawings | done (pages by position) | – |
 | embedded drawings / spreadsheets sent as pictures | `canSendGroupAsGraphic`; emit `image/mwaw-odg`, `image/mwaw-ods` | emit: 108 / 1, 14 / 0 | ours better (laid out in place) | – |
@@ -132,4 +135,8 @@ Ranked by files that use the feature (public + private) and are still missing or
 | Feature | Files (public / private) | Why it is not done yet |
 |---|---|---|
 | character styles (`CHAR` records) | 332 / 1367 lists, usage unknown | the run's font already carries the effect; useful for DOCX export |
+| file-defined fill patterns (`PatternList`, ids 65+) | not counted | `readPatternList` appends them to the 64 defaults; they draw as their plain colour |
+| rotated text boxes and pictures | 0 / 0 rotated shapes | libmwaw reads a rotation for shapes only; no evidence of one elsewhere |
+| PDF pictures in HTML / Markdown | 0 / 2 | needs a PDF rasteriser; hayro's renderer is permissive but large (ADR 0030) |
+| wallpaper textures | 0 / 0 | the application's artwork; mean colours only |
 | presentations, AW6 tables, Zapf Dingbats / Wingdings | 0 / 0 | no sample file |

@@ -29,6 +29,7 @@ mod picture_source;
 mod plain_text;
 mod postscript;
 mod run_decoding;
+mod stored_columns;
 mod style;
 mod summary;
 mod table;
@@ -46,8 +47,8 @@ pub use encoding_detection::EncodingChoice;
 pub use error::ParseError;
 pub use frame_position::FramePosition;
 pub use graphics::{
-    FillKind, GraphicObject, GraphicStyle, GraphicsZone, ObjectKind, Point, PolygonPoint, Rect, Wrap,
-    ZoneKind,
+    is_two_colour_pattern, pattern_rows, wallpaper_colour, FillKind, GraphicObject, GraphicStyle,
+    GraphicsZone, ObjectKind, Point, PolygonPoint, Rect, Wrap, ZoneKind,
 };
 pub use header::{parse_header, DocumentKind, Generation, Header};
 pub use layout::{body_reading_order, text_reading_order, PageLayout, PlacedObject, TextPiece};
@@ -57,6 +58,7 @@ pub use picture::{Frame, Picture, PictureFormat, PictureKind, QuickTimeImage};
 pub use picture_source::{at_source_resolution, source_frame};
 pub use postscript::PostScript;
 pub use run_decoding::decode_runs;
+pub use stored_columns::StoredColumn;
 pub use style::{decode_symbol, symbol_char};
 pub use style::{
     font_encoding, mac_font_name, palette_color, Alignment, FontEncoding, FontName, LineSpacing, ListLabel,

@@ -1,30 +1,48 @@
 //! Vector shapes and table grids as PDF paths.
 
 use super::gradient::gradient_paint;
+use super::pattern::{pattern_paint, rotation_transform};
 use super::text::fill;
 use crate::model::{Rect, ShapeGeometry, ShapeItem, TableItem};
 use crate::style::Rgb;
 use krilla::geom::{Path, PathBuilder};
 use krilla::num::NormalizedF32;
-use krilla::paint::Stroke;
+use krilla::paint::{Fill, Stroke};
 use krilla::surface::Surface;
 
 /// Control-point distance for a quarter ellipse made of one cubic Bézier curve.
 const KAPPA: f32 = 0.552_284_8;
 
-/// Fills and strokes one shape.
+/// Fills and strokes one shape (turned when it has a rotation).
 pub fn draw_shape(surface: &mut Surface, shape: &ShapeItem) {
     let Some(path) = shape_path(&shape.geometry) else {
         return;
     };
-    let paint = match &shape.gradient {
-        Some(gradient) => Some(gradient_paint(gradient)),
-        None => shape.fill.map(fill),
+    if let Some(rotation) = &shape.rotation {
+        surface.push_transform(&rotation_transform(rotation));
+    }
+    let paint = match (&shape.gradient, &shape.fill_pattern) {
+        (Some(gradient), _) => Some(gradient_paint(gradient)),
+        (None, Some(pattern)) if shape.fill.is_some() => Some(Fill {
+            paint: pattern_paint(surface, pattern),
+            ..fill(Rgb::BLACK)
+        }),
+        _ => shape.fill.map(fill),
+    };
+    let line = match (&shape.stroke_pattern, shape.stroke) {
+        (Some(pattern), Some(_)) => Some(Stroke {
+            paint: pattern_paint(surface, pattern),
+            ..stroke(Rgb::BLACK, shape.stroke_width)
+        }),
+        (_, colour) => colour.map(|color| stroke(color, shape.stroke_width)),
     };
     surface.set_fill(paint);
-    surface.set_stroke(shape.stroke.map(|color| stroke(color, shape.stroke_width)));
+    surface.set_stroke(line);
     surface.draw_path(&path);
     surface.set_stroke(None);
+    if shape.rotation.is_some() {
+        surface.pop();
+    }
 }
 
 /// Draws the cell grid (when asked) and the text of every cell.
