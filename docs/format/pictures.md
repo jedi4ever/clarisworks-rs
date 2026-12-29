@@ -54,6 +54,17 @@ fields 256–279, 284, 320). Before it, those 125 pictures came out as solid bla
 347 of 349 decoded pictures in those documents have colour (the 2 left are a mostly-black and
 a few-colour image, both also so before).
 
+## Pictures of inline graphic tokens
+
+A graphic token (0x03 in the text, `TokenKind::Graphic`) points at a graphics group anchored
+to that character, so no page layout places it. `Document::inline_pictures(zone_id)` returns
+the group's picture objects as `Picture`s, matched by the data offset the graphics parser found
+for each (`ObjectKind::Picture::data_offset`, from the blocks after the group: libmwaw
+`ClarisWksGraph::readGroupData`). The PDF reading order puts them at their token's paragraph
+(a paragraph holding only the token gives way to them) instead of after the body. Private test
+set: in the visual check, 33 of the 45 pages that lacked one coloured element had such an
+inline picture.
+
 ## Not covered
 
 - Bitmap zones are not PICT: see [bitmaps.md](bitmaps.md) (`Document.bitmaps`).

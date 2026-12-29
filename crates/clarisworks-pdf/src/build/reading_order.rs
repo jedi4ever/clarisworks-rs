@@ -7,10 +7,10 @@
 
 use super::pictures::decode_pict;
 use super::tokens::note_number;
-use super::{hooks, text_runs::frame_paragraphs};
+use super::{hooks, text_runs::frame_paragraphs, text_runs::paragraph_index};
 use crate::model::RgbaImage;
 use crate::style::{Paragraph, StyledText};
-use clarisworks::{Document, Encoding, FramePosition, Picture};
+use clarisworks::{Document, Encoding, FramePosition, Picture, TextFrame, TokenKind};
 
 /// The document in reading order.
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -44,9 +44,19 @@ pub struct MediaBlock {
 pub fn reading_order(doc: &Document, encoding: Encoding) -> FlowDoc {
     let mut flow = FlowDoc::default();
     for frame in hooks::body_frames(doc) {
-        let paragraphs = frame_paragraphs(doc, frame, encoding);
-        flow.blocks
-            .extend(paragraphs.into_iter().map(FlowBlock::Paragraph));
+        let inline = inline_media(doc, frame);
+        for (index, paragraph) in frame_paragraphs(doc, frame, encoding).into_iter().enumerate() {
+            let media: Vec<MediaBlock> = inline
+                .iter()
+                .filter(|(at, _)| *at == index)
+                .map(|(_, picture)| media_block(picture))
+                .collect();
+            let only_token = paragraph.runs.iter().all(|r| r.text.trim().is_empty());
+            if media.is_empty() || !only_token {
+                flow.blocks.push(FlowBlock::Paragraph(paragraph));
+            }
+            flow.blocks.extend(media.into_iter().map(FlowBlock::Media));
+        }
     }
     for (index, picture) in doc.pictures.iter().enumerate() {
         if hooks::flows_after_body(doc, picture) {
@@ -78,6 +88,35 @@ pub fn reading_order(doc: &Document, encoding: Encoding) -> FlowDoc {
             .push(FlowBlock::Notes(notes.into_iter().map(|(_, n)| n).collect()));
     }
     flow
+}
+
+/// File offsets of the pictures the body frames of the flow show inline (they do not flow
+/// again after the body).
+#[must_use]
+pub fn inline_picture_offsets(doc: &Document) -> std::collections::HashSet<usize> {
+    hooks::body_frames(doc)
+        .into_iter()
+        .flat_map(|frame| inline_media(doc, frame))
+        .map(|(_, picture)| picture.offset)
+        .collect()
+}
+
+/// The pictures inline graphic tokens of `frame` show, with the index of
+/// the paragraph holding each token (`Document::inline_pictures`). A
+/// paragraph that holds nothing but such a token gives way to its pictures.
+/// Pictures the page layout already places are left to it.
+fn inline_media<'a>(doc: &'a Document, frame: &TextFrame) -> Vec<(usize, &'a Picture)> {
+    let placed = super::frames::placed_picture_offsets(doc);
+    frame
+        .tokens
+        .iter()
+        .filter_map(|t| match t.kind {
+            TokenKind::Graphic { zone_id } => Some((paragraph_index(frame, t.position as usize), zone_id)),
+            _ => None,
+        })
+        .flat_map(|(index, zone_id)| doc.inline_pictures(zone_id).into_iter().map(move |p| (index, p)))
+        .filter(|(_, picture)| !placed.contains(&picture.offset))
+        .collect()
 }
 
 /// Starts a note's first paragraph with its mark `[n] `.

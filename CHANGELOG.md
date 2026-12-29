@@ -102,3 +102,5 @@
   `decode_symbol`).
 - Pictures holding a QuickTime `'tiff'` image (AppleWorks 6 photos) decode in `cwk images` and
   the PDF renderer instead of turning black (`clarisworks_pdf::pict::decode_pict`).
+- `Document::inline_pictures(zone_id)`: the pictures an inline graphic token shows; the PDF
+  reading order draws them at their paragraph, not after the body.

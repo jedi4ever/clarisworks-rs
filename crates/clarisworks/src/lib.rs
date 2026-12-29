@@ -20,6 +20,7 @@ mod error;
 mod frame_position;
 mod graphics;
 mod header;
+mod inline_pictures;
 mod layout;
 mod limits;
 mod picture;
