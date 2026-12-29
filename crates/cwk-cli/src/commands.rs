@@ -3,6 +3,7 @@
 use crate::args::{Action, Command};
 use crate::bitmap_export::{describe_bitmap, describe_postscript, export_bitmaps};
 use crate::image_export::{export, file_stem};
+use crate::table_export::tables;
 use clarisworks::{parse, Document};
 use std::fmt::Write;
 use std::path::Path;
@@ -15,6 +16,7 @@ pub fn run(command: &Command) -> Result<String, String> {
         Action::Text => format!("{}\n", doc.plain_text(command.encoding.resolve(&doc))),
         Action::Json => json(&doc)?,
         Action::Images => images(&doc, command)?,
+        Action::Table => tables(&doc, command)?,
     })
 }
 
@@ -37,6 +39,12 @@ fn info(doc: &Document) -> String {
             frame.runs.len()
         );
     }
+    let _ = writeln!(
+        out,
+        "spreadsheets: {}\ndatabases: {}",
+        doc.spreadsheets.len(),
+        doc.databases.len()
+    );
     let _ = writeln!(out, "pictures: {}", doc.pictures.len());
     for picture in &doc.pictures {
         let _ = writeln!(

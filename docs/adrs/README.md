@@ -12,5 +12,7 @@
 | 0008 | [PICT decoding lives in the CLI, using oxideav-pict](0008-pict-decoding-in-the-cli.md) | accepted |
 | 0009 | [Text tokens are model nodes; plain text follows libmwaw's reading order](0009-text-tokens-as-model-nodes.md) | accepted |
 | 0010 | [Detect the encoding from the text bytes; `auto` is the default](0010-encoding-detection-from-text-bytes.md) | accepted |
+| 0011 | [Spreadsheet cells keep raw bytes, a decoded formula and the saved result](0011-spreadsheet-cells-and-formulas.md) | accepted |
+| 0012 | [Databases: field directory plus records from the cell table](0012-databases-fields-and-records.md) | accepted |
 | 0015 | [Painting bitmaps, embedded EPS and fuzzing](0015-bitmaps-eps-and-fuzzing.md) | accepted |
 | 0017 | [Resource limits, a Kaitai spec, optional supply-chain gates](0017-resource-limits-spec-and-supply-chain-gates.md) | accepted |

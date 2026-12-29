@@ -15,6 +15,7 @@ Every fact names its source: **libmwaw** (function in `src/lib/ClarisWks*.cxx`),
 | [clarisworks.ksy](clarisworks.ksy) | Kaitai Struct spec: header, `ETBL` end table, `SNAP`, text `DSET` (`make ksy-check`) | `header.rs`, `text_frame.rs`, `picture.rs` |
 | [bitmaps.md](bitmaps.md) | painting bitmap zones, colour map, pixel rows | `bitmap/` |
 | [postscript.md](postscript.md) | embedded EPS programs | `postscript.rs` |
+| [tables.md](tables.md) | spreadsheet / database cell table, cells, formulas, fields, records | `table/` |
 
 All integers are big-endian unless noted.
 

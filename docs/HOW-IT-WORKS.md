@@ -21,8 +21,17 @@ bytes ─> parse_header ─────────────> Header { genera
                                         └─ Bitmap { width, height, bits_per_pixel, palette, pixels } ─> to_rgba
    └──> length + "%!PS-Adobe-… EPSF-" ──> PostScript { offset, data } ─> bounding_box
 
-Document { header, text_frames, zones, pictures, bitmaps, postscript }
-   ─> detect_encoding() ─> plain_text(encoding)   (body + footnotes, «fields», inline text boxes)
+   └──> every "CTAB" tag ──> parse_cell_table: COLM per column, CHNK per 64 rows (validate, else skip)
+                                        ├─ owner = last spreadsheet/database DSET before it
+                                        ├─ spreadsheet: parse_sheet_cell ─> Cell { row, column, value }
+                                        │     formula tokens ─> Expr ─> "=A1+B2" text, saved result kept
+                                        └─ database: field directory after the DSET, field blocks,
+                                              parse_db_value per cell ─> records[row][field]
+
+Document { header, text_frames, zones, pictures, bitmaps, postscript, spreadsheets, databases }
+   ─> detect_encoding() ─> plain_text(encoding)   (body + footnotes, «fields», inline text boxes;
+                                                   tables as tab-separated rows)
+                                           ─> cwk table: CSV (database header = field names)
                                            ─> cwk images: PNG via oxideav-pict, else .pct;
                                               bitmaps as PNG, EPS as .eps
                                  ─> serde JSON               (cwk json, parseToJson)
@@ -43,9 +52,11 @@ Document { header, text_frames, zones, pictures, bitmaps, postscript }
 make corpus  ─> corpus/files/<source>/<file>          (349 public sample files)
 make oracle  ─> corpus/oracle/<source>/<file>.txt     (libmwaw mwaw2text)
 make image-oracle ─> corpus/oracle-images/            (pictures libmwaw's debug build dumps)
+tools/corpus/make_csv_oracle.py ─> corpus/oracle-csv/  (libmwaw mwaw2csv for tables)
 make differential ─> reports/differential.md          (verdict per file, per kind)
                   ─> reports/images.md                (pictures: both / only libmwaw / only us)
                   ─> reports/encodings.md             (detected encodings vs reports/encodings-expected.txt)
+                  ─> reports/tables.md                (cwk table CSV vs mwaw2csv, cell by cell)
 make coverage     ─> reports/coverage.md              (what libmwaw itself explains)
 ```
 
@@ -60,7 +71,11 @@ type: that ranking is the to-do list for reverse engineering.
   [ { offset, zone_id, position, text: [bytes], runs: [ { start, font_id, face, size } ],
   tokens: [ { position, kind, offset } ] } ], zones: [ { offset, zone_id, kind, objects } ],
   pictures: [ … ] }`.
-  `text` is a byte array on purpose (no lossy decoding).
+  `text` is a byte array on purpose (no lossy decoding). `spreadsheets: [ { zone_id, cells:
+  [ { row, column, value } ] } ]` and `databases: [ { zone_id, fields: [ { name, kind, .. } ],
+  records } ]`; values are tagged (`Number { value, raw }`, `Text`, `Formula { tokens, expr,
+  text, cached }`, `Blank`, ..).
+- Oracle CSV: libmwaw's `mwaw2csv` output; its header line is `Col1..N`, not field names.
 - Oracle files: libmwaw's UTF-8 text, one file per corpus file.
 
 ## Troubleshooting
@@ -80,5 +95,8 @@ type: that ranking is the to-do list for reverse engineering.
 - Robustness: `make check` runs a deterministic mutation test; `make fuzz` runs cargo-fuzz
   (nightly). See [fuzzing.md](fuzzing.md).
 - Page-number, date and time fields print nothing (as in libmwaw's text output).
-- Paragraph rulers, font names, styles, spreadsheets, databases, graphics (beyond the object
-  list of groups) and charts are not decoded yet (see roadmap).
+- Paragraph rulers, font names, styles, graphics (beyond the object list of groups) and
+  charts are not decoded yet (see roadmap).
+- Spreadsheet cell formats (currency, date, time display) are not applied: such cells show
+  as numbers. Formulas are decoded but not evaluated; the saved result is shown. Database
+  layouts, summaries and the stored record order are not used.

@@ -76,8 +76,11 @@ pub fn parse_with(bytes: &[u8], limits: &Limits) -> Result<Document, LimitedPars
     }
     let pictures = find_pictures(&reader, bytes.len());
     limits.check(LimitKind::Pictures, pictures.len())?;
+    let (spreadsheets, databases) = crate::table::find_tables(&reader, header.generation_byte);
     Ok(Document {
         header,
+        spreadsheets,
+        databases,
         text_frames,
         pictures,
         bitmaps: find_bitmaps(&reader, header.generation),

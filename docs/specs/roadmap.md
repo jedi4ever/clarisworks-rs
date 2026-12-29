@@ -9,7 +9,7 @@ version that turned them green.
 | 0.2 | token block: footnotes, mail-merge fields, page-number/date fields as model nodes; footnote text attached; encoding detection | the 6 word-processing files listed as "Differs" (footnotes, merge fields, inline graphics) match | done (0 WP files differ, 165 matches) |
 | 0.3 | DocHeader/DocInfo (page size, margins, header/footer ids), font-name table (FNTM and v4–6 style font names), paragraph rulers (alignment, indents, tabs) | DOCX/HTML export of body with styles | planned |
 | 0.4 | sequential zone walk; graphics groups (`GroupDef`): frame boxes, z-order, page anchoring; place text boxes, headers, footers | "Contained" files become "Match" | planned |
-| 0.5 | spreadsheets (CTAB/COLM/CHNK cells, formulas v1–3) and databases (field directory, records) | CSV equal to libmwaw `mwaw2csv` | planned |
+| 0.5 | spreadsheets (CTAB/COLM/CHNK cells, formulas v1–6) and databases (field directory, records), `cwk table` | CSV equal to libmwaw `mwaw2csv`: 90 of 92 tables | done |
 | 0.1 | pictures: embedded PICT + preview, `cwk images` to PNG/PICT | 142/143 libmwaw pictures found | done |
 | 0.1 | painting bitmaps to PNG (`Document.bitmaps`), embedded EPS (`Document.postscript`), fuzzing | 0 libmwaw pictures missed; contact sheet checked | done |
 | 0.6 | drawings to SVG (shapes, polygons, styles) | visual diff against LibreOffice renders | planned |

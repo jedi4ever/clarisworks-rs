@@ -42,10 +42,11 @@ fn japanese_summer_greeting_fax_is_shift_jis() {
 
 #[test]
 fn japanese_merge_data_is_shift_jis() {
+    // A database document: plain text is its records (field names are not printed).
     check(
         "dexvert/差込データ",
         Encoding::ShiftJis,
-        &["社名", "電話番号", "郵便番号"],
+        &["有限会社", "東京都港区高輪", "千代田区神田司町"],
     );
 }
 
@@ -56,7 +57,12 @@ fn mac_files_with_curly_quotes_stay_mac_roman() {
         Encoding::MacRoman,
         &["Student’s Name"],
     );
-    check("dexvert/URGENCE.CWS", Encoding::MacRoman, &["EN CAS D’URGENCE"]);
+    // A spreadsheet document: plain text is its cell grid.
+    check(
+        "dexvert/URGENCE.CWS",
+        Encoding::MacRoman,
+        &["Adresse de l’hôpital le plus proche"],
+    );
 }
 
 #[test]

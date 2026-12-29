@@ -1,0 +1,130 @@
+//! A database: its field directory and the records stored in its cell table
+//! (one table column per field, one table row per record).
+
+use crate::byte_reader::ByteReader;
+use crate::table::cell_table::{CellTable, MAX_CELLS};
+use crate::table::db_value::parse_db_value;
+use crate::table::field::{parse_field_directory, DatabaseField};
+use crate::table::field_defaults::read_field_defaults;
+use crate::table::formula_text::formula_text;
+use crate::table::render::{csv_line, db_csv_value, db_text_value};
+use crate::table::value::CellValue;
+use crate::Encoding;
+use serde::Serialize;
+
+/// One database (the document itself, or a database frame).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Database {
+    /// File offset of the cell table.
+    pub offset: usize,
+    /// The owning `DSET` zone (1 = the document's own database).
+    pub zone_id: u16,
+    pub fields: Vec<DatabaseField>,
+    /// One entry per record, one value per field (missing values are `Blank`).
+    /// Records are in cell-table row order, as libmwaw exports them.
+    pub records: Vec<Vec<CellValue>>,
+    /// The cell-table row each record was stored in.
+    pub record_rows: Vec<u32>,
+}
+
+impl Database {
+    /// Builds the database whose `DSET` zone ends at `zone_end`; `None`
+    /// without a valid field directory there.
+    pub(crate) fn from_cell_table(
+        reader: &ByteReader,
+        table: &CellTable,
+        zone_end: usize,
+        zone_id: u16,
+        generation_byte: u8,
+    ) -> Option<Self> {
+        let (mut fields, after) = parse_field_directory(reader, zone_end, generation_byte)?;
+        read_field_defaults(reader, after, &mut fields, generation_byte);
+        let names: Vec<Vec<u8>> = fields.iter().map(|f| f.name.clone()).collect();
+        let field_name = |index: u8| match names.get(usize::from(index)) {
+            Some(name) => format!("'{}'", Encoding::MacRoman.decode(name)),
+            None => format!("'field {index}'"),
+        };
+        for field in &mut fields {
+            field.formula_text = field
+                .formula
+                .as_ref()
+                .map(|expr| formula_text(expr, Encoding::MacRoman, &field_name));
+        }
+        let values: Vec<(u32, u32, CellValue)> = table
+            .slots
+            .iter()
+            .filter_map(|slot| {
+                Some((
+                    slot.row,
+                    slot.column,
+                    parse_db_value(reader, slot, generation_byte)?,
+                ))
+            })
+            .collect();
+        let mut record_rows: Vec<u32> = values.iter().map(|(row, _, _)| *row).collect();
+        record_rows.sort_unstable();
+        record_rows.dedup();
+        let width = values
+            .iter()
+            .map(|(_, column, _)| *column as usize + 1)
+            .max()
+            .unwrap_or(0)
+            .max(fields.len());
+        // Bound the grid: records * width never exceeds the cell cap.
+        record_rows.truncate(MAX_CELLS / width.max(1));
+        let mut records = vec![vec![CellValue::Blank; width]; record_rows.len()];
+        for (row, column, value) in values {
+            if let Ok(index) = record_rows.binary_search(&row) {
+                records[index][column as usize] = value;
+            }
+        }
+        Some(Database {
+            offset: table.offset,
+            zone_id,
+            fields,
+            records,
+            record_rows,
+        })
+    }
+
+    /// Field names, then one line per record. Dates are written as
+    /// `YYYY-MM-DD`, choices as their text.
+    #[must_use]
+    pub fn to_csv(&self, encoding: Encoding) -> String {
+        let width = self.records.first().map_or(self.fields.len(), Vec::len);
+        let header: Vec<String> = (0..width)
+            .map(|i| {
+                self.fields
+                    .get(i)
+                    .map_or_else(String::new, |f| encoding.decode(&f.name))
+            })
+            .collect();
+        let mut out = csv_line(&header);
+        for record in &self.records {
+            let values: Vec<String> = record
+                .iter()
+                .enumerate()
+                .map(|(i, value)| db_csv_value(value, self.fields.get(i), encoding))
+                .collect();
+            out.push_str(&csv_line(&values));
+        }
+        out
+    }
+
+    /// Records as tab-separated lines, values written like libmwaw's text output.
+    #[must_use]
+    pub fn to_text(&self, encoding: Encoding) -> String {
+        self.records
+            .iter()
+            .map(|record| {
+                record
+                    .iter()
+                    .enumerate()
+                    .map(|(i, value)| db_text_value(value, self.fields.get(i), encoding))
+                    .collect::<Vec<_>>()
+                    .join("\t")
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+}

@@ -2,12 +2,12 @@
 
 use crate::plain_text::Renderer;
 use crate::{
-    parse_with, Bitmap, Encoding, FramePosition, Header, LimitedParseError, Limits, ParseError, Picture,
-    PostScript, TextFrame, ZoneSummary,
+    parse_with, Bitmap, Database, DocumentKind, Encoding, FramePosition, Header, LimitedParseError, Limits,
+    ParseError, Picture, PostScript, Spreadsheet, TextFrame, ZoneSummary,
 };
 use serde::Serialize;
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Document {
     pub header: Header,
     /// Text frames in file order.
@@ -20,6 +20,10 @@ pub struct Document {
     pub postscript: Vec<PostScript>,
     /// Every non-text zone, in file order (used to place inline graphics).
     pub zones: Vec<ZoneSummary>,
+    /// Spreadsheets (the document's own and spreadsheet frames) in file order.
+    pub spreadsheets: Vec<Spreadsheet>,
+    /// Databases in file order.
+    pub databases: Vec<Database>,
 }
 
 /// Parses a whole file. Unknown or damaged zones are skipped, never guessed.
@@ -44,10 +48,35 @@ impl Document {
             .find(|f| f.position == FramePosition::Main)
     }
 
-    /// The body text with footnotes, merge fields and inline text boxes;
-    /// without a body, every frame no token shows, joined in file order.
+    /// For a spreadsheet or database document its own table as tab-separated rows; else
+    /// the body text with footnotes, merge fields and inline text boxes; without a body,
+    /// every frame no token shows, joined in file order.
     #[must_use]
     pub fn plain_text(&self, encoding: Encoding) -> String {
+        if let Some(table) = self.main_table_text(encoding) {
+            return table;
+        }
         Renderer::new(&self.text_frames, &self.zones, encoding).document()
+    }
+
+    /// The document's own table (zone 1) as text, for spreadsheet and database documents.
+    fn main_table_text(&self, encoding: Encoding) -> Option<String> {
+        match self.header.kind {
+            DocumentKind::Spreadsheet => self.main_spreadsheet().map(|s| s.to_text(encoding)),
+            DocumentKind::Database => self.main_database().map(|d| d.to_text(encoding)),
+            _ => None,
+        }
+    }
+
+    /// The spreadsheet of a spreadsheet document (zone 1).
+    #[must_use]
+    pub fn main_spreadsheet(&self) -> Option<&Spreadsheet> {
+        self.spreadsheets.iter().find(|s| s.zone_id == 1)
+    }
+
+    /// The database of a database document (zone 1).
+    #[must_use]
+    pub fn main_database(&self) -> Option<&Database> {
+        self.databases.iter().find(|d| d.zone_id == 1)
     }
 }

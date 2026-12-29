@@ -1,0 +1,155 @@
+# Spreadsheets and databases
+
+Parser module: `crates/clarisworks/src/table/`. All integers big-endian.
+
+Sources: **OFV** (Old File Viewer byte-layout note,
+<https://old-file-viewer.bobpritchett.com/docs/clarisworks-format>), **libmwaw**
+(`ClarisWksSpreadsheet::readSpreadsheetZone`, `ClarisWksDatabase::readFields` /
+`readDefaults`, `ClarisWksDbaseContent::readContent` / `readColumnList` / `readColumn` /
+`readRecordList` / `readRecordSSV1` / `readRecordSS` / `readRecordDB` / `readFormula`, and the
+`DBCHNK` / `DatabaseField` entries of the full-debug `mwaw2raw` dump), **corpus** (the 349
+sample files; tables exist in 109 of them: 73 spreadsheets, 44 databases; generations 1, 2, 4
+and 5; no AppleWorks 6 table in the corpus).
+
+## Owning zone
+
+A `DSET` zone whose kind byte (tag +20) is 2 (spreadsheet) or 3 (database) owns one cell
+table, stored after the zone (OFV). The parser gives each `CTAB` to the last table `DSET`
+that ends before it, one table per zone (corpus: 117 tables, no conflicts). The zone number at
+tag +22 is 1 for the document's own table; other numbers are spreadsheet frames inside other
+documents (corpus: 109 files with tables, 117 tables).
+
+For a database, the field directory starts right after the `DSET` zone (OFV, libmwaw
+`readFields`; corpus: holds for all 44 databases).
+
+## Cell table: `CTAB`, `COLM`, `CHNK`
+
+| Offset | Size | Meaning | Source |
+|---|---|---|---|
+| 0 | 4 | length of the whole cell table, counted from this word | libmwaw `readContent`; corpus |
+| 4 | 2 | 1 | corpus (every table) |
+| 6 | 4 | `0x408`: length of the root body | OFV ("1038-byte body") |
+| 10 | 4 | `CTAB` | OFV |
+| 14 | 2 | largest column index (< 256) | libmwaw `DBCTAB` "Ncols"; corpus: no cell beyond it |
+| 16 | 2 | largest row index | corpus: no cell beyond it (48 604 cells) |
+| 18 | 4 × 256 | one marker per column; 0 = column absent | OFV |
+
+The root is followed, for each present column in order, by a `COLM` zone and its chunks:
+
+- `COLM`: length (4), `COLM`, first and last 64-row group (2 + 2), then one 4-byte marker per
+  group; the length is `8 + 4 × groups` (OFV; corpus: holds for every column but one, which has
+  16 more bytes after its single marker; its chunk follows the length, see DEAD-ENDS
+  "Requiring an exact COLM length"). The parser requires at least `8 + 4 × groups`.
+- For each non-zero group marker a `CHNK`: length (4), `CHNK`, cell count (2), payload capacity
+  (2), 4 bytes not decoded, 64 cell offsets (2 each, at chunk +12; 0 = no cell in that row), the
+  payload from +140. Offsets are relative to the `CHNK` tag; the length is `140 + capacity`
+  (OFV; corpus: holds for every chunk). Row = group × 64 + index.
+
+Markers are memory handles saved with the file; only zero / non-zero is meaningful (OFV
+"presence markers"). The parser takes a cell's room as the bytes up to the next cell start in
+the chunk. At most 2^20 cells are read per table.
+
+## Spreadsheet cells
+
+Generations 1–3 (libmwaw `readRecordSSV1`; corpus: 1 spreadsheet, 996 cells):
+
+| Offset | Meaning |
+|---|---|
+| 0 | high nibble: value kind; low nibble: number format |
+| 1 | flags: 0x01 six style bytes follow, 0x02 locked; high nibble digits |
+| 2 or 8 | the value |
+
+Generations 4–6 (libmwaw `readRecordSS`, OFV "gen 4 cell header"; corpus: 72 spreadsheets,
+33 897 cells): size (2, bytes after this word), kind (1), format (1), style id (2), value.
+
+Value kinds (OFV, libmwaw):
+
+| Kind | Value |
+|---|---|
+| 0 | 16-bit integer |
+| 1 | 32-bit integer |
+| 2 | 80-bit extended number (10 bytes) |
+| 3 | Pascal text |
+| 4 | formula, then its saved result |
+| 5 | boolean byte; 6 error code byte (libmwaw; corpus: only as formula results) |
+| 7 | blank (formatting only) |
+| 8, 9 | blank: text from a neighbour overflows into the cell (OFV) |
+
+Formula, generations 4–6: result kind (1), a byte, token length (1), tokens, one byte, then the
+result value of the result kind. Generations 1–3: token length (1), tokens, padding to an even
+offset, a two-byte header whose high nibble is the result kind, the result (corpus: 97 formulas
+in `MEASURE.KITCHEN`, all decoded).
+
+## Extended numbers
+
+The IEEE 754 80-bit extended type of SANE: sign bit, 15-bit exponent (bias 16383), 64-bit
+mantissa with an explicit integer bit. The model keeps the 10 bytes and the nearest `f64`;
+infinities, NaNs and unnormal encodings are not numbers (`CellValue::Unknown`).
+
+## Formulas
+
+Tokens form a prefix expression, operator first (OFV, libmwaw `readFormula`; corpus: all 6 003
+spreadsheet formulas decode completely).
+
+| Token | Meaning | Operands |
+|---|---|---|
+| 00–05 | `<` `>` `=` `<=` `>=` `<>` | two expressions |
+| 06 | `&` concatenation | two |
+| 07–0B | `+` `-` `*` `/` `^` | two |
+| 0C | percent (postfix) | one |
+| 0D | negation | one |
+| 0E | parentheses | one |
+| 10 | 16-bit integer | |
+| 11 | 32-bit integer | |
+| 12 | 80-bit number | |
+| 13 | cell reference: row word, column word | |
+| 14 | range: two references | |
+| 15 | text: length byte, bytes | |
+| 16 | function: id byte, argument count byte, arguments | |
+| 18 | 8-bit integer | |
+| 19 | database field: index byte | |
+| 1F | end of formula | |
+
+A reference word with the high bit set is a signed 15-bit displacement from the formula's own
+cell (shown without `$`); otherwise an absolute index (OFV). AppleWorks 6 stores two more bytes
+per reference (libmwaw `readCellInFormula`; not in the corpus). Function ids follow libmwaw's
+table (`ClarisWksDbaseContent::readFormula`; `1E` = `INT`, `49` = `SUM`, `1C` = `IF`); the
+parser writes them with ClarisWorks' own names and `,` separators.
+
+## Database fields
+
+The field directory is a list zone (libmwaw `ClarisWksStruct::readHeader`): length (4), count
+(2), two words, record size (2), extra header size (2), a word, then the records. The record
+size is 118 in generation 1, 168 in generation 2 (OFV) and 172 in generation 5 (corpus: 32 files).
+
+| Record offset | Meaning | Source |
+|---|---|---|
+| 0 | Pascal name, at most 63 bytes | OFV |
+| 64 | field kind | OFV, libmwaw `readFields` |
+| 70 | result kind of a calculation: 1 number, 2 date, 3 time | libmwaw |
+| 117 | 16-bit flags; 0x80 = value list (generation 2+) | libmwaw |
+| 121 | default kind (generation 2+) | libmwaw |
+
+Kinds: 0 text, 1 number, 2 date, 3 time in every generation; 4 calculation and 5 summary in
+generations 1–2 (OFV); from generation 4 on 4 pop-up menu, 5 checkbox, 6 radio buttons,
+7 multimedia (generation 5) or calculation (generation 4), 10 calculation, 11 summary
+(libmwaw; corpus: generation 5 files confirm 4, 5, 10, 11 by their content).
+
+After the directory, each field owns 0–2 length-prefixed blocks: default text, choices (Pascal
+strings) or the formula (first byte = token length) (libmwaw `readDefaults`; OFV "a following
+length-prefixed definition"). The parser decodes formulas and choices and stops at the first
+block that does not validate.
+
+## Database values
+
+Each table column is a field, each table row a record (libmwaw; corpus: records match
+`mwaw2csv` row for row in every database document libmwaw converts).
+
+Generations 4–6 prefix a size word. Then a flag word: high bit = an 80-bit number follows
+(OFV); otherwise the low 12 bits are the text length and the top nibble is 0 (plain text,
+padded to even), 2 (text followed by style runs) or 4 (generation 1 only, corpus: 2 values).
+Dates are days since 1904-01-01 (OFV), times the fraction of a day, checkboxes 0/1, pop-up
+menus and radio buttons the 1-based choice.
+
+The record list after the cell table (22-byte header, 4-byte entries, OFV) fixes the shown
+record order; the parser keeps table-row order, which is what libmwaw exports.

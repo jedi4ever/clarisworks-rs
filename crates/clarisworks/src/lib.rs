@@ -23,6 +23,7 @@ mod limits;
 mod picture;
 mod plain_text;
 mod postscript;
+mod table;
 mod text_blocks;
 mod text_frame;
 mod token;
@@ -40,6 +41,10 @@ pub use header::{parse_header, DocumentKind, Generation, Header};
 pub use limits::{LimitExceeded, LimitKind, Limits};
 pub use picture::{Frame, Picture, PictureKind};
 pub use postscript::PostScript;
+pub use table::{
+    column_name, function_name, BinaryOp, Cell, CellRef, CellValue, Database, DatabaseField, Expr, FieldKind,
+    Spreadsheet, UnaryOp,
+};
 pub use text_frame::TextFrame;
 pub use token::{Token, TokenKind};
 pub use zone_summary::{GroupObject, ZoneKind, ZoneSummary};

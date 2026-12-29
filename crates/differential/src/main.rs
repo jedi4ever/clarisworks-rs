@@ -1,17 +1,22 @@
 //! `cwk-differential [corpus-dir]`
 //!
 //! Runs the parser over every corpus file and compares it with libmwaw:
-//! plain text against `corpus/oracle/` (`reports/differential.md`) and
-//! pictures against `corpus/oracle-images/` (`reports/images.md`), and
+//! plain text against `corpus/oracle/` (`reports/differential.md`),
+//! pictures against `corpus/oracle-images/` (`reports/images.md`) and
+//! table CSV against `corpus/oracle-csv/` (`reports/tables.md`); it also
 //! lists detected text encodings (`reports/encodings.md`). Fails when
 //! results fall behind the committed baselines in `reports/`.
 
+mod cell_compare;
 mod compare;
 mod corpus;
+mod csv;
 mod encodings;
 mod images;
 mod images_report;
 mod report;
+mod tables;
+mod tables_report;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -19,6 +24,7 @@ use std::process::ExitCode;
 const TEXT_BASELINE: &str = "reports/differential-baseline.txt";
 const MISSED_PICTURES_BASELINE: &str = "reports/images-baseline.txt";
 const EXPECTED_ENCODINGS: &str = "reports/encodings-expected.txt";
+const TABLES_BASELINE: &str = "reports/tables-baseline.txt";
 
 fn main() -> ExitCode {
     let root = PathBuf::from(std::env::args().nth(1).unwrap_or_else(|| "corpus".into()));
@@ -39,7 +45,8 @@ fn run(root: &Path) -> Result<bool, String> {
     write_report("reports/differential.md", &report::markdown(&text, &text_results))?;
     println!("{}", text.one_line());
 
-    let image_results = images::compare_all(root, &corpus::file_names(root)?);
+    let names = corpus::file_names(root)?;
+    let image_results = images::compare_all(root, &names);
     let pictures = images_report::ImageSummary::of(&image_results);
     write_report(
         "reports/images.md",
@@ -47,9 +54,16 @@ fn run(root: &Path) -> Result<bool, String> {
     )?;
     println!("{}", pictures.one_line());
 
-    let detected = encodings::detect_all(root, &corpus::file_names(root)?);
+    let detected = encodings::detect_all(root, &names);
     write_report("reports/encodings.md", &encodings::markdown(&detected))?;
     println!("{}", encodings::one_line(&detected));
+    let table_results = tables::compare_all(root, &names);
+    let table_summary = tables_report::TableSummary::of(&table_results);
+    write_report(
+        "reports/tables.md",
+        &tables_report::markdown(&table_summary, &table_results),
+    )?;
+    println!("{}", table_summary.one_line());
 
     let mut ok = true;
     if encodings::non_mac_roman(&detected) != encodings::read_expected(EXPECTED_ENCODINGS) {
@@ -67,6 +81,13 @@ fn run(root: &Path) -> Result<bool, String> {
         eprintln!(
             "regression: {} pictures missed, baseline allows {max}",
             pictures.missed
+        );
+        ok = false;
+    }
+    if let Some(min) = read_baseline(TABLES_BASELINE).filter(|min| table_summary.matching < *min) {
+        eprintln!(
+            "regression: {} tables match libmwaw's CSV, baseline is {min}",
+            table_summary.matching
         );
         ok = false;
     }

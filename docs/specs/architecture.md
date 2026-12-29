@@ -5,7 +5,7 @@
 | Crate | Role | Depends on |
 |---|---|---|
 | `clarisworks` | parser library and model | `encoding_rs`, `serde` |
-| `cwk-cli` | `cwk info|text|json|images` | `clarisworks`, `serde_json`, `oxideav-pict`, `png` |
+| `cwk-cli` | `cwk info|text|json|images|table` | `clarisworks`, `serde_json`, `oxideav-pict`, `png` |
 | `clarisworks-wasm` | `parseToJson`, `plainText` for browsers | `clarisworks`, `wasm-bindgen` |
 | `differential` | corpus comparison with libmwaw | `clarisworks` |
 
@@ -27,6 +27,15 @@
 | `picture` | `Picture`, `PictureKind`, `Frame`, `find_pictures`: embedded PICT and the preview |
 | `bitmap/` | `Bitmap`, `find_bitmaps`: bitmap zone header, colour map, pixel layout, `to_rgba` |
 | `postscript` | `PostScript`, `find_postscript`: length-prefixed EPS programs |
+| `table` | spreadsheets and databases (ADR 0011, 0012): `find_tables` owner lookup |
+| `table::cell_table` | `CTAB` / `COLM` / `CHNK` walk to cell slots, capped at 2^20 cells |
+| `table::extended` | 80-bit extended to `f64` |
+| `table::value` | `CellValue`, `Cell` |
+| `table::sheet_cell`, `table::spreadsheet` | spreadsheet cells (gen 1–3 and 4–6 headers), `Spreadsheet` |
+| `table::formula`, `formula_text`, `function_names` | formula tokens to `Expr`, `=A1+B2` text, function ids |
+| `table::list_zone`, `field`, `field_defaults` | list zones, field directory, per-field formula/choice blocks |
+| `table::db_value`, `table::database` | database values, `Database` records |
+| `table::render`, `number_format` | CSV and text writing, `%g`, 1904 dates, times |
 | `document` | `Document`, `parse`: ties the pieces together |
 | `error` | `ParseError` |
 

@@ -31,5 +31,11 @@
 - Encoding detection (`Document::detect_encoding`, `EncodingChoice`): Shift-JIS,
   Windows-1252 or Mac Roman from the text bytes; `cwk text --encoding auto` is the default and
   the WASM `plainText` accepts `auto` (ADR 0010). `reports/encodings.md`.
+- Spreadsheets and databases (`Document.spreadsheets`, `Document.databases`): cell table
+  walk, integer / 80-bit / text / formula cells with saved results, formulas decoded to
+  `=A1+B2` text, database field directory (names, kinds, formulas, choices) and records.
+  `cwk table` prints CSV or writes one file per table (`--out`); table documents' plain text is
+  their tab-separated grid. Differential compares with `mwaw2csv` (`reports/tables.md`): 90 of
+  92 tables match; text matches rise from 159 to 196 files.
 - Linting for every language: clippy pedantic, ruff, shellcheck, pymarkdown; all in `make check`
   and the pre-commit hook.

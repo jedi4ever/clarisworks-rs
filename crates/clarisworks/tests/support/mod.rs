@@ -6,6 +6,8 @@
 
 pub mod bitmap;
 pub mod pict;
+pub mod table;
+pub mod table_db;
 pub mod tokens;
 
 /// Offset of the document-kind byte for each generation byte.
