@@ -5,6 +5,7 @@
 //! `docs/format/text-content.md`, `docs/format/text-tokens.md`.
 
 use crate::layout::TextPiece;
+use crate::run_decoding::decode_runs;
 use crate::{Document, Encoding};
 
 const PARAGRAPH_END: u8 = 0x0d;
@@ -33,7 +34,10 @@ pub fn render_pieces(doc: &Document, pieces: &[TextPiece], encoding: Encoding) -
                 } else {
                     bytes
                 };
-                render_bytes(bytes, encoding)
+                let start = range.start;
+                render_bytes_with(bytes, |a, b| {
+                    decode_runs(doc, frame, start + a, start + b, encoding)
+                })
             }
             TextPiece::Literal(text) => text.clone(),
             TextPiece::Field(name) => format!("\u{ab}{}\u{bb}", encoding.decode(name)),
@@ -56,15 +60,21 @@ pub fn render_pieces(doc: &Document, pieces: &[TextPiece], encoding: Encoding) -
 /// tabs and line breaks stay, other control bytes (date, time and page
 /// fields, footnote and graphic anchors, optional hyphens, column and
 /// section breaks) print nothing.
-#[must_use]
-pub fn render_bytes(text: &[u8], encoding: Encoding) -> String {
+#[cfg(test)]
+fn render_bytes(text: &[u8], encoding: Encoding) -> String {
+    render_bytes_with(text, |a, b| encoding.decode(&text[a..b]))
+}
+
+/// [`render_bytes`] with `decode(from, to)` decoding the text between
+/// control bytes (per character run, for Symbol fonts).
+fn render_bytes_with(text: &[u8], decode: impl Fn(usize, usize) -> String) -> String {
     let mut out = String::new();
     let mut plain_from = 0;
     for (at, &byte) in text.iter().enumerate() {
         if byte >= 0x20 {
             continue;
         }
-        out.push_str(&encoding.decode(&text[plain_from..at]));
+        out.push_str(&decode(plain_from, at));
         plain_from = at + 1;
         match byte {
             PARAGRAPH_END | PAGE_BREAK | LINE_BREAK => out.push('\n'),
@@ -72,7 +82,7 @@ pub fn render_bytes(text: &[u8], encoding: Encoding) -> String {
             _ => {}
         }
     }
-    out.push_str(&encoding.decode(&text[plain_from..]));
+    out.push_str(&decode(plain_from, text.len()));
     out
 }
 

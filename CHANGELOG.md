@@ -95,3 +95,14 @@
   small hand-written HTTP/1.1 server: GET/HEAD only, 8 KiB heads, bounded workers, root
   confinement, CSP and nosniff, panics caught per request. `cwk images`/`table` now render in
   memory before writing (same files). The Python viewer is retired once `cwk serve` is deployed.
+- Encoding detection asks for positive evidence: Shift-JIS needs a Japanese font, Windows-1252
+  needs a Windows-only lowercase accent or apostrophe and no undefined byte (ADR 0010
+  amendment). `tools/survey/encoding_check.py` checks detection against an oracle set.
+- Plain text decodes `Symbol`-font runs with the Symbol character set (`symbol_char`,
+  `decode_symbol`).
+- Pictures holding a QuickTime `'tiff'` image (AppleWorks 6 photos) decode in `cwk images` and
+  the PDF renderer instead of turning black (`clarisworks_pdf::pict::decode_pict`).
+- `Document::inline_pictures(zone_id)`: the pictures an inline graphic token shows; the PDF
+  reading order draws them at their paragraph, not after the body.
+- Plain text: after a title page, header and footer text comes at the body's first page break,
+  as in libmwaw's text output (private set: 1366 of 1367 files now match libmwaw's text).

@@ -20,3 +20,19 @@ carries a token ([text-tokens.md](text-tokens.md)) is rendered from the token in
 | 0x0c | section break | removed |
 | 0x0d | end of paragraph; the final one is dropped | newline |
 
+
+## Headers and footers after a title page (libmwaw's text output)
+
+libmwaw prints a header or footer's text when a page span that has it opens
+(`ClarisWksText::updatePageSpanList`). A section with the title-page flag (section record
+offset 56, bit 0; feat/graphics `TextSection::has_title_page`) gives page 1 no header or footer,
+so the second span, and the header and footer text with it, starts at the first page break
+(0x0b) of the body; libmwaw counts pages by 0x0b and 0x01 (`ClarisWksText::numPages`), and
+with more pages from other zones but no page break in the body, the text comes after the body.
+Without a title page it comes first. Private test set: all 47 word-processing files whose text
+"differed" from libmwaw had a title-page section with a header or footer, the oracle's header
+text sitting at the body's first 0x0b. `layout/header_footer.rs`
+(`title_page_header_footer`, `Sender::send_body_after_title_page`) now sends those zones
+there (no page break: after the body, as before); 39 of the 40 left became exact matches. One
+file still gets the header text at the end in libmwaw although its body has a page break (not
+explained yet).

@@ -20,11 +20,13 @@ mod error;
 mod frame_position;
 mod graphics;
 mod header;
+mod inline_pictures;
 mod layout;
 mod limits;
 mod picture;
 mod plain_text;
 mod postscript;
+mod run_decoding;
 mod style;
 mod table;
 mod text_blocks;
@@ -49,6 +51,7 @@ pub use layout::{PageLayout, PlacedObject};
 pub use limits::{LimitExceeded, LimitKind, Limits};
 pub use picture::{Frame, Picture, PictureKind};
 pub use postscript::PostScript;
+pub use style::{decode_symbol, symbol_char};
 pub use style::{
     font_encoding, mac_font_name, palette_color, Alignment, FontEncoding, FontName, LineSpacing, Margins,
     PageSetup, ParagraphRun, PrintRecord, Rgb, Ruler, StyleDef, StyleName, StyleSheet, TabAlignment, TabStop,

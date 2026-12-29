@@ -30,6 +30,7 @@ Status: `draft` (evidence written down), `ready` (issue text written, sample fil
 |---|---|---|---|---|
 | P1 | `FontName` opcode (`$002C`): data length read as including the length word (expects `5 + nameLength`); files store `3 + nameLength`, always `00 2c 00 0c 00 15 09 Helvetica` | 7 corpus pictures fail with `fontName nameLength 9 exceeds remaining 7 bytes`; patching 12 -> 14 makes all 7 decode | 7 pictures exported as `.pct` instead of PNG | ready: [oxideav-pict-bug.md](oxideav-pict-bug.md) |
 | P2 | `no PICT picture record at offset 0 or 512` | `ClarisWorks Stationery__One-Fold BW/PICT-2` | — | not a bug (the data is EPS, see L3) |
+| P3 | A `$8200` QuickTime image whose codec has no decoder (here `'tiff'`) yields an opaque black canvas instead of an error or the picture's erase colour | 125 private AppleWorks 6 pictures (uncompressed TIFF inside `$8200`, after an `EraseRect` of the frame) decoded to solid black | photos looked like black squares; worked around with a caller `'tiff'` decoder ([pictures.md](../format/pictures.md)) | to check: could be intended "undrawn" output |
 
 ## fmptools (github.com/evanmiller/fmptools, MIT)
 

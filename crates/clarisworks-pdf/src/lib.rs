@@ -22,6 +22,7 @@ mod html_writer;
 pub mod layout;
 pub mod model;
 mod pdf_writer;
+pub mod pict;
 pub mod style;
 
 pub use error::RenderError;
