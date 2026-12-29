@@ -14,15 +14,22 @@ pub fn run_advance(paragraph: &Paragraph, run: usize, c: char, measure: &dyn Tex
     }
 }
 
-/// Metrics of run `run`: an inline object stands on the baseline, as tall as it is.
+/// Metrics of run `run`: an inline object stands on the baseline, as tall as it is; a
+/// raised run reaches higher, a lowered one deeper, by its shift.
 pub fn run_metrics(paragraph: &Paragraph, run: usize, measure: &dyn TextMeasure) -> LineMetrics {
     let text = &paragraph.runs[run];
-    match &text.inline {
-        Some(object) => LineMetrics {
+    if let Some(object) = &text.inline {
+        return LineMetrics {
             ascent: object.height,
             descent: 0.0,
             leading: 0.0,
-        },
-        None => measure.metrics(&text.style),
+        };
+    }
+    let metrics = measure.metrics(&text.style);
+    let rise = text.style.rise;
+    LineMetrics {
+        ascent: metrics.ascent + rise.max(0.0),
+        descent: metrics.descent + (-rise).max(0.0),
+        ..metrics
     }
 }

@@ -7,8 +7,8 @@
 //! format (alignment), font and fill (`table_fills`); the sheet's stored geometry gives the
 //! column widths and row heights.
 
+use super::run_style::run_style;
 use super::table_fills::add_fills;
-use super::text_runs::run_style;
 use crate::style::{Rgb, TextStyle};
 use clarisworks::{CellAlignment, CellValue, Document, DocumentKind, Encoding, Spreadsheet};
 

@@ -10,24 +10,29 @@
 use super::hooks::{self, PageNumbers};
 use super::inline_objects::inline_graphic;
 use super::list_labels::{prepend_label, ListCounter};
-use super::run_font::run_font_name;
+use super::run_style::style_at;
 use super::sections::section_start;
-use crate::fonts::{width_for_font_name, MacFont};
+use super::tokens::deferred_field;
 use crate::inline_object::OBJECT_CHARACTER;
-use crate::style::{Paragraph, StyledText, TextStyle};
-use clarisworks::{CharRun, Document, Encoding, TextFrame};
+use crate::style::{Paragraph, StyledText};
+use clarisworks::{Document, Encoding, TextFrame};
 
 const PARAGRAPH_END: u8 = 0x0d;
 const PAGE_BREAK: u8 = 0x0b;
 const COLUMN_BREAK: u8 = 0x01;
 const SECTION_BREAK: u8 = 0x0c;
-/// Text size when a run stores 0.
-const DEFAULT_SIZE: f32 = 12.0;
 
 /// Splits `frame` into paragraphs with styles from its runs and the hooks.
 #[must_use]
 pub fn frame_paragraphs(doc: &Document, frame: &TextFrame, encoding: Encoding) -> Vec<Paragraph> {
-    frame_paragraphs_on_page(doc, frame, encoding, None)
+    split_paragraphs(doc, frame, encoding, None, false)
+}
+
+/// Like [`frame_paragraphs`], for text the page layout flows: page fields become
+/// placeholder runs and footnote marks carry their note (`crate::run_field`).
+#[must_use]
+pub fn frame_paragraphs_for_layout(doc: &Document, frame: &TextFrame, encoding: Encoding) -> Vec<Paragraph> {
+    split_paragraphs(doc, frame, encoding, None, true)
 }
 
 /// Like [`frame_paragraphs`], for text laid out on one known page (headers, footers,
@@ -39,6 +44,16 @@ pub fn frame_paragraphs_on_page(
     encoding: Encoding,
     pages: Option<PageNumbers>,
 ) -> Vec<Paragraph> {
+    split_paragraphs(doc, frame, encoding, pages, false)
+}
+
+fn split_paragraphs(
+    doc: &Document,
+    frame: &TextFrame,
+    encoding: Encoding,
+    pages: Option<PageNumbers>,
+    deferred: bool,
+) -> Vec<Paragraph> {
     let text = frame.text.strip_suffix(&[PARAGRAPH_END]).unwrap_or(&frame.text);
     if text.is_empty() {
         return Vec::new();
@@ -48,6 +63,7 @@ pub fn frame_paragraphs_on_page(
         frame,
         encoding,
         pages,
+        deferred,
     };
     let mut paragraphs = Vec::new();
     let mut start = 0;
@@ -90,6 +106,8 @@ struct Context<'a> {
     frame: &'a TextFrame,
     encoding: Encoding,
     pages: Option<PageNumbers>,
+    /// Page fields and note marks wait for the page ([`frame_paragraphs_for_layout`]).
+    deferred: bool,
 }
 
 fn paragraph(context: &Context, range: std::ops::Range<usize>, page_break_before: bool) -> Paragraph {
@@ -98,6 +116,7 @@ fn paragraph(context: &Context, range: std::ops::Range<usize>, page_break_before
         frame,
         encoding,
         pages,
+        deferred,
     } = *context;
     let mut runs: Vec<StyledText> = Vec::new();
     let mut piece_start = range.start;
@@ -107,7 +126,9 @@ fn paragraph(context: &Context, range: std::ops::Range<usize>, page_break_before
         }
         let style = style_at(doc, frame, at);
         match runs.last_mut() {
-            Some(last) if last.style == style && last.inline.is_none() => last.text.push_str(&text),
+            Some(last) if last.style == style && last.inline.is_none() && last.field.is_none() => {
+                last.text.push_str(&text);
+            }
             _ => runs.push(StyledText::plain(text, style)),
         }
     };
@@ -129,6 +150,13 @@ fn paragraph(context: &Context, range: std::ops::Range<usize>, page_break_before
                     text: OBJECT_CHARACTER.to_string(),
                     style: style_at(doc, frame, offset),
                     inline: Some(object),
+                    field: None,
+                });
+            } else if let Some((text, field)) = deferred.then(|| deferred_field(doc, frame, offset)).flatten()
+            {
+                runs.push(StyledText {
+                    field,
+                    ..StyledText::plain(text, style_at(doc, frame, offset))
                 });
             } else if let Some(text) = hooks::token_text(doc, frame, offset, byte, encoding, pages) {
                 push(&mut runs, text, offset);
@@ -149,39 +177,4 @@ fn paragraph(context: &Context, range: std::ops::Range<usize>, page_break_before
         empty_style: style_at(doc, frame, range.start),
         section: section_start(&frame.sections, range.start),
     }
-}
-
-/// The style of the run covering byte `offset` (the last run starting at or before it).
-fn style_at(doc: &Document, frame: &TextFrame, offset: usize) -> TextStyle {
-    frame
-        .runs
-        .iter()
-        .take_while(|run| run.start as usize <= offset)
-        .last()
-        .map_or_else(TextStyle::default, |run| run_style(doc, run))
-}
-
-/// Face bits, size, family and colour of one character run.
-#[must_use]
-pub fn run_style(doc: &Document, run: &CharRun) -> TextStyle {
-    TextStyle {
-        family: hooks::font_family(doc, run),
-        bold: run.face.bold(),
-        italic: run.face.italic(),
-        underline: run.face.underline(),
-        strike_through: run.face.strike_through(),
-        size: if run.size == 0 {
-            DEFAULT_SIZE
-        } else {
-            f32::from(run.size)
-        },
-        color: hooks::run_color(doc, run),
-        width: run_width(doc, run),
-        mac_font: run_font_name(doc, run).and_then(|name| MacFont::from_name(&name)),
-    }
-}
-
-/// Horizontal glyph scale for the run's font name (narrow designs; 1 otherwise).
-fn run_width(doc: &Document, run: &CharRun) -> f32 {
-    run_font_name(doc, run).map_or(1.0, |name| width_for_font_name(&name))
 }

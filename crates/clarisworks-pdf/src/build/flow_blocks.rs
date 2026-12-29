@@ -1,10 +1,11 @@
-//! The reading-order blocks flowed down the pages: paragraphs, media, then notes; the
-//! flowed lines grouped into one text block per page.
+//! The reading-order blocks flowed down the pages: paragraphs (their footnotes at the page
+//! bottom), media, then notes no mark cites; the flowed lines grouped into one text block
+//! per page.
 
 use super::pictures::{fitted_size, image_or_placeholder};
 use super::reading_order::FlowBlock;
 use super::PlacedItem;
-use crate::layout::{flow_paragraphs, PageCursor, TextMeasure};
+use crate::layout::{flow_paragraphs, flow_paragraphs_with_notes, PageCursor, PageNotes, TextMeasure};
 use crate::model::{Rect, RenderItem, TextBlock, TextLine};
 
 /// Space above media and above the notes.
@@ -15,13 +16,22 @@ pub fn flow_blocks(
     blocks: Vec<FlowBlock>,
     measure: &dyn TextMeasure,
     cursor: &mut PageCursor,
+    notes: &mut PageNotes,
 ) -> Vec<PlacedItem> {
     let area = cursor.area();
     let mut lines: Vec<(usize, TextLine)> = Vec::new();
     let mut media = Vec::new();
     for block in blocks {
         match block {
-            FlowBlock::Paragraph(paragraph) => lines.extend(flow_paragraphs(&[paragraph], measure, cursor)),
+            FlowBlock::Paragraph(paragraph) => {
+                let paragraphs = [paragraph];
+                lines.extend(flow_paragraphs_with_notes(
+                    &paragraphs,
+                    measure,
+                    cursor,
+                    Some(notes),
+                ));
+            }
             FlowBlock::Notes(notes) => {
                 cursor.skip(BLOCK_GAP * 2.0);
                 for note in notes {

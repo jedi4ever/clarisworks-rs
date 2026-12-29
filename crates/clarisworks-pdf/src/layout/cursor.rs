@@ -1,6 +1,8 @@
 //! The next free position while content flows down a page's columns, page after page.
 
+use super::columns::fit_columns;
 use crate::model::Rect;
+use std::collections::BTreeMap;
 
 /// Rounding slack so a line that exactly fills the area still fits.
 const EPSILON: f32 = 0.01;
@@ -21,6 +23,8 @@ pub struct PageCursor {
     low: f32,
     /// Objects text wraps around: (page, bounds).
     obstacles: Vec<(usize, Rect)>,
+    /// Height kept free at the bottom of a page (its footnotes), by page.
+    reserves: BTreeMap<usize, f32>,
 }
 
 impl PageCursor {
@@ -36,6 +40,7 @@ impl PageCursor {
             section_top: area.y,
             low: area.y,
             obstacles: Vec::new(),
+            reserves: BTreeMap::new(),
         }
     }
 
@@ -156,27 +161,21 @@ impl PageCursor {
     /// Moves to the next column or page when `height` does not fit below (unless the column
     /// is still empty), without reserving it.
     pub fn make_room(&mut self, height: f32) {
-        if self.y + height > self.area.bottom() + EPSILON && !self.at_page_top() {
+        if self.y + height > self.bottom() + EPSILON && !self.at_page_top() {
             self.next_column();
         }
     }
-}
 
-/// The columns, scaled down to fit `width` when they are wider; one full-width column when
-/// there are none or they are degenerate.
-fn fit_columns(columns: &[(f32, f32)], width: f32) -> Vec<(f32, f32)> {
-    let right = columns.iter().map(|&(left, w)| left + w).fold(0.0, f32::max);
-    let valid = columns
-        .iter()
-        .all(|&(left, w)| left >= 0.0 && w > 0.0 && left.is_finite());
-    if columns.is_empty() || !valid || !right.is_finite() || right <= 0.0 {
-        return vec![(0.0, width)];
+    /// Keeps `height` points free at the bottom of `page` (footnotes).
+    pub fn set_reserve(&mut self, page: usize, height: f32) {
+        self.reserves.insert(page, height.max(0.0));
     }
-    let scale = if right > width { width / right } else { 1.0 };
-    columns
-        .iter()
-        .map(|&(left, w)| (left * scale, w * scale))
-        .collect()
+
+    /// The lowest point content may reach on the current page.
+    #[must_use]
+    pub fn bottom(&self) -> f32 {
+        self.area.bottom() - self.reserves.get(&self.page).copied().unwrap_or(0.0)
+    }
 }
 
 #[cfg(test)]

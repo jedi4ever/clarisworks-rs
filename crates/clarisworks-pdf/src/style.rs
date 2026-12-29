@@ -48,6 +48,8 @@ pub struct TextStyle {
     /// The classic Mac font the run names, whose QuickDraw metrics set the line height
     /// (ADR 0023); `None` uses the drawn face's own metrics.
     pub mac_font: Option<crate::fonts::MacFont>,
+    /// Points the baseline is raised (negative: lowered) for superscript and subscript.
+    pub rise: f32,
 }
 
 impl Default for TextStyle {
@@ -62,6 +64,7 @@ impl Default for TextStyle {
             color: Rgb::BLACK,
             width: 1.0,
             mac_font: None,
+            rise: 0.0,
         }
     }
 }
@@ -74,6 +77,8 @@ pub struct StyledText {
     /// A character-anchored picture or group this run stands for (its text is then
     /// [`crate::inline_object::OBJECT_CHARACTER`]).
     pub inline: Option<crate::inline_object::InlineRef>,
+    /// A page field or footnote mark the page layout settles ([`crate::run_field`]).
+    pub field: Option<crate::run_field::RunField>,
 }
 
 impl StyledText {
@@ -84,6 +89,7 @@ impl StyledText {
             text: text.into(),
             style,
             inline: None,
+            field: None,
         }
     }
 }

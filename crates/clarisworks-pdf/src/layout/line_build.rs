@@ -33,6 +33,7 @@ pub fn build_line(
                 text: String::new(),
                 style: *style,
                 inline: paragraph.runs[run].inline.clone(),
+                field: paragraph.runs[run].field,
             });
             metrics.push(run_metrics(paragraph, run, measure));
             open_run = Some(run);

@@ -38,6 +38,8 @@ fn draw_segment(
     krilla_fonts: &mut KrillaFonts,
 ) {
     let style = &segment.style;
+    // Superscript and subscript runs sit above or below the line's baseline.
+    let baseline = baseline - style.rise;
     let Some(font) = krilla_fonts.get(style) else {
         return;
     };

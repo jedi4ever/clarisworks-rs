@@ -9,6 +9,7 @@ fn segment(text: &str, style: TextStyle) -> TextSegment {
         text: text.into(),
         style,
         inline: None,
+        field: None,
     }
 }
 
@@ -20,6 +21,18 @@ fn places_a_segment_by_its_baseline() {
         out,
         "<span class=\"t serif\" style=\"left:72pt;top:72.5pt;font-size:12pt\">Hello</span>"
     );
+}
+
+#[test]
+fn a_raised_segment_sits_above_its_baseline() {
+    let mut out = String::new();
+    let style = TextStyle {
+        size: 7.0,
+        rise: 4.0,
+        ..TextStyle::default()
+    };
+    write_segment(&mut out, &segment("2", style), 84.0);
+    assert!(out.contains("top:73pt;font-size:7pt"), "{out}");
 }
 
 #[test]
@@ -38,6 +51,7 @@ fn writes_face_colour_and_decorations() {
         },
         width: 0.82,
         mac_font: None,
+        rise: 0.0,
     };
     let mut out = String::new();
     write_segment(&mut out, &segment("x", style), 100.0);

@@ -6,7 +6,7 @@
 //! on new pages after it, in the page's content area.
 
 use super::PlacedItem;
-use crate::layout::{break_paragraph, to_text_line, BrokenLine, TextMeasure};
+use crate::layout::{break_paragraph, note_marks, to_text_line, BrokenLine, PageNotes, TextMeasure};
 use crate::model::{Rect, RenderItem, TextBlock};
 use crate::style::Paragraph;
 use std::collections::VecDeque;
@@ -24,6 +24,19 @@ pub fn flow_through_frames(
     content: Rect,
     measure: &dyn TextMeasure,
 ) -> Vec<PlacedItem> {
+    flow_through_frames_with_notes(paragraphs, frames, content, measure, None)
+}
+
+/// Like [`flow_through_frames`], with footnotes at the bottom of `content` on the page of
+/// their mark: a frame's text stops above them.
+#[must_use]
+pub fn flow_through_frames_with_notes(
+    paragraphs: &[Paragraph],
+    frames: &[(usize, Rect)],
+    content: Rect,
+    measure: &dyn TextMeasure,
+    notes: Option<&mut PageNotes>,
+) -> Vec<PlacedItem> {
     let mut flow = LineFlow {
         paragraphs,
         next: 0,
@@ -31,6 +44,8 @@ pub fn flow_through_frames(
         breaks_from: breaks_from(paragraphs),
         frames_left: frames.len(),
         measure,
+        notes,
+        notes_bottom: content.bottom(),
     };
     let mut items = Vec::new();
     for &(page, rect) in frames {
@@ -74,7 +89,7 @@ pub fn pages_with_text(items: &[PlacedItem]) -> usize {
 }
 
 /// The lines still to place: paragraphs from `next` on, and the rest of the current one.
-struct LineFlow<'a> {
+struct LineFlow<'a, 'n> {
     paragraphs: &'a [Paragraph],
     next: usize,
     /// Lines of the paragraph being placed, with its space after once the last is placed.
@@ -84,9 +99,27 @@ struct LineFlow<'a> {
     /// Frames of the chain left, the one being filled included.
     frames_left: usize,
     measure: &'a dyn TextMeasure,
+    /// Footnotes placed at the page bottom, when the text has them.
+    notes: Option<&'a mut PageNotes<'n>>,
+    /// Where a page's notes end (the content area's bottom).
+    notes_bottom: f32,
 }
 
-impl LineFlow<'_> {
+impl LineFlow<'_, '_> {
+    /// The lowest a line with these note marks may reach in `rect` on `page`: the frame's
+    /// bottom, or the top of the page's notes (with the marks' notes) when higher.
+    fn limit(&self, page: usize, rect: Rect, marks: &[usize]) -> f32 {
+        let Some(notes) = self.notes.as_deref() else {
+            return rect.bottom();
+        };
+        let height = notes.height(page) + notes.extra(page, marks);
+        if height > 0.0 {
+            rect.bottom().min(self.notes_bottom - height)
+        } else {
+            rect.bottom()
+        }
+    }
+
     fn done(&self) -> bool {
         self.pending.is_empty() && self.next >= self.paragraphs.len()
     }
@@ -123,12 +156,16 @@ impl LineFlow<'_> {
             let Some(line) = self.pending.front() else {
                 continue;
             };
-            let overflows = y + line.height() > rect.bottom() + EPSILON;
+            let marks = note_marks(line);
+            let overflows = y + line.height() > self.limit(page, rect, &marks) + EPSILON;
             if !lines.is_empty() && overflows && !self.column_break_ahead() {
                 break;
             }
             lines.push(to_text_line(line, rect.x, y));
             y += line.height();
+            if let Some(notes) = self.notes.as_deref_mut().filter(|_| !marks.is_empty()) {
+                notes.add(page, &marks, self.notes_bottom - y);
+            }
             self.pending.pop_front();
             if self.pending.is_empty() {
                 y += self.paragraphs[self.next - 1].format.space_after;

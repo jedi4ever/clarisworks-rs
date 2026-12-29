@@ -24,6 +24,7 @@ fn segment(x: f32, text: &str, inline: Option<InlineRef>) -> TextSegment {
         text: text.into(),
         style: TextStyle::default(),
         inline,
+        field: None,
     }
 }
 

@@ -5,9 +5,10 @@
 //! about pages, so other back ends (HTML, Markdown) can reuse it. Placed frames, tables and
 //! headers are not part of the flow: they come from the page-layout hooks.
 
+use super::hooks;
 use super::picture_cache::decode_cached;
+use super::text_runs::{frame_paragraphs, frame_paragraphs_for_layout};
 use super::tokens::note_number;
-use super::{hooks, text_runs::frame_paragraphs};
 use crate::model::RgbaImage;
 use crate::style::{Paragraph, StyledText};
 use clarisworks::{Document, Encoding, FramePosition, Picture};
@@ -42,6 +43,29 @@ pub struct MediaBlock {
 /// Builds the reading order of `doc`.
 #[must_use]
 pub fn reading_order(doc: &Document, encoding: Encoding) -> FlowDoc {
+    order(doc, encoding, frame_paragraphs, false)
+}
+
+/// Like [`reading_order`], for the page layout: page fields are placeholders the pages fill
+/// and footnote marks carry their note ([`frame_paragraphs_for_layout`]); the notes of
+/// marks go to the page bottom ([`page_notes`]), only notes no mark cites stay at the end.
+#[must_use]
+pub fn reading_order_for_pages(doc: &Document, encoding: Encoding) -> FlowDoc {
+    order(doc, encoding, frame_paragraphs_for_layout, true)
+}
+
+/// The notes the body's marks cite, by mark number, each starting with its mark.
+#[must_use]
+pub fn page_notes(doc: &Document, encoding: Encoding) -> Vec<(usize, Vec<Paragraph>)> {
+    notes(doc, encoding, frame_paragraphs_for_layout)
+        .into_iter()
+        .filter_map(|(number, note)| Some((number?, note)))
+        .collect()
+}
+
+type Paragraphs = fn(&Document, &clarisworks::TextFrame, Encoding) -> Vec<Paragraph>;
+
+fn order(doc: &Document, encoding: Encoding, frame_paragraphs: Paragraphs, cited_elsewhere: bool) -> FlowDoc {
     let mut flow = FlowDoc::default();
     for frame in hooks::body_frames(doc) {
         // Inline graphics are runs of their paragraph (`build::inline_objects`).
@@ -62,6 +86,24 @@ pub fn reading_order(doc: &Document, encoding: Encoding) -> FlowDoc {
             flow.blocks.push(FlowBlock::Media(media));
         }
     }
+    let mut notes = notes(doc, encoding, frame_paragraphs);
+    if cited_elsewhere {
+        notes.retain(|(number, _)| number.is_none());
+    }
+    if !notes.is_empty() {
+        flow.blocks
+            .push(FlowBlock::Notes(notes.into_iter().map(|(_, n)| n).collect()));
+    }
+    flow
+}
+
+/// Every note frame with text and its mark number: cited notes in mark order, then the
+/// others in file order.
+fn notes(
+    doc: &Document,
+    encoding: Encoding,
+    frame_paragraphs: Paragraphs,
+) -> Vec<(Option<usize>, Vec<Paragraph>)> {
     let mut notes: Vec<(Option<usize>, Vec<Paragraph>)> = doc
         .text_frames
         .iter()
@@ -74,11 +116,7 @@ pub fn reading_order(doc: &Document, encoding: Encoding) -> FlowDoc {
         .collect();
     // Cited notes in mark order, then the others in file order (the sort is stable).
     notes.sort_by_key(|(number, _)| number.unwrap_or(usize::MAX));
-    if !notes.is_empty() {
-        flow.blocks
-            .push(FlowBlock::Notes(notes.into_iter().map(|(_, n)| n).collect()));
-    }
-    flow
+    notes
 }
 
 /// Starts a note's first paragraph with its mark `[n] `.

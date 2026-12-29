@@ -24,6 +24,7 @@ fn block(text: &str, baseline: f32) -> TextBlock {
                 text: text.into(),
                 style: TextStyle::default(),
                 inline: None,
+                field: None,
             }],
         }],
     }

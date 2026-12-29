@@ -21,6 +21,7 @@ mod pictures;
 mod reading_order;
 mod ruler_format;
 mod run_font;
+mod run_style;
 mod sections;
 mod shapes;
 mod table_cells;
@@ -34,11 +35,12 @@ mod wrap_objects;
 pub use hooks::{PageGeometry, PageNumbers};
 pub use page_setup::geometry_from_setup;
 pub use pictures::{decode_pict, decode_picture, fitted_size, image_or_placeholder, picture_item};
-pub use reading_order::{reading_order, FlowBlock, FlowDoc, MediaBlock};
+pub use reading_order::{page_notes, reading_order, reading_order_for_pages, FlowBlock, FlowDoc, MediaBlock};
 pub use ruler_format::{format_from_ruler, ruler_at};
-pub use text_runs::{frame_paragraphs, frame_paragraphs_on_page, run_style};
+pub use run_style::run_style;
+pub use text_runs::{frame_paragraphs, frame_paragraphs_for_layout, frame_paragraphs_on_page};
 
-use crate::layout::{lay_out_block, PageCursor, TextMeasure};
+use crate::layout::{lay_out_block, PageCursor, PageNotes, TextMeasure};
 use crate::model::{Rect, RenderItem, RenderPage, TextBlock};
 use clarisworks::{Document, Encoding, TextFrame};
 use flow_blocks::flow_blocks;
@@ -67,7 +69,11 @@ fn lay_out_pages(doc: &Document, encoding: Encoding, measure: &dyn TextMeasure) 
     cursor.set_obstacles(wrap_objects::body_obstacles(doc));
     // Placed frames and shapes go first: page-anchored graphics sit behind the body text.
     let mut placed = hooks::placed_items(doc, encoding, &geometry, measure);
-    let mut flowed = flow_blocks(reading_order(doc, encoding).blocks, measure, &mut cursor);
+    // Footnotes go to the bottom of their mark's page (a body in frames places its own).
+    let mut notes = PageNotes::new(page_notes(doc, encoding), geometry.content, measure);
+    let blocks = reading_order_for_pages(doc, encoding).blocks;
+    let mut flowed = flow_blocks(blocks, measure, &mut cursor, &mut notes);
+    flowed.extend(notes_items(&notes, geometry.content));
     // A body laid out in its frames (AppleWorks 6 columns): what still flows (pictures,
     // notes) starts after the pages its text fills (none for an empty body).
     let after_frames = if doc.main_text_frame().is_some() && hooks::body_frames(doc).is_empty() {
@@ -122,8 +128,18 @@ fn lay_out_pages(doc: &Document, encoding: Encoding, measure: &dyn TextMeasure) 
                 .push(RenderItem::TextBlock(lay_out_block(rect, &paragraphs, measure)));
         }
     }
+    crate::run_field::fill_page_fields(&mut pages, measure);
     crate::inline_object::lift_inline_objects(&mut pages, measure);
     pages
+}
+
+/// The footnotes of every page as placed items, at the bottom of `content`.
+pub(crate) fn notes_items(notes: &PageNotes, content: Rect) -> Vec<PlacedItem> {
+    notes
+        .items(content)
+        .into_iter()
+        .map(|(page, item)| PlacedItem { page, item })
+        .collect()
 }
 
 /// One text frame laid out inside `rect` (text boxes, headers, footers, cells).

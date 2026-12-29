@@ -4,10 +4,10 @@
 
 use super::arrows::arrow_items;
 use super::frame_items::{render_item, ItemContext};
-use super::linked_frames::{flow_through_frames, pages_with_text};
+use super::linked_frames::{flow_through_frames, flow_through_frames_with_notes, pages_with_text};
 use super::shapes::bounds_rect;
-use super::{frame_paragraphs, PageNumbers, PlacedItem};
-use crate::layout::TextMeasure;
+use super::{frame_paragraphs_for_layout, notes_items, page_notes, PageNumbers, PlacedItem};
+use crate::layout::{PageNotes, TextMeasure};
 use crate::model::Rect;
 use clarisworks::{Document, Encoding, FramePosition, ObjectKind, TextFrame};
 use std::collections::{BTreeMap, HashSet};
@@ -55,10 +55,29 @@ pub fn layout_items(
         let Some(frame) = flowing_frame(doc, *zone_id, chain) else {
             continue;
         };
-        let rects: Vec<(usize, Rect)> = chain.iter().map(|&(_, page, rect)| (page, rect)).collect();
-        let paragraphs = frame_paragraphs(doc, frame, encoding);
-        items.extend(flow_through_frames(&paragraphs, &rects, content, measure));
+        items.extend(flow_chain(doc, frame, chain, encoding, content, measure));
     }
+    items
+}
+
+/// The text of `frame` flowed through `chain`; the body's footnotes go to the bottom of
+/// their mark's page.
+fn flow_chain(
+    doc: &Document,
+    frame: &TextFrame,
+    chain: &Chain,
+    encoding: Encoding,
+    content: Rect,
+    measure: &dyn TextMeasure,
+) -> Vec<PlacedItem> {
+    let rects: Vec<(usize, Rect)> = chain.iter().map(|&(_, page, rect)| (page, rect)).collect();
+    let paragraphs = frame_paragraphs_for_layout(doc, frame, encoding);
+    if frame.position != FramePosition::Main {
+        return flow_through_frames(&paragraphs, &rects, content, measure);
+    }
+    let mut notes = PageNotes::new(page_notes(doc, encoding), content, measure);
+    let mut items = flow_through_frames_with_notes(&paragraphs, &rects, content, measure, Some(&mut notes));
+    items.extend(notes_items(&notes, content));
     items
 }
 
@@ -77,9 +96,7 @@ pub fn body_chain_pages(
     let Some(chain) = chains(doc).remove(&main.zone_id) else {
         return 0;
     };
-    let rects: Vec<(usize, Rect)> = chain.iter().map(|&(_, page, rect)| (page, rect)).collect();
-    let paragraphs = frame_paragraphs(doc, main, encoding);
-    pages_with_text(&flow_through_frames(&paragraphs, &rects, content, measure))
+    pages_with_text(&flow_chain(doc, main, &chain, encoding, content, measure))
 }
 
 /// Text zones the layout shows in frames (their text is not flowed again).

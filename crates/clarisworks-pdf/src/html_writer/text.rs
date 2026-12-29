@@ -46,7 +46,7 @@ pub fn write_segment(out: &mut String, segment: &TextSegment, baseline: f32) {
         out,
         "<span class=\"t {classes}\" style=\"left:{}pt;top:{}pt;font-size:{}pt",
         num(segment.x),
-        num(baseline - size),
+        num(baseline - style.rise - size),
         num(size)
     );
     if style.color != Rgb::BLACK {
