@@ -1,0 +1,89 @@
+use super::*;
+use crate::model::TextLine;
+use crate::style::TextStyle;
+
+fn segment(text: &str, style: TextStyle) -> TextSegment {
+    TextSegment {
+        x: 72.0,
+        width: 40.0,
+        text: text.into(),
+        style,
+    }
+}
+
+#[test]
+fn places_a_segment_by_its_baseline() {
+    let mut out = String::new();
+    write_segment(&mut out, &segment("Hello", TextStyle::default()), 84.5);
+    assert_eq!(
+        out,
+        "<span class=\"t serif\" style=\"left:72pt;top:72.5pt;font-size:12pt\">Hello</span>"
+    );
+}
+
+#[test]
+fn writes_face_colour_and_decorations() {
+    let style = TextStyle {
+        family: FontFamily::Sans,
+        bold: true,
+        italic: true,
+        underline: true,
+        strike_through: true,
+        size: 18.0,
+        color: Rgb {
+            red: 255,
+            green: 0,
+            blue: 16,
+        },
+    };
+    let mut out = String::new();
+    write_segment(&mut out, &segment("x", style), 100.0);
+    assert!(out.starts_with("<span class=\"t sans b i\""), "{out}");
+    assert!(out.contains("top:82pt;font-size:18pt;color:#ff0010"), "{out}");
+    assert!(out.contains("text-decoration:underline line-through"), "{out}");
+}
+
+#[test]
+fn escapes_text_and_skips_empty_segments() {
+    let mut out = String::new();
+    write_segment(
+        &mut out,
+        &segment("<img src=x onerror=alert(1)>", TextStyle::default()),
+        20.0,
+    );
+    assert!(out.contains("&lt;img src=x onerror=alert(1)&gt;"), "{out}");
+    assert!(!out.contains("<img"));
+    let mut empty = String::new();
+    write_segment(&mut empty, &segment("\u{0}", TextStyle::default()), 20.0);
+    assert_eq!(empty, "");
+}
+
+#[test]
+fn survives_nonsense_sizes_and_positions() {
+    let style = TextStyle {
+        size: f32::NAN,
+        ..TextStyle::default()
+    };
+    let mut out = String::new();
+    let mut odd = segment("a", style);
+    odd.x = f32::INFINITY;
+    write_segment(&mut out, &odd, f32::NEG_INFINITY);
+    assert!(out.contains("left:0pt;top:0pt;font-size:12pt"), "{out}");
+}
+
+#[test]
+fn writes_every_line_of_a_block() {
+    let line = |baseline: f32, text: &str| TextLine {
+        baseline,
+        segments: vec![segment(text, TextStyle::default())],
+    };
+    let block = TextBlock {
+        lines: vec![line(20.0, "one"), line(34.0, "two")],
+        ..TextBlock::default()
+    };
+    let mut out = String::new();
+    write_text_block(&mut out, &block, "tb");
+    assert!(out.starts_with("<div class=\"tb\">") && out.ends_with("</div>"));
+    assert_eq!(out.matches("<span").count(), 2);
+    assert!(out.contains("top:22pt") && out.contains(">two<"), "{out}");
+}

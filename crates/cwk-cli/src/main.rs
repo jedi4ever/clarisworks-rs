@@ -3,6 +3,7 @@
 mod args;
 mod bitmap_export;
 mod commands;
+mod html_export;
 mod image_export;
 mod pdf_export;
 mod table_export;

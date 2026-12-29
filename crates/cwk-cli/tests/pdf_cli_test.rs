@@ -77,3 +77,33 @@ fn writes_a_pdf_next_to_the_working_directory_or_to_out() {
     assert!(String::from_utf8_lossy(&custom.stdout).contains("1 page"));
     assert!(std::fs::read(&out).unwrap().starts_with(b"%PDF-"));
 }
+
+#[test]
+fn writes_html_with_the_text_as_text() {
+    let dir = scratch_dir("html");
+    let input = dir.join("Note <1>.cwk");
+    std::fs::write(&input, document_with_text(b"Dear <reader>")).unwrap();
+    let default = Command::new(env!("CARGO_BIN_EXE_cwk"))
+        .current_dir(&dir)
+        .args(["html", input.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(
+        default.status.success(),
+        "{}",
+        String::from_utf8_lossy(&default.stderr)
+    );
+    assert!(String::from_utf8_lossy(&default.stdout).contains("1 page"));
+    let html = std::fs::read_to_string(dir.join("Note <1>.html")).unwrap();
+    assert!(html.starts_with("<!DOCTYPE html>"));
+    assert!(html.contains("<title>Note &lt;1&gt;</title>"), "{html}");
+    assert!(html.contains(">Dear &lt;reader&gt;</span>"), "{html}");
+
+    let out = dir.join("custom.html");
+    let custom = Command::new(env!("CARGO_BIN_EXE_cwk"))
+        .args(["html", "--out", out.to_str().unwrap(), input.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(custom.status.success());
+    assert!(std::fs::read_to_string(&out).unwrap().contains("class=\"page\""));
+}

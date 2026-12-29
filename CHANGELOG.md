@@ -37,6 +37,10 @@
   `cwk table` prints CSV or writes one file per table (`--out`); table documents' plain text is
   their tab-separated grid. Differential compares with `mwaw2csv` (`reports/tables.md`): 90 of
   92 tables match; text matches rise from 159 to 196 files.
+- HTML rendering (ADR 0018): `clarisworks_pdf::write_html` / `render_html`, a second writer
+  of the PDF layout model (absolutely placed text spans, PNG `data:` URIs, inline SVG shapes
+  and table grids, escaped text, strict CSP, no script); `cwk html [--out FILE] [--encoding
+  ...]`, WASM `renderHtml(bytes, encoding)` (feature `pdf`).
 - PDF rendering in pure Rust (`clarisworks-pdf`, ADR 0016): reading-order layer, line
   breaking, pagination, headers/footers, embedded pictures, bundled Liberation fonts (OFL 1.1)
   subset into the PDF; `cwk pdf [--out FILE] [--encoding ...]`, WASM `renderPdf(bytes,

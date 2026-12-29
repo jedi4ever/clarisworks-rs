@@ -33,6 +33,7 @@ and byte experiments, and every step is checked against libmwaw's output on 349 
 | Spreadsheets and databases: cells, formulas, saved results, fields, records, CSV export | done |
 | Paragraph rulers, font names | next (see roadmap) |
 | PDF rendering (`cwk pdf`, `renderPdf`): body text, headers/footers with page numbers, pictures, page setup, fonts, colours, rulers, footnote marks, merge fields; spreadsheet/database documents as tables; paintings | done |
+| HTML rendering (`cwk html`, `renderHtml`): the PDF's pages as one self-contained HTML file, real text | done |
 | Frame placement, drawings, charts, paint frames in PDF; spreadsheet cell formats | planned |
 | Page setup, font names (+ encoding hint), colours, paragraph rulers, named styles | done (model; 341/345 page setups match libmwaw) |
 | Footnote / field tokens, character styles | next (see roadmap) |
@@ -54,6 +55,7 @@ cargo build --release -p cwk-cli
 ./target/release/cwk images --out pictures letter.cwk     # PNG; --format pict keeps the originals
 ./target/release/cwk table budget.cws > budget.csv        # first table as CSV; --out DIR writes all
 ./target/release/cwk pdf --out letter.pdf letter.cwk      # PDF, no external programs needed
+./target/release/cwk html letter.cwk                      # letter.html: same pages, open in a browser
 ```
 
 `cwk table` prints the document's own spreadsheet or database as CSV: shown values (formula
@@ -77,6 +79,11 @@ document's page size, margins, fonts, colours and paragraph formats; spreadsheet
 databases print as tables. Text boxes and drawings are not placed yet
 (see [docs/specs/pdf-rendering.md](docs/specs/pdf-rendering.md)). Characters outside the
 fonts (CJK) are drawn as boxes.
+
+`cwk html [--out FILE] [--encoding ...]` writes the same pages as one self-contained
+`<name>.html`: fixed-size page boxes with real, selectable text, pictures inline as PNG, shapes
+as SVG; no script, no external files, and a Content-Security-Policy that blocks everything else
+([ADR 0018](docs/adrs/0018-html-as-a-second-writer.md)). CJK text stays text here.
 
 To extract every picture from a folder of old documents:
 

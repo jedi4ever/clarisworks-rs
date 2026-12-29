@@ -18,6 +18,9 @@ krilla = { version = "=0.8.2", default-features = false, features = ["raster-ima
 skrifa = { version = "=0.42.0", default-features = false, features = ["std"] }
 # Clean-room QuickDraw PICT decoder (MIT); 0.0.x, so pinned exactly (ADR 0008).
 oxideav-pict = { version = "=0.0.8", default-features = false }
+# PNG encoder (MIT OR Apache-2.0) for the HTML writer's data: URIs; already in the tree
+# (krilla, cwk-cli), pinned to the locked version (ADR 0018).
+png = "=0.18.1"
 
 [dev-dependencies]
 # Pure-Rust PDF reader (MIT) to check that the output parses and holds the text.
