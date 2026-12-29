@@ -98,6 +98,9 @@ pub struct RgbaImage {
     /// The JPEG stream the pixels were decoded from, when there is one: the PDF
     /// and HTML writers embed it as it is instead of the pixels.
     pub jpeg: Option<std::sync::Arc<Vec<u8>>>,
+    /// The PDF document the picture is (QuickTime `'PDF '` pictures): the PDF writer embeds
+    /// its first page as vectors; `pixels` then only hold a light grey stand-in (ADR 0030).
+    pub pdf: Option<std::sync::Arc<Vec<u8>>>,
 }
 
 /// An image placed on the page.

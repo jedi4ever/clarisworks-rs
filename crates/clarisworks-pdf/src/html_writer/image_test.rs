@@ -25,6 +25,7 @@ fn writes_a_png_data_uri() {
         height: 1,
         pixels: vec![255, 0, 0, 255, 0, 0, 255, 128],
         jpeg: None,
+        pdf: None,
     };
     let uri = png_data_uri(&image).unwrap();
     // "\x89PNG\r\n\x1a\n" in base64.
@@ -38,6 +39,7 @@ fn refuses_mismatched_pixel_buffers() {
         height: 3,
         pixels: vec![0; 8],
         jpeg: None,
+        pdf: None,
     };
     assert_eq!(png_data_uri(&image), None);
     let empty = RgbaImage {
@@ -45,6 +47,7 @@ fn refuses_mismatched_pixel_buffers() {
         height: 5,
         pixels: vec![],
         jpeg: None,
+        pdf: None,
     };
     assert_eq!(png_data_uri(&empty), None);
 }
@@ -55,6 +58,7 @@ fn photo(jpeg_len: usize) -> RgbaImage {
         height: 200,
         pixels: vec![200; 400 * 200 * 4],
         jpeg: Some(std::sync::Arc::new(vec![0xff; jpeg_len])),
+        pdf: None,
     }
 }
 

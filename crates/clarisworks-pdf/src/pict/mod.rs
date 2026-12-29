@@ -3,6 +3,7 @@
 //! and the `QTIM` records of QuickTime picture objects.
 
 mod jpeg;
+mod pdf_picture;
 mod quicktime_tiff;
 
 use crate::model::RgbaImage;
@@ -12,6 +13,7 @@ use oxideav_pict::{
     DecodeOptions, DecodedQuickTimeImage, DefaultQuickTimeDecoder, ImageDescription, PictError,
     QuickTimeImageDecoder,
 };
+use pdf_picture::pdf_picture;
 use quicktime_tiff::decode_uncompressed_tiff;
 
 /// QuickTime codecs a PICT's image may use and still be drawn: `'raw '`
@@ -73,6 +75,7 @@ pub fn decode_pict(data: &[u8]) -> Option<RgbaImage> {
         height,
         pixels,
         jpeg: None,
+        pdf: None,
     })
 }
 
@@ -84,6 +87,9 @@ pub fn decode_picture(picture: &Picture) -> Option<RgbaImage> {
     match (picture.format, &picture.quicktime) {
         (PictureFormat::QuickTimeRecord, Some(image)) if image.is_jpeg() => {
             decode_jpeg(picture.quicktime_payload()?)
+        }
+        (PictureFormat::QuickTimeRecord, Some(image)) if image.codec == "PDF " => {
+            pdf_picture(picture.quicktime_payload()?)
         }
         (PictureFormat::QuickTimeRecord, _) => None,
         (PictureFormat::Pict, Some(image)) if !DECODED_QUICKTIME_CODECS.contains(&image.codec.as_str()) => {

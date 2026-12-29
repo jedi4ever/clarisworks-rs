@@ -1,6 +1,7 @@
 //! Writes [`RenderPage`]s as a PDF with `krilla` (ADR 0016). Layout is already done; this
 //! module only draws: glyph runs with subset TrueType fonts, images and paths.
 
+mod embedded_pdf;
 mod gradient;
 mod links;
 mod outline;
@@ -106,6 +107,15 @@ fn draw_image(surface: &mut Surface, item: &ImageItem) {
     let Some(size) = Size::from_wh(item.rect.width, item.rect.height) else {
         return;
     };
+    if let Some(document) = item
+        .image
+        .pdf
+        .as_deref()
+        .and_then(|data| embedded_pdf::embeddable(data))
+    {
+        embedded_pdf::draw_pdf_picture(surface, &document, item.rect.x, item.rect.y, size);
+        return;
+    }
     // A JPEG goes in as it is (DCTDecode); the pixels when krilla refuses it.
     let jpeg = item
         .image

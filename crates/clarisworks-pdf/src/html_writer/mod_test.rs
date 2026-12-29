@@ -96,6 +96,7 @@ fn writes_images_and_tables() {
             height: 1,
             pixels: vec![0, 0, 0, 255],
             jpeg: None,
+            pdf: None,
         },
     });
     let broken = RenderItem::Image(ImageItem {
@@ -105,6 +106,7 @@ fn writes_images_and_tables() {
             height: 9,
             pixels: vec![],
             jpeg: None,
+            pdf: None,
         },
     });
     let table = RenderItem::Table(TableItem {
@@ -168,6 +170,7 @@ fn photo_in(width: f32, height: f32) -> RenderPage {
             height: 200,
             pixels,
             jpeg: None,
+            pdf: None,
         },
     })])
 }

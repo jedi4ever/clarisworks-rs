@@ -30,5 +30,6 @@ pub fn decode_jpeg(data: &[u8]) -> Option<RgbaImage> {
         height,
         pixels,
         jpeg: Some(Arc::new(data.to_vec())),
+        pdf: None,
     })
 }

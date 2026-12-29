@@ -62,6 +62,7 @@ pub fn render_item(doc: &Document, placed: &PlacedObject, context: &ItemContext)
                     height: bitmap.height,
                     pixels: bitmap.to_rgba(),
                     jpeg: None,
+                    pdf: None,
                 },
             }))
         }
