@@ -122,6 +122,7 @@ fn with_object(mut p: Paragraph, width: f32, height: f32) -> Paragraph {
         width,
         height,
         items: Vec::new(),
+        text_boxes: Vec::new(),
     };
     p.runs.push(StyledText {
         text: crate::inline_object::OBJECT_CHARACTER.to_string(),

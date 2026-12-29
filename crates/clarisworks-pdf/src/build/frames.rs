@@ -172,7 +172,7 @@ fn render_item(
 /// The box a lone text box's text is laid out in: the frame, a fifth taller (plus 4
 /// points): Liberation lines run taller than the Mac fonts the frames were sized for
 /// (DEAD-ENDS "Text boxes clipped to their stored height").
-fn text_room(frame: Rect) -> Rect {
+pub(super) fn text_room(frame: Rect) -> Rect {
     Rect {
         height: frame.height * 1.2 + 4.0,
         ..frame

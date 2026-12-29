@@ -114,7 +114,7 @@ fn lay_out_pages(doc: &Document, encoding: Encoding, measure: &dyn TextMeasure) 
                 .push(RenderItem::TextBlock(lay_out_block(rect, &paragraphs, measure)));
         }
     }
-    crate::inline_object::lift_inline_objects(&mut pages);
+    crate::inline_object::lift_inline_objects(&mut pages, measure);
     pages
 }
 

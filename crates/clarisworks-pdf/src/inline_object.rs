@@ -2,10 +2,13 @@
 //! group that sits in a line like a big glyph, bottom on the baseline.
 //!
 //! Layout treats an [`InlineObject`] run as one unbreakable box of its width whose ascent
-//! is its height; [`lift_inline_objects`] then turns every placed box into page items, so the
+//! is its height; [`lift_inline_objects`] then turns every placed box into page items (text
+//! boxes inside are laid out then), so the
 //! writers only ever see plain items.
 
+use crate::layout::{lay_out_block, TextMeasure};
 use crate::model::{Rect, RenderItem, RenderPage, ShapeGeometry, TextBlock};
+use crate::style::Paragraph;
 use std::sync::Arc;
 
 /// The text a run holding an inline object carries (one character, never drawn).
@@ -17,6 +20,15 @@ pub struct InlineObject {
     pub width: f32,
     pub height: f32,
     pub items: Vec<RenderItem>,
+    /// Text boxes of the graphic, laid out when the object is lifted onto the page.
+    pub text_boxes: Vec<InlineTextBox>,
+}
+
+/// A text box inside an inline graphic: its frame (relative, like `items`) and its text.
+#[derive(Debug, Clone, PartialEq)]
+pub struct InlineTextBox {
+    pub rect: Rect,
+    pub paragraphs: Vec<Paragraph>,
 }
 
 /// A shared inline object (paragraphs and lines are cloned during layout).
@@ -24,15 +36,15 @@ pub type InlineRef = Arc<InlineObject>;
 
 /// Replaces every inline-object segment of the pages' text blocks (and table cells) by the
 /// object's items, placed with their bottom on the segment's baseline.
-pub fn lift_inline_objects(pages: &mut [RenderPage]) {
+pub fn lift_inline_objects(pages: &mut [RenderPage], measure: &dyn TextMeasure) {
     for page in pages {
         let mut lifted = Vec::new();
         for item in &mut page.items {
             match item {
-                RenderItem::TextBlock(block) => lift_from_block(block, &mut lifted),
+                RenderItem::TextBlock(block) => lift_from_block(block, &mut lifted, measure),
                 RenderItem::Table(table) => {
                     for cell in &mut table.cells {
-                        lift_from_block(cell, &mut lifted);
+                        lift_from_block(cell, &mut lifted, measure);
                     }
                 }
                 _ => {}
@@ -42,12 +54,22 @@ pub fn lift_inline_objects(pages: &mut [RenderPage]) {
     }
 }
 
-fn lift_from_block(block: &mut TextBlock, lifted: &mut Vec<RenderItem>) {
+fn lift_from_block(block: &mut TextBlock, lifted: &mut Vec<RenderItem>, measure: &dyn TextMeasure) {
     for line in &mut block.lines {
         for segment in &line.segments {
             if let Some(object) = &segment.inline {
                 let (dx, dy) = (segment.x, line.baseline - object.height);
                 lifted.extend(object.items.iter().map(|item| translated(item, dx, dy)));
+                for text_box in &object.text_boxes {
+                    let rect = Rect {
+                        x: text_box.rect.x + dx,
+                        y: text_box.rect.y + dy,
+                        ..text_box.rect
+                    };
+                    let mut inner = lay_out_block(rect, &text_box.paragraphs, measure);
+                    lift_from_block(&mut inner, lifted, measure);
+                    lifted.push(RenderItem::TextBlock(inner));
+                }
             }
         }
         line.segments.retain(|segment| segment.inline.is_none());
