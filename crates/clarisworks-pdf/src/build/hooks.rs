@@ -5,6 +5,7 @@
 //! placed); when the parser gains the data, only the body of the matching function changes.
 //! The list with the model fields each one waits for is in `docs/specs/pdf-rendering.md`.
 
+use super::bitmaps::painting_items;
 use super::page_setup::geometry_from_setup;
 use super::ruler_format::{format_from_ruler, ruler_at};
 use super::table_grid::main_table_grid;
@@ -154,11 +155,12 @@ pub fn table_items(
     main_table_grid(doc, encoding).map_or_else(Vec::new, |grid| grid_items(&grid, page.content, 0, measure))
 }
 
-/// HOOK(bitmaps): painting documents as `RenderItem::Image`. Wire `Document.bitmaps` (RGBA).
+/// HOOK(bitmaps): a painting document's bitmaps (`Document.bitmaps`, RGBA) as images, one
+/// per page, shrunk to the content area. Bitmaps in other documents are paint frames that the
+/// graphics layout (`placed_items`) will place; they are skipped here.
 #[must_use]
 pub fn bitmap_items(doc: &Document, page: &PageGeometry) -> Vec<PlacedItem> {
-    let _ = (doc, page);
-    Vec::new()
+    painting_items(doc, page.content)
 }
 
 /// HOOK(page setup): the boxes header and footer text is laid out in: the lower half of the
