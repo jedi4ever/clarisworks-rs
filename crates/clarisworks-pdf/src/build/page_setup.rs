@@ -7,7 +7,7 @@
 
 use super::hooks::PageGeometry;
 use crate::model::{PageSize, Rect};
-use clarisworks::{Margins, PageSetup, PrintRecord};
+use clarisworks::{Document, FramePosition, Margins, PageSetup, PrintRecord, TextFrame};
 
 /// The largest page side a PDF reader must accept (ISO 32000-1, annex C: 14 400 units).
 const MAX_SIDE: f32 = 14_400.0;
@@ -81,4 +81,21 @@ fn printable_insets(print: &PrintRecord, width: f32, height: f32) -> Option<Marg
         && inset.left + inset.right < width
         && inset.top + inset.bottom < height;
     (same_paper && inside).then_some(inset)
+}
+
+/// The header and footer frames: those the `DocInfo` names (`PageSetup.header_zone`,
+/// `footer_zone`) when it was read; without it, the first frame of each position.
+#[must_use]
+pub fn running_frames(doc: &Document) -> (Option<&TextFrame>, Option<&TextFrame>) {
+    let find = |position: FramePosition, zone: Option<Option<u16>>| {
+        doc.text_frames
+            .iter()
+            .find(|f| f.position == position && zone.is_none_or(|zone| zone == Some(f.zone_id)))
+    };
+    // `pages_across` is only set when the DocInfo validated (`style/page_setup.rs`).
+    let info = doc.page.as_ref().filter(|p| p.pages_across.is_some());
+    (
+        find(FramePosition::Header, info.map(|p| p.header_zone)),
+        find(FramePosition::Footer, info.map(|p| p.footer_zone)),
+    )
 }

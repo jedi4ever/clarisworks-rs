@@ -25,7 +25,7 @@ pub use text_runs::{frame_paragraphs, frame_paragraphs_on_page, run_style};
 
 use crate::layout::{flow_paragraphs, lay_out_block, PageCursor, TextMeasure};
 use crate::model::{Rect, RenderItem, RenderPage, TextBlock, TextLine};
-use clarisworks::{Document, Encoding, FramePosition, TextFrame};
+use clarisworks::{Document, Encoding, TextFrame};
 
 /// Space above media and above the notes.
 const BLOCK_GAP: f32 = 6.0;
@@ -76,16 +76,11 @@ pub fn build_pages_with(doc: &Document, encoding: Encoding, measure: &dyn TextMe
         pages[page].items.push(item);
     }
     let (header_rect, footer_rect) = hooks::header_footer_rects(doc, &geometry);
-    let boxes: Vec<(&TextFrame, Rect)> = [
-        (FramePosition::Header, header_rect),
-        (FramePosition::Footer, footer_rect),
-    ]
-    .into_iter()
-    .filter_map(|(position, rect)| {
-        let frame = doc.text_frames.iter().find(|f| f.position == position)?;
-        Some((frame, rect))
-    })
-    .collect();
+    let (header, footer) = hooks::header_footer_frames(doc);
+    let boxes: Vec<(&TextFrame, Rect)> = [(header, header_rect), (footer, footer_rect)]
+        .into_iter()
+        .filter_map(|(frame, rect)| Some((frame?, rect)))
+        .collect();
     let count = pages.len();
     for (index, page) in pages.iter_mut().enumerate() {
         let numbers = PageNumbers {

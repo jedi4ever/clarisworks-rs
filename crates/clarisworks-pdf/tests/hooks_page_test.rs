@@ -4,7 +4,7 @@
 mod support;
 
 use clarisworks::{parse, Document, Encoding, Frame, Margins, PageSetup, PrintRecord};
-use clarisworks_pdf::build::hooks::{header_footer_rects, page_geometry, US_LETTER};
+use clarisworks_pdf::build::hooks::{header_footer_frames, header_footer_rects, page_geometry, US_LETTER};
 use clarisworks_pdf::build_pages;
 use support::{document, text_frame, TextFrameSpec};
 
@@ -99,6 +99,43 @@ fn margins_never_leave_the_printable_area() {
     page.width_pt = 1224.0;
     let geometry = page_geometry(&doc_with_page(Some(page)));
     assert_eq!(geometry.content.x, 0.0);
+}
+
+#[test]
+fn header_and_footer_frames_come_from_the_doc_info_zone_ids() {
+    let frame = |zone: u16, text_type: u8, text: &[u8]| {
+        let mut chunk = text.to_vec();
+        chunk.push(0);
+        text_frame(&TextFrameSpec {
+            zone_id: zone,
+            text_type,
+            ..TextFrameSpec::main(6, vec![&chunk])
+        })
+    };
+    let file = document(
+        6,
+        &[
+            frame(1, 0, b"Body"),
+            frame(6, 0x20, b"Old head"),
+            frame(13, 0x20, b"Real head"),
+            frame(14, 0x40, b"Foot"),
+        ],
+    );
+    let mut doc = parse(&file).unwrap();
+    let mut page = setup(612.0, 792.0, [72.0; 4]);
+    page.header_zone = Some(13);
+    page.pages_across = Some(1);
+    page.pages_down = Some(1);
+    doc.page = Some(page);
+    let (header, footer) = header_footer_frames(&doc);
+    assert_eq!(header.map(|f| f.zone_id), Some(13));
+    assert_eq!(footer.map(|f| f.zone_id), None, "the DocInfo names no footer");
+    doc.page = None;
+    let (header, footer) = header_footer_frames(&doc);
+    assert_eq!(
+        (header.map(|f| f.zone_id), footer.map(|f| f.zone_id)),
+        (Some(6), Some(14))
+    );
 }
 
 #[test]

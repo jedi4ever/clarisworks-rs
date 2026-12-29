@@ -185,3 +185,10 @@ pub fn header_footer_rects(doc: &Document, page: &PageGeometry) -> (Rect, Rect) 
     };
     (header, footer)
 }
+
+/// HOOK(page setup): the header and footer frames, as the `DocInfo` names them
+/// ([`super::page_setup::running_frames`]).
+#[must_use]
+pub fn header_footer_frames(doc: &Document) -> (Option<&TextFrame>, Option<&TextFrame>) {
+    super::page_setup::running_frames(doc)
+}
