@@ -42,6 +42,7 @@ pub use header::{parse_header, DocumentKind, Generation, Header};
 pub use limits::{LimitExceeded, LimitKind, Limits};
 pub use picture::{Frame, Picture, PictureKind};
 pub use postscript::PostScript;
+pub use style::{decode_symbol, symbol_char};
 pub use style::{
     font_encoding, mac_font_name, palette_color, Alignment, FontEncoding, FontName, LineSpacing, Margins,
     PageSetup, ParagraphRun, PrintRecord, Rgb, Ruler, StyleDef, StyleName, StyleSheet, TabAlignment, TabStop,

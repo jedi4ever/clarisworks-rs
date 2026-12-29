@@ -4,6 +4,7 @@
 //! of inline graphics in place. Rules: `docs/format/text-content.md`,
 //! `docs/format/text-tokens.md`.
 
+mod font_runs;
 mod frame;
 mod inline_graphic;
 
@@ -22,6 +23,8 @@ pub struct Renderer<'a> {
     footnotes: u32,
     /// Zones being rendered right now, outermost first.
     open: Vec<u16>,
+    /// Font ids whose runs hold Symbol-font characters.
+    symbol_fonts: Vec<u16>,
 }
 
 impl<'a> Renderer<'a> {
@@ -32,7 +35,14 @@ impl<'a> Renderer<'a> {
             encoding,
             footnotes: 0,
             open: Vec::new(),
+            symbol_fonts: Vec::new(),
         }
+    }
+
+    /// Decodes runs in these fonts with the Symbol character set.
+    pub fn with_symbol_fonts(mut self, font_ids: Vec<u16>) -> Self {
+        self.symbol_fonts = font_ids;
+        self
     }
 
     /// The body text, or, without a body, every frame that no token

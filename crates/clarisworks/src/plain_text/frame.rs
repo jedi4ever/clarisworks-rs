@@ -27,7 +27,7 @@ pub fn render(renderer: &mut Renderer, frame: &TextFrame) -> String {
         if here.is_none() && byte >= 0x20 {
             continue;
         }
-        out.push_str(&renderer.encoding.decode(&text[plain_from..at]));
+        out.push_str(&renderer.decode_span(frame, plain_from, at));
         plain_from = at + 1;
         for kind in here.into_iter().flatten() {
             token(renderer, kind, &mut out, &mut notes);
@@ -38,7 +38,7 @@ pub fn render(renderer: &mut Renderer, frame: &TextFrame) -> String {
             control(byte, &mut out, &mut notes); // a token's own control byte is not printed
         }
     }
-    out.push_str(&renderer.encoding.decode(&text[plain_from..]));
+    out.push_str(&renderer.decode_span(frame, plain_from, text.len()));
     if !notes.is_empty() {
         out.push('\n');
         flush_notes(&mut out, &mut notes);

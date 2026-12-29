@@ -81,6 +81,14 @@ returns a `FontEncoding` so text decoding can switch per run (module `style/font
 The script range of the number takes priority over the name. 0xffff is not a script number.
 In the corpus, Japanese font names are themselves Shift-JIS (`cwk info` decodes them that way).
 
+`Document::plain_text` decodes runs in a `Symbol` font with the Symbol character set
+(`style/symbol_charset.rs`, `symbol_char`, `decode_symbol`): `a` → α, `-` → − (U+2212),
+`\xa3` → ≤. Table: Apple's Symbol mapping (unicode.org `MAPPINGS/VENDORS/APPLE/SYMBOL.TXT`,
+its 0xe2–0xe4 sans-serif variants without the variant tag); bytes it leaves empty fall back to
+the document encoding. Private test set: 7 documents with Symbol runs went from "differs" to
+libmwaw's characters (libmwaw decodes Symbol runs the same way). Zapf Dingbats and Wingdings
+runs still use the document encoding (no sample with such runs and an oracle difference yet).
+
 ## Colours
 
 The byte after the size in every character run (offset 9 in the 10-, 12- and 18-byte runs) is a

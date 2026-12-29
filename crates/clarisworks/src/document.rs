@@ -87,7 +87,23 @@ impl Document {
         if let Some(table) = self.main_table_text(encoding) {
             return table;
         }
-        Renderer::new(&self.text_frames, &self.zones, encoding).document()
+        Renderer::new(&self.text_frames, &self.zones, encoding)
+            .with_symbol_fonts(self.symbol_font_ids())
+            .document()
+    }
+
+    /// Font ids of the runs set in the Symbol font.
+    fn symbol_font_ids(&self) -> Vec<u16> {
+        let mut ids: Vec<u16> = self
+            .text_frames
+            .iter()
+            .flat_map(|f| &f.runs)
+            .map(|run| run.font_id)
+            .filter(|id| self.font_encoding_hint(*id) == Some(crate::FontEncoding::Symbol))
+            .collect();
+        ids.sort_unstable();
+        ids.dedup();
+        ids
     }
 
     /// The document's own table (zone 1) as text, for spreadsheet and database documents.
