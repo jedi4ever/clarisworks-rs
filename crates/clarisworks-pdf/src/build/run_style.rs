@@ -3,20 +3,28 @@
 use super::hooks;
 use super::run_font::run_font_name;
 use crate::fonts::{width_for_font_name, MacFont};
+use crate::links::marks_at;
 use crate::style::TextStyle;
 use clarisworks::{CharRun, Document, TextFrame};
 
 /// Text size when a run stores 0.
 const DEFAULT_SIZE: f32 = 12.0;
 
-/// The style of the run covering byte `offset` (the last run starting at or before it).
+/// The style of the run covering byte `offset` (the last run starting at or before it),
+/// with the link and bookmark over that byte.
 pub(super) fn style_at(doc: &Document, frame: &TextFrame, offset: usize) -> TextStyle {
-    frame
+    let style = frame
         .runs
         .iter()
         .take_while(|run| run.start as usize <= offset)
         .last()
-        .map_or_else(TextStyle::default, |run| run_style(doc, run))
+        .map_or_else(TextStyle::default, |run| run_style(doc, run));
+    let marks = marks_at(doc, frame, offset);
+    TextStyle {
+        link: marks.link,
+        bookmark: marks.bookmark,
+        ..style
+    }
 }
 
 /// Face bits, size, family and colour of one character run.
@@ -40,6 +48,8 @@ pub fn run_style(doc: &Document, run: &CharRun) -> TextStyle {
         width: run_width(doc, run),
         mac_font: run_font_name(doc, run).and_then(|name| MacFont::from_name(&name)),
         rise: (size * rise).round(),
+        link: None,
+        bookmark: None,
     }
 }
 

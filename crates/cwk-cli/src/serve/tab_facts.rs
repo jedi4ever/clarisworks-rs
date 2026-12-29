@@ -22,6 +22,7 @@ pub fn empty_tabs(doc: &Document) -> String {
 pub fn content_type(name: &str) -> &'static str {
     match name.rsplit_once('.').map(|(_, ext)| ext) {
         Some("png") => "image/png",
+        Some("jpg") => "image/jpeg",
         Some("eps") => "application/postscript",
         Some("csv") => "text/csv; charset=utf-8",
         _ => "application/octet-stream",

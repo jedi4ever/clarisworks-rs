@@ -34,6 +34,7 @@ impl App {
             "/pdf" => self.with_document(&params, |path| self.pdf(&params, &path)),
             "/json" => self.with_document(&params, |path| self.json(&path)),
             "/md" => self.with_document(&params, |path| self.markdown(&params, &path)),
+            "/mdzip" => self.with_document(&params, |path| self.markdown_zip(&params, &path)),
             "/asset" => self.with_document(&params, |path| self.asset(&params, &path)),
             path if path.starts_with("/assets/") => static_asset(path),
             _ => Response::status(404),
@@ -160,10 +161,8 @@ impl App {
     }
 
     fn asset(&self, params: &Params, path: &std::path::Path) -> Response {
-        let step = match params.get("step").map(String::as_str) {
-            Some("pictures") => Step::Pictures,
-            Some("tables") => Step::Tables(self.encoding(params)),
-            _ => return Response::status(404),
+        let Some(step) = self.asset_step(params) else {
+            return Response::status(404);
         };
         let output = self.conversions.get(path, step);
         let name = params.get("name").map_or("", String::as_str);

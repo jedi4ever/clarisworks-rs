@@ -1,6 +1,7 @@
 //! One conversion step of one document, in process: parse under [`Limits`], then render.
 
 use super::document_html::document_html;
+use super::markdown_bundle::markdown_bundle;
 pub use super::tab_facts::{content_type, empty_tabs};
 use crate::args::ImageFormat;
 use crate::bitmap_export::render_bitmaps;
@@ -25,6 +26,9 @@ pub enum Step {
     Document(&'static str),
     /// `cwk md` with picture placeholders (the markdown tab and its `/md` download).
     Markdown(&'static str),
+    /// The Markdown linking its full-resolution pictures in `pictures/` (the markdown tab's
+    /// preview and the `.zip` download), with the pictures as assets.
+    MarkdownBundle(&'static str),
     /// The document HTML with full-resolution pictures (the download).
     DocumentFull(&'static str),
     /// The tabs with nothing to show, space-separated (see [`empty_tabs`]).
@@ -129,6 +133,7 @@ fn run_step(doc: &Document, base_name: &str, step: Step) -> Result<StepOutput, S
         Step::Pictures => pictures(doc, base_name)?,
         Step::Pdf(encoding) => pdf(doc, encoding)?,
         Step::Markdown(encoding) => text(render_markdown(doc, resolve(doc, encoding))),
+        Step::MarkdownBundle(encoding) => markdown_bundle(doc, base_name, resolve(doc, encoding))?,
         Step::EmptyTabs => text(empty_tabs(doc)),
     })
 }

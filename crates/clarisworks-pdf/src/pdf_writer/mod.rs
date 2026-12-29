@@ -2,6 +2,8 @@
 //! module only draws: glyph runs with subset TrueType fonts, images and paths.
 
 mod gradient;
+mod links;
+mod outline;
 mod shape;
 mod text;
 
@@ -47,6 +49,7 @@ pub fn write_pdf(pages: &[RenderPage], fonts: &FontSet, info: &DocumentInfo) -> 
     let mut document = krilla::Document::new();
     document.set_metadata(info.to_krilla());
     let mut krilla_fonts = KrillaFonts::new();
+    let destinations = links::destinations(pages);
     for page in pages {
         let settings = PageSettings::from_wh(page.size.width, page.size.height)
             .ok_or_else(|| RenderError::Pdf(format!("invalid page size {:?}", page.size)))?;
@@ -56,7 +59,19 @@ pub fn write_pdf(pages: &[RenderPage], fonts: &FontSet, info: &DocumentInfo) -> 
             draw_item(&mut surface, item, fonts, &mut krilla_fonts);
         }
         surface.finish();
+        for annotation in links::annotations(page, &info.links, &destinations) {
+            pdf_page.add_annotation(annotation);
+        }
         pdf_page.finish();
+    }
+    for (&mark, &place) in &destinations {
+        // `None` only for a name registered twice, and each bookmark has one name.
+        let _ = document.register_named_destination(links::destination(mark, place));
+    }
+    let outline = outline::outline(&info.links, &destinations)
+        .or_else(|| outline::heading_outline(&info.headings, pages.len()));
+    if let Some(outline) = outline {
+        document.set_outline(outline);
     }
     document.finish().map_err(|e| RenderError::Pdf(format!("{e:?}")))
 }

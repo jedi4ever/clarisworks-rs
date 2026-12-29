@@ -90,6 +90,8 @@ pub fn parse_with(bytes: &[u8], limits: &Limits) -> Result<Document, LimitedPars
     let styles = crate::style::parse_styles(&reader, bytes.len(), header.generation);
     crate::table::resolve_cell_styles(&mut spreadsheets, &styles, header.generation_byte);
     crate::style::resolve_rulers(&mut text_frames, &styles, header.generation);
+    let marks = crate::marks::parse_marks(&reader, bytes.len(), header.generation);
+    limits.check(LimitKind::Marks, marks.len())?;
     Ok(Document {
         header,
         spreadsheets,
@@ -105,5 +107,6 @@ pub fn parse_with(bytes: &[u8], limits: &Limits) -> Result<Document, LimitedPars
         bitmaps: find_bitmaps(&reader, header.generation),
         postscript: find_postscript(&reader, bytes),
         summary: crate::summary::parse_summary(&reader, header.generation),
+        marks,
     })
 }

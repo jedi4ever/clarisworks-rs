@@ -43,6 +43,7 @@
 | `table::cell_format`, `cell_display` | `CellFormat`, `NumberFormat`, `CellAlignment`: the `CELL` list and v1–3 cell formats; numbers written as shown (`Cell::shown_text`) and as libmwaw's text output |
 | `table::sheet_geometry` | spreadsheet column widths and row heights |
 | `summary` | `DocumentSummary`: title, author, keywords… of the v4–6 header |
+| `marks/` | `Mark`, `MarkKind`, `MarkAnchor`, `parse_marks`: bookmarks, URL and document links of the v5 `MARK` zone (`docs/format/marks.md`, ADR 0028) |
 | `document` | `Document`, `parse`: ties the pieces together |
 | `error` | `ParseError` |
 
@@ -57,7 +58,8 @@
 | `convert` | `Step`, `StepOutput`, `convert`: parse with `Limits::default()`, render one tab in memory |
 | `conversions` | cache + running conversions: per-step threads, time budget, panic to failed step |
 | `cache` | `ByteLru`: least-recently-used cache capped by bytes |
-| `routes` | `App::handle`: `/`, `/file`, `/html`, `/pdf`, `/json`, `/md` (`routes_markdown`), `/asset`, `/assets/app.js` |
+| `routes` | `App::handle`: `/`, `/file`, `/html`, `/pdf`, `/json`, `/md` and `/mdzip` (`routes_markdown`), `/asset`, `/assets/app.js` |
+| `markdown_bundle`, `markdown_preview`, `zip` | the Markdown with `pictures/` (`Step::MarkdownBundle`), its filtered pulldown-cmark preview, the stored-only ZIP writer (ADR 0028) |
 | `index_page`, `file_page`, `tabs`, `csv_table`, `html`, `style` | HTML: tree and search, tabs, tables, escaping, the style sheet |
 | `file_view`, `file_nav` | where a document sits (neighbours, folder, positions); sidebar, breadcrumbs, previous/next bar |
 | `viewer_frame`, `assets` | the viewer page frame (shortcut help, one `<script src>`) and the embedded `app.js` (ADR 0022) |

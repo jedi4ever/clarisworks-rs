@@ -54,6 +54,9 @@ pub struct Line {
     /// Trailing punctuation of the last text, not written yet (raw).
     tail: String,
     pub at_line_start: bool,
+    /// Just after a link's `[` (at this byte): white space before the next text moves in
+    /// front of the bracket.
+    trim_next: Option<usize>,
 }
 
 impl Line {
@@ -96,6 +99,13 @@ impl Line {
         let core = trimmed.trim_end();
         if core.is_empty() {
             return;
+        }
+        if let Some(bracket) = self.trim_next.take() {
+            let line_start = self.out[..bracket].is_empty() || self.out[..bracket].ends_with('\n');
+            if !line_start {
+                self.out.insert_str(bracket, &self.pending);
+            }
+            self.pending.clear();
         }
         let wanted: Vec<Marker> = if core.chars().any(char::is_alphanumeric) {
             wanted.to_vec()
@@ -149,6 +159,23 @@ impl Line {
             self.tail.push_str(&rest[body.len()..]);
         }
         self.at_line_start = false;
+    }
+
+    /// Closes every open marker, then writes `markdown` as [`Line::markup`] does (a link's
+    /// opening bracket, so faces reopen inside the link).
+    pub fn open_with(&mut self, markdown: &str) {
+        self.flush_tail();
+        self.close_to(0);
+        self.markup(markdown);
+        self.trim_next = Some(self.out.len() - markdown.len());
+    }
+
+    /// Closes every open marker and writes `markdown` right after the text, keeping the
+    /// white space that follows for the next text (a link's end).
+    pub fn close_with(&mut self, markdown: &str) {
+        self.flush_tail();
+        self.close_to(0);
+        self.out.push_str(markdown);
     }
 
     /// Closes every open marker (end of line or paragraph); white space after is dropped.

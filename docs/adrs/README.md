@@ -28,3 +28,4 @@
 | 0024 | [Date and time fields show the moment of conversion; the clock is a render option](0024-date-time-fields-show-the-conversion-moment.md) | accepted |
 | 0026 | [Markdown as a reading-order writer (`cwk md`, `renderMarkdown`)](0026-markdown-reading-order-writer.md) | accepted |
 | 0027 | [Page fields filled after pagination, footnotes at the page bottom, script runs](0027-page-fields-footnotes-and-script-runs.md) | accepted |
+| 0028 | [Links and bookmarks in every writer; Markdown pictures in place; the markdown tab with pictures](0028-links-bookmarks-and-markdown-pictures.md) | accepted |

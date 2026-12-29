@@ -2,8 +2,8 @@
 //!
 //! A picture is numbered like `cwk images` numbers it (`picture N`: the N-th embedded
 //! picture; the saved preview is never shown) and written once: at its inline token when a
-//! text shows it, otherwise after the text in file order. How it is written depends on
-//! [`MediaMode`]: a link to the file `cwk images` writes, a `data:` URI, or a placeholder
+//! text shows it, between the body paragraphs around it (`placement`), else after the text,
+//! as [`MediaMode`] says: a link to the file `cwk images` writes, a `data:` URI, or a placeholder
 //! `\[picture N\]` when there is no file. Pictures are never shrunk (only the viewer's
 //! on-screen rendering does that): files and `data:` URIs hold the stored JPEG bytes or a
 //! PNG of every decoded pixel ([`HtmlImages::Original`]).

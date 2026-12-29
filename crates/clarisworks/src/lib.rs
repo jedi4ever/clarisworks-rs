@@ -23,6 +23,7 @@ mod header;
 mod inline_pictures;
 mod layout;
 mod limits;
+mod marks;
 mod picture;
 mod picture_source;
 mod plain_text;
@@ -51,6 +52,7 @@ pub use graphics::{
 pub use header::{parse_header, DocumentKind, Generation, Header};
 pub use layout::{body_reading_order, text_reading_order, PageLayout, PlacedObject, TextPiece};
 pub use limits::{LimitExceeded, LimitKind, Limits};
+pub use marks::{Mark, MarkAnchor, MarkKind};
 pub use picture::{Frame, Picture, PictureFormat, PictureKind, QuickTimeImage};
 pub use picture_source::{at_source_resolution, source_frame};
 pub use postscript::PostScript;

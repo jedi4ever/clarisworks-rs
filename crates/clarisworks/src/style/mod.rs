@@ -21,6 +21,7 @@ mod style_zone;
 mod symbol_charset;
 
 pub use colors::{palette_color, Rgb};
+pub(crate) use end_table::find_zone;
 pub use font_encoding::{font_encoding, FontEncoding};
 pub use font_table::{mac_font_name, FontName};
 pub use gradient::{Gradient, GradientShape, BUILT_IN_GRADIENTS};

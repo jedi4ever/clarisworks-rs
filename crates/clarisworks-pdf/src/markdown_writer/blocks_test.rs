@@ -31,6 +31,7 @@ fn render(paragraphs: &[MdParagraph], guessing: bool) -> String {
         note_zones: &[],
         notes: &mut notes,
         picture: &mut picture,
+        links: None,
     };
     render_paragraphs(paragraphs, guessing.then_some(&guess), &mut context).join("\n\n")
 }

@@ -40,7 +40,7 @@ pub fn step_for(tab: &str, encoding: &'static str) -> Option<Step> {
         "pictures" => Some(Step::Pictures),
         "pdf" => Some(Step::Pdf(encoding)),
         "json" => Some(Step::Json),
-        "markdown" => Some(Step::Markdown(encoding)),
+        "markdown" => Some(Step::MarkdownBundle(encoding)),
         _ => None,
     }
 }

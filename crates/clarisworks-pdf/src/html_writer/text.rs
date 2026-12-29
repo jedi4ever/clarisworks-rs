@@ -7,28 +7,62 @@
 //! the browser picks.
 
 use super::escape::{escape, num};
+use super::links::HtmlLinks;
 use crate::model::{TextBlock, TextSegment};
 use crate::style::{FontFamily, Rgb};
 use std::fmt::Write;
 
 /// Writes every line of `block` inside a `<div class="tb">` (the block is not positioned:
 /// spans are placed relative to the page).
+#[cfg(test)]
 pub fn write_text_block(out: &mut String, block: &TextBlock, class: &str) {
+    write_linked_block(out, block, class, None);
+}
+
+/// [`write_text_block`] with links and bookmark anchors from `links`.
+pub fn write_linked_block(
+    out: &mut String,
+    block: &TextBlock,
+    class: &str,
+    mut links: Option<&mut HtmlLinks>,
+) {
     let _ = write!(out, "<div class=\"{class}\">");
     for line in &block.lines {
         for segment in &line.segments {
-            write_segment(out, segment, line.baseline);
+            write_linked_segment(out, segment, line.baseline, links.as_deref_mut());
         }
     }
     out.push_str("</div>");
 }
 
 /// One segment as a `<span class="t ...">`; segments without text are left out.
+#[cfg(test)]
 pub fn write_segment(out: &mut String, segment: &TextSegment, baseline: f32) {
+    write_linked_segment(out, segment, baseline, None);
+}
+
+/// [`write_segment`], inside `<a href>` when it links somewhere and with its bookmark's
+/// `id` the first time a bookmark shows.
+pub fn write_linked_segment(
+    out: &mut String,
+    segment: &TextSegment,
+    baseline: f32,
+    links: Option<&mut HtmlLinks>,
+) {
     let text = escape(&segment.text);
-    if text.is_empty() {
+    let (href, id) = match links {
+        Some(links) => (links.href(&segment.style), links.anchor_id(&segment.style)),
+        None => (None, None),
+    };
+    // An empty segment is written only to hold a bookmark's id (an inline object's place).
+    let href = href.filter(|_| !text.is_empty());
+    if text.is_empty() && id.is_none() {
         return;
     }
+    if let Some(href) = &href {
+        let _ = write!(out, "<a href=\"{href}\" rel=\"noopener noreferrer\">");
+    }
+    let id = id.map(|id| format!(" id=\"{id}\"")).unwrap_or_default();
     let style = &segment.style;
     let size = if style.size.is_finite() && style.size > 0.0 {
         style.size
@@ -44,7 +78,7 @@ pub fn write_segment(out: &mut String, segment: &TextSegment, baseline: f32) {
     }
     let _ = write!(
         out,
-        "<span class=\"t {classes}\" style=\"left:{}pt;top:{}pt;font-size:{}pt",
+        "<span{id} class=\"t {classes}\" style=\"left:{}pt;top:{}pt;font-size:{}pt",
         num(segment.x),
         num(baseline - style.rise - size),
         num(size)
@@ -67,6 +101,9 @@ pub fn write_segment(out: &mut String, segment: &TextSegment, baseline: f32) {
         );
     }
     let _ = write!(out, "\">{text}</span>");
+    if href.is_some() {
+        out.push_str("</a>");
+    }
 }
 
 /// The CSS class holding the font stack of a family (see `STYLE` in `mod.rs`).

@@ -14,6 +14,7 @@ use super::run_style::style_at;
 use super::sections::section_start;
 use super::tokens::deferred_field;
 use crate::inline_object::OBJECT_CHARACTER;
+use crate::links::mark_edges;
 use crate::style::{Paragraph, StyledText};
 use clarisworks::{Document, Encoding, TextFrame};
 
@@ -119,6 +120,7 @@ fn paragraph(context: &Context, range: std::ops::Range<usize>, page_break_before
         deferred,
     } = *context;
     let mut runs: Vec<StyledText> = Vec::new();
+    let edges = mark_edges(doc, frame);
     let mut piece_start = range.start;
     let push = |runs: &mut Vec<StyledText>, text: String, at: usize| {
         if text.is_empty() {
@@ -134,7 +136,9 @@ fn paragraph(context: &Context, range: std::ops::Range<usize>, page_break_before
     };
     for offset in range.clone() {
         let byte = frame.text[offset];
-        let starts_run = offset > range.start && frame.runs.iter().any(|r| r.start as usize == offset);
+        let starts_run = offset > range.start
+            && (frame.runs.iter().any(|r| r.start as usize == offset)
+                || edges.binary_search(&offset).is_ok());
         let is_token = byte < 0x20 && byte != b'\t' && byte != b'\n';
         if starts_run || is_token {
             push(

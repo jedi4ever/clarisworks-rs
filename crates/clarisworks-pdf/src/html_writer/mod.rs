@@ -12,6 +12,7 @@
 mod escape;
 pub(crate) mod image;
 mod image_scale;
+mod links;
 mod svg;
 mod svg_gradient;
 mod text;
@@ -91,15 +92,22 @@ pub fn write_html_with_info(
         "<title>{}</title><style>{STYLE}</style></head>\n<body>\n",
         escape(title)
     );
+    let mut links = links::HtmlLinks::new(&info.links, pages);
     for (index, page) in pages.iter().enumerate() {
-        write_page(&mut out, page, index + 1, images);
+        write_page(&mut out, page, index + 1, images, &mut links);
     }
     out.push_str("</body></html>\n");
     out
 }
 
 /// One page: a `<section class="page">` with its items in painting order.
-fn write_page(out: &mut String, page: &RenderPage, number: usize, images: HtmlImages) {
+fn write_page(
+    out: &mut String,
+    page: &RenderPage,
+    number: usize,
+    images: HtmlImages,
+    links: &mut links::HtmlLinks,
+) {
     let _ = write!(
         out,
         "<section class=\"page\" aria-label=\"Page {number}\" style=\"width:{}pt;height:{}pt\">",
@@ -116,7 +124,7 @@ fn write_page(out: &mut String, page: &RenderPage, number: usize, images: HtmlIm
             }
             RenderItem::TextBlock(block) => {
                 vectors.close(out);
-                text::write_text_block(out, block, "tb");
+                text::write_linked_block(out, block, "tb", Some(links));
             }
             RenderItem::Image(image) => {
                 vectors.close(out);
@@ -140,7 +148,7 @@ fn write_page(out: &mut String, page: &RenderPage, number: usize, images: HtmlIm
                     vectors.close(out);
                 }
                 for cell in &table.cells {
-                    text::write_text_block(out, cell, "cell");
+                    text::write_linked_block(out, cell, "cell", Some(links));
                 }
                 out.push_str("</div>");
             }

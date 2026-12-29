@@ -5,6 +5,7 @@ use super::convert::{StepOutput, PDF_NAME};
 use super::csv_table::csv_table;
 use super::file_page::FileView;
 use super::html::{esc, href, preformatted};
+use super::markdown_preview::markdown_preview;
 use std::fmt::Write;
 
 /// Text shown in a `<pre>` is cut here.
@@ -135,14 +136,29 @@ inline; <a href=\"{inline}\">open it</a>.</p></object>"
     )
 }
 
-/// The Markdown as escaped text, with a link to the file (`/md`, `text/markdown`).
+/// The Markdown rendered (pictures served from the step's assets), the downloads (`/md`
+/// with placeholders, `/mdzip` with the pictures) and the source as escaped text.
 fn markdown_tab(view: &FileView, output: &StepOutput) -> String {
-    let download = href(
-        "/md",
-        &[("p", &view.path), ("enc", view.encoding), ("download", "1")],
-    );
+    let params = [
+        ("p", view.path.as_str()),
+        ("enc", view.encoding),
+        ("download", "1"),
+    ];
+    let (download, zip) = (href("/md", &params), href("/mdzip", &params[..2]));
+    let picture = |name: &str| {
+        let asset = output.asset(name)?;
+        asset
+            .content_type
+            .starts_with("image/")
+            // `href` escapes for an attribute (only `&` occurs: values are percent-encoded);
+            // the Markdown renderer escapes again, so it gets the plain URL.
+            .then(|| asset_link(view, "markdown", name).replace("&amp;", "&"))
+    };
     format!(
-        "<p><a href=\"{download}\">download Markdown</a></p>{}",
+        "<p><a href=\"{download}\">download Markdown</a> (picture placeholders) \u{b7} \
+<a href=\"{zip}\">download .zip</a> (Markdown and full-resolution pictures)</p>\
+<article class=\"md-preview\">{}</article><details><summary>Markdown source</summary>{}</details>",
+        markdown_preview(&output.text, &picture),
         preformatted(&output.text, TEXT_LIMIT)
     )
 }

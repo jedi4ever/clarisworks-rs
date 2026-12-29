@@ -1,7 +1,9 @@
 //! Synthetic documents for the writer's unit tests: a parsed header-only file with frames,
 //! runs and tokens added in code.
 
-use clarisworks::{parse, CharRun, Document, Face, FramePosition, TextFrame, Token, TokenKind};
+use clarisworks::{
+    parse, CharRun, Document, Face, FramePosition, Mark, MarkAnchor, MarkKind, TextFrame, Token, TokenKind,
+};
 
 /// An empty word-processing document of `generation_byte` (6 = AppleWorks 6).
 pub fn empty_document(generation_byte: u8, kind_byte: u8) -> Document {
@@ -59,4 +61,25 @@ pub fn body_document(text: &[u8], runs: Vec<CharRun>, tokens: Vec<(u32, TokenKin
     doc.text_frames
         .push(frame(1, FramePosition::Main, text, runs, tokens));
     doc
+}
+
+/// A mark with `id` and `name` on bytes `start..end` of the body (zone 1).
+pub fn text_mark(id: u16, name: &[u8], kind: MarkKind, start: u32, end: u32) -> Mark {
+    Mark {
+        offset: 0,
+        id,
+        name: name.to_vec(),
+        kind,
+        anchor: MarkAnchor::Text {
+            zone_id: 1,
+            start,
+            end,
+        },
+    }
+}
+
+/// A URL link mark on `start..end` of the body.
+pub fn url_mark(id: u16, url: &str, start: u32, end: u32) -> Mark {
+    let target = url.as_bytes().to_vec();
+    text_mark(id, b"link", MarkKind::Url { target }, start, end)
 }

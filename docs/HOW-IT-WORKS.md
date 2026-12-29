@@ -57,7 +57,10 @@ Document ─> reading_order ─> FlowDoc (paragraphs, media, notes, warnings)
          ─> html_writer (spans, PNG data: URIs, inline SVG) ─> one HTML page (ADR 0018)
 Document ─> text_reading_order (zones) ─> markdown_writer: paragraph pieces per frame
             (styled text, breaks, note anchors, pictures) ─> blocks (headings, lists,
-            paragraphs), pipe tables, pictures, [^n] definitions ─> Markdown (ADR 0026)
+            paragraphs), pipe tables, pictures, [^n] definitions ─> Markdown (ADR 0026);
+            page-anchored pictures between the paragraphs the body flow puts around them
+Document.marks (MARK zone) ─> TextStyle.link / .bookmark ─> PDF link annotations, named
+            destinations, outline; HTML <a href>, id; Markdown [text](url) (ADR 0028)
 ```
 
 - `byte_reader.rs`: every read is bounds-checked and returns `Option`; the parser cannot panic

@@ -72,8 +72,22 @@ fn lift_from_block(block: &mut TextBlock, lifted: &mut Vec<RenderItem>, measure:
                 }
             }
         }
-        line.segments.retain(|segment| segment.inline.is_none());
+        line.segments.retain_mut(keep_marks_of_object);
     }
+}
+
+/// Keeps an inline-object segment that carries a link or bookmark as an empty segment of
+/// the object's width (so the marks still have a place, ADR 0028); drops the others.
+fn keep_marks_of_object(segment: &mut crate::model::TextSegment) -> bool {
+    if segment.inline.is_none() {
+        return true;
+    }
+    if segment.style.link.is_none() && segment.style.bookmark.is_none() {
+        return false;
+    }
+    segment.inline = None;
+    segment.text.clear();
+    true
 }
 
 /// `item` moved by (`dx`, `dy`) points.

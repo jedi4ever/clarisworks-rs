@@ -1,33 +1,6 @@
 //! Text and paragraph styles, independent of any PDF or font library.
 
-/// An sRGB colour, 8 bits per channel.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct Rgb {
-    pub red: u8,
-    pub green: u8,
-    pub blue: u8,
-}
-
-impl Rgb {
-    /// Black, the colour of text without a colour attribute.
-    pub const BLACK: Rgb = Rgb {
-        red: 0,
-        green: 0,
-        blue: 0,
-    };
-}
-
-/// The bundled font family a run is drawn with (ADR 0016).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
-pub enum FontFamily {
-    /// Liberation Serif: Times, New York, Palatino, Bookman and unknown fonts.
-    #[default]
-    Serif,
-    /// Liberation Sans: Helvetica, Geneva, Chicago, Arial.
-    Sans,
-    /// Liberation Mono: Courier, Monaco.
-    Mono,
-}
+pub use crate::colour_font::{FontFamily, Rgb};
 
 /// How one run of characters looks.
 // The four face flags mirror ClarisWorks' independent face bits; an enum would not fit.
@@ -50,6 +23,11 @@ pub struct TextStyle {
     pub mac_font: Option<crate::fonts::MacFont>,
     /// Points the baseline is raised (negative: lowered) for superscript and subscript.
     pub rise: f32,
+    /// The link this text belongs to: an index into `Document::marks`, resolved by a
+    /// [`crate::links::LinkTable`] (ADR 0028).
+    pub link: Option<u32>,
+    /// The bookmark placed on this text (an index into `Document::marks`).
+    pub bookmark: Option<u32>,
 }
 
 impl Default for TextStyle {
@@ -65,6 +43,8 @@ impl Default for TextStyle {
             width: 1.0,
             mac_font: None,
             rise: 0.0,
+            link: None,
+            bookmark: None,
         }
     }
 }

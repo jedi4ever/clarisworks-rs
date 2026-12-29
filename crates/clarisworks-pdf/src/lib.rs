@@ -16,11 +16,13 @@
 //! ```
 
 pub mod build;
+mod colour_font;
 mod error;
 pub mod fonts;
 mod html_writer;
 pub mod inline_object;
 pub mod layout;
+pub mod links;
 pub mod markdown_writer;
 pub mod metadata;
 pub mod model;
@@ -109,7 +111,7 @@ pub fn render_pdf_with(
     options: &RenderOptions,
 ) -> Result<Vec<u8>, RenderError> {
     let pages = build_pages_with_options(doc, encoding, options)?;
-    write_pdf_with_info(&pages, &DocumentInfo::from_document(doc, encoding))
+    write_pdf_with_info(&pages, &DocumentInfo::for_pdf(doc, encoding))
 }
 
 /// Lays out `doc` and writes it as one self-contained HTML document (see [`write_html`]):

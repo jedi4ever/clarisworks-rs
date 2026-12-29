@@ -4,6 +4,7 @@
 //! Runs that differ only in size (or in faces Markdown cannot show) merge, and no empty
 //! marker pair is ever written; where markers go is `markers.rs`.
 
+use super::links::{end_link, start_link, MarkdownLinks};
 use super::markers::{Line, Marker};
 use super::paragraphs::{Face, Inline};
 use std::collections::HashMap;
@@ -36,6 +37,8 @@ pub struct InlineContext<'a> {
     pub notes: &'a mut NoteNumbers,
     /// The Markdown for picture `index` of `Document::pictures` (`None`: nothing).
     pub picture: &'a mut dyn FnMut(usize) -> Option<String>,
+    /// Link targets (`None`: links are written as plain text).
+    pub links: Option<MarkdownLinks<'a>>,
 }
 
 fn markers(face: Face, html_underline: bool) -> Vec<Marker> {
@@ -52,6 +55,7 @@ fn markers(face: Face, html_underline: bool) -> Vec<Marker> {
 #[must_use]
 pub fn render_inlines(inlines: &[Inline], context: &mut InlineContext) -> String {
     let mut line = Line::new();
+    let mut open_link = None;
     for inline in inlines {
         match inline {
             Inline::Text { text, face, .. } => {
@@ -76,8 +80,16 @@ pub fn render_inlines(inlines: &[Inline], context: &mut InlineContext) -> String
                     }
                 }
             }
+            Inline::LinkStart(mark) => start_link(&mut line, context.links.as_ref(), *mark, &mut open_link),
+            Inline::LinkEnd => end_link(&mut line, &mut open_link),
+            Inline::Bookmark(mark) => {
+                if let Some(anchor) = context.links.and_then(|l| l.anchor(*mark)) {
+                    line.markup(&anchor);
+                }
+            }
         }
     }
+    end_link(&mut line, &mut open_link);
     line.close_all();
     let mut out = line.out;
     while out.ends_with("\\\n") {
