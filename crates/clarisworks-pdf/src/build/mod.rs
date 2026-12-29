@@ -10,6 +10,7 @@ mod page_setup;
 mod pictures;
 mod reading_order;
 mod ruler_format;
+mod table_cells;
 mod table_grid;
 mod table_layout;
 mod text_runs;

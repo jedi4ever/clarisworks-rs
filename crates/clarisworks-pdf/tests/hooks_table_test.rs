@@ -101,6 +101,33 @@ fn wide_tables_continue_across_pages() {
 }
 
 #[test]
+fn long_text_spills_into_empty_cells_to_its_right() {
+    let cells = vec![
+        stored(
+            0,
+            0,
+            sheet_cell_v5(3, &pascal(b"A title that is much longer than its column")),
+        ),
+        stored(0, 1, sheet_cell_v5(3, &pascal(b"x"))),
+        stored(2, 1, sheet_cell_v5(2, &extended(5))),
+    ];
+    let doc = parse(&spreadsheet_document(5, &cells)).unwrap();
+    let pages = build_pages(&doc, Encoding::MacRoman).unwrap();
+    let table = tables(&pages[0])[0];
+    assert!(table.column_widths[0] < 60.0, "{:?}", table.column_widths);
+    let title = &table.cells[0];
+    assert!(
+        title.rect.width > table.column_widths[0] * 2.0,
+        "{:?}",
+        title.rect
+    );
+    assert_eq!(
+        cell_texts(table)[0],
+        "A title that is much longer than its column"
+    );
+}
+
+#[test]
 fn truncated_tables_never_panic() {
     let cells = vec![
         stored(0, 0, sheet_cell_v5(3, &pascal(b"x"))),
