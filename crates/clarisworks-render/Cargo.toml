@@ -22,8 +22,8 @@ oxideav-pict = { version = "=0.0.8", default-features = false }
 # JPEG decoder (MIT OR Apache-2.0 OR Zlib) for QuickTime JPEG pictures; already in the tree
 # through krilla's raster-images, pinned to the locked version (ADR 0021).
 zune-jpeg = { version = "=0.5.19", default-features = false, features = ["std"] }
-# PNG encoder (MIT OR Apache-2.0) for the HTML writer's data: URIs; already in the tree
-# (krilla, cwk-cli), pinned to the locked version (ADR 0018).
+# PNG encoder (MIT OR Apache-2.0) for the HTML writer's data: URIs and the public PNG helpers
+# (`picture_png`, ADR 0037); already in the tree (krilla), pinned to the locked version (ADR 0018).
 png = "=0.18.1"
 
 [dev-dependencies]

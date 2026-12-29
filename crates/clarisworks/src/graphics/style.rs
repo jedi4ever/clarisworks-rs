@@ -39,7 +39,7 @@ pub struct GraphicStyle {
 }
 
 /// The raw style bytes of a record.
-pub struct StyleBytes {
+pub(crate) struct StyleBytes {
     pub flags: u8,
     pub zone_type: u8,
     pub line_width: i8,
@@ -52,7 +52,7 @@ pub struct StyleBytes {
 impl GraphicStyle {
     /// Decodes the raw style bytes of an object record of `generation`.
     #[must_use]
-    pub fn from_bytes(raw: &StyleBytes, generation: Generation) -> GraphicStyle {
+    pub(crate) fn from_bytes(raw: &StyleBytes, generation: Generation) -> GraphicStyle {
         let generation_one = generation == Generation::ClarisWorks1;
         let fill_kind = match (raw.flags >> 2, raw.zone_type & 0x10 != 0) {
             (0, false) => FillKind::Pattern,

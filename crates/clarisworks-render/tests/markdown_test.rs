@@ -6,7 +6,9 @@ mod support;
 mod markdown_events;
 
 use clarisworks::{parse, Encoding, Token, TokenKind};
-use clarisworks_render::markdown_writer::{render_markdown, write_markdown, FrontMatter, MarkdownOptions};
+use clarisworks_render::markdown_writer::{
+    render_markdown, render_markdown_with, FrontMatter, MarkdownOptions,
+};
 use markdown_events::{outline, visible_text};
 use support::table::{extended, pascal, sheet_cell_v5, spreadsheet_document, stored};
 use support::table_db::{database_document, db_number, db_text};
@@ -82,7 +84,7 @@ fn options_switch_guessing_headers_and_front_matter() {
         }),
         ..MarkdownOptions::default()
     };
-    let markdown = write_markdown(&letter(), Encoding::MacRoman, &options).text;
+    let markdown = render_markdown_with(&letter(), Encoding::MacRoman, &options).text;
     assert!(
         markdown.starts_with("---\ntitle: \"letter\"\nkind: word-processing\ngeneration: AppleWorks 6\n"),
         "{markdown}"

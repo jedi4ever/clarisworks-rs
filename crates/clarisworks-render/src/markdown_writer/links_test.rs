@@ -1,5 +1,5 @@
 use crate::markdown_writer::test_doc::{body_document, run, text_mark, url_mark};
-use crate::markdown_writer::{write_markdown, MarkdownOptions};
+use crate::markdown_writer::{render_markdown_with, MarkdownOptions};
 use clarisworks::{Document, Encoding, MarkKind};
 
 fn markdown(doc: &Document, html_inline: bool) -> String {
@@ -8,7 +8,7 @@ fn markdown(doc: &Document, html_inline: bool) -> String {
         guess_headings: false,
         ..MarkdownOptions::default()
     };
-    write_markdown(doc, Encoding::MacRoman, &options).text
+    render_markdown_with(doc, Encoding::MacRoman, &options).text
 }
 
 fn linked(url: &str) -> String {

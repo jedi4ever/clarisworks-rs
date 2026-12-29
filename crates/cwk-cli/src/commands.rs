@@ -166,7 +166,7 @@ fn images(doc: &Document, command: &Command) -> Result<String, String> {
 fn svg(doc: &Document, command: &Command) -> Result<String, String> {
     let out_dir = Path::new(&command.out_dir);
     let stem = file_stem(Path::new(&command.path));
-    let names = crate::svg::write_pages(doc, &stem, out_dir, command.encoding.resolve(doc))?;
+    let names = crate::svg_export::write_pages(doc, &stem, out_dir, command.encoding.resolve(doc))?;
     let mut out = String::new();
     for name in names {
         let _ = writeln!(out, "wrote {}", out_dir.join(name).display());

@@ -19,7 +19,6 @@ clarisworks-render = { path = "../clarisworks-render" }
 serde_json.workspace = true
 # Clean-room QuickDraw PICT decoder (MIT); 0.0.x, so pinned exactly.
 oxideav-pict = { version = "=0.0.8", default-features = false }
-png = "0.18"
 # CommonMark + GFM to HTML (MIT), pinned; the markdown tab's preview, made safe by our own
 # event filter (ADR 0028). Already a dev-dependency of clarisworks-render.
 pulldown-cmark = { version = "=0.13.6", default-features = false, features = ["html"] }

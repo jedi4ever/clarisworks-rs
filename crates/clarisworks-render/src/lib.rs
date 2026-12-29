@@ -1,15 +1,19 @@
-//! Lays parsed ClarisWorks documents out on pages and writes them as PDF, HTML or Markdown,
-//! in pure Rust (ADRs 0016, 0018, 0026). Developer guide: `docs/library.md`.
+//! Lays parsed ClarisWorks documents out on pages and writes them as PDF, HTML, SVG or
+//! Markdown, in pure Rust (ADRs 0016, 0018, 0026). Developer guide: `docs/library.md`.
 //!
-//! One call per format: [`render_pdf`] (bytes), [`render_html`] (one self-contained page) and
-//! [`markdown_writer::render_markdown`] (reading order, not page layout). The `_with` forms
-//! take [`RenderOptions`]: the moment date and time fields show ([`ConversionTime`]; `None`
-//! leaves them empty, so output is reproducible) and how HTML encodes pictures
-//! ([`HtmlImages::Original`], full resolution, unless the page is only for a screen).
+//! One call per format, all at the crate root (ADR 0037): [`render_pdf`] (bytes),
+//! [`render_html`] (one self-contained page), [`render_markdown`] (reading order, not page
+//! layout) and [`render_svg`] (one SVG per page of the drawing layout). The `_with` forms take
+//! options: [`RenderOptions`] for PDF and HTML (the moment date and time fields show,
+//! [`ConversionTime`], `None` leaving them empty so output is reproducible; how HTML encodes
+//! pictures, [`HtmlImages::Original`] at full resolution unless the page is only for a
+//! screen), [`MarkdownOptions`] for Markdown. Pictures: [`decode_picture`] gives RGBA pixels,
+//! [`picture_png`] / [`encode_png`] / [`bitmap_png`] PNG files.
 //!
 //! ```
 //! use clarisworks::{parse_with, Limits};
-//! use clarisworks_render::{render_html_with, render_pdf_with, ConversionTime, RenderOptions};
+//! use clarisworks_render::{render_html_with, render_markdown, render_pdf_with, render_svg};
+//! use clarisworks_render::{ConversionTime, RenderOptions};
 //!
 //! let bytes = include_bytes!("../../clarisworks/tests/fixtures/hello.cwk");
 //! let doc = parse_with(bytes, &Limits::default())?;
@@ -21,8 +25,8 @@
 //! assert!(pdf.starts_with(b"%PDF-"));
 //! let html = render_html_with(&doc, encoding, &options)?;
 //! assert!(html.contains("Hello from ClarisWorks."));
-//! let markdown = clarisworks_render::markdown_writer::render_markdown(&doc, encoding);
-//! assert!(markdown.starts_with("Hello from ClarisWorks."));
+//! assert!(render_markdown(&doc, encoding).starts_with("Hello from ClarisWorks."));
+//! assert_eq!(render_svg(&doc, encoding).len(), 1);
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 //!
@@ -48,11 +52,13 @@ pub mod model;
 mod page_breaks;
 mod pdf_writer;
 pub mod pict;
+mod png_export;
 mod render_options;
 pub mod run_field;
 mod shape_model;
 mod shape_paint;
 pub mod style;
+mod svg_writer;
 
 pub use build::field_clock::ConversionTime;
 pub use error::RenderError;
@@ -60,8 +66,16 @@ pub use html_writer::{
     write_html, write_html_titled, write_html_with, write_html_with_info, HtmlImages,
     HTML_CONTENT_SECURITY_POLICY,
 };
-pub use model::{RenderItem, RenderPage};
+pub use markdown_writer::{
+    render_markdown, render_markdown_with, FrontMatter, MarkdownDocument, MarkdownOptions, MediaLinks,
+    MediaMode,
+};
+pub use metadata::DocumentInfo;
+pub use model::{RenderItem, RenderPage, RgbaImage};
+pub use pict::decode_picture;
+pub use png_export::{bitmap_png, encode_png, picture_png};
 pub use render_options::RenderOptions;
+pub use svg_writer::render_svg;
 
 /// The examples of `docs/library.md`, compiled by `cargo test --doc` (ADR 0036).
 #[cfg(doctest)]
@@ -70,7 +84,6 @@ pub struct LibraryGuideExamples;
 
 use clarisworks::{Document, Encoding};
 use fonts::FontSet;
-use metadata::DocumentInfo;
 
 /// Lays `doc` out on pages, measuring with the bundled fonts.
 ///

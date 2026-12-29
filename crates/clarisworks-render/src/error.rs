@@ -9,6 +9,10 @@ pub enum RenderError {
     Fonts,
     /// The PDF library rejected the content.
     Pdf(String),
+    /// A picture does not decode, or its QuickTime codec has no decoder.
+    UndecodablePicture,
+    /// The PNG encoder refused the pixels (their length does not match the size).
+    Png(String),
 }
 
 impl fmt::Display for RenderError {
@@ -16,6 +20,8 @@ impl fmt::Display for RenderError {
         match self {
             RenderError::Fonts => write!(f, "a bundled font could not be read"),
             RenderError::Pdf(message) => write!(f, "PDF writer: {message}"),
+            RenderError::UndecodablePicture => write!(f, "the picture could not be decoded"),
+            RenderError::Png(message) => write!(f, "PNG encoder: {message}"),
         }
     }
 }

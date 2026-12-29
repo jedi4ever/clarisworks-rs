@@ -40,13 +40,18 @@ impl MarkdownLinks<'_> {
 }
 
 /// A link being written: its destination and where its text starts in the output.
-pub struct OpenLink {
+pub(crate) struct OpenLink {
     destination: String,
     text_start: usize,
 }
 
 /// Starts link `mark` (unless one is open or it may not be written).
-pub fn start_link(line: &mut Line, links: Option<&MarkdownLinks>, mark: u32, open: &mut Option<OpenLink>) {
+pub(crate) fn start_link(
+    line: &mut Line,
+    links: Option<&MarkdownLinks>,
+    mark: u32,
+    open: &mut Option<OpenLink>,
+) {
     if open.is_some() {
         return;
     }
@@ -60,7 +65,7 @@ pub fn start_link(line: &mut Line, links: Option<&MarkdownLinks>, mark: u32, ope
 }
 
 /// Ends the open link; a link whose text came out empty is dropped.
-pub fn end_link(line: &mut Line, open: &mut Option<OpenLink>) {
+pub(crate) fn end_link(line: &mut Line, open: &mut Option<OpenLink>) {
     let Some(ended) = open.take() else {
         return;
     };

@@ -7,7 +7,7 @@ use crate::bitmap_export::render_bitmaps;
 use crate::image_export::{file_stem, render_pictures, write_all, RenderedImage};
 use clarisworks::{Document, PictureKind};
 use clarisworks_render::markdown_writer::{
-    write_markdown, FrontMatter, MarkdownOptions, MediaLinks, MediaMode,
+    render_markdown_with, FrontMatter, MarkdownOptions, MediaLinks, MediaMode,
 };
 use std::path::{Path, PathBuf};
 
@@ -37,7 +37,7 @@ pub fn export_markdown(doc: &Document, command: &Command) -> Result<String, Stri
         }),
         media,
     };
-    let markdown = write_markdown(doc, command.encoding.resolve(doc), &options);
+    let markdown = render_markdown_with(doc, command.encoding.resolve(doc), &options);
     for warning in &markdown.warnings {
         eprintln!("cwk: warning: {warning}");
     }
