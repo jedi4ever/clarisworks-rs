@@ -11,6 +11,7 @@ pub mod hooks;
 mod inline_objects;
 mod linked_frames;
 mod page_setup;
+mod picture_cache;
 mod pictures;
 mod reading_order;
 mod ruler_format;
@@ -42,9 +43,14 @@ pub struct PlacedItem {
     pub item: RenderItem,
 }
 
-/// Lays the document out on pages, measuring text with `measure`.
+/// Lays the document out on pages, measuring text with `measure`; each picture is
+/// decoded once however often it is placed.
 #[must_use]
 pub fn build_pages_with(doc: &Document, encoding: Encoding, measure: &dyn TextMeasure) -> Vec<RenderPage> {
+    picture_cache::with_picture_cache(|| lay_out_pages(doc, encoding, measure))
+}
+
+fn lay_out_pages(doc: &Document, encoding: Encoding, measure: &dyn TextMeasure) -> Vec<RenderPage> {
     let geometry = hooks::page_geometry(doc);
     // A spreadsheet or database document's table comes first; text that flows (frames no
     // layout places yet) continues after it.
