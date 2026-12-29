@@ -13,7 +13,7 @@ use crate::{DocumentKind, GraphicsZone, PageSetup, Rect};
 /// lies between half and the whole paper height, else the document's.
 #[must_use]
 pub fn page_height_for(graph: &ZoneGraph, zone: &GraphicsZone) -> f32 {
-    let paper = page_setup(graph).paper_height;
+    let paper = page_setup(graph).height_pt;
     match zone.page_size {
         Some((_, height)) if height > 0.5 * paper && height < paper => height,
         _ => document_page_height(graph),
@@ -23,7 +23,7 @@ pub fn page_height_for(graph: &ZoneGraph, zone: &GraphicsZone) -> f32 {
 /// The document's page setup, or the fallback when its record does not validate.
 #[must_use]
 pub fn page_setup(graph: &ZoneGraph) -> PageSetup {
-    graph.doc.page_setup.unwrap_or_else(PageSetup::fallback)
+    graph.doc.page.clone().unwrap_or_else(PageSetup::letter)
 }
 
 /// The printable height, or a drawing's master-page height when between

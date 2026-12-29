@@ -4,9 +4,15 @@
 // Fixtures are tiny, so length casts to u16/u32 cannot truncate.
 #![allow(dead_code, clippy::cast_possible_truncation)]
 
+pub mod bitmap;
 pub mod graphics;
 pub mod layout;
 pub mod pict;
+pub mod rulers;
+pub mod styles;
+pub mod table;
+pub mod table_db;
+pub mod tokens;
 
 /// Offset of the document-kind byte for each generation byte.
 pub fn kind_offset(generation: u8) -> usize {
@@ -44,6 +50,12 @@ pub struct TextFrameSpec<'a> {
     pub text_type: u8,
     pub chunks: Vec<&'a [u8]>,
     pub runs: Vec<Run>,
+    /// Token block plus field names (`tokens::token_blocks`); empty = no tokens.
+    pub tokens: Vec<u8>,
+    /// Colour index per run (missing entries are 1, black).
+    pub colors: Vec<u8>,
+    /// Paragraph runs: start and style/ruler reference.
+    pub paragraphs: Vec<(u32, i16)>,
 }
 
 impl<'a> TextFrameSpec<'a> {
@@ -54,6 +66,9 @@ impl<'a> TextFrameSpec<'a> {
             text_type: 0,
             chunks,
             runs: vec![],
+            tokens: vec![],
+            colors: vec![],
+            paragraphs: vec![],
         }
     }
 }
@@ -82,14 +97,18 @@ pub fn text_frame(spec: &TextFrameSpec) -> Vec<u8> {
     be16(&mut body, 0); // father id
     be32(&mut body, num_chars);
     be16(&mut body, spec.chunks.len() as u16);
-    be16(&mut body, 0); // paragraph runs
+    be16(&mut body, spec.paragraphs.len() as u16);
     be16(&mut body, spec.runs.len() as u16);
     let mut out = b"DSET".to_vec();
     be32(&mut out, body.len() as u32);
     out.extend_from_slice(&body);
-    be32(&mut out, 0); // block 0: paragraph runs (empty)
+    out.extend_from_slice(&paragraph_block(spec));
     out.extend_from_slice(&font_block(spec));
-    be32(&mut out, 0); // block 2: tokens (empty)
+    if spec.tokens.is_empty() {
+        be32(&mut out, 0); // block 2: tokens (empty)
+    } else {
+        out.extend_from_slice(&spec.tokens);
+    }
     be32(&mut out, (spec.chunks.len() * 10) as u32);
     let mut logical = 0u32;
     for chunk in &spec.chunks {
@@ -113,13 +132,28 @@ fn font_block(spec: &TextFrameSpec) -> Vec<u8> {
     };
     let mut out = Vec::new();
     be32(&mut out, (spec.runs.len() * entry) as u32);
-    for run in &spec.runs {
+    for (index, run) in spec.runs.iter().enumerate() {
         let start = out.len();
         be32(&mut out, run.start);
         be16(&mut out, run.font);
         be16(&mut out, run.face);
         out.push(run.size);
+        out.push(spec.colors.get(index).copied().unwrap_or(1));
         out.resize(start + entry, 0);
+    }
+    out
+}
+
+fn paragraph_block(spec: &TextFrameSpec) -> Vec<u8> {
+    let entry = if spec.generation == 1 { 6 } else { 8 };
+    let mut out = Vec::new();
+    be32(&mut out, (spec.paragraphs.len() * entry) as u32);
+    for (start, reference) in &spec.paragraphs {
+        be32(&mut out, *start);
+        out.extend_from_slice(&reference.to_be_bytes());
+        if entry == 8 {
+            be16(&mut out, 0);
+        }
     }
     out
 }

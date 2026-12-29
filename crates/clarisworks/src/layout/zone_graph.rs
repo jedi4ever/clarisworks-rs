@@ -75,8 +75,8 @@ impl<'a> ZoneGraph<'a> {
             .texts
             .iter()
             .flat_map(|(&id, frame)| {
-                let tokens = frame.flow.tokens.iter().map(|t| t.zone_id);
-                let sections = frame.flow.sections.iter().flat_map(|s| s.header_footer);
+                let tokens = frame.tokens.iter().filter_map(crate::Token::linked_zone);
+                let sections = frame.sections.iter().flat_map(|s| s.header_footer);
                 tokens.chain(sections).map(move |child| (id, child))
             })
             .filter(|&(_, child)| child > 0);

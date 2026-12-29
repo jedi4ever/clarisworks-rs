@@ -5,7 +5,7 @@
 
 use crate::layout::pages::common_page;
 use crate::layout::zone_graph::{Role, ZoneGraph, MAIN_ZONE};
-use crate::{GraphicObject, ObjectKind, TokenKind, ZoneKind};
+use crate::{GraphicObject, ObjectKind, ZoneKind};
 use std::collections::{HashMap, HashSet};
 
 /// Zone links nest at most this deep.
@@ -112,7 +112,7 @@ pub fn object_as_picture(graph: &ZoneGraph, sendable: &Sendable, depth: usize) -
         && sendable
             .object
             .linked_zone()
-            .map_or(true, |child| zone_as_picture(graph, child, depth))
+            .is_none_or(|child| zone_as_picture(graph, child, depth))
 }
 
 /// One section with one column and no footnote or inline-graphic token.
@@ -121,12 +121,8 @@ pub fn text_as_picture(graph: &ZoneGraph, id: u16) -> bool {
     let Some(frame) = graph.texts.get(&id) else {
         return false;
     };
-    let sections = &frame.flow.sections;
+    let sections = &frame.sections;
     let simple_sections = sections.len() <= 1 && sections.iter().all(|s| s.columns <= 1);
-    let simple_tokens = frame
-        .flow
-        .tokens
-        .iter()
-        .all(|t| !matches!(t.kind, TokenKind::Footnote | TokenKind::Graphic));
+    let simple_tokens = frame.tokens.iter().all(|t| t.linked_zone().is_none());
     simple_sections && simple_tokens
 }

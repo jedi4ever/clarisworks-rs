@@ -38,7 +38,11 @@ entry length of picture length + 5.
   with `ff`
 - offsets inside an accepted picture are not searched again
 
-## Not covered yet
+## Not covered
 
-- Bitmap zones of painting documents (`BitmapDef`, raw pixels plus a colour table).
-- Embedded EPS (one corpus file stores `%!PS-Adobe-2.0 EPSF` data where a picture would be).
+- Bitmap zones are not PICT: see [bitmaps.md](bitmaps.md) (`Document.bitmaps`).
+- Embedded EPS sits where a picture would be: see [postscript.md](postscript.md)
+  (`Document.postscript`).
+- 7 corpus PICTs (one `FontName` opcode each) do not decode with `oxideav-pict 0.0.8` and are
+  written as `.pct`: an upstream length bug, see
+  [../learnings/oxideav-pict-bug.md](../learnings/oxideav-pict-bug.md).

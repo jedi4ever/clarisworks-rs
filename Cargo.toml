@@ -1,13 +1,15 @@
 [workspace]
 resolver = "2"
-members = ["crates/clarisworks", "crates/cwk-cli", "crates/clarisworks-wasm", "crates/differential"]
+members = ["crates/clarisworks", "crates/clarisworks-pdf", "crates/cwk-cli", "crates/clarisworks-wasm", "crates/differential"]
+# fuzz/ is a separate nightly-only workspace (cargo-fuzz).
+exclude = ["fuzz"]
 
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/jedi4ever/clarisworks-rs"
-rust-version = "1.80"
+rust-version = "1.95"
 
 [workspace.dependencies]
 encoding_rs = "0.8"

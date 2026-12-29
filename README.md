@@ -18,44 +18,69 @@ and byte experiments, and every step is checked against libmwaw's output on 349 
           libmwaw mwaw2text ───┴──> differential report (reports/differential.md)
 ```
 
-## Status (v0.1, first slice)
+## Status (v0.2)
 
 | Area | State |
 |---|---|
 | Header: generation (CW1–AW6) and document kind | done |
 | Text frames: body, headers, footers, footnotes, text boxes | done |
 | Character runs (font id, face, size) | done |
-| Encodings: Mac Roman, Windows-1252, Shift-JIS (chosen by caller) | done |
+| Encodings: Mac Roman, Windows-1252, Shift-JIS (detected, or chosen by caller) | done |
+| Tokens: footnotes, mail-merge fields, page-number fields, inline graphics | done |
 | Pictures: embedded PICT and the saved preview, exported as PNG or PICT | done |
-| Footnote / field tokens, paragraph rulers, font names | next (see roadmap) |
 | Graphics zones: shapes, polygons, pictures, styles, frames; page placement; reading order | done |
 | Drawings and page layouts as SVG (`cwk svg`) | done (text wrapping estimated) |
-| Spreadsheets, databases, charts, painting bitmaps | planned |
+| Painting bitmaps (PNG) and embedded EPS (`.eps`) | done |
+| Fuzzing: cargo-fuzz target + stable mutation test | done |
+| Spreadsheets and databases: cells, formulas, saved results, fields, records, CSV export | done |
+| Page setup, font names (+ encoding hint), colours, paragraph rulers, named styles | done (model; 341/345 page setups match libmwaw) |
+| PDF rendering (`cwk pdf`, `renderPdf`): body text, headers/footers, pictures, placed frames and shapes | done (first slice) |
+| Character styles, charts, spreadsheet cell formats; tables and bitmaps in PDF | planned |
 
-Differential result on the corpus: **249 of 346 files have the same text as libmwaw**: 153 of
-154 word-processing files and 95 of 99 drawings, text boxes, headers and footers in libmwaw's
-order. See
-[reports/differential.md](reports/differential.md).
+Differential results on the corpus: **287 of 346 files have the same text as libmwaw** (all 154
+word-processing files, 95 of 99 drawings, the spreadsheet and database grids that match) — see
+[reports/differential.md](reports/differential.md) (text), [reports/tables.md](reports/tables.md)
+(CSV) and [reports/images.md](reports/images.md). Spreadsheet and database documents' text is
+their tab-separated grid.
 
 ## Quick start
 
 ```sh
 cargo build --release -p cwk-cli
 ./target/release/cwk info letter.cwk
+./target/release/cwk text letter.cwk                     # encoding detected; or --encoding mac-roman
+./target/release/cwk info letter.cwk          # kind, frames, page size, margins, fonts, rulers
 ./target/release/cwk text --encoding mac-roman letter.cwk
 ./target/release/cwk json letter.cwk
 ./target/release/cwk images --out pictures letter.cwk     # PNG; --format pict keeps the originals
 ./target/release/cwk svg --out pages letter.cwk           # one SVG per page
+./target/release/cwk table budget.cws > budget.csv        # first table as CSV; --out DIR writes all
+./target/release/cwk pdf --out letter.pdf letter.cwk      # PDF, no external programs needed
 ```
+
+`cwk table` prints the document's own spreadsheet or database as CSV: shown values (formula
+results), exact numbers, database dates as `YYYY-MM-DD`, and the real field names as the header
+line. With `--out DIR` it writes every table, including spreadsheet frames, as
+`<name>-sheet<zone>.csv` / `<name>-db<zone>.csv`. On the corpus 90 of 92 tables have the same
+cells as libmwaw's `mwaw2csv` (see [reports/tables.md](reports/tables.md)).
 
 `cwk svg` writes `<name>-page-<n>.svg`: shapes with their line and fill colours, polygons and
 curves, text frames with their text, embedded pictures as PNG.
 
 `cwk images` writes `<name>-picture-<n>.png` for every embedded picture and
 `<name>-preview.png` for the thumbnail the application saved (skip it with `--no-preview`).
+Painting bitmaps become `<name>-bitmap-<n>.png` and embedded EPS graphics
+`<name>-eps-<n>.eps` (copied unchanged).
 Pictures the PNG decoder cannot handle are written as `.pct` instead, and the output says so.
-On the corpus: 182 pictures, 175 as PNG, and every picture libmwaw extracts is found
-(see [reports/images.md](reports/images.md)).
+On the corpus: 182 pictures (175 as PNG), 594 bitmaps and 2 EPS programs; every picture libmwaw
+extracts is found (see [reports/images.md](reports/images.md)). The 7 PICT fallbacks are an
+upstream decoder bug ([docs/learnings/oxideav-pict-bug.md](docs/learnings/oxideav-pict-bug.md)).
+
+`cwk pdf` lays the document out itself (pure Rust, bundled Liberation fonts) and writes
+`<name>.pdf`, or `--out FILE`; it warns about pictures it could not decode. Pages are US
+Letter with one-inch margins and text is left-aligned until page setup and rulers are parsed
+(see [docs/specs/pdf-rendering.md](docs/specs/pdf-rendering.md)). Characters outside the
+fonts (CJK) are drawn as boxes.
 
 To extract every picture from a folder of old documents:
 
@@ -67,21 +92,31 @@ Library:
 
 ```rust
 let bytes = std::fs::read("letter.cwk")?;
-let doc = clarisworks::parse(&bytes)?;
-println!("{:?} {}", doc.header.kind, doc.plain_text(clarisworks::Encoding::MacRoman));
+let doc = clarisworks::parse(&bytes)?; // trusted input
+let doc = clarisworks::parse_with(&bytes, &clarisworks::Limits::default())?; // untrusted input
+println!("{:?} {}", doc.header.kind, doc.plain_text(doc.detect_encoding()));
 ```
 
 WebAssembly: `make wasm`, then `wasm-bindgen --target web` on
-`target/wasm32-unknown-unknown/release/clarisworks_wasm.wasm`. Exports `parseToJson(bytes)` and
-`plainText(bytes, encoding)`.
+`target/wasm32-unknown-unknown/release/clarisworks_wasm.wasm`. Exports `parseToJson(bytes)`,
+`plainText(bytes, encoding)` and `renderPdf(bytes, encoding)` (a `Uint8Array`; `encoding`:
+`auto`, `mac-roman`, `windows-1252` or `shift-jis`). With
+`renderPdf` the module is 7.5 MB (3.3 MB gzipped, mostly fonts); build with
+`--no-default-features` for the 0.26 MB parser-only module.
 
 ## Development
 
 ```sh
 make check          # all formatters, linters, the 200-line limit and every test (see Linting)
 make corpus oracle  # fetch the sample files and libmwaw's text for them (not committed)
-make differential   # compare text and pictures with libmwaw: reports/differential.md, images.md
+tools/corpus/make_csv_oracle.py  # libmwaw's CSV for every table document (corpus/oracle-csv/)
+make differential   # compare text, pictures, tables with libmwaw: reports/*.md
+make fuzz           # cargo-fuzz on parse (nightly + cargo-fuzz; docs/fuzzing.md)
 make coverage       # needs scripts/build-libmwaw-debug.sh; writes reports/coverage.md
+make deny           # licences/advisories/sources of dependencies (needs cargo-deny; deny.toml)
+make msrv           # build with the rust-version in Cargo.toml (needs rustup)
+make ksy-check      # docs/format/clarisworks.ksy vs the corpus (needs Java, Kaitai compiler, uv)
+make pdf-smoke      # renders five corpus files with cwk pdf (checks text with pdftotext)
 ```
 
 ### Linting
@@ -105,6 +140,7 @@ agents: [AGENTS.md](AGENTS.md). Decisions: [docs/adrs/](docs/adrs/README.md).
 |---|---|
 | `crates/clarisworks` | the parser library |
 | `crates/cwk-cli` | `cwk` command-line tool |
+| `crates/clarisworks-pdf` | PDF renderer: layout model, pagination, fonts (Liberation, OFL 1.1) |
 | `crates/clarisworks-wasm` | WebAssembly bindings |
 | `crates/differential` | `cwk-differential`: compares with libmwaw over the corpus |
 | `tools/corpus` | fetches the public sample files and libmwaw's text for them |
@@ -115,3 +151,5 @@ agents: [AGENTS.md](AGENTS.md). Decisions: [docs/adrs/](docs/adrs/README.md).
 ## License
 
 MIT OR Apache-2.0, at your option (see [ADR 0006](docs/adrs/0006-license-mit-or-apache.md)).
+The bundled Liberation fonts in `crates/clarisworks-pdf/fonts/` are under the SIL Open Font
+License 1.1 (licence text alongside them; [ADR 0016](docs/adrs/0016-pdf-rendering.md)).

@@ -1,4 +1,5 @@
 use super::*;
+use clarisworks::Encoding;
 
 fn strings(args: &[&str]) -> Vec<String> {
     args.iter().map(|s| (*s).to_string()).collect()
@@ -8,8 +9,16 @@ fn strings(args: &[&str]) -> Vec<String> {
 fn parses_a_command_with_an_encoding() {
     let command = parse(&strings(&["text", "--encoding", "sjis", "a.cwk"])).unwrap();
     assert_eq!(command.action, Action::Text);
-    assert_eq!(command.encoding, Encoding::ShiftJis);
+    assert_eq!(command.encoding, EncodingChoice::Fixed(Encoding::ShiftJis));
     assert_eq!(command.path, "a.cwk");
+}
+
+#[test]
+fn detects_the_encoding_unless_one_is_given() {
+    let default = parse(&strings(&["text", "a.cwk"])).unwrap();
+    assert_eq!(default.encoding, EncodingChoice::Auto);
+    let auto = parse(&strings(&["text", "--encoding", "auto", "a.cwk"])).unwrap();
+    assert_eq!(auto.encoding, EncodingChoice::Auto);
 }
 
 #[test]
@@ -52,4 +61,23 @@ fn rejects_bad_arguments() {
     assert!(parse(&strings(&["images", "--format", "gif", "a.cwk"])).is_err());
     assert!(parse(&strings(&["images", "--out"])).is_err());
     assert!(parse(&strings(&["images", "--bogus", "a.cwk"])).is_err());
+}
+
+#[test]
+fn parses_the_table_command_with_and_without_an_output_directory() {
+    let to_stdout = parse(&strings(&["table", "--encoding", "win", "a.cwk"])).unwrap();
+    assert_eq!(to_stdout.action, Action::Table);
+    assert_eq!(to_stdout.encoding, EncodingChoice::Fixed(Encoding::Windows1252));
+    assert!(!to_stdout.out_dir_given);
+    let to_dir = parse(&strings(&["table", "--out", "csv", "a.cwk"])).unwrap();
+    assert_eq!((to_dir.out_dir.as_str(), to_dir.out_dir_given), ("csv", true));
+}
+
+#[test]
+fn parses_pdf_with_an_optional_output_file() {
+    let defaults = parse(&strings(&["pdf", "a.cwk"])).unwrap();
+    assert_eq!((defaults.action, defaults.out_file), (Action::Pdf, None));
+    let custom = parse(&strings(&["pdf", "--out", "x.pdf", "--encoding", "win", "a.cwk"])).unwrap();
+    assert_eq!(custom.out_file.as_deref(), Some("x.pdf"));
+    assert_eq!(custom.encoding, EncodingChoice::Fixed(Encoding::Windows1252));
 }

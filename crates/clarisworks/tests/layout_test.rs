@@ -3,6 +3,8 @@ mod support;
 use clarisworks::{parse, ObjectKind, Rect};
 use support::graphics::{graphics_zone, record, RecordSpec};
 use support::header;
+use support::layout::{text_zone, FRAME};
+use support::styles::{document_start, PageSpec};
 
 const DRAWING: u8 = 0;
 
@@ -38,6 +40,45 @@ fn places_group_members_relative_to_the_group_and_the_margins() {
     };
     assert_eq!(rect.bounds, expected);
     assert_eq!((pages[0].width, pages[0].height), (612.0, 792.0));
+}
+
+#[test]
+fn word_processing_pages_use_the_page_setup_and_place_page_frames() {
+    let mut spec = PageSpec::letter(5);
+    spec.size = (842, 595);
+    let mut bytes = document_start(&spec);
+    bytes.extend_from_slice(&text_zone(5, 1, 0, b"body"));
+    let shape = RecordSpec::new(3, [10.0, 20.0, 40.0, 120.0]);
+    bytes.extend_from_slice(&graphics_zone(
+        5,
+        2,
+        &[record(5, &shape), group_link(7, [50.0, 20.0, 80.0, 120.0])],
+    ));
+    bytes.extend_from_slice(&text_zone(5, 7, FRAME, b"box"));
+    let doc = parse(&bytes).unwrap();
+    let pages = doc.layout();
+    assert_eq!((pages[0].width, pages[0].height), (595.0, 842.0));
+    let kinds: Vec<_> = pages[0]
+        .objects
+        .iter()
+        .map(|p| (&p.object.kind, p.bounds))
+        .collect();
+    // Margins of `PageSpec::letter`: top 72, left 54.
+    let at = |top: f32, bottom: f32| Rect {
+        left: 54.0 + 20.0,
+        top: 72.0 + top,
+        right: 54.0 + 120.0,
+        bottom: 72.0 + bottom,
+    };
+    assert!(
+        kinds.contains(&(&ObjectKind::Rectangle, at(10.0, 40.0))),
+        "{kinds:?}"
+    );
+    let frame = ObjectKind::TextFrame {
+        zone_id: 7,
+        link_index: 0,
+    };
+    assert!(kinds.contains(&(&frame, at(50.0, 80.0))), "{kinds:?}");
 }
 
 #[test]

@@ -9,27 +9,58 @@ bytes ─> parse_header ─────────────> Header { genera
                                         │
                                         ├─ read_blocks: paragraph runs, char runs, tokens,
                                         │               descriptors, chunks
-                                        ├─ parse_runs ─> Vec<CharRun>
+                                        ├─ parse_runs ─> Vec<CharRun> (invalid: kept empty)
+                                        ├─ parse_tokens + field names ─> Vec<Token>
                                         └─ join chunks, drop final NUL ─> TextFrame.text (raw bytes)
+
+   └──> header area: DocHeader, print record (scan), DocInfo ──> PageSetup
+   └──> end table ─> STYL zone lists (v4–6) / header ruler list + FNTM zone (v1–3)
+                       ─> fonts, rulers, StyleSheet; paragraph runs get ruler_id
 
    └──> every 32-bit length followed by PICT data ──> parse_picture (validate, else skip)
                                         └─ Picture { kind: Embedded | Preview, version, frame, data }
+   └──> DSET zones of kind 4 ──> zone header, colour map, pixel block (depth from length)
+                                        └─ Bitmap { width, height, bits_per_pixel, palette, pixels } ─> to_rgba
+   └──> length + "%!PS-Adobe-… EPSF-" ──> PostScript { offset, data } ─> bounding_box
 
    └──> "DSET" kind 0 with exact sizes ──> parse_graphics_zone ─> GraphicsZone { objects }
                                         ├─ object records: kind, bounds, style, zone links
                                         └─ data after the zone: polygon points, PICT offsets
+   └──> every "CTAB" tag ──> parse_cell_table: COLM per column, CHNK per 64 rows (validate, else skip)
+                                        ├─ owner = last spreadsheet/database DSET before it
+                                        ├─ spreadsheet: parse_sheet_cell ─> Cell { row, column, value }
+                                        │     formula tokens ─> Expr ─> "=A1+B2" text, saved result kept
+                                        └─ database: field directory after the DSET, field blocks,
+                                              parse_db_value per cell ─> records[row][field]
 
-Document { header, text_frames, pictures, graphics, page_setup }
-   ├─ layout::ZoneGraph (links, roots, roles) ─> text_reading_order ─> plain_text(encoding)
-   ├─ layout() ─> pages of placed objects (absolute points) ─> cwk svg
+Document { header, text_frames, pictures, graphics, bitmaps, postscript, spreadsheets, databases,
+           page, fonts, rulers, styles }
+   ├─ layout::ZoneGraph (links, roots, roles) ─> text_reading_order ─> TextPiece list
+   │     ─> detect_encoding() ─> plain_text(encoding)   (headers, frames, body, footnotes [n],
+   │                                                     «fields», inline text boxes; tables as
+   │                                                     tab-separated rows)
+   ├─ layout() ─> pages of placed objects (absolute points, Document.page) ─> cwk svg, cwk pdf
                                            ─> cwk images: PNG via oxideav-pict, else .pct
                                  ─> serde JSON               (cwk json, parseToJson)
+                                 ─> clarisworks-pdf          (cwk pdf, renderPdf)
+```
+
+PDF (`crates/clarisworks-pdf`, [specs/pdf-rendering.md](specs/pdf-rendering.md)):
+
+```text
+Document ─> reading_order ─> FlowDoc (paragraphs, media, notes, warnings)
+         ─> layout: line breaking + pagination, plus hooks (frames, tables, bitmaps,
+            header/footer) ─> RenderPage { size, items }
+         ─> pdf_writer (krilla, subset Liberation fonts) ─> PDF bytes
 ```
 
 - `byte_reader.rs`: every read is bounds-checked and returns `Option`; the parser cannot panic
   on truncated or hostile input (tested by truncating fixtures at every length).
 - Text stays as raw bytes in the model; decoding happens on output with a caller-chosen
-  `Encoding` (ADR 0007).
+  `Encoding` (ADR 0007), by default the one `detect_encoding` guesses (ADR 0010).
+- `plain_text` follows libmwaw's reading order: footnote `[n]` markers with the note after the
+  paragraph, merge fields as `«name»`, and the text boxes of inline graphics that libmwaw
+  does not draw as pictures (ADR 0009, `docs/format/text-tokens.md`).
 - Frames are found by scanning, not by walking the zone list (ADR 0005). File order is kept.
 - Graphics zones are found the same way; the zone graph built from their links decides the
   reading order (libmwaw's send order, ADR 0014) and the page placement used by `cwk svg`.
@@ -41,8 +72,13 @@ Document { header, text_frames, pictures, graphics, page_setup }
 make corpus  ─> corpus/files/<source>/<file>          (349 public sample files)
 make oracle  ─> corpus/oracle/<source>/<file>.txt     (libmwaw mwaw2text)
 make image-oracle ─> corpus/oracle-images/            (pictures libmwaw's debug build dumps)
+tools/corpus/make_csv_oracle.py ─> corpus/oracle-csv/  (libmwaw mwaw2csv for tables)
 make differential ─> reports/differential.md          (verdict per file, per kind)
                   ─> reports/images.md                (pictures: both / only libmwaw / only us)
+                  ─> reports/encodings.md             (detected encodings vs reports/encodings-expected.txt)
+                  ─> reports/tables.md                (cwk table CSV vs mwaw2csv, cell by cell)
+make page-oracle  ─> corpus/oracle-pages/             (libmwaw's first page span, points)
+                  ─> reports/pages.md                 (page size and margins, when the page oracle exists)
 make coverage     ─> reports/coverage.md              (what libmwaw itself explains)
 ```
 
@@ -54,7 +90,18 @@ type: that ranking is the to-do list for reverse engineering.
 ## Data formats
 
 - `cwk json` / `parseToJson`: `{ header: { generation, generation_byte, kind }, text_frames:
-  [ { offset, zone_id, position, text: [bytes], runs: [ { start, font_id, face, size } ] } ] }`.
+  [ { offset, zone_id, position, text: [bytes], runs: [ { start, font_id, face, size } ],
+  tokens: [ { position, kind, offset } ], sections, paragraphs } ], graphics: [ { offset,
+  zone_id, objects: [ { bounds, kind, style, .. } ] } ], page, fonts, rulers, styles,
+  pictures: [ … ] }`.
+  `text` is a byte array on purpose (no lossy decoding). `spreadsheets: [ { zone_id, cells:
+  [ { row, column, value } ] } ]` and `databases: [ { zone_id, fields: [ { name, kind, .. } ],
+  records } ]`; values are tagged (`Number { value, raw }`, `Text`, `Formula { tokens, expr,
+  text, cached }`, `Blank`, ..).
+- Oracle CSV: libmwaw's `mwaw2csv` output; its header line is `Col1..N`, not field names.
+  [ { offset, zone_id, position, text: [bytes], runs: [ { start, font_id, face, size, color },
+  … ], paragraphs: [ { start, style_ref, ruler_id } ] } ], pictures, page, fonts, rulers,
+  styles }`. Distances are in points as stored (ADR 0013).
   `text` is a byte array on purpose (no lossy decoding).
 - Oracle files: libmwaw's UTF-8 text, one file per corpus file.
 
@@ -62,17 +109,35 @@ type: that ranking is the to-do list for reverse engineering.
 
 - `cwk text` prints nothing: the document has no body frame (letterheads, drawings). `cwk info`
   lists the frames that were found; `cwk json` shows their text.
+- Garbled accents: detection guessed wrong; force `--encoding mac-roman`, `windows-1252` or
+  `shift-jis`.
 - Garbled accents: try `--encoding windows-1252` (Windows files) or `shift-jis` (Japanese).
+- `cwk pdf` prints `warning: picture N ... could not be decoded`: the PICT uses an opcode
+  `oxideav-pict` rejects; the PDF shows a grey frame there. `cwk images --format pict` keeps
+  the original.
 - Differential run fails with "no corpus": run `make corpus oracle` (needs `mwaw2text`, Debian
   package `libmwaw-tools`).
 
-## Limits (v0.1)
+## Limits (v0.2)
 
 - `plain_text` copies libmwaw: text that libmwaw draws into generated pictures (groups of
   frames on one page) is left out; `layout()` still has it.
 - `cwk svg` wraps text with an estimated glyph width and one font size per frame; painting
   bitmaps, spreadsheet and chart frames are placeholders.
+- 7 corpus pictures do not decode to PNG (an `oxideav-pict` bug, written as `.pct`); EPS is
+  exported as-is, not rasterised.
+- Robustness: `make check` runs a deterministic mutation test; `make fuzz` runs cargo-fuzz
+  (nightly). See [fuzzing.md](fuzzing.md).
+- Page-number, date and time fields print nothing (as in libmwaw's text output).
+- Spreadsheet cell formats (currency, date, time display) are not applied: such cells show
+  as numbers. Formulas are decoded but not evaluated; the saved result is shown. Database
+  layouts, summaries and the stored record order are not used.
 - Painting bitmaps and embedded EPS are not extracted yet; 7 corpus pictures do not decode to
   PNG (written as `.pct`).
+- PDF pages are US Letter with one-inch margins, left-aligned serif text and no text boxes
+  until page setup, rulers, font names and frame placement are wired into
+  `clarisworks-pdf/src/build/hooks.rs`. CJK text is drawn as boxes (no CJK font bundled).
 - Tokens (footnotes, mail-merge fields, page numbers), paragraph rulers, font names, styles,
-  spreadsheets, databases and charts are not decoded yet (see roadmap).
+  charts are not decoded yet (see roadmap).
+- Page setup, font names, colours, paragraph rulers and named styles are decoded (ADR 0013);
+  character styles (`CHAR`) and list levels are not.

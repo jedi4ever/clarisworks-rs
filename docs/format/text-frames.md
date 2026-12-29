@@ -34,18 +34,24 @@ Child entries (one per column/page) sit in the last *N* × 24 / 28 / 30 bytes of
 Each block is a 32-bit length followed by that many bytes; a zero length is an empty block.
 
 1. paragraph runs: 6 bytes each (v1) or 8 (later): start u32, ruler/style id i16, flags i16
+   (decoded into `TextFrame.paragraphs`, see [styles.md](styles.md))
 2. character runs (below)
-3. tokens (footnotes, fields, page numbers): not decoded yet
+3. tokens (footnotes, fields, page numbers, inline graphics; [text-tokens.md](text-tokens.md)),
+   followed by one name block per field token
 4. chunk descriptors: exactly 10 × chunk count bytes: logical offset u32, length u16, 4 unknown bytes
 5. … one block per chunk with the text bytes
 
 ## Validation used by the parser
 
-All must hold or the candidate is skipped (ADR 0005):
+All must hold or the candidate is skipped (ADR 0005), except where noted:
 
 - zone kind byte is 1 and the zone fits in the file, size ≥ 30
 - every block length fits in the file
-- character-run block length is a multiple of the entry size, run starts never decrease
+- character-run block length is a multiple of the entry size, run starts never decrease;
+  **if not, the frame is kept with no runs** (libmwaw prints those texts; corpus: 23 zones in
+  14 files, e.g. `_Invitation Index` has runs starting at 1 then 0)
+- token block length is a multiple of the token entry size; if not, the frame is kept with no
+  tokens
 - descriptor block is exactly 10 × chunk count; logical offsets advance by the previous length
 - each chunk's length equals its descriptor's
 - joined chunks = character count + 1, and the last byte is NUL (removed). **corpus:** holds for

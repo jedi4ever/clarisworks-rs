@@ -1,8 +1,11 @@
 //! What each command prints.
 
 use crate::args::{Action, Command};
+use crate::bitmap_export::{describe_bitmap, describe_postscript, export_bitmaps};
 use crate::image_export::{export, file_stem};
-use clarisworks::{parse, Document};
+use crate::pdf_export::export_pdf;
+use crate::table_export::tables;
+use clarisworks::{font_encoding, parse, Document, Encoding, FontEncoding};
 use std::fmt::Write;
 use std::path::Path;
 
@@ -11,10 +14,12 @@ pub fn run(command: &Command) -> Result<String, String> {
     let doc = parse(&bytes).map_err(|e| format!("{}: {e}", command.path))?;
     Ok(match command.action {
         Action::Info => info(&doc),
-        Action::Text => format!("{}\n", doc.plain_text(command.encoding)),
+        Action::Text => format!("{}\n", doc.plain_text(command.encoding.resolve(&doc))),
         Action::Json => json(&doc)?,
         Action::Images => images(&doc, command)?,
         Action::Svg => svg(&doc, command)?,
+        Action::Table => tables(&doc, command)?,
+        Action::Pdf => export_pdf(&doc, command)?,
     })
 }
 
@@ -37,6 +42,13 @@ fn info(doc: &Document) -> String {
             frame.runs.len()
         );
     }
+    let _ = writeln!(
+        out,
+        "spreadsheets: {}\ndatabases: {}",
+        doc.spreadsheets.len(),
+        doc.databases.len()
+    );
+    out.push_str(&page_and_styles(doc));
     let _ = writeln!(out, "pictures: {}", doc.pictures.len());
     for picture in &doc.pictures {
         let _ = writeln!(
@@ -50,19 +62,79 @@ fn info(doc: &Document) -> String {
             picture.data.len()
         );
     }
+    let _ = writeln!(out, "bitmaps: {}", doc.bitmaps.len());
+    for bitmap in &doc.bitmaps {
+        let _ = writeln!(out, "  {}", describe_bitmap(bitmap));
+    }
+    let _ = writeln!(out, "postscript: {}", doc.postscript.len());
+    for program in &doc.postscript {
+        let _ = writeln!(
+            out,
+            "  {}: {} bytes",
+            describe_postscript(program),
+            program.data.len()
+        );
+    }
+    out
+}
+
+/// Page size, margins, header/footer zones, fonts, ruler and style counts.
+fn page_and_styles(doc: &Document) -> String {
+    let mut out = String::new();
+    match &doc.page {
+        Some(page) => {
+            let m = page.margins;
+            let _ = writeln!(
+                out,
+                "page: {} x {} pt, margins top {} left {} bottom {} right {}",
+                page.width_pt, page.height_pt, m.top, m.left, m.bottom, m.right
+            );
+            let zone = |id: Option<u16>| id.map_or("none".to_string(), |id| format!("zone {id}"));
+            let count = |n: Option<u16>| n.map_or("?".to_string(), |n| n.to_string());
+            let _ = writeln!(
+                out,
+                "  header: {}, footer: {}, pages: {} across x {} down",
+                zone(page.header_zone),
+                zone(page.footer_zone),
+                count(page.pages_across),
+                count(page.pages_down)
+            );
+        }
+        None => out.push_str("page: unknown\n"),
+    }
+    let _ = writeln!(out, "fonts: {}", doc.fonts.len());
+    for (index, font) in doc.fonts.iter().enumerate() {
+        let encoding = font_encoding(font.id, Some(&font.name));
+        let name = match encoding {
+            FontEncoding::Japanese => Encoding::ShiftJis.decode(&font.name),
+            _ => Encoding::MacRoman.decode(&font.name),
+        };
+        let note = match encoding {
+            FontEncoding::Roman => String::new(),
+            other => format!(", {other:?} encoding"),
+        };
+        let _ = writeln!(
+            out,
+            "  {index}: {name} (font number {}, script {}{note})",
+            font.id, font.script
+        );
+    }
+    let named = doc.styles.names.len();
+    let _ = writeln!(out, "rulers: {}\nnamed styles: {named}", doc.rulers.len());
     out
 }
 
 fn images(doc: &Document, command: &Command) -> Result<String, String> {
     let out_dir = Path::new(&command.out_dir);
     let stem = file_stem(Path::new(&command.path));
-    let written = export(
+    let mut written = export(
         &doc.pictures,
         &stem,
         out_dir,
         command.image_format,
         command.include_preview,
     )?;
+    written.extend(export_bitmaps(&doc.bitmaps, &doc.postscript, &stem, out_dir)?);
     if written.is_empty() {
         return Ok("no pictures found\n".into());
     }
@@ -81,7 +153,7 @@ fn images(doc: &Document, command: &Command) -> Result<String, String> {
 fn svg(doc: &Document, command: &Command) -> Result<String, String> {
     let out_dir = Path::new(&command.out_dir);
     let stem = file_stem(Path::new(&command.path));
-    let names = crate::svg::write_pages(doc, &stem, out_dir, command.encoding)?;
+    let names = crate::svg::write_pages(doc, &stem, out_dir, command.encoding.resolve(doc))?;
     let mut out = String::new();
     for name in names {
         let _ = writeln!(out, "wrote {}", out_dir.join(name).display());

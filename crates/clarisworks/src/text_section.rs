@@ -1,33 +1,12 @@
-//! What a text zone holds besides characters: tokens (footnotes, inline
-//! graphics, page numbers, fields) and sections with their column counts.
-//! Facts: libmwaw `ClarisWksText::readTokens`, `readTextSection`; see
+//! The section block of a text zone (after the text chunks): where each
+//! section starts, its column count and its header/footer zones.
+//! Facts: libmwaw `ClarisWksText::readTextSection`; see
 //! `docs/format/graphics.md` ("Text zones as frames").
 
 use crate::byte_reader::ByteReader;
-use crate::text_blocks::{read_block, Block};
+use crate::text_blocks::read_block;
 use crate::Generation;
 use serde::Serialize;
-
-/// The kind word of a token.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-pub enum TokenKind {
-    Footnote,
-    /// An inline graphic; `zone_id` names the zone shown in the text.
-    Graphic,
-    PageNumber,
-    Field,
-    Unknown(i16),
-}
-
-/// One token of a text zone.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-pub struct TextToken {
-    /// Character position of the token in the text.
-    pub position: u32,
-    pub kind: TokenKind,
-    /// Zone shown by the token (footnote text, inline graphic), 0 if none.
-    pub zone_id: u16,
-}
 
 /// One section of a text zone.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -45,14 +24,6 @@ pub struct TextSection {
     pub header_footer: [u16; 4],
 }
 
-/// Tokens and sections of a text zone.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
-pub struct TextFlow {
-    pub tokens: Vec<TextToken>,
-    /// Sections (empty when the zone stores none).
-    pub sections: Vec<TextSection>,
-}
-
 const SECTION_RECORD_SIZE_V4: usize = 0x4e;
 const SECTION_RECORD_MIN_OLD: usize = 60;
 /// Field offsets inside a section record.
@@ -64,46 +35,11 @@ mod section {
     pub const HEADER_FOOTER: usize = 62;
 }
 
-/// Reads the token block body and the section block at `after_chunks`.
+/// The sections stored at `offset` (right after the last text chunk);
+/// empty when the block is empty, missing or does not validate.
 #[must_use]
-pub fn parse_text_flow(
-    reader: &ByteReader,
-    tokens: &Block,
-    after_chunks: usize,
-    generation: Generation,
-) -> TextFlow {
-    TextFlow {
-        tokens: parse_tokens(tokens.body, generation).unwrap_or_default(),
-        sections: parse_sections(reader, after_chunks, generation).unwrap_or_default(),
-    }
-}
-
-fn parse_tokens(body: &[u8], generation: Generation) -> Option<Vec<TextToken>> {
-    let size = if generation == Generation::AppleWorks6 {
-        36
-    } else {
-        32
-    };
-    if body.len() % size != 0 {
-        return None;
-    }
-    let reader = ByteReader::new(body);
-    (0..body.len() / size)
-        .map(|i| {
-            let at = i * size;
-            Some(TextToken {
-                position: reader.u32_at(at)?,
-                kind: match reader.i16_at(at + 4)? {
-                    0 => TokenKind::Footnote,
-                    1 => TokenKind::Graphic,
-                    2 => TokenKind::PageNumber,
-                    3 => TokenKind::Field,
-                    other => TokenKind::Unknown(other),
-                },
-                zone_id: reader.u16_at(at + 8)?,
-            })
-        })
-        .collect()
+pub fn parse_text_sections(reader: &ByteReader, offset: usize, generation: Generation) -> Vec<TextSection> {
+    parse_sections(reader, offset, generation).unwrap_or_default()
 }
 
 /// A struct block: count, …, record size, header size; generation 1 has none.
@@ -157,25 +93,28 @@ mod tests {
     use super::*;
 
     #[test]
-    fn reads_tokens_and_section_columns() {
-        let mut token = vec![0, 0, 0, 5, 0, 1, 0, 0, 0, 9];
-        token.resize(32, 0);
-        let flow_tokens = parse_tokens(&token, Generation::ClarisWorks5).unwrap();
-        assert_eq!(flow_tokens[0].kind, TokenKind::Graphic);
-        assert_eq!((flow_tokens[0].position, flow_tokens[0].zone_id), (5, 9));
-        assert!(parse_tokens(&token[..31], Generation::ClarisWorks5).is_none());
-
+    fn reads_section_columns_and_header_footer_zones() {
         let mut section = vec![0, 0, 0, 0x5a, 0, 1, 0xff, 0xff, 0, 0, 0, 0x4e, 0, 0, 0, 1];
         section.resize(4 + 12 + 0x4e, 0);
         let record = 4 + 12;
         section[record + 12..record + 14].copy_from_slice(&[0, 2]);
         section[record + 70..record + 74].copy_from_slice(&[0, 0, 0, 7]);
         let reader = ByteReader::new(&section);
-        let sections = parse_sections(&reader, 0, Generation::ClarisWorks5).unwrap();
+        let sections = parse_text_sections(&reader, 0, Generation::ClarisWorks5);
         assert_eq!(
             (sections[0].columns, sections[0].header_footer),
             (2, [0, 0, 7, 0])
         );
-        assert_eq!(parse_sections(&reader, 0, Generation::ClarisWorks1), None);
+        assert_eq!(
+            parse_text_sections(&reader, 0, Generation::ClarisWorks1),
+            Vec::<TextSection>::new()
+        );
+        for len in 0..section.len() {
+            let cut = ByteReader::new(&section[..len]);
+            assert_eq!(
+                parse_text_sections(&cut, 0, Generation::ClarisWorks5),
+                Vec::<TextSection>::new()
+            );
+        }
     }
 }

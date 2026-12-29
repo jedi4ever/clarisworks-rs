@@ -28,6 +28,8 @@ pub(super) struct Sender<'g, 'a> {
     pub active: HashSet<u16>,
     /// Footnotes numbered so far.
     pub notes: u32,
+    /// Inline graphics and notes being sent (their text runs on, no line break).
+    pub inline: usize,
 }
 
 impl Sender<'_, '_> {
@@ -39,7 +41,13 @@ impl Sender<'_, '_> {
                 continue;
             }
             if let Some(frame) = self.graph.texts.get(&next) {
-                todo.extend(frame.flow.tokens.iter().map(|t| t.zone_id).filter(|&z| z > 0));
+                todo.extend(
+                    frame
+                        .tokens
+                        .iter()
+                        .filter_map(crate::Token::linked_zone)
+                        .filter(|&z| z > 0),
+                );
             } else {
                 let shown = zones_to_send(self.graph, next).0;
                 todo.extend(shown.iter().filter_map(|s| s.object.linked_zone()));
@@ -146,6 +154,7 @@ pub fn text_reading_order(doc: &Document) -> Vec<TextPiece> {
         consumed: HashSet::new(),
         active: HashSet::new(),
         notes: 0,
+        inline: 0,
     };
     let word_processing = doc.header.kind == DocumentKind::WordProcessing;
     if let Some(master) = graph.master {

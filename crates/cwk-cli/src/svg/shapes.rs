@@ -27,8 +27,8 @@ fn rotation(placed: &PlacedObject) -> String {
         0 => String::new(),
         degrees => format!(
             " transform=\"rotate({degrees} {} {})\"",
-            (b.left + b.right) / 2.0,
-            (b.top + b.bottom) / 2.0
+            f32::midpoint(b.left, b.right),
+            f32::midpoint(b.top, b.bottom)
         ),
     }
 }
@@ -57,8 +57,8 @@ pub fn shape(placed: &PlacedObject, out: &mut String) {
         } => rect(b, *corner_width, *corner_height),
         ObjectKind::Oval => format!(
             "<ellipse cx=\"{}\" cy=\"{}\" rx=\"{}\" ry=\"{}\"",
-            (b.left + b.right) / 2.0,
-            (b.top + b.bottom) / 2.0,
+            f32::midpoint(b.left, b.right),
+            f32::midpoint(b.top, b.bottom),
             b.width() / 2.0,
             b.height() / 2.0
         ),
@@ -101,8 +101,8 @@ fn rect(b: Rect, rx: f32, ry: f32) -> String {
 /// A pie wedge: QuickDraw angles run clockwise from 12 o'clock.
 fn arc_path(b: Rect, start: i16, sweep: i16) -> String {
     let (cx, cy, rx, ry) = (
-        (b.left + b.right) / 2.0,
-        (b.top + b.bottom) / 2.0,
+        f32::midpoint(b.left, b.right),
+        f32::midpoint(b.top, b.bottom),
         b.width() / 2.0,
         b.height() / 2.0,
     );

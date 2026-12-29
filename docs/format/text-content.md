@@ -1,16 +1,17 @@
 # Control bytes inside text
 
-From libmwaw `ClarisWksText::sendText`; how `plain_text.rs` renders them.
+From libmwaw `ClarisWksText::sendText`; how `plain_text.rs` renders them. A byte that
+carries a token ([text-tokens.md](text-tokens.md)) is rendered from the token instead.
 
 | Byte | Meaning | Plain text |
 |---|---|---|
 | 0x00 | end of text (only as the final byte) | removed |
 | 0x01 | column break | removed |
-| 0x02 | footnote anchor (token) | removed |
-| 0x03 | graphic anchor (token) | removed |
+| 0x02 | footnote anchor (token) | `[n]`, note text after the paragraph |
+| 0x03 | graphic anchor (token) | text of its text boxes, or nothing |
 | 0x04 | date field | removed |
 | 0x05 | time field | removed |
-| 0x06 | page-number field | removed |
+| 0x06 | page-number field, or a merge field (token) | removed; merge field `«name»` |
 | 0x07 | footnote index | removed |
 | 0x08 | optional hyphen | removed |
 | 0x09 | tab | tab |
@@ -19,4 +20,3 @@ From libmwaw `ClarisWksText::sendText`; how `plain_text.rs` renders them.
 | 0x0c | section break | removed |
 | 0x0d | end of paragraph; the final one is dropped | newline |
 
-Fields and anchors will become model nodes when the token block is decoded (roadmap 0.2).

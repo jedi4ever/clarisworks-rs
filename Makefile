@@ -1,7 +1,7 @@
 # One entry point for every gate. `make check` is what the hooks run.
 PYTHON ?= /usr/bin/python3
 
-.PHONY: check fmt lint lint-md lint-python lint-shell image-oracle test test-python file-size wasm wasm-smoke corpus oracle differential coverage
+.PHONY: check fmt lint lint-md lint-python lint-shell image-oracle oracle test test-python file-size wasm wasm-smoke corpus differential coverage fuzz pdf-smoke page-oracle
 
 check: fmt lint lint-md lint-python lint-shell file-size test test-python
 
@@ -41,6 +41,10 @@ wasm-smoke: wasm
 	wasm-bindgen --target nodejs --out-dir target/wasm-node target/wasm32-unknown-unknown/release/clarisworks_wasm.wasm
 	node tools/wasm/smoke.cjs $(CURDIR)/target/wasm-node/clarisworks_wasm.js
 
+# Renders a few corpus files to PDF (skipped without the corpus).
+pdf-smoke:
+	scripts/pdf-smoke.sh
+
 # Corpus and oracle (third-party files, never committed).
 corpus:
 	$(PYTHON) tools/corpus/fetch_corpus.py corpus
@@ -49,6 +53,9 @@ oracle:
 	$(PYTHON) tools/corpus/make_oracle.py corpus
 
 # Pictures libmwaw extracts (needs scripts/build-libmwaw-debug.sh).
+page-oracle:
+	$(PYTHON) tools/corpus/make_page_oracle.py corpus
+
 image-oracle:
 	$(PYTHON) tools/corpus/make_image_oracle.py corpus
 
@@ -57,3 +64,28 @@ differential:
 
 coverage:
 	$(PYTHON) tools/coverage/coverage_report.py
+
+# Optional gates that need extra tools (ADR 0017); not part of `make check`.
+MSRV := $(shell sed -n 's/^rust-version = "\(.*\)"/\1/p' Cargo.toml)
+KSC ?= kaitai-struct-compiler
+.PHONY: deny msrv ksy-check
+
+# Licences, advisories, sources (config: deny.toml). Needs `cargo install cargo-deny`.
+deny:
+	cargo deny check
+
+# Builds with the oldest Rust the workspace claims (rust-version in Cargo.toml).
+msrv:
+	rustup toolchain install $(MSRV) --profile minimal
+	cargo +$(MSRV) check --workspace --all-targets
+
+# The Kaitai spec docs/format/clarisworks.ksy against the corpus and our parser.
+# Needs Java + the Kaitai Struct compiler (KSC=path) and uv.
+ksy-check:
+	cargo build --quiet --release -p cwk-cli
+	KSC=$(KSC) uv run --no-project --quiet --with 'kaitaistruct==0.11' python tools/spec/check_ksy.py corpus
+# Coverage-guided fuzzing of clarisworks::parse (needs nightly + cargo-fuzz, see
+# docs/fuzzing.md). FUZZ_SECONDS bounds the run; crashes land in fuzz/artifacts/.
+FUZZ_SECONDS ?= 300
+fuzz:
+	cd fuzz && cargo +nightly fuzz run parse -- -max_total_time=$(FUZZ_SECONDS) -max_len=131072 -rss_limit_mb=2048 -timeout=10

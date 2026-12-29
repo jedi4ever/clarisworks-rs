@@ -16,12 +16,17 @@ pub enum TextPiece {
     Zone { zone_id: u16, range: Range<usize> },
     /// Text the converter adds (footnote marks).
     Literal(String),
+    /// A mail-merge field's name (document encoding), printed `«name»`.
+    Field(Vec<u8>),
+    /// A line break between zones sent one after the other (collapses
+    /// with a line break already there; none inside inline graphics).
+    Break,
 }
 
 const PARAGRAPH_END: u8 = b'\r';
 
 impl Sender<'_, '_> {
-    /// Gives the text of zone `id`, with its inline zones and footnotes.
+    /// Gives the text of zone `id`, with its inline zones, footnotes and fields.
     pub fn emit(&mut self, id: u16) {
         let Some(frame) = self.graph.texts.get(&id) else {
             return;
@@ -29,8 +34,11 @@ impl Sender<'_, '_> {
         if !self.consumed.insert(id) {
             return;
         }
+        if self.inline == 0 {
+            self.order.push(TextPiece::Break);
+        }
         let text = &frame.text;
-        let mut tokens: Vec<_> = frame.flow.tokens.iter().collect();
+        let mut tokens: Vec<_> = frame.tokens.iter().collect();
         tokens.sort_by_key(|t| t.position);
         let mut cursor = 0;
         let mut pending: Vec<(u32, u16)> = Vec::new();
@@ -44,21 +52,27 @@ impl Sender<'_, '_> {
                 range: cursor..at,
             });
             cursor = at;
-            match token.kind {
-                TokenKind::Graphic if self.graph.groups.contains_key(&token.zone_id) => {
-                    if group_as_picture(self.graph, token.zone_id, 0) {
-                        self.consume(token.zone_id);
+            self.inline += 1;
+            match &token.kind {
+                TokenKind::Graphic { zone_id } if self.graph.groups.contains_key(zone_id) => {
+                    if group_as_picture(self.graph, *zone_id, 0) {
+                        self.consume(*zone_id);
                     } else {
-                        self.send_group(token.zone_id, 1);
+                        self.send_group(*zone_id, 1);
                     }
                 }
-                TokenKind::Footnote if self.graph.texts.contains_key(&token.zone_id) => {
+                TokenKind::Graphic { zone_id } if self.graph.texts.contains_key(zone_id) => {
+                    self.emit(*zone_id);
+                }
+                TokenKind::Footnote { zone_id } if self.graph.texts.contains_key(zone_id) => {
                     self.notes += 1;
                     self.order.push(TextPiece::Literal(format!("[{}]", self.notes)));
-                    pending.push((self.notes, token.zone_id));
+                    pending.push((self.notes, *zone_id));
                 }
+                TokenKind::Field { name } => self.order.push(TextPiece::Field(name.clone())),
                 _ => {}
             }
+            self.inline -= 1;
         }
         cursor = self.flush_notes(id, text, cursor, text.len(), &mut pending);
         self.order.push(TextPiece::Zone {
@@ -94,9 +108,16 @@ impl Sender<'_, '_> {
     }
 
     fn write_notes(&mut self, pending: &mut Vec<(u32, u16)>) {
-        for (number, zone) in std::mem::take(pending) {
-            self.order.push(TextPiece::Literal(format!("[{number}]")));
-            self.emit(zone);
+        if pending.is_empty() {
+            return;
         }
+        for (number, zone) in std::mem::take(pending) {
+            self.order.push(TextPiece::Break);
+            self.order.push(TextPiece::Literal(format!("[{number}] ")));
+            self.inline += 1;
+            self.emit(zone);
+            self.inline -= 1;
+        }
+        self.order.push(TextPiece::Break);
     }
 }

@@ -12,7 +12,7 @@ use crate::FramePosition;
 /// has no sections (then the header/footer typed text zones are used).
 #[must_use]
 pub fn first_span_header_footer(graph: &ZoneGraph) -> Option<Vec<u16>> {
-    let sections = &graph.texts.get(&MAIN_ZONE)?.flow.sections;
+    let sections = &graph.texts.get(&MAIN_ZONE)?.sections;
     sections.first()?;
     let mut index = 0;
     let section = loop {

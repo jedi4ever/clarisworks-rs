@@ -1,0 +1,134 @@
+//! Resource limits for untrusted input (ADR 0017).
+//!
+//! The chained checks of ADR 0005 keep false frames out, but a hostile file can still make an
+//! honest scan expensive: a text chunk may itself hold a valid `DSET` frame, so nested frames
+//! copy the same bytes once per level (quadratic memory and time). [`Limits`] bounds the input
+//! size, the number of structures kept and the text copied in total; [`crate::parse_with`]
+//! applies them. The defaults sit far above anything in the sample corpus (largest file
+//! 1.2 MB) and in the range other readers use (`docs/learnings/other-repos.md`).
+
+use std::fmt;
+
+/// Caps applied by [`crate::parse_with`]. Start from [`Limits::default`] and set fields; the
+/// struct is `non_exhaustive` so new caps can be added without breaking callers.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct Limits {
+    /// Largest input accepted, in bytes. Default 64 MiB.
+    pub max_file_bytes: usize,
+    /// Most text frames kept. Default 4096.
+    pub max_text_frames: usize,
+    /// Most text bytes copied out of all frames together. Default 16 MiB.
+    pub max_text_bytes: usize,
+    /// Most pictures kept. Default 4096.
+    pub max_pictures: usize,
+    /// Most graphic objects kept, over all graphics zones together. Default 262144.
+    pub max_graphic_objects: usize,
+}
+
+impl Default for Limits {
+    fn default() -> Self {
+        Limits {
+            max_file_bytes: 64 << 20,
+            max_text_frames: 4096,
+            max_text_bytes: 16 << 20,
+            max_pictures: 4096,
+            max_graphic_objects: 1 << 18,
+        }
+    }
+}
+
+impl Limits {
+    /// No caps at all: the behaviour of [`crate::parse`]. Only for trusted input.
+    #[must_use]
+    pub fn unlimited() -> Self {
+        Limits {
+            max_file_bytes: usize::MAX,
+            max_text_frames: usize::MAX,
+            max_text_bytes: usize::MAX,
+            max_pictures: usize::MAX,
+            max_graphic_objects: usize::MAX,
+        }
+    }
+
+    /// The cap for one kind of resource.
+    #[must_use]
+    pub fn limit(&self, kind: LimitKind) -> usize {
+        match kind {
+            LimitKind::FileBytes => self.max_file_bytes,
+            LimitKind::TextFrames => self.max_text_frames,
+            LimitKind::TextBytes => self.max_text_bytes,
+            LimitKind::Pictures => self.max_pictures,
+            LimitKind::GraphicObjects => self.max_graphic_objects,
+        }
+    }
+
+    /// `Ok` while `reached` stays within the cap for `kind`.
+    ///
+    /// # Errors
+    ///
+    /// [`LimitExceeded`] naming the kind, the cap and the value reached.
+    pub fn check(&self, kind: LimitKind, reached: usize) -> Result<(), LimitExceeded> {
+        let limit = self.limit(kind);
+        if reached > limit {
+            return Err(LimitExceeded { kind, limit, reached });
+        }
+        Ok(())
+    }
+}
+
+/// The resource a [`Limits`] field caps.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LimitKind {
+    FileBytes,
+    TextFrames,
+    TextBytes,
+    Pictures,
+    GraphicObjects,
+}
+
+/// A cap was passed: which one, its value, and the value reached.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LimitExceeded {
+    pub kind: LimitKind,
+    pub limit: usize,
+    pub reached: usize,
+}
+
+impl fmt::Display for LimitExceeded {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let what = match self.kind {
+            LimitKind::FileBytes => "file too large",
+            LimitKind::TextFrames => "too many text frames",
+            LimitKind::TextBytes => "too much text",
+            LimitKind::Pictures => "too many pictures",
+            LimitKind::GraphicObjects => "too many graphic objects",
+        };
+        write!(f, "{what}: limit {}, reached {}", self.limit, self.reached)
+    }
+}
+
+impl std::error::Error for LimitExceeded {}
+
+#[cfg(test)]
+mod tests {
+    use super::{LimitKind, Limits};
+
+    #[test]
+    fn check_allows_the_limit_itself_and_refuses_one_more() {
+        let limits = Limits {
+            max_pictures: 2,
+            ..Limits::default()
+        };
+        assert!(limits.check(LimitKind::Pictures, 2).is_ok());
+        let err = limits.check(LimitKind::Pictures, 3).unwrap_err();
+        assert_eq!((err.limit, err.reached), (2, 3));
+    }
+
+    #[test]
+    fn unlimited_never_refuses() {
+        assert!(Limits::unlimited()
+            .check(LimitKind::FileBytes, usize::MAX)
+            .is_ok());
+    }
+}

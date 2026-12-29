@@ -1,0 +1,144 @@
+//! Writes cell values as CSV fields and as plain text.
+
+use crate::table::field::{DatabaseField, FieldKind};
+use crate::table::number_format::{date_from_days, exact_number, general_number};
+use crate::table::value::CellValue;
+use crate::Encoding;
+
+/// How numbers and dates are written.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Style {
+    /// CSV: exact numbers, ISO dates.
+    Csv,
+    /// libmwaw's text output: `%g` numbers, `MM/DD/YYYY` dates.
+    Text,
+}
+
+/// One CSV line: fields quoted when they hold a comma, quote or line break.
+#[must_use]
+pub fn csv_line(fields: &[String]) -> String {
+    let mut line = fields
+        .iter()
+        .map(|field| {
+            if field.contains([',', '"', '\n', '\r']) {
+                format!("\"{}\"", field.replace('"', "\"\""))
+            } else {
+                field.clone()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(",");
+    line.push('\n');
+    line
+}
+
+/// A spreadsheet value as a CSV field: the shown value, numbers exact.
+#[must_use]
+pub fn csv_value(value: &CellValue, encoding: Encoding) -> String {
+    write(value, encoding, Style::Csv)
+}
+
+/// A spreadsheet value as libmwaw's text output writes it.
+#[must_use]
+pub fn text_value(value: &CellValue, encoding: Encoding) -> String {
+    write(value, encoding, Style::Text)
+}
+
+/// A database value as a CSV field, using the field's kind.
+#[must_use]
+pub fn db_csv_value(value: &CellValue, field: Option<&DatabaseField>, encoding: Encoding) -> String {
+    write_field(value, field, encoding, Style::Csv)
+}
+
+/// A database value as libmwaw's text output writes it.
+#[must_use]
+pub fn db_text_value(value: &CellValue, field: Option<&DatabaseField>, encoding: Encoding) -> String {
+    write_field(value, field, encoding, Style::Text)
+}
+
+fn write_field(value: &CellValue, field: Option<&DatabaseField>, encoding: Encoding, style: Style) -> String {
+    let (Some(field), Some(number)) = (field, value.shown().number()) else {
+        return write(value, encoding, style);
+    };
+    let is_date = field.kind == FieldKind::Date || (field.kind.is_computed() && field.result_kind == 2);
+    if is_date {
+        if let Some((year, month, day)) = date_from_days(number) {
+            return match style {
+                Style::Csv => format!("{year:04}-{month:02}-{day:02}"),
+                Style::Text => format!("{month:02}/{day:02}/{year:04}"),
+            };
+        }
+    }
+    let is_time = field.kind == FieldKind::Time || (field.kind.is_computed() && field.result_kind == 3);
+    if is_time {
+        return time_of_day(number);
+    }
+    if field.kind == FieldKind::Checkbox {
+        return if number == 0.0 { "FALSE" } else { "TRUE" }.into();
+    }
+    if matches!(field.kind, FieldKind::PopupMenu | FieldKind::RadioButtons) && number.fract() == 0.0 {
+        // Whole numbers from 1 to the number of choices pick a choice.
+        let choice = (number >= 1.0)
+            .then(|| {
+                field
+                    .choices
+                    .iter()
+                    .zip(1u16..)
+                    .find(|(_, n)| (f64::from(*n) - number).abs() < 0.5)
+            })
+            .flatten();
+        if let Some((choice, _)) = choice {
+            return encoding.decode(choice);
+        }
+    }
+    write(value, encoding, style)
+}
+
+/// The fraction of a day as `HH:MM:SS` (whole days are dropped), seconds rounded.
+fn time_of_day(days: f64) -> String {
+    // Exact enough: at most 86 400 seconds.
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    let seconds = (days.rem_euclid(1.0) * 86_400.0).round() as u32 % 86_400;
+    format!(
+        "{:02}:{:02}:{:02}",
+        seconds / 3600,
+        seconds / 60 % 60,
+        seconds % 60
+    )
+}
+
+fn write(value: &CellValue, encoding: Encoding, style: Style) -> String {
+    match value {
+        CellValue::Number { value, .. } => match style {
+            Style::Csv => exact_number(*value),
+            Style::Text => general_number(*value),
+        },
+        CellValue::Text(bytes) => encoding.decode(bytes).replace('\r', "\n"),
+        CellValue::Boolean(true) => "TRUE".into(),
+        CellValue::Boolean(false) => "FALSE".into(),
+        CellValue::Error(_) => "#ERROR!".into(),
+        CellValue::Formula {
+            cached: Some(cached), ..
+        } => write(cached, encoding, style),
+        CellValue::Formula { text, .. } => text.clone().unwrap_or_default(),
+        CellValue::Blank | CellValue::Unknown { .. } => String::new(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{csv_line, time_of_day};
+
+    #[test]
+    fn writes_the_time_of_day() {
+        assert_eq!(time_of_day(0.6875), "16:30:00");
+        assert_eq!(time_of_day(2247.0), "00:00:00");
+        assert_eq!(time_of_day(0.071_527_777_8), "01:43:00");
+    }
+
+    #[test]
+    fn quotes_only_when_needed() {
+        let fields = ["a".to_string(), "b,c".into(), "say \"hi\"".into(), String::new()];
+        assert_eq!(csv_line(&fields), "a,\"b,c\",\"say \"\"hi\"\"\",\n");
+    }
+}

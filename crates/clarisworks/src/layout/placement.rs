@@ -102,7 +102,7 @@ pub fn layout_pages(doc: &Document) -> Vec<PageLayout> {
     let setup = page_setup(&graph);
     let mut placer = Placer {
         graph: &graph,
-        origin: (setup.margin_left, setup.margin_top),
+        origin: (setup.margins.left, setup.margins.top),
         page_height: 0.0,
         placed: vec![],
         active: HashSet::new(),
@@ -122,8 +122,8 @@ pub fn layout_pages(doc: &Document) -> Vec<PageLayout> {
     let mut pages: Vec<PageLayout> = (1..=count)
         .map(|number| PageLayout {
             number,
-            width: setup.paper_width,
-            height: setup.paper_height,
+            width: setup.width_pt,
+            height: setup.height_pt,
             objects: vec![],
         })
         .collect();

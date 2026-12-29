@@ -2,6 +2,132 @@
 
 Approaches tried that did not work, with the evidence. Newest first.
 
+## Bitmap size from the child records (2026-12-29)
+
+- **Tried:** taking a bitmap's size from the last 22-byte child record after the bitmap zone
+  (the two 16-bit values at +10/+12, which libmwaw prints as `dim?=` and falls back to when
+  the zone has no size at 88).
+- **Observed:** they agree with the size at zone offset 88/90 in only 203 of 594 corpus zones
+  (for example 30x28 against 93x55 in "Web Page Template Index"; 466x648 against 468x648 in
+  the blank painting). The size at 88/90 plus a 2-pixel border fits the pixel block length
+  exactly in all 594.
+- **Why:** the child records seem to describe something else (a selection or the drawn area);
+  the parser reads only 88/90 and ignores the records.
+
+## Depth from bytes per pixel only (2026-12-29)
+
+- **Tried:** depth = pixel block length / (width x height), as one would for 8/16/32 bits.
+- **Observed:** fails for 3 corpus bitmaps whose rows are shorter than one byte per pixel
+  (one 1-bit 125x185, two 4-bit 63x80) and for odd widths, where rows are padded to an even
+  byte count.
+- **Why:** rows are `even(ceil(width x depth / 8))` bytes. Trying each depth and requiring a
+  unique fit that also matches the colour-map size decodes all 594.
+
+## Patching the oxideav-pict `fontName` length from our side (2026-12-29)
+
+- **Tried:** rewriting the `$002C` length word (12 -> 14) before decoding.
+- **Observed:** all 7 failing pictures decode, but finding the opcode needs a full opcode walk;
+  a byte search for `00 2c` can hit pixel data.
+- **Why:** not done; reported upstream instead (`docs/learnings/oxideav-pict-bug.md`).
+
+## Printing the text of every zone an inline graphic contains (2026-12-29)
+
+- **Tried:** for each graphic token, following the group's zone objects recursively and
+  printing every text box found.
+- **Observed:** 163 matches instead of 164: `Flyer 3` and `TIFF (IBMpc to Mac).doc -cw` became
+  matches, but `Read Me`, `Lab Report` and `Newsletter 2` dropped from Match or Contained to
+  Differs (their heading text boxes, e.g. "This Read Me file includes the following information:", are not
+  in libmwaw's text).
+- **Why:** libmwaw draws a group as one picture when all its objects can be drawn, and text
+  inside a picture is not text output. Copying that drawability rule (pictures are never
+  drawable, which is why `Flyer 3`'s "Minnesota" box is printed) gives 164.
+
+## A loose Shift-JIS test (2026-12-29)
+
+- **Tried:** Shift-JIS when every frame decodes without error and two thirds of the non-ASCII
+  characters are kana/kanji.
+- **Observed:** 3 files detected: the 2 Japanese ones and `Clients Horizons d'Aventures`
+  (French, Mac Roman), whose `Cat\x8egorie`, `Coordonn\x8es`, `effectu\x8es` are valid
+  Shift-JIS pairs (使, 仔, 市).
+- **Why:** a Mac Roman accent before an ASCII letter forms a lead + low-trail pair. Real
+  Japanese text has many pairs with a trail byte ≥ 0x80 (93 of 161, 18 of 23); the French
+  file has 0 of 3. Requiring two such pairs and a quarter of all pairs fixed it.
+
+## Requiring an exact COLM length (2026-12-29)
+
+- **Tried:** accepting a cell-table column zone only when its length is exactly
+  `8 + 4 × groups` (OFV's layout), and ending the table walk at the first column that fails.
+- **Observed:** 117 tables, all columns valid except one: "Asset Management" (generation 5),
+  column 10 has length `0x1c` for one group (first = last = 0), i.e. 16 bytes after the marker
+  (`ffffffff 00010000 00000000 700248c0`). The walk stopped there and 7 of 17 fields were lost;
+  libmwaw (`readColumnList`, `###COLM` in its dump) loses the same 7.
+- **Why:** the extra bytes are not group markers; the chunk starts after the stated length and
+  validates. Now the length must be at least `8 + 4 × groups` and the chunks follow it: the 7
+  fields come back ("ABC Chair Company", depreciation 4, ...). Cost: this file's text no longer
+  equals libmwaw's (text baseline 197 → 196), because libmwaw prints only 10 columns.
+
+## Comparing table CSV cell by cell without normalisation (2026-12-29)
+
+- **Tried:** counting every cell that differs as text between `cwk table` and `mwaw2csv`.
+- **Observed:** 39 of 92 tables matched, 1 466 of 27 009 cells differed. Most were libmwaw
+  leaving cells empty (formula results equal to 0, booleans, unknown value kinds), `true` vs
+  `TRUE`, times as `16:30:00` vs a day fraction, and line breaks libmwaw drops from text.
+- **Why:** libmwaw's CSV writes formatted, lossy values. Now: cells empty in libmwaw's output
+  count as "only ours", numbers/dates/times compare numerically within the printed precision,
+  booleans without case, text without line breaks: 90 of 92 match. The two left are formula
+  results that are empty text, which libmwaw prints as `01/01/00` / `00:00:00`.
+
+## Keeping CJK text searchable through the .notdef glyph in PDF (2026-12-29)
+
+- **Tried:** drawing characters the bundled Liberation fonts lack with glyph 0 (`.notdef`)
+  while passing the original text to krilla, expecting the ToUnicode map to keep them.
+- **Observed:** `lopdf` text extraction of a Shift-JIS test document returned `ok` but not
+  `日本`; the PDF maps the single `.notdef` glyph to no text.
+- **Why:** a ToUnicode map is per glyph, and every missing character shares glyph 0. Making
+  them searchable needs a font that has them (a CJK font, 5–16 MB) or ActualText spans.
+  Recorded in ADR 0016; the test now asserts the current behaviour.
+
+## Comparing PDF first pages with the saved previews pixel by pixel (2026-12-29)
+
+- **Tried:** using the 55 AppleWorks 6 preview thumbnails (`cwk images`) as a visual oracle
+  for `cwk pdf`.
+- **Observed:** the previews are 128 × 128 and show the window, not the page: the 9
+  `alice_NN%` files (saved at different zooms) have 8 different previews; all 13 blank
+  documents share one empty preview.
+- **Why:** a thumbnail of the window at its zoom is no page oracle. Kept for eyeballing text
+  flow only (contact sheet), not as an automated gate.
+
+## Reading the v5 DocHeader at offset 8, as libmwaw does (2026-12-29)
+
+- **Tried:** reading the DocHeader at offset 8 for v1–5 and at offset 20 for v6, as libmwaw
+  `readDocHeader` does.
+- **Observed:** the word 1 that opens the DocHeader is at offset 20 in all 273 v5 files, as in
+  v6. At offset 8 a v5 file repeats the generation byte (`05 07 ad 00…`, `05 02 99 00…`). libmwaw's v5 margins therefore come from the
+  print record, and in 267 v5 files they disagree with the stored margins (for example 14/14/0/0
+  in libmwaw where the file stores 36 pt all round).
+- **Why:** v5 has the same 12-byte prefix as v6. The parser reads offset 20 for v5 and v6. The
+  page differential reproduces libmwaw's print-record route for v5 only to compare like with
+  like.
+
+## A fixed number of blocks between the print record and the DocInfo (2026-12-29)
+
+- **Tried:** finding the DocInfo by skipping a fixed number of length-prefixed blocks after the
+  print record.
+- **Observed:** the count depends on the generation and varies within v2: 0 blocks (v1, 4
+  files), 7 (12 v2 files), 8 (`Namen und Adressen-Standard`, v2), 4 (v4), 3 (v5–6).
+- **Why:** the block list is not self-describing. The DocInfo is found from its known size
+  before the first `DSET` zone (349 of 349 files). The print record is found by a scan whose
+  block chain must land exactly on the DocInfo.
+
+## Treating every font number from 0x4000 as a script font (2026-12-29)
+
+- **Tried:** mapping any v4–6 font-table first word ≥ 0x4000 to a Mac script range for the
+  encoding hint.
+- **Observed:** 89 v5–6 entries store 0xffff (always with second word 4), for fonts such as
+  Geneva, Times New Roman and Symbol. These would have become "script 32".
+- **Why:** 0xffff is not a font number. The script ranges are limited to 0x4000–0x7fff, and the
+  font name decides otherwise.
+
 ## Requiring a matching size word and end opcode for every picture (2026-12-29)
 
 - **Tried:** accepting a PICT only when its size word equals the stored length and it ends
@@ -73,3 +199,26 @@ Approaches tried that did not work, with the evidence. Newest first.
   still print "Page of" once where libmwaw prints it twice. Their content fits one page with
   either page height; the second page comes from elsewhere in libmwaw.
 - **Why:** not found; removed again to keep the true page setup (document header record).
+
+## Two token decoders (graphics branch vs tokens branch), merged (2026-12-29)
+
+- **Tried:** the graphics branch read the token block as fixed 32/36-byte entries and took the
+  chunk descriptors from the next block; the tokens branch also reads the field-name blocks
+  that follow the token block when there are field tokens.
+- **Observed:** 25 corpus files hold 293 field tokens. Without reading their names the next
+  block is not the descriptor block, so those frames fail the chained checks. With the tokens
+  branch's decoder all 154 word-processing files match (graphics alone: 153).
+- **Why:** libmwaw `readTokens` reads one name block per field token. Kept the tokens
+  branch's decoder (`token/`); the graphics one was dropped and its zone-id-for-every-token
+  rule replaced by `Token::linked_zone` (footnotes and inline graphics only).
+
+## Main's inline-graphic renderer next to the zone graph (2026-12-29)
+
+- **Tried:** keeping main's `Renderer` (body frame only, inline groups via `ZoneSummary`)
+  for word processing and the zone graph only for drawings.
+- **Observed:** the renderer alone reached 202 (with tables); the zone graph with the same
+  tokens and table grids reaches 287. The renderer never prints page-placed text boxes,
+  headers or text zones that only libmwaw's final flush reaches.
+- **Why:** both modelled libmwaw's "draw as picture" choice; the zone-graph rules
+  (`picture_rules.rs`) cover root groups too. `ZoneSummary` was removed; its tests now assert
+  libmwaw's flush of unreached text boxes after the body.

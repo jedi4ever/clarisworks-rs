@@ -1,7 +1,7 @@
 //! The conversions behind the bindings, kept free of wasm types so they
 //! can be tested natively.
 
-use clarisworks::{parse, Encoding};
+use clarisworks::{parse, EncodingChoice};
 
 pub fn to_json(bytes: &[u8]) -> Result<String, String> {
     let doc = parse(bytes).map_err(|e| e.to_string())?;
@@ -9,8 +9,17 @@ pub fn to_json(bytes: &[u8]) -> Result<String, String> {
 }
 
 pub fn to_plain_text(bytes: &[u8], encoding: &str) -> Result<String, String> {
-    let encoding = Encoding::from_name(encoding).ok_or(format!("unknown encoding '{encoding}'"))?;
-    Ok(parse(bytes).map_err(|e| e.to_string())?.plain_text(encoding))
+    let choice = EncodingChoice::from_name(encoding).ok_or(format!("unknown encoding '{encoding}'"))?;
+    let doc = parse(bytes).map_err(|e| e.to_string())?;
+    Ok(doc.plain_text(choice.resolve(&doc)))
+}
+
+#[cfg(feature = "pdf")]
+/// The document rendered to PDF bytes (layout and fonts as `cwk pdf`).
+pub fn to_pdf(bytes: &[u8], encoding: &str) -> Result<Vec<u8>, String> {
+    let choice = EncodingChoice::from_name(encoding).ok_or(format!("unknown encoding '{encoding}'"))?;
+    let doc = parse(bytes).map_err(|e| e.to_string())?;
+    clarisworks_pdf::render_pdf(&doc, choice.resolve(&doc)).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
@@ -30,11 +39,20 @@ mod tests {
         let json = to_json(&minimal_header()).unwrap();
         assert!(json.contains("\"AppleWorks6\""), "{json}");
         assert_eq!(to_plain_text(&minimal_header(), "mac-roman").unwrap(), "");
+        assert_eq!(to_plain_text(&minimal_header(), "auto").unwrap(), "");
     }
 
     #[test]
     fn reports_errors_as_text() {
         assert!(to_json(b"not a cwk file").unwrap_err().contains("BOBO"));
         assert!(to_plain_text(&minimal_header(), "ebcdic").is_err());
+    }
+
+    #[cfg(feature = "pdf")]
+    #[test]
+    fn renders_a_header_only_file_as_one_empty_page() {
+        let pdf = to_pdf(&minimal_header(), "auto").unwrap();
+        assert!(pdf.starts_with(b"%PDF-"));
+        assert!(to_pdf(b"not a cwk file", "mac-roman").is_err());
     }
 }

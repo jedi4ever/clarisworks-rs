@@ -1,0 +1,83 @@
+//! Writes [`RenderPage`]s as a PDF with `krilla` (ADR 0016). Layout is already done; this
+//! module only draws: glyph runs with subset TrueType fonts, images and paths.
+
+mod shape;
+mod text;
+
+use crate::fonts::{font_index, FontSet, BUNDLED_FONTS};
+use crate::model::{ImageItem, RenderItem, RenderPage};
+use crate::style::TextStyle;
+use crate::RenderError;
+use krilla::geom::{Size, Transform};
+use krilla::image::Image;
+use krilla::page::PageSettings;
+use krilla::surface::Surface;
+use krilla::text::Font;
+
+/// krilla font objects, created on first use so unused faces are never embedded.
+pub struct KrillaFonts {
+    fonts: Vec<Option<Font>>,
+}
+
+impl KrillaFonts {
+    fn new() -> Self {
+        KrillaFonts {
+            fonts: vec![None; BUNDLED_FONTS.len()],
+        }
+    }
+
+    /// The font that draws `style`.
+    fn get(&mut self, style: &TextStyle) -> Option<Font> {
+        let index = font_index(style.family, style.bold, style.italic);
+        if self.fonts[index].is_none() {
+            self.fonts[index] = Font::new(BUNDLED_FONTS[index].data.into(), 0);
+        }
+        self.fonts[index].clone()
+    }
+}
+
+/// Serialises `pages` to PDF bytes.
+///
+/// # Errors
+///
+/// [`RenderError::Pdf`] when krilla rejects the document (e.g. a page with no size).
+pub fn write_pdf(pages: &[RenderPage], fonts: &FontSet) -> Result<Vec<u8>, RenderError> {
+    let mut document = krilla::Document::new();
+    let mut krilla_fonts = KrillaFonts::new();
+    for page in pages {
+        let settings = PageSettings::from_wh(page.size.width, page.size.height)
+            .ok_or_else(|| RenderError::Pdf(format!("invalid page size {:?}", page.size)))?;
+        let mut pdf_page = document.start_page_with(settings);
+        let mut surface = pdf_page.surface();
+        for item in &page.items {
+            draw_item(&mut surface, item, fonts, &mut krilla_fonts);
+        }
+        surface.finish();
+        pdf_page.finish();
+    }
+    document.finish().map_err(|e| RenderError::Pdf(format!("{e:?}")))
+}
+
+fn draw_item(surface: &mut Surface, item: &RenderItem, fonts: &FontSet, krilla_fonts: &mut KrillaFonts) {
+    match item {
+        RenderItem::TextBlock(block) => text::draw_text_block(surface, block, fonts, krilla_fonts),
+        RenderItem::Image(image) => draw_image(surface, image),
+        RenderItem::Shape(shape) => shape::draw_shape(surface, shape),
+        RenderItem::Table(table) => {
+            shape::draw_table_grid(surface, table);
+            for cell in &table.cells {
+                text::draw_text_block(surface, cell, fonts, krilla_fonts);
+            }
+        }
+    }
+}
+
+fn draw_image(surface: &mut Surface, item: &ImageItem) {
+    let Some(size) = Size::from_wh(item.rect.width, item.rect.height) else {
+        return;
+    };
+    let image = Image::from_rgba8(item.image.pixels.clone(), item.image.width, item.image.height);
+    surface.push_transform(&Transform::from_translate(item.rect.x, item.rect.y));
+    surface.draw_image(image, size);
+    surface.pop();
+}

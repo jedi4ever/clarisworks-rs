@@ -13,12 +13,53 @@
   compares pictures with libmwaw's (`reports/images.md`).
 - Graphics zones (`Document.graphics`): every object's bounds, kind (rectangle, rounded
   rectangle, oval, line, arc, polygon/Bézier, text frame, group, picture, other zone frames),
-  z-order, rotation and style (line width/colour, fill colour/pattern/gradient/wallpaper).
-- Zone graph and libmwaw's reading order: `plain_text` now includes text boxes, headers,
-  footers, inline groups and footnotes; differential 159 → 249 of 346 files.
-- `Document::layout()`: pages with placed objects in page coordinates; `Document.page_setup`.
+  z-order, rotation and style (line width/colour, fill colour/pattern/gradient/wallpaper);
+  colours are the shared `Rgb` from the default palette. Graphic object counts are capped by
+  `Limits::max_graphic_objects` in `parse_with`.
+- Zone graph and libmwaw's reading order (ADR 0014): `plain_text` of word-processing files and
+  drawings sends headers, footers, page-placed text boxes, inline groups, footnotes and merge
+  fields in libmwaw's order; spreadsheet and database documents keep their grid. Differential
+  202 → 287 of 346 files (all 154 word-processing files, 95 of 99 drawings).
+- `Document::layout()`: pages with placed objects in page coordinates; the page size comes from
+  `Document.page` (US Letter when unknown).
 - `cwk svg`: one SVG per page.
-- Text zones: tokens and sections (`TextFrame.flow`); frames whose run block does not decode
-  keep their text.
+- Text sections (`TextFrame.sections`: columns, header/footer zones).
+- PDF: frames, shapes and pictures placed by `Document::layout()` (hooks 7–9).
+- Resource limits for untrusted input: `Limits`, `parse_with`, `probe` (ADR 0017).
+- Kaitai Struct spec `docs/format/clarisworks.ksy` (header, `ETBL`, `SNAP`, text `DSET`),
+  checked against the corpus by `make ksy-check`; `deny.toml` + `make deny`; `make msrv`
+  (`rust-version` corrected to 1.95).
+- Painting bitmaps (`Document.bitmaps`, `Bitmap::to_rgba`): 1/2/4/8-bit indexed, 16-bit
+  RGB 5-5-5 and 32-bit; `cwk images` writes `<name>-bitmap-<n>.png`.
+- Embedded EPS (`Document.postscript`, `PostScript::bounding_box`); `cwk images` writes
+  `<name>-eps-<n>.eps`; the image differential counts EPS (missed pictures 1 -> 0).
+- Fuzzing: cargo-fuzz target `parse` (`make fuzz`, nightly) and a stable mutation test in
+  `make check`; fixed an out-of-memory on a huge text character count.
+- Text tokens (`TextFrame.tokens`): footnotes, inline graphics, page-number/page-count fields
+  and mail-merge fields with their names. `plain_text` prints footnote markers and text, `«field»` names
+  and the text boxes of inline graphics as libmwaw does (ADR 0009). All word-processing files
+  now match or are contained in libmwaw's text; 165 matches overall (was 159).
+- Text frames whose character runs do not validate are kept without runs (23 zones in 14
+  corpus files were lost).
+- Encoding detection (`Document::detect_encoding`, `EncodingChoice`): Shift-JIS,
+  Windows-1252 or Mac Roman from the text bytes; `cwk text --encoding auto` is the default and
+  the WASM `plainText` accepts `auto` (ADR 0010). `reports/encodings.md`.
+- Spreadsheets and databases (`Document.spreadsheets`, `Document.databases`): cell table
+  walk, integer / 80-bit / text / formula cells with saved results, formulas decoded to
+  `=A1+B2` text, database field directory (names, kinds, formulas, choices) and records.
+  `cwk table` prints CSV or writes one file per table (`--out`); table documents' plain text is
+  their tab-separated grid. Differential compares with `mwaw2csv` (`reports/tables.md`): 90 of
+  92 tables match; text matches rise from 159 to 196 files.
+- PDF rendering in pure Rust (`clarisworks-pdf`, ADR 0016): reading-order layer, line
+  breaking, pagination, headers/footers, embedded pictures, bundled Liberation fonts (OFL 1.1)
+  subset into the PDF; `cwk pdf [--out FILE] [--encoding ...]`, WASM `renderPdf(bytes,
+  encoding)` (cargo feature `pdf`), `make pdf-smoke`. Page setup, font names, rulers, frames,
+  tables and bitmaps plug in through `build/hooks.rs`.
+- Styles and page setup (ADR 0013): `Document.page` (size, margins, header/footer zones, page
+  counts, print record), `Document.fonts` with `font_name` and `font_encoding_hint` for every
+  generation, `CharRun.color`, `TextFrame.paragraphs` with resolved `ruler_id`,
+  `Document.rulers` (alignment, indents, line spacing, space before/after, tabs) and named
+  styles (`Document.styles`). `cwk info` prints page, fonts, ruler and style counts.
+  `make page-oracle` + `reports/pages.md` compare page setups with libmwaw.
 - Linting for every language: clippy pedantic, ruff, shellcheck, pymarkdown; all in `make check`
   and the pre-commit hook.

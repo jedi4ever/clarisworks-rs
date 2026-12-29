@@ -1,28 +1,14 @@
 //! Line and fill style of a graphic object (libmwaw `ClarisWksGraph::readGroupDef`).
 
-use crate::graphics::palette::{palette_color, pattern_coverage};
+use crate::graphics::pattern::pattern_coverage;
+use crate::{palette_color, Generation, Rgb};
 use serde::Serialize;
 
-/// An sRGB colour.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-pub struct Rgb(pub u8, pub u8, pub u8);
-
-impl Rgb {
-    /// `#rrggbb`.
-    #[must_use]
-    pub fn hex(self) -> String {
-        format!("#{:02x}{:02x}{:02x}", self.0, self.1, self.2)
-    }
-
-    /// This colour drawn as a pattern covering `share` of the pixels on white.
-    // Channels stay within 0..=255, so the casts cannot truncate.
-    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-    #[must_use]
-    pub fn on_white(self, share: f32) -> Rgb {
-        let mix = |c: u8| (f32::from(c) * share + 255.0 * (1.0 - share)).round() as u8;
-        Rgb(mix(self.0), mix(self.1), mix(self.2))
-    }
-}
+const WHITE: Rgb = Rgb {
+    r: 0xff,
+    g: 0xff,
+    b: 0xff,
+};
 
 /// How text flows around the object (low two bits of record byte 1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -77,7 +63,8 @@ pub struct StyleBytes {
 
 impl GraphicStyle {
     #[must_use]
-    pub fn from_bytes(raw: &StyleBytes, generation_one: bool) -> GraphicStyle {
+    pub fn from_bytes(raw: &StyleBytes, generation: Generation) -> GraphicStyle {
+        let generation_one = generation == Generation::ClarisWorks1;
         let fill_kind = match (raw.flags >> 2, raw.zone_type & 0x10 != 0) {
             (0, false) => FillKind::Pattern,
             (0, true) => FillKind::Gradient,
@@ -88,8 +75,8 @@ impl GraphicStyle {
             line_width: f32::from(raw.line_width.max(0)),
             line_color_index: raw.line_color,
             fill_color_index: raw.fill_color,
-            line_color: palette_color(raw.line_color, generation_one),
-            fill_color: palette_color(raw.fill_color, generation_one),
+            line_color: palette_color(generation, raw.line_color),
+            fill_color: palette_color(generation, raw.fill_color),
             line_pattern: raw.line_pattern,
             fill_pattern: raw.fill_pattern,
             fill_kind,
@@ -124,7 +111,7 @@ impl GraphicStyle {
             FillKind::Unknown(_) => false,
             FillKind::Pattern => {
                 let mixed = pattern_coverage(self.fill_pattern).is_some_and(|c| c > 0.0 && c < 1.0);
-                mixed && self.fill_color != Some(Rgb(0xff, 0xff, 0xff))
+                mixed && self.fill_color != Some(WHITE)
             }
         }
     }

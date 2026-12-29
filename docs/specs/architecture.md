@@ -5,8 +5,11 @@
 | Crate | Role | Depends on |
 |---|---|---|
 | `clarisworks` | parser library and model | `encoding_rs`, `serde` |
-| `cwk-cli` | `cwk info|text|json|images|svg` | `clarisworks`, `serde_json`, `oxideav-pict`, `png` |
+| `cwk-cli` | `cwk info|text|json|images|table|svg|pdf` | `clarisworks`, `clarisworks-pdf`, `serde_json`, `oxideav-pict`, `png` |
 | `clarisworks-wasm` | `parseToJson`, `plainText` for browsers | `clarisworks`, `wasm-bindgen` |
+| `clarisworks-pdf` | layout model, line breaking, pagination, PDF writer ([pdf-rendering.md](pdf-rendering.md)) | `clarisworks`, `krilla`, `skrifa`, `oxideav-pict`; bundled Liberation fonts |
+| `cwk-cli` | `cwk info|text|json|images|pdf` | `clarisworks`, `clarisworks-pdf`, `serde_json`, `oxideav-pict`, `png` |
+| `clarisworks-wasm` | `parseToJson`, `plainText`, `renderPdf` (feature `pdf`) for browsers | `clarisworks`, `clarisworks-pdf` (optional), `wasm-bindgen` |
 | `differential` | corpus comparison with libmwaw | `clarisworks` |
 
 ## Library modules
@@ -18,13 +21,27 @@
 | `text_frame` | `TextFrame`, `parse_text_frame`: validates one text `DSET` zone |
 | `text_blocks` | length-prefixed blocks and chunk descriptors after a text zone |
 | `char_run` | `CharRun`, `Face`, `parse_runs` |
+| `token` | `Token`, `TokenKind`, `parse_tokens`: the token block and field names |
 | `frame_position` | `FramePosition` from the text-type nibble |
 | `encoding` | `Encoding`: Mac Roman, Windows-1252, Shift-JIS |
-| `plain_text` | renders raw text the way libmwaw's text output does |
+| `encoding_detection` | `EncodingChoice`, `Document::detect_encoding` |
+| `plain_text` | joins the reading order (`layout::TextPiece`) and decodes control bytes the way libmwaw's text output does |
+| `style` | `PageSetup`, `FontName`, `FontEncoding`, `Rgb`, `Ruler`, `ParagraphRun`, `StyleSheet`: page setup (`page_setup`, `print_info`), end table and STYL zone (`end_table`, `style_zone`, `record_list`), fonts (`font_table`, `font_encoding`), `colors`, `ruler`, `paragraph_run`, `style_sheet` |
 | `picture` | `Picture`, `PictureKind`, `Frame`, `find_pictures`: embedded PICT and the preview |
-| `text_flow` | `TextFlow`, `TextToken`, `TextSection`: tokens and sections of a text zone |
-| `graphics/` | `GraphicsZone`, `GraphicObject`, `ObjectKind`, `GraphicStyle`, `Rect`, `Point`: graphics zones, object records, shapes, polygons, palette |
-| `layout/` | zone graph, roles, roots, libmwaw reading order, `PageSetup`, `Document::layout` pages |
+| `text_section` | `TextSection`: sections of a text zone (columns, header/footer zones) |
+| `graphics/` | `GraphicsZone`, `GraphicObject`, `ObjectKind`, `ZoneKind`, `GraphicStyle`, `Rect`, `Point`: graphics zones, object records, shapes, polygons, patterns |
+| `layout/` | zone graph, roles, roots, libmwaw reading order (`TextPiece`), `Document::layout` pages |
+| `bitmap/` | `Bitmap`, `find_bitmaps`: bitmap zone header, colour map, pixel layout, `to_rgba` |
+| `postscript` | `PostScript`, `find_postscript`: length-prefixed EPS programs |
+| `table` | spreadsheets and databases (ADR 0011, 0012): `find_tables` owner lookup |
+| `table::cell_table` | `CTAB` / `COLM` / `CHNK` walk to cell slots, capped at 2^20 cells |
+| `table::extended` | 80-bit extended to `f64` |
+| `table::value` | `CellValue`, `Cell` |
+| `table::sheet_cell`, `table::spreadsheet` | spreadsheet cells (gen 1–3 and 4–6 headers), `Spreadsheet` |
+| `table::formula`, `formula_text`, `function_names` | formula tokens to `Expr`, `=A1+B2` text, function ids |
+| `table::list_zone`, `field`, `field_defaults` | list zones, field directory, per-field formula/choice blocks |
+| `table::db_value`, `table::database` | database values, `Database` records |
+| `table::render`, `number_format` | CSV and text writing, `%g`, 1904 dates, times |
 | `document` | `Document`, `parse`: ties the pieces together |
 | `error` | `ParseError` |
 

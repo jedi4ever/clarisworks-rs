@@ -83,8 +83,15 @@ fn resolves_style_colours_and_patterns() {
     let objects = objects(&drawing(5, &[graphics_zone(5, 1, &[record(5, &spec)])]));
     let style = &objects[0].style;
     assert_eq!(style.line_width, 3.0);
-    assert_eq!(style.line_color, Some(Rgb(0xdd, 0, 0)));
-    assert_eq!(style.fill_color, Some(Rgb(0xff, 0xff, 0xcc)));
+    assert_eq!(style.line_color, Some(Rgb { r: 0xdd, g: 0, b: 0 }));
+    assert_eq!(
+        style.fill_color,
+        Some(Rgb {
+            r: 0xff,
+            g: 0xff,
+            b: 0xcc
+        })
+    );
     assert!(style.has_line() && !style.has_fill());
 }
 

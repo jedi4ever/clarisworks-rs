@@ -5,7 +5,7 @@
 mod geometry;
 mod group_data;
 mod object;
-mod palette;
+mod pattern;
 mod polygon;
 mod record;
 mod shape;
@@ -15,10 +15,11 @@ mod zone_header;
 
 pub use geometry::{Point, Rect};
 pub use object::{GraphicObject, ObjectKind, PolygonPoint, ZoneKind};
-pub use style::{FillKind, GraphicStyle, Rgb, Wrap};
+pub use style::{FillKind, GraphicStyle, Wrap};
 pub use zone::GraphicsZone;
 
 use crate::byte_reader::ByteReader;
+use crate::limits::{LimitExceeded, LimitKind, Limits};
 use crate::{Generation, TextFrame};
 use std::collections::HashMap;
 
@@ -27,16 +28,25 @@ const MAX_ZONE_KIND: u8 = 6;
 
 /// Every graphics zone in the file, in file order, with zone links
 /// resolved against the kinds of all zones found (ADR 0014).
-#[must_use]
+///
+/// # Errors
+///
+/// [`LimitExceeded`] once the zones hold more objects than
+/// [`Limits::max_graphic_objects`] (checked after each zone; a zone's
+/// records must fit in the file, so one zone is bounded by its size).
 pub fn find_graphics_zones(
     reader: &ByteReader,
     generation: Generation,
     text_frames: &[TextFrame],
-) -> Vec<GraphicsZone> {
+    limits: &Limits,
+) -> Result<Vec<GraphicsZone>, LimitExceeded> {
     let mut kinds: HashMap<u16, u8> = text_frames.iter().map(|frame| (frame.zone_id, 1)).collect();
     let mut zones = Vec::new();
+    let mut objects = 0usize;
     for offset in reader.find_tags(*b"DSET") {
         if let Some(zone) = zone::parse_graphics_zone(reader, offset, generation) {
+            objects = objects.saturating_add(zone.objects.len());
+            limits.check(LimitKind::GraphicObjects, objects)?;
             kinds.entry(zone.zone_id).or_insert(0);
             zones.push(zone);
         } else if let Some((zone_id, kind)) = zone_kind(reader, offset) {
@@ -44,7 +54,7 @@ pub fn find_graphics_zones(
         }
     }
     zone::resolve_links(&mut zones, &kinds);
-    zones
+    Ok(zones)
 }
 
 /// Id and kind byte of any zone start whose size fits the file.

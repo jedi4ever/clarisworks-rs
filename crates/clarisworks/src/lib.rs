@@ -9,32 +9,54 @@
 //! println!("{}", doc.plain_text(clarisworks::Encoding::MacRoman));
 //! ```
 
+mod bitmap;
+mod bounded_parse;
 mod byte_reader;
 mod char_run;
 mod document;
 mod encoding;
+mod encoding_detection;
 mod error;
 mod frame_position;
 mod graphics;
 mod header;
 mod layout;
+mod limits;
 mod picture;
 mod plain_text;
+mod postscript;
+mod style;
+mod table;
 mod text_blocks;
-mod text_flow;
 mod text_frame;
+mod text_section;
+mod token;
 
+pub use bitmap::Bitmap;
+pub use bounded_parse::{parse_with, probe, LimitedParseError};
 pub use char_run::{CharRun, Face};
 pub use document::{parse, Document};
 pub use encoding::Encoding;
+pub use encoding_detection::EncodingChoice;
 pub use error::ParseError;
 pub use frame_position::FramePosition;
 pub use graphics::{
-    FillKind, GraphicObject, GraphicStyle, GraphicsZone, ObjectKind, Point, PolygonPoint, Rect, Rgb, Wrap,
+    FillKind, GraphicObject, GraphicStyle, GraphicsZone, ObjectKind, Point, PolygonPoint, Rect, Wrap,
     ZoneKind,
 };
 pub use header::{parse_header, DocumentKind, Generation, Header};
-pub use layout::{PageLayout, PageSetup, PlacedObject};
+pub use layout::{PageLayout, PlacedObject};
+pub use limits::{LimitExceeded, LimitKind, Limits};
 pub use picture::{Frame, Picture, PictureKind};
-pub use text_flow::{TextFlow, TextSection, TextToken, TokenKind};
+pub use postscript::PostScript;
+pub use style::{
+    font_encoding, mac_font_name, palette_color, Alignment, FontEncoding, FontName, LineSpacing, Margins,
+    PageSetup, ParagraphRun, PrintRecord, Rgb, Ruler, StyleDef, StyleName, StyleSheet, TabAlignment, TabStop,
+};
+pub use table::{
+    column_name, function_name, BinaryOp, Cell, CellRef, CellValue, Database, DatabaseField, Expr, FieldKind,
+    Spreadsheet, UnaryOp,
+};
 pub use text_frame::TextFrame;
+pub use text_section::TextSection;
+pub use token::{Token, TokenKind};

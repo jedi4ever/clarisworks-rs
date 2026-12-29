@@ -3,7 +3,8 @@ mod support;
 use clarisworks::{parse, Encoding};
 use support::graphics::{graphics_zone, record, RecordSpec};
 use support::header;
-use support::layout::{text_zone, with_tokens, FOOTNOTE, FRAME};
+use support::layout::{text_zone, text_zone_with_tokens, FOOTNOTE, FRAME};
+use support::tokens::TokenSpec;
 
 const WP: u8 = 1;
 const DRAWING: u8 = 0;
@@ -48,11 +49,11 @@ fn a_group_of_frames_on_one_page_becomes_a_picture_without_text() {
 
 #[test]
 fn footnotes_are_marked_and_follow_their_paragraph() {
-    let body = with_tokens(&text_zone(5, 1, 0, b"one two\rthree"), 5, &[(3, 0, 6)]);
+    let body = text_zone_with_tokens(5, 1, 0, b"one two\rthree", &[TokenSpec::new(3, 0, 6)]);
     let note = text_zone(5, 6, FOOTNOTE, b"note");
     assert_eq!(
         words(&file(WP, &[body, note])),
-        ["one", "[1]", "two", "[1]", "note", "three"]
+        ["one[1]", "two", "[1]", "note", "three"]
     );
 }
 

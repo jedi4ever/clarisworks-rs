@@ -54,9 +54,10 @@ box (corpus: 349 files).
 Colour bytes index a 256-colour palette from generation 2 on: 16 fixed colours, the
 6×6×6 web cube in descending order without white, black and the fixed colours, then red,
 green, blue and grey ramps (libmwaw `ClarisWksStyleManager` default list; reconstructed,
-256 entries equal). Generation 1 uses an 81-colour palette (only white and black known
-here). Patterns are the 64 standard 8×8 patterns; we keep their coverage (set pixels / 64)
-to blend the colour on white.
+256 entries equal). The palette is the shared one of `style/colors.rs` (`palette_color`,
+also used for character colours; generation 1 has its own 81 colours there, see
+`styles.md`). Patterns are the 64 standard 8×8 patterns (`graphics/pattern.rs`); we keep
+their coverage (set pixels / 64) to blend the colour on white (`Rgb::on_white`).
 
 ## Data after the zone
 
@@ -70,19 +71,24 @@ block after every object. Source: libmwaw `readGroupData`, `readPolygonData`; co
 
 ## Text zones as frames
 
-Text zones carry tokens (block 3: 32-byte entries, 36 in gen 6: character position,
-kind 0 footnote / 1 inline graphic / 2 page number / 3 field, zone id at +8) and, after the
-text chunks, a section struct (records of 0x4e bytes from gen 4: first page at +4, column
+Text zones carry tokens (decoded once, as `TextFrame.tokens`; layout and field names in
+`text-tokens.md`) and, after the text chunks (after the field names when there are field
+tokens), a section struct (records of 0x4e bytes from gen 4: first page at +4, column
 count at +12, title page at +56, continuous header/footer at +58 bit 0x100, four header and
-footer zone ids at +62). Source: libmwaw `readTokens`, `readTextSection`.
+footer zone ids at +62), read into `TextFrame.sections`. Source: libmwaw `readTokens`,
+`readTextSection`.
 
 ## Coordinates and pages
 
 Objects of a zone lie on one tall strip of pages. Nested group members are stored relative
 to the group's top-left corner (corpus: 788 groups fit only that reading, none only the
-absolute one). A page is the printable height (paper minus top and bottom margins, from the
-document header record: offset 8 up to gen 4, offset 20 in gens 5–6; marker word 1, four
-words, paper height, width, then top, left, bottom, right margins). An object belongs to
+absolute one). A page is the printable height of `Document.page` (paper minus top and
+bottom margins of the `DocHeader`, `page-setup.md`; US Letter with 36-point margins when it
+does not validate). An object belongs to
 the page of its bottom edge, pulled up a page when it straddles a break by more than a tenth
 of a page (libmwaw `DSET::updateChildPositions`). A zone's own page record overrides the
-height when it lies between half and the whole paper height.
+height when it lies between half and the whole paper height. In a drawing, the master-page
+record (zone type 0xa, at the origin of zone 1) gives the page height when it lies between
+half and all of the printable height; a smaller one is not the page height (corpus: one
+master record is only 36 points high). Both rules change only how objects are paginated
+(`layout/pages.rs`), never `Document.page`, so they stay in the layout code.

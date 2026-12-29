@@ -107,7 +107,7 @@ pub fn parse_record(
         kind,
         z_order: 0,
         page: None,
-        style: GraphicStyle::from_bytes(&raw, old),
+        style: GraphicStyle::from_bytes(&raw, generation),
         rotation: rotation(&rec, size, generation, record_type).unwrap_or(0),
         zone_type,
         ordering: rec.i16_at(ordering)?,
