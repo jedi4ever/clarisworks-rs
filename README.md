@@ -150,7 +150,7 @@ make ksy-check      # docs/format/clarisworks.ksy vs the corpus (needs Java, Kai
 make macos          # universal macOS binary from Linux into target/dist/ (docs/building.md)
 make dist-linux     # static x86_64 Linux (musl) binary into target/dist/
 make pdf-smoke      # renders five corpus files with cwk pdf (checks text with pdftotext)
-cargo run -q -p cwk-cli -- serve --root DIR  # web viewer (docs/viewer.md); the Python one in tools/viewer until retired
+cargo run -q -p cwk-cli -- serve --root DIR  # web viewer (docs/viewer.md)
 ```
 
 Private test files (never in git) can be surveyed with
@@ -184,7 +184,6 @@ agents: [AGENTS.md](AGENTS.md). Decisions: [docs/adrs/](docs/adrs/README.md).
 | `tools/corpus` | fetches the public sample files and libmwaw's text for them |
 | `tools/coverage` | reads libmwaw debug dumps into `reports/coverage.md` |
 | `tools/research` | one-off helpers used while working out the format |
-| `tools/viewer` | earlier Python web viewer, replaced by `cwk serve` and retired once that is deployed ([docs/viewer.md](docs/viewer.md)) |
 | `docs/` | how it works, dead ends, format notes, ADRs, specs, learnings |
 
 ## License

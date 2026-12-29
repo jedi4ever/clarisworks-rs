@@ -44,6 +44,7 @@ pub struct MediaBlock {
 pub fn reading_order(doc: &Document, encoding: Encoding) -> FlowDoc {
     let mut flow = FlowDoc::default();
     for frame in hooks::body_frames(doc) {
+        // Inline graphics are runs of their paragraph (`build::inline_objects`).
         let paragraphs = frame_paragraphs(doc, frame, encoding);
         flow.blocks
             .extend(paragraphs.into_iter().map(FlowBlock::Paragraph));

@@ -127,7 +127,7 @@ pub fn body_frames(doc: &Document) -> Vec<&TextFrame> {
 }
 
 /// HOOK(graphics layout): whether a picture still flows after the body text because no
-/// layout places it (`false` for pictures `placed_items` draws).
+/// layout places it (`false` for pictures `placed_items` draws or an inline token shows).
 #[must_use]
 pub fn flows_after_body(doc: &Document, picture: &Picture) -> bool {
     picture.kind == PictureKind::Embedded

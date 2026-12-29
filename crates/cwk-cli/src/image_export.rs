@@ -118,15 +118,11 @@ pub fn pict_file(data: &[u8]) -> Vec<u8> {
     file
 }
 
-/// Largest canvas a picture is decoded at its source resolution (pixels).
-const MAX_SOURCE_PIXELS: u64 = 16_000_000;
-
-/// Rasterises the picture (at its source resolution when its header has one,
-/// `docs/format/pictures.md`) and encodes it as RGBA PNG.
+/// Rasterises the picture onto its frame (with the QuickTime codecs of
+/// `clarisworks_pdf::pict`) and encodes it as RGBA PNG.
 pub fn to_png(pict: &[u8]) -> Result<Vec<u8>, String> {
-    let pict = clarisworks::at_source_resolution(pict, MAX_SOURCE_PIXELS);
-    let image = oxideav_pict::decode(&pict).map_err(|e| e.to_string())?;
-    rgba_png(image.width(), image.height(), &image.to_rgba8())
+    let image = clarisworks_pdf::pict::decode_pict(pict).ok_or("the PICT could not be decoded")?;
+    rgba_png(image.width, image.height, &image.pixels)
 }
 
 #[cfg(test)]

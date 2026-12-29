@@ -13,6 +13,7 @@ mod record_list;
 mod ruler;
 mod style_sheet;
 mod style_zone;
+mod symbol_charset;
 
 pub use colors::{palette_color, Rgb};
 pub use font_encoding::{font_encoding, FontEncoding};
@@ -22,6 +23,7 @@ pub use paragraph_run::{parse_paragraph_runs, ParagraphRun};
 pub use print_info::PrintRecord;
 pub use ruler::{Alignment, LineSpacing, Ruler, TabAlignment, TabStop};
 pub use style_sheet::{StyleDef, StyleName, StyleSheet};
+pub use symbol_charset::{decode_symbol, symbol_char};
 
 use crate::byte_reader::ByteReader;
 use crate::{Generation, TextFrame};

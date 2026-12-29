@@ -50,9 +50,7 @@ pub fn frame_paragraphs_on_page(
     let mut start = 0;
     let mut page_break_before = false;
     for (index, &byte) in text.iter().enumerate() {
-        let soft_break = matches!(byte, COLUMN_BREAK | SECTION_BREAK)
-            && !frame.tokens.iter().any(|t| t.position as usize == index);
-        if byte == PARAGRAPH_END || byte == PAGE_BREAK || soft_break {
+        if ends_paragraph(frame, index, byte) {
             paragraphs.push(paragraph(&context, start..index, page_break_before));
             page_break_before = byte == PAGE_BREAK;
             start = index + 1;
@@ -60,6 +58,13 @@ pub fn frame_paragraphs_on_page(
     }
     paragraphs.push(paragraph(&context, start..text.len(), page_break_before));
     paragraphs
+}
+
+/// Whether byte `index` (value `byte`) of `frame` ends a paragraph.
+fn ends_paragraph(frame: &TextFrame, index: usize, byte: u8) -> bool {
+    let soft_break = matches!(byte, COLUMN_BREAK | SECTION_BREAK)
+        && !frame.tokens.iter().any(|t| t.position as usize == index);
+    byte == PARAGRAPH_END || byte == PAGE_BREAK || soft_break
 }
 
 /// What every paragraph of one frame needs.

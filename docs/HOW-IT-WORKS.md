@@ -91,8 +91,8 @@ type: that ranking is the to-do list for reverse engineering.
 To look at many documents by eye, `cwk serve --root DIR` serves a folder and shows every
 `cwk` output of each document in tabs, with the problems of each conversion (parse errors, PDF
 warnings, caught panics) above it (`docs/viewer.md`). Conversions run in process under
-`Limits::default()` and are cached in memory by (path, mtime, size, tab). The earlier Python
-viewer (`tools/viewer/cwk_viewer.py`) stays until `cwk serve` is deployed (ADR 0019).
+`Limits::default()` and are cached in memory by (path, mtime, size, tab). It replaced the
+earlier Python viewer (removed, ADR 0019).
 
 ## Data formats
 

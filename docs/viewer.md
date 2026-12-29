@@ -107,18 +107,5 @@ confinement, escaping, routes on a temporary root of synthetic documents, header
 bind refusal, panic isolation, cache eviction) and `tests/serve_cli_test.rs`, which starts the
 real binary on `127.0.0.1:0` and fetches pages.
 
-## The Python viewer (until it is retired)
-
-`tools/viewer/cwk_viewer.py` is the earlier viewer: standard-library Python that runs the `cwk`
-binary per document and tab and caches the outputs on disk (`--cache DIR`). It stays until
-`cwk serve` is deployed where it runs, then it is removed (ADR 0019).
-
-```sh
-python3 tools/viewer/cwk_viewer.py --root ~/documents --cwk target/release/cwk \
-    --host 127.0.0.1 --port 8640
-```
-
-Options: `--root`, `--cwk`, `--host`, `--port`, `--cache`, `--timeout` (seconds per `cwk`
-run), `--workers`, `--allow-any-host` (also `CWK_VIEWER_*` environment variables). It only
-lists `.cwk`, `.cws` and `.cwd` files and answers other methods with 501. Tests:
-`cd tools/viewer && python3 -m unittest` (part of `make test-python`).
+The earlier Python viewer (`tools/viewer/`, which ran the `cwk` binary per tab) was removed
+once `cwk serve` replaced it in deployment (ADR 0019); it is in the git history.

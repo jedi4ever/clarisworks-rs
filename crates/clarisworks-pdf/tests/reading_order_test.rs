@@ -65,3 +65,25 @@ fn empty_document_has_no_blocks() {
     let flow = reading_order(&doc, Encoding::MacRoman);
     assert!(flow.blocks.is_empty() && flow.warnings.is_empty());
 }
+
+#[test]
+fn inline_pictures_stay_in_their_token_paragraph() {
+    use support::graphics::{graphics_zone, group_data, picture_blocks, record, RecordSpec};
+    use support::tokens::{token_blocks, TokenSpec};
+    let mut spec = support::TextFrameSpec::main(5, vec![b"One\r\x03\rTwo\0"]);
+    spec.tokens = token_blocks(5, &[TokenSpec::new(4, 1, 2)]);
+    let records = [record(5, &RecordSpec::new(8, [0.0, 0.0, 12.0, 24.0]))];
+    let zones = [
+        text_frame(&spec),
+        graphics_zone(5, 2, &records),
+        group_data(&[picture_blocks(&pict_v2(24, 12))]),
+    ];
+    let doc = parse(&document(5, &zones)).unwrap();
+    let flow = reading_order(&doc, Encoding::MacRoman);
+    let texts: Vec<String> = flow.blocks.iter().map(block_text).collect();
+    assert_eq!(
+        texts,
+        ["One", "\u{fffc}", "Two"],
+        "an object run, not a media block after the body"
+    );
+}
