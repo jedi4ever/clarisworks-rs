@@ -27,7 +27,8 @@ and byte experiments, and every step is checked against libmwaw's output on 349 
 | Character runs (font id, face, size) | done |
 | Encodings: Mac Roman, Windows-1252, Shift-JIS (chosen by caller) | done |
 | Pictures: embedded PICT and the saved preview, exported as PNG or PICT | done |
-| Footnote / field tokens, paragraph rulers, font names | next (see roadmap) |
+| Page setup, font names (+ encoding hint), colours, paragraph rulers, named styles | done (model; 341/345 page setups match libmwaw) |
+| Footnote / field tokens, character styles | next (see roadmap) |
 | Frame placement, drawings, spreadsheets, databases, charts | planned |
 
 Differential result on the corpus: **144 of 154 word-processing files have the same body text as
@@ -38,7 +39,7 @@ libmwaw** (112 identical, 32 where libmwaw also prints text boxes we do not plac
 
 ```sh
 cargo build --release -p cwk-cli
-./target/release/cwk info letter.cwk
+./target/release/cwk info letter.cwk          # kind, frames, page size, margins, fonts, rulers
 ./target/release/cwk text --encoding mac-roman letter.cwk
 ./target/release/cwk json letter.cwk
 ./target/release/cwk images --out pictures letter.cwk     # PNG; --format pict keeps the originals

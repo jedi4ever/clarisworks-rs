@@ -21,6 +21,7 @@
 | `frame_position` | `FramePosition` from the text-type nibble |
 | `encoding` | `Encoding`: Mac Roman, Windows-1252, Shift-JIS |
 | `plain_text` | renders raw text the way libmwaw's text output does |
+| `style` | `PageSetup`, `FontName`, `FontEncoding`, `Rgb`, `Ruler`, `ParagraphRun`, `StyleSheet`: page setup (`page_setup`, `print_info`), end table and STYL zone (`end_table`, `style_zone`, `record_list`), fonts (`font_table`, `font_encoding`), `colors`, `ruler`, `paragraph_run`, `style_sheet` |
 | `picture` | `Picture`, `PictureKind`, `Frame`, `find_pictures`: embedded PICT and the preview |
 | `document` | `Document`, `parse`: ties the pieces together |
 | `error` | `ParseError` |

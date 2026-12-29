@@ -10,3 +10,4 @@
 | 0006 | [License: MIT OR Apache-2.0](0006-license-mit-or-apache.md) | accepted |
 | 0007 | [Text encoding is chosen by the caller](0007-encoding-chosen-by-caller.md) | accepted |
 | 0008 | [PICT decoding lives in the CLI, using oxideav-pict](0008-pict-decoding-in-the-cli.md) | accepted |
+| 0013 | [Styles and page setup: stored values, rulers by id](0013-styles-and-page-setup-model.md) | accepted |
