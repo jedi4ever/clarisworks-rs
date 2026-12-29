@@ -22,3 +22,4 @@
 | 0018 | [HTML as a second writer of the layout model](0018-html-as-a-second-writer.md) | accepted |
 | 0019 | [`cwk serve`: the web viewer in the CLI, on a small hand-written HTTP server; retire `tools/viewer` after deployment](0019-cwk-serve-web-viewer.md) | accepted |
 | 0020 | [macOS builds: cross-compile with cargo-zigbuild, native CI on tags](0020-macos-builds.md) | accepted |
+| 0021 | [QuickTime pictures: JPEG with zune-jpeg, TIFF with our own baseline decoder](0021-jpeg-and-tiff-decoders.md) | accepted |

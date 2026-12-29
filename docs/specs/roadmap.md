@@ -13,6 +13,7 @@ version that turned them green.
 | 0.4 | graphics groups (`GroupDef`): frame boxes, z-order, page anchoring; place text boxes, headers, footers (by tag scan, ADR 0014) | "Contained" files become "Match" | done (287/346 with tokens and tables) |
 | 0.5 | spreadsheets (CTAB/COLM/CHNK cells, formulas v1–6) and databases (field directory, records), `cwk table` | CSV equal to libmwaw `mwaw2csv`: 90 of 92 tables | done |
 | 0.1 | pictures: embedded PICT + preview, `cwk images` to PNG/PICT | 142/143 libmwaw pictures found | done |
+| 0.1 | QuickTime pictures: `$8200` images and `QTIM` records (`Picture::quicktime`), JPEG via `zune-jpeg` into PDF/HTML/`.jpg` (ADR 0021) | private set: 46/46 JPEG and 125/125 TIFF decode; `page-1-blank` 12 → 0 | done |
 | 0.1 | painting bitmaps to PNG (`Document.bitmaps`), embedded EPS (`Document.postscript`), fuzzing | 0 libmwaw pictures missed; contact sheet checked | done |
 | 0.6 | drawings to SVG (shapes, polygons, styles) | contact sheet against saved previews | done (`cwk svg`) |
 | 0.7 | v4–6 formulas, charts, AW6 presentations | test files generated in ClarisWorks 5 (Infinite Mac) | planned |

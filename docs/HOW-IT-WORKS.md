@@ -18,14 +18,16 @@ bytes ─> parse_header ─────────────> Header { genera
                        ─> fonts, rulers, StyleSheet; paragraph runs get ruler_id
 
    └──> every 32-bit length followed by PICT data ──> parse_picture (validate, else skip)
-                                        └─ Picture { kind: Embedded | Preview, version, frame, data }
+                                        └─ Picture { kind: Embedded | Preview, format, version, frame, data,
+                                                     quicktime: $8200 image (codec, size, payload) }
+   └──> every "QTIM" record (QuickTime objects) ──> parse_quicktime_record ─> Picture { format: QuickTimeRecord }
    └──> DSET zones of kind 4 ──> zone header, colour map, pixel block (depth from length)
                                         └─ Bitmap { width, height, bits_per_pixel, palette, pixels } ─> to_rgba
    └──> length + "%!PS-Adobe-… EPSF-" ──> PostScript { offset, data } ─> bounding_box
 
    └──> "DSET" kind 0 with exact sizes ──> parse_graphics_zone ─> GraphicsZone { objects }
                                         ├─ object records: kind, bounds, style, zone links
-                                        └─ data after the zone: polygon points, PICT offsets
+                                        └─ data after the zone: polygon points, PICT and QTIM offsets
    └──> every "CTAB" tag ──> parse_cell_table: COLM per column, CHNK per 64 rows (validate, else skip)
                                         ├─ owner = last spreadsheet/database DSET before it
                                         ├─ spreadsheet: parse_sheet_cell ─> Cell { row, column, value }
@@ -128,7 +130,8 @@ Tagged releases are also built and tested natively on macOS by
   `shift-jis`.
 - Garbled accents: try `--encoding windows-1252` (Windows files) or `shift-jis` (Japanese).
 - `cwk pdf` prints `warning: picture N ... could not be decoded`: the PICT uses an opcode
-  `oxideav-pict` rejects; the PDF shows a grey frame there. `cwk images --format pict` keeps
+  `oxideav-pict` rejects, or a QuickTime codec we do not decode (`'PDF '`; see
+  `docs/format/pictures.md`); the PDF shows a grey frame there. `cwk images --format pict` keeps
   the original.
 - Differential run fails with "no corpus": run `make corpus oracle` (needs `mwaw2text`, Debian
   package `libmwaw-tools`).
