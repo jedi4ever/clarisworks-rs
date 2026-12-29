@@ -4,6 +4,11 @@
 //! then `wasm-bindgen --target web` on the `.wasm` for the JS glue.
 
 mod convert;
+/// The static web viewer's model (ADR 0032), testable natively.
+#[cfg(feature = "pdf")]
+pub mod viewer;
+#[cfg(feature = "pdf")]
+mod viewer_bindings;
 
 use wasm_bindgen::prelude::*;
 
