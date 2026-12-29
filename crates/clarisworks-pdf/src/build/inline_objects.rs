@@ -66,7 +66,9 @@ fn collect_pictures(doc: &Document, zone_id: u16, depth: usize, offsets: &mut Ha
     };
     for object in &zone.objects {
         match object.kind {
-            ObjectKind::Picture { data_offset } => offsets.extend(data_offset),
+            ObjectKind::Picture { data_offset } | ObjectKind::QuickTime { data_offset } => {
+                offsets.extend(data_offset);
+            }
             ObjectKind::Group { zone_id: inner } if depth < MAX_DEPTH => {
                 collect_pictures(doc, inner, depth + 1, offsets);
             }
@@ -103,7 +105,7 @@ fn draw_zone(doc: &Document, zone_id: u16, offset: (f32, f32), depth: usize, ite
             object: object.clone(),
         };
         match object.kind {
-            ObjectKind::Picture { data_offset } => {
+            ObjectKind::Picture { data_offset } | ObjectKind::QuickTime { data_offset } => {
                 if let Some(picture) = doc.pictures.iter().find(|p| Some(p.offset) == data_offset) {
                     items.push(picture_item(picture, bounds_rect(&placed)));
                 }

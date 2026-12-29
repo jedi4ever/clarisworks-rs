@@ -85,7 +85,7 @@ pub fn placed_picture_offsets(doc: &Document) -> HashSet<usize> {
         .iter()
         .flat_map(|page| &page.objects)
         .filter_map(|placed| match placed.object.kind {
-            ObjectKind::Picture { data_offset } => data_offset,
+            ObjectKind::Picture { data_offset } | ObjectKind::QuickTime { data_offset } => data_offset,
             _ => None,
         })
         .collect()
@@ -145,7 +145,7 @@ fn render_item(
                 measure,
             )))
         }
-        ObjectKind::Picture { data_offset } => {
+        ObjectKind::Picture { data_offset } | ObjectKind::QuickTime { data_offset } => {
             let picture = doc.pictures.iter().find(|p| Some(p.offset) == data_offset)?;
             Some(picture_item(picture, rect))
         }
@@ -161,6 +161,7 @@ fn render_item(
                     width: bitmap.width,
                     height: bitmap.height,
                     pixels: bitmap.to_rgba(),
+                    jpeg: None,
                 },
             }))
         }

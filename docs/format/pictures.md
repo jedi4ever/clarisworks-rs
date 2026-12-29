@@ -70,6 +70,52 @@ fields 256–279, 284, 320). Before it, those 125 pictures came out as solid bla
 347 of 349 decoded pictures in those documents have colour (the 2 left are a mostly-black and
 a few-colour image, both also so before).
 
+The parser exposes the image as `Picture::quicktime` (`QuickTimeImage`: codec, width, height,
+depth, `payload` range in `Picture::data`; `Picture::quicktime_payload()`), found by walking the
+picture's first opcodes (`picture/opcodes.rs`): `$001E`, a clip region `$0001`, then optionally
+`$0032` (`EraseRect`) and `$001F` (`OpColor`) lead to `$8200` in every private picture; any
+opcode outside a short known list ends the walk. Offsets inside the `$8200` data, after its
+32-bit length (checked on all 178 private pictures): version at 0, matrix 2–37, matte size at
+38, matte rect, mode, source rect, accuracy, mask region size at 64, then matte data, the mask
+region (10 bytes in the 125 `'tiff'` pictures, none in the `'raw '` ones) and the image
+description at 68 + matte + mask: size (86, or more with a colour table), `cType` at +4, width
++32, height +34, data size +44, depth +82; the image data follows the description. Matte data
+never occurs in the private set, so its position is from Inside Macintosh only.
+`$8201` (`UncompressedQuickTime`) does not occur in the private set or the corpus and is not
+read. `'raw '` data is 24-bit RGB with rows of exactly width × 3 bytes (all 53).
+
+## QuickTime picture objects (`QTIM` records)
+
+AppleWorks 6 graphics objects of type 18 (QuickTime, libmwaw `ClarisWksGraph::readGroupDef`)
+keep their image in the blocks after the graphics zone, where a picture would have its PICT,
+but as a `QTIM` record (libmwaw `readQTimeData`, `readNamedPict`): an optional zero word, then
+
+| Offset | Size | Field |
+|---|---|---|
+| 0 | 4 | `QTIM` |
+| 4 | 4 | two words, `0001 0001` in every private record |
+| 8 | 4 | codec, four characters in `' '..'z'` |
+| 12 | 4 | data length (not 0) |
+| 16 | n | the image data |
+
+Private test set: 48 records in 16 documents, 46 `'JPG '` (14 documents; a JFIF stream from
+`SOI` to `EOI`, exactly the stored length) and 2 `'PDF '` (2 documents); none in the public
+corpus. Private file 1347 holds 18 graphics zones of one QuickTime object each, every one
+followed by a `QTIM 'JPG '` record and then the next `DSET`. The finder accepts a record where it
+validates (`Picture::format == PictureFormat::QuickTimeRecord`, offset of the `QTIM` tag,
+`data` the whole record, frame = the JPEG frame header's size); `read_group_data` links the
+object to it (`ObjectKind::QuickTime::data_offset`). `Limits::max_quicktime_pixels` caps the
+pixels any QuickTime image may declare.
+
+Decoding (`clarisworks_pdf::pict::decode_picture`, ADR 0021): JPEG (`'JPG '` records and
+`'jpeg'` `$8200` images) with `zune-jpeg`; the PDF embeds the JPEG bytes as they are
+(`DCTDecode`) and the HTML as `data:image/jpeg`; `cwk images` writes `.jpg`. Codecs without a
+decoder (`'PDF '` records; a `$8200` codec other than `'raw '`, `'tiff'`, `'jpeg'`) are not
+decoded: the PDF draws a grey outline and warns, `cwk images` keeps the data (`.pdf`, `.bin`,
+`.pct`) and says why, so nothing is drawn black (`oxideav-pict` would, upstream P3). Before:
+the 46 JPEGs were not found at all and their 12 first pages were blank in the visual check
+(`page-1-blank`); after: all 46 decode, the 12 pages show their photos, 4 of them now match.
+
 ## Pictures of inline graphic tokens
 
 A graphic token (0x03 in the text, `TokenKind::Graphic`) points at a graphics group anchored
@@ -89,3 +135,5 @@ the 45 pages that lacked one coloured element had such an inline picture.
 - 7 corpus PICTs (one `FontName` opcode each) do not decode with `oxideav-pict 0.0.8` and are
   written as `.pct`: an upstream length bug, see
   [../learnings/oxideav-pict-bug.md](../learnings/oxideav-pict-bug.md).
+- `QTIM 'PDF '` images (2 private files) are kept but not drawn: no PDF rasteriser, and their
+  size is unknown (frame 0 × 0; the QuickTime object's bounds place the outline).

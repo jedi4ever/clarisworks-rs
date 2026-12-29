@@ -99,7 +99,11 @@ pub enum ObjectKind {
     /// A database field placed on a layout.
     DatabaseField,
     Movie,
-    QuickTime,
+    /// A QuickTime picture; `data_offset` is the file offset of its `QTIM`
+    /// record (matches `Picture::offset`) when the record was found.
+    QuickTime {
+        data_offset: Option<usize>,
+    },
     /// An object type byte with no known meaning.
     Unknown(u8),
 }

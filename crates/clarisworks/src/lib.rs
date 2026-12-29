@@ -50,7 +50,7 @@ pub use graphics::{
 pub use header::{parse_header, DocumentKind, Generation, Header};
 pub use layout::{PageLayout, PlacedObject};
 pub use limits::{LimitExceeded, LimitKind, Limits};
-pub use picture::{Frame, Picture, PictureKind};
+pub use picture::{Frame, Picture, PictureFormat, PictureKind, QuickTimeImage};
 pub use picture_source::{at_source_resolution, source_frame};
 pub use postscript::PostScript;
 pub use style::{decode_symbol, symbol_char};

@@ -19,6 +19,8 @@ pub enum Step {
     Pdf(&'static str),
     Json,
     Document(&'static str),
+    /// The tabs with nothing to show, space-separated (see [`empty_tabs`]).
+    EmptyTabs,
 }
 
 /// A file a step produced (picture, CSV, PDF).
@@ -111,7 +113,23 @@ fn run_step(doc: &Document, base_name: &str, step: Step) -> Result<StepOutput, S
         Step::Tables(encoding) => tables(doc, base_name, encoding),
         Step::Pictures => pictures(doc, base_name)?,
         Step::Pdf(encoding) => pdf(doc, encoding)?,
+        Step::EmptyTabs => text(empty_tabs(doc)),
     })
+}
+
+/// `tables` and/or `pictures` when the document has none, counted from the model (nothing is
+/// rendered): the same lists the tables and pictures tabs turn into files.
+#[must_use]
+pub fn empty_tabs(doc: &Document) -> String {
+    let tables = doc.spreadsheets.len() + doc.databases.len();
+    let pictures = doc.pictures.len() + doc.bitmaps.len() + doc.postscript.len();
+    let names = [(tables, "tables"), (pictures, "pictures")];
+    let empty: Vec<&str> = names
+        .iter()
+        .filter(|(n, _)| *n == 0)
+        .map(|(_, name)| *name)
+        .collect();
+    empty.join(" ")
 }
 
 fn tables(doc: &Document, stem: &str, encoding: &str) -> StepOutput {

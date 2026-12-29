@@ -2,7 +2,7 @@
 
 use super::reading_order::MediaBlock;
 use crate::model::{ImageItem, Rect, RenderItem, RgbaImage, ShapeGeometry, ShapeItem};
-pub use crate::pict::decode_pict;
+pub use crate::pict::{decode_pict, decode_picture};
 use crate::style::Rgb;
 use clarisworks::Picture;
 
@@ -30,7 +30,7 @@ pub fn image_or_placeholder(image: Option<RgbaImage>, rect: Rect) -> RenderItem 
 /// A parsed picture drawn into `rect` (for the frame-layout hook).
 #[must_use]
 pub fn picture_item(picture: &Picture, rect: Rect) -> RenderItem {
-    image_or_placeholder(decode_pict(&picture.data), rect)
+    image_or_placeholder(decode_picture(picture), rect)
 }
 
 /// The media's natural size in points (QuickDraw frames are 72 per inch), shrunk to fit

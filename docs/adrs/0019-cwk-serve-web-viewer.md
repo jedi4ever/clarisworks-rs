@@ -64,6 +64,9 @@ keep-alive, no streaming. The input it renders is untrusted (documents from old 
 7. **Retire `tools/viewer`** once `cwk serve` is deployed where the Python viewer runs. Until
    then both stay, and `docs/viewer.md` keeps a short section on the Python one.
 
+Addendum: the viewer pages (index and file page, not `/html`) now load one static script of
+their own for keyboard navigation; see ADR 0022.
+
 ## Consequences
 
 - One binary does everything; no Python on the server, no process per conversion.

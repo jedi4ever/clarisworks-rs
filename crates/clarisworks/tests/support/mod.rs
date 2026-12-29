@@ -8,6 +8,7 @@ pub mod bitmap;
 pub mod graphics;
 pub mod layout;
 pub mod pict;
+pub mod quicktime;
 pub mod rulers;
 pub mod styles;
 pub mod table;

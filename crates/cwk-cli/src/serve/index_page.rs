@@ -1,7 +1,10 @@
-//! The index page: a search box and a folder tree of the documents under the root.
+//! The index page: a search box and a folder tree of the documents under the root. `at`
+//! (a file or folder path) opens the folders down to it and marks it `id="current"`, so the
+//! file page's "back to the index" link lands on the file it came from.
 
-use super::html::{esc, href, page};
+use super::html::{esc, href};
 use super::listing::Entry;
+use super::viewer_frame::viewer_page;
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
@@ -16,6 +19,19 @@ pub fn matches(path: &str, query: &str) -> bool {
         .to_lowercase()
         .split_whitespace()
         .all(|word| lowered.contains(word))
+}
+
+/// What the index shows besides the documents.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct IndexView<'a> {
+    /// The search (already applied to the documents shown).
+    pub query: &'a str,
+    /// The tab file links open (empty: the default tab).
+    pub tab: &'a str,
+    /// The file or folder to open and mark (empty: none).
+    pub at: &'a str,
+    /// Documents under the root, before the search.
+    pub total: usize,
 }
 
 #[derive(Default)]
@@ -44,28 +60,43 @@ fn build_tree(entries: &[Entry]) -> Folder<'_> {
     root
 }
 
-fn render_tree(node: &Folder<'_>, query: &str, open_all: bool, out: &mut String) {
+fn render_tree(node: &Folder<'_>, prefix: &str, view: &IndexView<'_>, open_all: bool, out: &mut String) {
     out.push_str("<ul class=\"tree\">");
     let mut names: Vec<&String> = node.folders.keys().collect();
     names.sort_by_key(|name| name.to_lowercase());
     for name in names {
         let child = &node.folders[name];
-        let opened = if open_all { " open" } else { "" };
+        let count = child.count();
+        let path = format!("{prefix}{name}");
+        let on_way = view.at == path || view.at.starts_with(&format!("{path}/"));
+        let opened = if open_all || on_way { " open" } else { "" };
+        let id = if view.at == path { " id=\"current\"" } else { "" };
         let _ = write!(
             out,
-            "<li><details{opened}><summary>{}/<span class=\"meta\">{} files</span></summary>",
+            "<li><details{opened}{id} data-folder=\"{}\"><summary>{}/<span class=\"meta\" \
+data-count=\"{count}\">{count} files</span></summary>",
+            esc(&path),
             esc(name),
-            child.count()
         );
-        render_tree(child, query, open_all, out);
+        render_tree(child, &format!("{path}/"), view, open_all, out);
         out.push_str("</details></li>");
     }
     for entry in &node.files {
         let name = entry.path.rsplit('/').next().unwrap_or(&entry.path);
-        let link = href("/file", &[("p", &entry.path), ("q", query)]);
+        let link = href(
+            "/file",
+            &[("p", &entry.path), ("tab", view.tab), ("q", view.query)],
+        );
+        let mark = if view.at == entry.path {
+            " selected\" id=\"current"
+        } else {
+            ""
+        };
         let _ = write!(
             out,
-            "<li><a href=\"{link}\">{}</a><span class=\"meta\">{}</span></li>",
+            "<li class=\"file{mark}\" data-path=\"{}\"><a href=\"{link}\">{}</a><span class=\"meta\">\
+{}</span></li>",
+            esc(&entry.path),
             esc(name),
             esc(&entry.label)
         );
@@ -73,64 +104,40 @@ fn render_tree(node: &Folder<'_>, query: &str, open_all: bool, out: &mut String)
     out.push_str("</ul>");
 }
 
-/// The index: `shown` (already filtered by `query`) out of `total` documents.
+/// The index of `shown` (already filtered by `view.query`).
 #[must_use]
-pub fn index_page(shown: &[Entry], total: usize, query: &str) -> String {
+pub fn index_page(shown: &[Entry], view: &IndexView<'_>) -> String {
+    let tab = if view.tab.is_empty() {
+        String::new()
+    } else {
+        format!("<input type=\"hidden\" name=\"tab\" value=\"{}\">", esc(view.tab))
+    };
     let search = format!(
-        "<form class=\"search\" method=\"get\" action=\"/\"><input type=\"search\" name=\"q\" \
-value=\"{}\" placeholder=\"Search file names\" autofocus> <button type=\"submit\">Search</button></form>",
-        esc(query)
+        "<form class=\"search\" method=\"get\" action=\"/\"><input type=\"search\" id=\"q\" name=\"q\" \
+value=\"{}\" placeholder=\"Search file names\" aria-label=\"Search file names\">{tab} \
+<button type=\"submit\">Search</button></form><a href=\"#help\" title=\"keyboard shortcuts\">\
+<kbd>?</kbd> keys</a>",
+        esc(view.query)
     );
-    let counts = if query.is_empty() {
+    let total = view.total;
+    let counts = if view.query.is_empty() {
         format!("{total} documents")
     } else {
         format!("{} of {total} documents", shown.len())
     };
-    let mut body = format!("<header><h1>cwk serve</h1>{search}</header><p class=\"meta\">{counts}</p>");
+    let mut body = format!(
+        "<header><h1><a href=\"/\">cwk serve</a></h1>{search}</header>\
+<p class=\"meta\" id=\"count\" data-total=\"{total}\">{counts}</p>"
+    );
     if shown.is_empty() {
         body.push_str("<p>No documents.</p>");
     } else {
-        let open_all = !query.is_empty() || total <= OPEN_ALL_UP_TO;
-        render_tree(&build_tree(shown), query, open_all, &mut body);
+        let open_all = !view.query.is_empty() || total <= OPEN_ALL_UP_TO;
+        render_tree(&build_tree(shown), "", view, open_all, &mut body);
     }
-    page("Documents", &body)
+    viewer_page("Documents", "index", &body)
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn entry(path: &str) -> Entry {
-        Entry {
-            path: path.into(),
-            label: "AppleWorks6 \u{b7} Drawing".into(),
-        }
-    }
-
-    #[test]
-    fn search_needs_every_word() {
-        assert!(matches("Letters/Big Letter.cwk", "letter big"));
-        assert!(!matches("Letters/Big Letter.cwk", "letter small"));
-        assert!(matches("anything", "  "));
-    }
-
-    #[test]
-    fn tree_counts_files_and_escapes_names() {
-        let entries = [entry("a/<b>.cwk"), entry("a/c/d.cwk"), entry("top.cwk")];
-        let html = index_page(&entries, 3, "");
-        assert!(html.contains("a/<span class=\"meta\">2 files</span>"), "{html}");
-        assert!(html.contains("&lt;b&gt;.cwk</a>"));
-        assert!(!html.contains("<b>.cwk"));
-        assert!(html.contains("href=\"/file?p=a%2F%3Cb%3E.cwk\""));
-        assert!(html.contains("3 documents"));
-    }
-
-    #[test]
-    fn query_is_escaped_and_kept_in_links() {
-        let html = index_page(&[entry("x.cwk")], 9, "\"><script>");
-        assert!(html.contains("value=\"&quot;&gt;&lt;script&gt;\""));
-        assert!(!html.contains("<script>"));
-        assert!(html.contains("1 of 9 documents"));
-        assert!(html.contains("q=%22%3E%3Cscript%3E"));
-    }
-}
+#[path = "index_page_test.rs"]
+mod tests;

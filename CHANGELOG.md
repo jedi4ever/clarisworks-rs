@@ -2,8 +2,25 @@
 
 ## 0.1.0 (unreleased)
 
+- `cwk serve` navigation: a folder sidebar on the file page (current file highlighted), path
+  breadcrumbs, a sticky bar with tabs, previous/next (keeping the tab and search) and the
+  positions "n / N in folder" and in the whole list; tabs with nothing to show (no tables, no
+  pictures) are disabled; "back to the index" opens the file's folder and marks the file.
+  Keyboard shortcuts (`←`/`→`/`j`/`k`, `1`–`7`, `u`/`Esc`/`Backspace`, `/`, `↑`/`↓` + `Enter`
+  on the index, `?` help) and filter-as-you-type come from one static script,
+  `/assets/app.js`, embedded in the binary; only the index and file pages may load it
+  (`script-src 'self'`), `/html` stays script-free and sandboxed (ADR 0022).
+
 - `cwk serve` replaced the Python web viewer in deployment; `tools/viewer/` is removed
   (ADR 0019).
+- QuickTime pictures: `Picture::quicktime` (`QuickTimeImage`: codec, size, depth, payload
+  range) for PICTs whose image is a `$8200` opcode and for the `QTIM` records of QuickTime
+  picture objects (`PictureFormat::QuickTimeRecord`, linked from
+  `ObjectKind::QuickTime { data_offset }`); `Limits::max_quicktime_pixels`. JPEG images decode
+  with `zune-jpeg` (ADR 0021): embedded as JPEG in the PDF and HTML, written as `.jpg` by
+  `cwk images`; codecs without a decoder are kept and warned about, never drawn black.
+  Private set: 46 JPEG photos in 14 documents were missing (12 blank first pages), now shown.
+
 - macOS builds from Linux: `make macos` cross-compiles a universal (arm64 + x86_64, macOS 11+)
   `cwk` with cargo-zigbuild and Zig, no Apple SDK, into `target/dist/` with a tarball holding
   the README and licences; `make dist-linux` builds a static musl binary; a tag-triggered

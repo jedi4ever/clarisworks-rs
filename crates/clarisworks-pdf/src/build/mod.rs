@@ -22,7 +22,7 @@ mod tokens;
 
 pub use hooks::{PageGeometry, PageNumbers};
 pub use page_setup::geometry_from_setup;
-pub use pictures::{decode_pict, fitted_size, image_or_placeholder, picture_item};
+pub use pictures::{decode_pict, decode_picture, fitted_size, image_or_placeholder, picture_item};
 pub use reading_order::{reading_order, FlowBlock, FlowDoc, MediaBlock};
 pub use ruler_format::{format_from_ruler, ruler_at};
 pub use text_runs::{frame_paragraphs, frame_paragraphs_on_page, run_style};

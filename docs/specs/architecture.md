@@ -25,7 +25,7 @@
 | `encoding_detection` | `EncodingChoice`, `Document::detect_encoding` |
 | `plain_text` | joins the reading order (`layout::TextPiece`) and decodes control bytes the way libmwaw's text output does |
 | `style` | `PageSetup`, `FontName`, `FontEncoding`, `Rgb`, `Ruler`, `ParagraphRun`, `StyleSheet`: page setup (`page_setup`, `print_info`), end table and STYL zone (`end_table`, `style_zone`, `record_list`), fonts (`font_table`, `font_encoding`), `colors`, `ruler`, `paragraph_run`, `style_sheet` |
-| `picture` | `Picture`, `PictureKind`, `Frame`, `find_pictures`: embedded PICT and the preview |
+| `picture` | `Picture`, `PictureKind`, `PictureFormat`, `QuickTimeImage`, `Frame`, `find_pictures`: embedded PICT, the preview, QuickTime images (`$8200` opcode, `QTIM` records; `opcodes.rs`, `quicktime.rs`, `jpeg_frame.rs`) |
 | `text_section` | `TextSection`: sections of a text zone (columns, header/footer zones) |
 | `graphics/` | `GraphicsZone`, `GraphicObject`, `ObjectKind`, `ZoneKind`, `GraphicStyle`, `Rect`, `Point`: graphics zones, object records, shapes, polygons, patterns |
 | `layout/` | zone graph, roles, roots, libmwaw reading order (`TextPiece`), `Document::layout` pages |
@@ -54,8 +54,10 @@
 | `convert` | `Step`, `StepOutput`, `convert`: parse with `Limits::default()`, render one tab in memory |
 | `conversions` | cache + running conversions: per-step threads, time budget, panic to failed step |
 | `cache` | `ByteLru`: least-recently-used cache capped by bytes |
-| `routes` | `App::handle`: `/`, `/file`, `/html`, `/pdf`, `/json`, `/asset` |
-| `index_page`, `file_page`, `tabs`, `csv_table`, `html` | HTML: tree and search, tabs, tables, escaping |
+| `routes` | `App::handle`: `/`, `/file`, `/html`, `/pdf`, `/json`, `/asset`, `/assets/app.js` |
+| `index_page`, `file_page`, `tabs`, `csv_table`, `html`, `style` | HTML: tree and search, tabs, tables, escaping, the style sheet |
+| `file_view`, `file_nav` | where a document sits (neighbours, folder, positions); sidebar, breadcrumbs, previous/next bar |
+| `viewer_frame`, `assets` | the viewer page frame (shortcut help, one `<script src>`) and the embedded `app.js` (ADR 0022) |
 | `document_html` | the document tab's HTML (`render_html` once merged) |
 
 ## Principles

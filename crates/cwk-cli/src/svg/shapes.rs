@@ -79,7 +79,7 @@ pub fn shape(placed: &PlacedObject, out: &mut String) {
             start_angle,
             sweep_angle,
         } => format!("<path d=\"{}\"", arc_path(b, *start_angle, *sweep_angle)),
-        ObjectKind::Chart | ObjectKind::Movie | ObjectKind::QuickTime | ObjectKind::Unknown(_) => {
+        ObjectKind::Chart | ObjectKind::Movie | ObjectKind::QuickTime { .. } | ObjectKind::Unknown(_) => {
             placeholder(b, "object", out);
             return;
         }

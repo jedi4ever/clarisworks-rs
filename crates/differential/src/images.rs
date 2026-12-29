@@ -27,7 +27,13 @@ fn compare_file(root: &Path, name: &str) -> ImageResult {
         .and_then(|bytes| parse(&bytes).ok())
         .map_or_else(BTreeSet::new, |doc| {
             // libmwaw dumps embedded EPS as a picture too (`PICT-<n>`).
-            let pictures = doc.pictures.into_iter().map(|p| p.data);
+            // libmwaw dumps a QuickTime record's image data alone (`readNamedPict`).
+            let pictures = doc.pictures.into_iter().map(|p| match p.format {
+                clarisworks::PictureFormat::QuickTimeRecord => {
+                    p.quicktime_payload().unwrap_or_default().to_vec()
+                }
+                clarisworks::PictureFormat::Pict => p.data,
+            });
             pictures
                 .chain(doc.postscript.into_iter().map(|p| p.data))
                 .collect()

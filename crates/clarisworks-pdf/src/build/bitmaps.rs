@@ -37,6 +37,7 @@ fn rgba_image(bitmap: &Bitmap) -> Option<RgbaImage> {
         width: bitmap.width,
         height: bitmap.height,
         pixels,
+        jpeg: None,
     })
 }
 

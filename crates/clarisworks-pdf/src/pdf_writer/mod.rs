@@ -76,7 +76,14 @@ fn draw_image(surface: &mut Surface, item: &ImageItem) {
     let Some(size) = Size::from_wh(item.rect.width, item.rect.height) else {
         return;
     };
-    let image = Image::from_rgba8(item.image.pixels.clone(), item.image.width, item.image.height);
+    // A JPEG goes in as it is (DCTDecode); the pixels when krilla refuses it.
+    let jpeg = item
+        .image
+        .jpeg
+        .clone()
+        .and_then(|data| Image::from_jpeg(data.into(), true).ok());
+    let image = jpeg
+        .unwrap_or_else(|| Image::from_rgba8(item.image.pixels.clone(), item.image.width, item.image.height));
     surface.push_transform(&Transform::from_translate(item.rect.x, item.rect.y));
     surface.draw_image(image, size);
     surface.pop();

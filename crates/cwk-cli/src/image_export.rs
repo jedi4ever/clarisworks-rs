@@ -1,9 +1,10 @@
 //! `cwk images`: writes each picture as PNG (decoded with `oxideav-pict`)
-//! or as the original QuickDraw PICT file.
+//! or as the original QuickDraw PICT file; QuickTime JPEG records as `.jpg`.
 
 use crate::args::ImageFormat;
 use crate::bitmap_export::rgba_png;
-use clarisworks::{Picture, PictureKind};
+use clarisworks::{Picture, PictureFormat, PictureKind, QuickTimeImage};
+use clarisworks_pdf::pict::DECODED_QUICKTIME_CODECS;
 use std::path::Path;
 
 /// One file written by [`export`].
@@ -64,20 +65,7 @@ pub fn render_pictures(
         if picture.kind == PictureKind::Embedded {
             embedded += 1;
         }
-        let png = if format == ImageFormat::Png {
-            Some(to_png(&picture.data))
-        } else {
-            None
-        };
-        let (bytes, extension, note) = match png {
-            Some(Ok(png)) => (png, "png", describe(picture)),
-            Some(Err(e)) => (
-                pict_file(&picture.data),
-                "pct",
-                format!("{}; could not decode: {e}", describe(picture)),
-            ),
-            None => (pict_file(&picture.data), "pct", describe(picture)),
-        };
+        let (bytes, extension, note) = render_one(picture, format);
         let file_name = picture_name(stem, picture.kind, embedded, extension);
         rendered.push(RenderedImage {
             file_name,
@@ -88,12 +76,62 @@ pub fn render_pictures(
     rendered
 }
 
+/// The bytes, extension and note for one picture: a `QTIM` JPEG as `.jpg`, any
+/// other `QTIM` image as its raw data (`.pdf` for `'PDF '`, else `.bin`), a PICT as PNG or `.pct`. A
+/// QuickTime codec without a decoder is never drawn (it would come out black).
+fn render_one(picture: &Picture, format: ImageFormat) -> (Vec<u8>, &'static str, String) {
+    let undecoded = picture.quicktime.as_ref().filter(|q| !decodable(picture, q));
+    let warning = |image: &QuickTimeImage| {
+        format!(
+            "{}; QuickTime '{}' image has no decoder, kept as stored",
+            describe(picture),
+            image.codec
+        )
+    };
+    if picture.format == PictureFormat::QuickTimeRecord {
+        let payload = picture.quicktime_payload().unwrap_or_default().to_vec();
+        return match undecoded {
+            None => (payload, "jpg", describe(picture)),
+            // AppleWorks 6 also stores pasted PDF this way (2 private files).
+            Some(image) if image.codec == "PDF " => (payload, "pdf", warning(image)),
+            Some(image) => (payload, "bin", warning(image)),
+        };
+    }
+    if let Some(image) = undecoded {
+        return (pict_file(&picture.data), "pct", warning(image));
+    }
+    if format == ImageFormat::Pict {
+        return (pict_file(&picture.data), "pct", describe(picture));
+    }
+    match picture_png(picture) {
+        Ok(png) => (png, "png", describe(picture)),
+        Err(e) => (
+            pict_file(&picture.data),
+            "pct",
+            format!("{}; could not decode: {e}", describe(picture)),
+        ),
+    }
+}
+
+fn decodable(picture: &Picture, image: &QuickTimeImage) -> bool {
+    match picture.format {
+        PictureFormat::QuickTimeRecord => image.is_jpeg(),
+        PictureFormat::Pict => DECODED_QUICKTIME_CODECS.contains(&image.codec.as_str()),
+    }
+}
+
 fn describe(picture: &Picture) -> String {
+    let container = match picture.format {
+        PictureFormat::Pict => format!("PICT v{}", picture.version),
+        PictureFormat::QuickTimeRecord => "QTIM record".to_string(),
+    };
+    let quicktime = picture.quicktime.as_ref().map_or_else(String::new, |q| {
+        format!(", QuickTime '{}' {}x{}", q.codec, q.width, q.height)
+    });
     format!(
-        "{}x{}, PICT v{} at 0x{:x}",
+        "{}x{}, {container}{quicktime} at 0x{:x}",
         picture.width(),
         picture.height(),
-        picture.version,
         picture.offset
     )
 }
@@ -118,10 +156,9 @@ pub fn pict_file(data: &[u8]) -> Vec<u8> {
     file
 }
 
-/// Rasterises the picture onto its frame (with the QuickTime codecs of
-/// `clarisworks_pdf::pict`) and encodes it as RGBA PNG.
-pub fn to_png(pict: &[u8]) -> Result<Vec<u8>, String> {
-    let image = clarisworks_pdf::pict::decode_pict(pict).ok_or("the PICT could not be decoded")?;
+/// Any parsed picture (PICT or `QTIM` JPEG) as RGBA PNG.
+pub fn picture_png(picture: &Picture) -> Result<Vec<u8>, String> {
+    let image = clarisworks_pdf::pict::decode_picture(picture).ok_or("the picture could not be decoded")?;
     rgba_png(image.width, image.height, &image.pixels)
 }
 
