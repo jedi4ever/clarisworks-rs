@@ -27,6 +27,22 @@ const SANS: &[&str] = &[
     "sans",
 ];
 const MONO: &[&str] = &["courier", "monaco", "mono", "consolas", "typewriter"];
+/// Name fragments of narrow and condensed designs.
+const NARROW: &[&str] = &["narrow", "condensed", "compressed"];
+/// Average advance of Arial Narrow against Arial (the narrow design is a horizontally
+/// compressed Arial: 82 %; also used for other "narrow" and "condensed" names).
+pub const NARROW_WIDTH: f32 = 0.82;
+
+/// The horizontal scale that makes the bundled face as wide as font `name`.
+#[must_use]
+pub fn width_for_font_name(name: &str) -> f32 {
+    let key = name.to_lowercase();
+    if NARROW.iter().any(|n| key.contains(n)) {
+        NARROW_WIDTH
+    } else {
+        1.0
+    }
+}
 
 /// The family for a font name; serif when nothing matches.
 #[must_use]
@@ -95,6 +111,13 @@ mod tests {
         ] {
             assert_eq!(family_for_font_name(name), family, "{name}");
         }
+    }
+
+    #[test]
+    fn narrow_and_condensed_names_draw_narrower() {
+        assert_eq!(width_for_font_name("Arial Narrow"), NARROW_WIDTH);
+        assert_eq!(width_for_font_name("Helvetica Condensed"), NARROW_WIDTH);
+        assert_eq!(width_for_font_name("Arial"), 1.0);
     }
 
     #[test]

@@ -1,0 +1,147 @@
+//! Graphic objects placed by `Document::layout()` as vector shapes: geometry in page
+//! points (polygon points and line ends moved like the object's bounds), fill and line
+//! colours as they look on screen (`GraphicStyle::fill_paint`, `line_paint`).
+//! Rotation is not applied yet.
+
+use crate::model::{Rect, RenderItem, ShapeGeometry, ShapeItem};
+use crate::style::Rgb;
+use clarisworks::{ObjectKind, PlacedObject, Point, PolygonPoint};
+
+/// Samples per Bézier segment of a smoothed polygon and per 90° of an arc.
+const CURVE_STEPS: usize = 8;
+
+/// The shape for a placed object, or `None` when it is not a drawn shape (frames,
+/// groups, pictures) or paints nothing.
+#[must_use]
+pub fn shape_item(placed: &PlacedObject) -> Option<RenderItem> {
+    let style = &placed.object.style;
+    let fill = style
+        .has_fill()
+        .then(|| style.fill_paint())
+        .flatten()
+        .map(pdf_rgb);
+    let stroke = style
+        .has_line()
+        .then(|| style.line_paint())
+        .flatten()
+        .map(pdf_rgb);
+    let geometry = geometry(placed, fill.is_some())?;
+    if fill.is_none() && stroke.is_none() {
+        return None;
+    }
+    Some(RenderItem::Shape(ShapeItem {
+        geometry,
+        fill,
+        stroke,
+        stroke_width: style.line_width,
+    }))
+}
+
+/// A frame's bounds as a model rectangle.
+#[must_use]
+pub fn bounds_rect(placed: &PlacedObject) -> Rect {
+    let b = placed.bounds;
+    Rect {
+        x: b.left,
+        y: b.top,
+        width: b.width(),
+        height: b.height(),
+    }
+}
+
+fn pdf_rgb(color: clarisworks::Rgb) -> Rgb {
+    Rgb {
+        red: color.r,
+        green: color.g,
+        blue: color.b,
+    }
+}
+
+fn geometry(placed: &PlacedObject, filled: bool) -> Option<ShapeGeometry> {
+    let rect = bounds_rect(placed);
+    let moved = |p: Point| (p.x + placed.offset.0, p.y + placed.offset.1);
+    Some(match &placed.object.kind {
+        ObjectKind::Rectangle => ShapeGeometry::Rectangle(rect),
+        ObjectKind::RoundRect {
+            corner_width,
+            corner_height,
+        } => ShapeGeometry::RoundRect {
+            rect,
+            radius: corner_width.min(*corner_height).max(0.0),
+        },
+        ObjectKind::Oval => ShapeGeometry::Oval(rect),
+        ObjectKind::Line { start, end } => ShapeGeometry::Line {
+            from: moved(*start),
+            to: moved(*end),
+        },
+        ObjectKind::Arc {
+            start_angle,
+            sweep_angle,
+        } => arc(rect, f32::from(*start_angle), f32::from(*sweep_angle), filled),
+        ObjectKind::Polygon { points, closed, .. } if points.len() >= 2 => ShapeGeometry::Polyline {
+            points: polygon_points(points, *closed, &moved),
+            closed: *closed,
+        },
+        _ => return None,
+    })
+}
+
+/// A QuickDraw arc of the oval in `rect`: angles clockwise from 12 o'clock; a filled
+/// arc is a pie wedge through the centre.
+// Step counts are small positive numbers.
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::cast_precision_loss
+)]
+fn arc(rect: Rect, start: f32, sweep: f32, filled: bool) -> ShapeGeometry {
+    let (cx, cy) = (rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
+    let (rx, ry) = (rect.width / 2.0, rect.height / 2.0);
+    let steps = ((sweep.abs() / 90.0).ceil() as usize).max(1) * CURVE_STEPS;
+    let mut points: Vec<(f32, f32)> = (0..=steps)
+        .map(|i| {
+            let angle = (start + sweep * i as f32 / steps as f32).to_radians();
+            (cx + rx * angle.sin(), cy - ry * angle.cos())
+        })
+        .collect();
+    if filled {
+        points.push((cx, cy));
+    }
+    ShapeGeometry::Polyline {
+        points,
+        closed: filled,
+    }
+}
+
+/// Vertices, with smooth segments sampled along their cubic Bézier curve.
+// Step counts are small.
+#[allow(clippy::cast_precision_loss)]
+fn polygon_points(
+    points: &[PolygonPoint],
+    closed: bool,
+    moved: &dyn Fn(Point) -> (f32, f32),
+) -> Vec<(f32, f32)> {
+    let mut out = vec![moved(points[0].at)];
+    let segments = if closed { points.len() } else { points.len() - 1 };
+    for i in 0..segments {
+        let (a, b) = (&points[i], &points[(i + 1) % points.len()]);
+        if a.smooth || b.smooth {
+            let [p0, p1, p2, p3] = [a.at, a.control_after, b.control_before, b.at].map(moved);
+            for step in 1..=CURVE_STEPS {
+                let t = step as f32 / CURVE_STEPS as f32;
+                out.push(cubic(p0, p1, p2, p3, t));
+            }
+        } else if i + 1 < points.len() {
+            out.push(moved(b.at));
+        }
+    }
+    out
+}
+
+fn cubic(p0: (f32, f32), p1: (f32, f32), p2: (f32, f32), p3: (f32, f32), t: f32) -> (f32, f32) {
+    let u = 1.0 - t;
+    let mix = |a: f32, b: f32, c: f32, d: f32| {
+        u * u * u * a + 3.0 * u * u * t * b + 3.0 * u * t * t * c + t * t * t * d
+    };
+    (mix(p0.0, p1.0, p2.0, p3.0), mix(p0.1, p1.1, p2.1, p3.1))
+}

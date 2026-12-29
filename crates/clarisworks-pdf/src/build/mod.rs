@@ -5,11 +5,14 @@
 //! and footer on every page.
 
 mod bitmaps;
+mod frames;
 pub mod hooks;
+mod linked_frames;
 mod page_setup;
 mod pictures;
 mod reading_order;
 mod ruler_format;
+mod shapes;
 mod table_cells;
 mod table_grid;
 mod table_layout;
@@ -46,20 +49,30 @@ pub fn build_pages_with(doc: &Document, encoding: Encoding, measure: &dyn TextMe
     let tables = hooks::table_items(doc, encoding, &geometry, measure);
     let table_pages = tables.iter().map(|p| p.page + 1).max().unwrap_or(0);
     let mut cursor = PageCursor::new(geometry.content);
-    let mut placed = flow_blocks(reading_order(doc, encoding).blocks, measure, &mut cursor);
+    // Placed frames and shapes go first: page-anchored graphics sit behind the body text.
+    let mut placed = hooks::placed_items(doc, encoding, &geometry, measure);
+    let mut flowed = flow_blocks(reading_order(doc, encoding).blocks, measure, &mut cursor);
+    // A body laid out in its frames (AppleWorks 6 columns): what still flows (pictures,
+    // notes) starts after the pages its text fills (none for an empty body).
+    let after_frames = if doc.main_text_frame().is_some() && hooks::body_frames(doc).is_empty() {
+        frames::body_chain_pages(doc, encoding, geometry.content, measure)
+    } else {
+        0
+    };
+    let shift = table_pages + after_frames;
     let mut flowed_pages = cursor.page_count();
-    if table_pages > 0 {
-        flowed_pages = if placed.is_empty() {
+    if shift > 0 {
+        flowed_pages = if flowed.is_empty() {
             0
         } else {
-            flowed_pages + table_pages
+            flowed_pages + shift
         };
-        for item in &mut placed {
-            item.page += table_pages;
+        for item in &mut flowed {
+            item.page += shift;
         }
     }
+    placed.extend(flowed);
     placed.extend(tables);
-    placed.extend(hooks::placed_items(doc, encoding, &geometry, measure));
     placed.extend(hooks::bitmap_items(doc, &geometry));
 
     let page_count = placed

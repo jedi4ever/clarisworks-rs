@@ -2,7 +2,7 @@
 
 Tokens tie something that is not plain text to a character position: a footnote, an inline
 graphic, a page-number field, a mail-merge field. Parser: `token/mod.rs`,
-`token/field_names.rs`; rendering: `plain_text/`. Sources: libmwaw `ClarisWksText::readTokens`
+`token/field_names.rs`; rendering: `layout/text_pieces.rs` and `plain_text.rs`. Sources: libmwaw `ClarisWksText::readTokens`
 (layout), `ClarisWksText::sendText` (rendering); corpus counts from `cwk json` over the 349
 files.
 

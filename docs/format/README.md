@@ -12,6 +12,7 @@ Every fact names its source: **libmwaw** (function in `src/lib/ClarisWks*.cxx`),
 | [text-tokens.md](text-tokens.md) | token block: footnotes, fields, page numbers, inline graphics; graphics-group objects | `token/`, `zone_summary/`, `plain_text/` |
 | [text-encoding.md](text-encoding.md) | which encoding the text bytes use, detection rules | `encoding_detection/` |
 | [pictures.md](pictures.md) | embedded PICT pictures and the saved preview | `picture.rs` |
+| [graphics.md](graphics.md) | graphics zones, object records, patterns, polygons, pages, text sections | `graphics/`, `layout/`, `text_section.rs` |
 | [clarisworks.ksy](clarisworks.ksy) | Kaitai Struct spec: header, `ETBL` end table, `SNAP`, text `DSET` (`make ksy-check`) | `header.rs`, `text_frame.rs`, `picture.rs` |
 | [bitmaps.md](bitmaps.md) | painting bitmap zones, colour map, pixel rows | `bitmap/` |
 | [postscript.md](postscript.md) | embedded EPS programs | `postscript.rs` |

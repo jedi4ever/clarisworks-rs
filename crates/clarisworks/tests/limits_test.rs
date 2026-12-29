@@ -1,6 +1,7 @@
 mod support;
 
 use clarisworks::{parse, parse_with, probe, LimitKind, LimitedParseError, Limits};
+use support::graphics::{graphics_zone, record, RecordSpec};
 use support::pict::{embedded, pict_v2};
 use support::{document, text_frame, TextFrameSpec};
 
@@ -70,6 +71,25 @@ fn stops_at_the_picture_limit() {
     let mut limits = Limits::default();
     limits.max_pictures = 2;
     assert_eq!(limit_of(parse_with(&bytes, &limits)), LimitKind::Pictures);
+}
+
+#[test]
+fn stops_at_the_graphic_object_limit() {
+    let records: Vec<Vec<u8>> = [0.0f32, 10.0, 20.0]
+        .iter()
+        .map(|top| record(5, &RecordSpec::new(3, [0.0, *top, 5.0, top + 5.0])))
+        .collect();
+    let mut bytes = support::header(5, 0, 512);
+    bytes.extend_from_slice(&graphics_zone(5, 1, &records));
+    assert_eq!(
+        parse_with(&bytes, &Limits::default()).unwrap().graphics[0]
+            .objects
+            .len(),
+        3
+    );
+    let mut limits = Limits::default();
+    limits.max_graphic_objects = 2;
+    assert_eq!(limit_of(parse_with(&bytes, &limits)), LimitKind::GraphicObjects);
 }
 
 #[test]

@@ -22,6 +22,8 @@ pub struct Limits {
     pub max_text_bytes: usize,
     /// Most pictures kept. Default 4096.
     pub max_pictures: usize,
+    /// Most graphic objects kept, over all graphics zones together. Default 262144.
+    pub max_graphic_objects: usize,
 }
 
 impl Default for Limits {
@@ -31,6 +33,7 @@ impl Default for Limits {
             max_text_frames: 4096,
             max_text_bytes: 16 << 20,
             max_pictures: 4096,
+            max_graphic_objects: 1 << 18,
         }
     }
 }
@@ -44,6 +47,7 @@ impl Limits {
             max_text_frames: usize::MAX,
             max_text_bytes: usize::MAX,
             max_pictures: usize::MAX,
+            max_graphic_objects: usize::MAX,
         }
     }
 
@@ -55,6 +59,7 @@ impl Limits {
             LimitKind::TextFrames => self.max_text_frames,
             LimitKind::TextBytes => self.max_text_bytes,
             LimitKind::Pictures => self.max_pictures,
+            LimitKind::GraphicObjects => self.max_graphic_objects,
         }
     }
 
@@ -79,6 +84,7 @@ pub enum LimitKind {
     TextFrames,
     TextBytes,
     Pictures,
+    GraphicObjects,
 }
 
 /// A cap was passed: which one, its value, and the value reached.
@@ -96,6 +102,7 @@ impl fmt::Display for LimitExceeded {
             LimitKind::TextFrames => "too many text frames",
             LimitKind::TextBytes => "too much text",
             LimitKind::Pictures => "too many pictures",
+            LimitKind::GraphicObjects => "too many graphic objects",
         };
         write!(f, "{what}: limit {}, reached {}", self.limit, self.reached)
     }

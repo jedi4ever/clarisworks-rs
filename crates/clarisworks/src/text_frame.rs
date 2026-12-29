@@ -5,6 +5,7 @@ use crate::byte_reader::ByteReader;
 use crate::char_run::{parse_runs, CharRun};
 use crate::style::{parse_paragraph_runs, ParagraphRun};
 use crate::text_blocks::{parse_descriptors, read_blocks};
+use crate::text_section::{parse_text_sections, TextSection};
 use crate::token::{parse_tokens, Token};
 use crate::{FramePosition, Generation};
 use serde::Serialize;
@@ -23,6 +24,8 @@ pub struct TextFrame {
     pub tokens: Vec<Token>,
     /// Paragraph runs; empty when the block does not validate.
     pub paragraphs: Vec<ParagraphRun>,
+    /// Sections (columns, header/footer zones); empty when none are stored.
+    pub sections: Vec<TextSection>,
 }
 
 /// Field offsets inside a DSET zone, counted from its tag.
@@ -57,7 +60,8 @@ pub fn parse_text_frame(reader: &ByteReader, offset: usize, generation: Generati
     let chunk_count = usize::from(reader.u16_at(at(field::CHUNK_COUNT)?)?);
 
     let head = read_blocks(reader, zone_end, BLOCKS_BEFORE_DESCRIPTORS)?;
-    // libmwaw still prints text whose runs do not validate: keep it unstyled.
+    // libmwaw still prints text whose runs do not validate: keep it unstyled
+    // (corpus: 12 index files).
     let runs = parse_runs(head[1].body, generation).unwrap_or_default();
     let (tokens, after_tokens) = parse_tokens(reader, head[2], generation);
     let tail = read_blocks(reader, after_tokens, 1 + chunk_count)?;
@@ -71,7 +75,9 @@ pub fn parse_text_frame(reader: &ByteReader, offset: usize, generation: Generati
         text.extend_from_slice(chunk.body);
     }
     strip_final_nul(&mut text, char_count)?;
+    let after_chunks = tail.last()?.next;
     Some(TextFrame {
+        sections: parse_text_sections(reader, after_chunks, generation),
         offset,
         zone_id,
         position: FramePosition::from_text_type(reader.u8_at(at(field::TEXT_TYPE)?)?, zone_id),

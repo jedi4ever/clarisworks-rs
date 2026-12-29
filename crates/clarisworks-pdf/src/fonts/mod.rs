@@ -6,7 +6,7 @@ mod family_map;
 
 pub use bundled::{font_index, BundledFont, BUNDLED_FONTS};
 pub use face::{FontFace, NOTDEF};
-pub use family_map::{classic_font_name, family_for_font_name};
+pub use family_map::{classic_font_name, family_for_font_name, width_for_font_name, NARROW_WIDTH};
 
 use crate::layout::{LineMetrics, TextMeasure};
 use crate::style::TextStyle;
@@ -36,7 +36,7 @@ impl FontSet {
 
 impl TextMeasure for FontSet {
     fn advance(&self, style: &TextStyle, ch: char) -> f32 {
-        self.face(style).char_advance(ch) * style.size
+        self.face(style).char_advance(ch) * style.size * style.width
     }
 
     fn metrics(&self, style: &TextStyle) -> LineMetrics {
@@ -69,6 +69,8 @@ mod tests {
         };
         assert!(fonts.advance(&bold, 'm') > fonts.advance(&regular, 'm'));
         assert!((fonts.advance(&mono, 'x') - 6.0).abs() < 0.05);
+        let narrow = TextStyle { width: 0.5, ..mono };
+        assert!((fonts.advance(&narrow, 'x') - 3.0).abs() < 0.05);
         let line = fonts.metrics(&regular);
         assert!(line.ascent + line.descent > 12.0 && line.ascent + line.descent < 16.0);
     }

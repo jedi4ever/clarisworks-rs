@@ -5,6 +5,8 @@
 #![allow(dead_code, clippy::cast_possible_truncation)]
 
 pub mod bitmap;
+pub mod graphics;
+pub mod layout;
 pub mod pict;
 pub mod rulers;
 pub mod styles;

@@ -58,6 +58,14 @@ pub fn write_segment(out: &mut String, segment: &TextSegment, baseline: f32) {
         (false, true) => out.push_str(";text-decoration:line-through"),
         (false, false) => {}
     }
+    // Narrow fonts: squeeze horizontally from the segment's left edge, as the PDF does.
+    if (style.width - 1.0).abs() > f32::EPSILON && style.width.is_finite() && style.width > 0.0 {
+        let _ = write!(
+            out,
+            ";transform:scaleX({});transform-origin:0 0",
+            num(style.width)
+        );
+    }
     let _ = write!(out, "\">{text}</span>");
 }
 

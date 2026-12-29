@@ -18,7 +18,9 @@ mod encoding;
 mod encoding_detection;
 mod error;
 mod frame_position;
+mod graphics;
 mod header;
+mod layout;
 mod limits;
 mod picture;
 mod plain_text;
@@ -27,8 +29,8 @@ mod style;
 mod table;
 mod text_blocks;
 mod text_frame;
+mod text_section;
 mod token;
-mod zone_summary;
 
 pub use bitmap::Bitmap;
 pub use bounded_parse::{parse_with, probe, LimitedParseError};
@@ -38,7 +40,12 @@ pub use encoding::Encoding;
 pub use encoding_detection::EncodingChoice;
 pub use error::ParseError;
 pub use frame_position::FramePosition;
+pub use graphics::{
+    FillKind, GraphicObject, GraphicStyle, GraphicsZone, ObjectKind, Point, PolygonPoint, Rect, Wrap,
+    ZoneKind,
+};
 pub use header::{parse_header, DocumentKind, Generation, Header};
+pub use layout::{PageLayout, PlacedObject};
 pub use limits::{LimitExceeded, LimitKind, Limits};
 pub use picture::{Frame, Picture, PictureKind};
 pub use postscript::PostScript;
@@ -51,5 +58,5 @@ pub use table::{
     Spreadsheet, UnaryOp,
 };
 pub use text_frame::TextFrame;
+pub use text_section::TextSection;
 pub use token::{Token, TokenKind};
-pub use zone_summary::{GroupObject, ZoneKind, ZoneSummary};

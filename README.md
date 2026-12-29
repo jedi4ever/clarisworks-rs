@@ -28,21 +28,22 @@ and byte experiments, and every step is checked against libmwaw's output on 349 
 | Encodings: Mac Roman, Windows-1252, Shift-JIS (detected, or chosen by caller) | done |
 | Tokens: footnotes, mail-merge fields, page-number fields, inline graphics | done |
 | Pictures: embedded PICT and the saved preview, exported as PNG or PICT | done |
+| Graphics zones: shapes, polygons, pictures, styles, frames; page placement; reading order | done |
+| Drawings and page layouts as SVG (`cwk svg`) | done (text wrapping estimated) |
 | Painting bitmaps (PNG) and embedded EPS (`.eps`) | done |
 | Fuzzing: cargo-fuzz target + stable mutation test | done |
 | Spreadsheets and databases: cells, formulas, saved results, fields, records, CSV export | done |
-| Paragraph rulers, font names | next (see roadmap) |
-| PDF rendering (`cwk pdf`, `renderPdf`): body text, headers/footers with page numbers, pictures, page setup, fonts, colours, rulers, footnote marks, merge fields; spreadsheet/database documents as tables; paintings | done |
+| PDF rendering (`cwk pdf`, `renderPdf`): body text, headers/footers with page numbers, pictures, page setup, fonts, colours, rulers, footnote marks, merge fields; spreadsheet/database documents as tables; paintings; placed frames, shapes and paint frames from the graphics layout | done |
 | HTML rendering (`cwk html`, `renderHtml`): the PDF's pages as one self-contained HTML file, real text | done |
 | Web viewer `cwk serve`: browse a folder in a browser (document, info, text, tables, pictures, PDF, JSON), converted in process | done |
-| Frame placement, drawings, charts, paint frames in PDF; spreadsheet cell formats | planned |
+| Charts, spreadsheet cell formats, text wrap around objects, rotated shapes | planned |
 | Page setup, font names (+ encoding hint), colours, paragraph rulers, named styles | done (model; 341/345 page setups match libmwaw) |
-| Footnote / field tokens, character styles | next (see roadmap) |
-| Frame placement, drawings, spreadsheets, databases, charts | planned |
 
-Differential results on the corpus are in [reports/differential.md](reports/differential.md)
-(text), [reports/tables.md](reports/tables.md) (CSV) and [reports/images.md](reports/images.md).
-Spreadsheet and database documents' text is their tab-separated grid.
+Differential results on the corpus: **287 of 346 files have the same text as libmwaw** (all 154
+word-processing files, 95 of 99 drawings, the spreadsheet and database grids that match) — see
+[reports/differential.md](reports/differential.md) (text), [reports/tables.md](reports/tables.md)
+(CSV) and [reports/images.md](reports/images.md). Spreadsheet and database documents' text is
+their tab-separated grid.
 
 ## Quick start
 
@@ -54,6 +55,7 @@ cargo build --release -p cwk-cli
 ./target/release/cwk text --encoding mac-roman letter.cwk
 ./target/release/cwk json letter.cwk
 ./target/release/cwk images --out pictures letter.cwk     # PNG; --format pict keeps the originals
+./target/release/cwk svg --out pages letter.cwk           # one SVG per page
 ./target/release/cwk table budget.cws > budget.csv        # first table as CSV; --out DIR writes all
 ./target/release/cwk pdf --out letter.pdf letter.cwk      # PDF, no external programs needed
 ./target/release/cwk html letter.cwk                      # letter.html: same pages, open in a browser
@@ -65,6 +67,9 @@ results), exact numbers, database dates as `YYYY-MM-DD`, and the real field name
 line. With `--out DIR` it writes every table, including spreadsheet frames, as
 `<name>-sheet<zone>.csv` / `<name>-db<zone>.csv`. On the corpus 90 of 92 tables have the same
 cells as libmwaw's `mwaw2csv` (see [reports/tables.md](reports/tables.md)).
+
+`cwk svg` writes `<name>-page-<n>.svg`: shapes with their line and fill colours, polygons and
+curves, text frames with their text, embedded pictures as PNG.
 
 `cwk images` writes `<name>-picture-<n>.png` for every embedded picture and
 `<name>-preview.png` for the thumbnail the application saved (skip it with `--no-preview`).

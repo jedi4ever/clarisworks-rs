@@ -13,7 +13,6 @@ bytes ─> parse_header ─────────────> Header { genera
                                         ├─ parse_tokens + field names ─> Vec<Token>
                                         └─ join chunks, drop final NUL ─> TextFrame.text (raw bytes)
 
-   └──> other DSET zones ──> summarise_zone ─> ZoneSummary { kind, group objects }
    └──> header area: DocHeader, print record (scan), DocInfo ──> PageSetup
    └──> end table ─> STYL zone lists (v4–6) / header ruler list + FNTM zone (v1–3)
                        ─> fonts, rulers, StyleSheet; paragraph runs get ruler_id
@@ -24,6 +23,9 @@ bytes ─> parse_header ─────────────> Header { genera
                                         └─ Bitmap { width, height, bits_per_pixel, palette, pixels } ─> to_rgba
    └──> length + "%!PS-Adobe-… EPSF-" ──> PostScript { offset, data } ─> bounding_box
 
+   └──> "DSET" kind 0 with exact sizes ──> parse_graphics_zone ─> GraphicsZone { objects }
+                                        ├─ object records: kind, bounds, style, zone links
+                                        └─ data after the zone: polygon points, PICT offsets
    └──> every "CTAB" tag ──> parse_cell_table: COLM per column, CHNK per 64 rows (validate, else skip)
                                         ├─ owner = last spreadsheet/database DSET before it
                                         ├─ spreadsheet: parse_sheet_cell ─> Cell { row, column, value }
@@ -31,13 +33,13 @@ bytes ─> parse_header ─────────────> Header { genera
                                         └─ database: field directory after the DSET, field blocks,
                                               parse_db_value per cell ─> records[row][field]
 
-Document { header, text_frames, zones, pictures, bitmaps, postscript, spreadsheets, databases }
-   ─> detect_encoding() ─> plain_text(encoding)   (body + footnotes, «fields», inline text boxes;
-                                                   tables as tab-separated rows)
-                                           ─> cwk table: CSV (database header = field names)
-                                           ─> cwk images: PNG via oxideav-pict, else .pct;
-                                              bitmaps as PNG, EPS as .eps
-Document { header, text_frames, pictures, page, fonts, rulers, styles } ─> plain_text(encoding)   (body frame, CR → newline)
+Document { header, text_frames, pictures, graphics, bitmaps, postscript, spreadsheets, databases,
+           page, fonts, rulers, styles }
+   ├─ layout::ZoneGraph (links, roots, roles) ─> text_reading_order ─> TextPiece list
+   │     ─> detect_encoding() ─> plain_text(encoding)   (headers, frames, body, footnotes [n],
+   │                                                     «fields», inline text boxes; tables as
+   │                                                     tab-separated rows)
+   ├─ layout() ─> pages of placed objects (absolute points, Document.page) ─> cwk svg, cwk pdf
                                            ─> cwk images: PNG via oxideav-pict, else .pct
                                  ─> serde JSON               (cwk json, parseToJson)
                                  ─> clarisworks-pdf          (cwk pdf, renderPdf; cwk html, renderHtml)
@@ -61,6 +63,9 @@ Document ─> reading_order ─> FlowDoc (paragraphs, media, notes, warnings)
   paragraph, merge fields as `«name»`, and the text boxes of inline graphics that libmwaw
   does not draw as pictures (ADR 0009, `docs/format/text-tokens.md`).
 - Frames are found by scanning, not by walking the zone list (ADR 0005). File order is kept.
+- Graphics zones are found the same way; the zone graph built from their links decides the
+  reading order (libmwaw's send order, ADR 0014) and the page placement used by `cwk svg`.
+  Every graph walk keeps a visited set, so cyclic zone links cannot loop.
 
 ## Verification loop
 
@@ -93,7 +98,8 @@ viewer (`tools/viewer/cwk_viewer.py`) stays until `cwk serve` is deployed (ADR 0
 
 - `cwk json` / `parseToJson`: `{ header: { generation, generation_byte, kind }, text_frames:
   [ { offset, zone_id, position, text: [bytes], runs: [ { start, font_id, face, size } ],
-  tokens: [ { position, kind, offset } ] } ], zones: [ { offset, zone_id, kind, objects } ],
+  tokens: [ { position, kind, offset } ], sections, paragraphs } ], graphics: [ { offset,
+  zone_id, objects: [ { bounds, kind, style, .. } ] } ], page, fonts, rulers, styles,
   pictures: [ … ] }`.
   `text` is a byte array on purpose (no lossy decoding). `spreadsheets: [ { zone_id, cells:
   [ { row, column, value } ] } ]` and `databases: [ { zone_id, fields: [ { name, kind, .. } ],
@@ -129,14 +135,15 @@ Tagged releases are also built and tested natively on macOS by
 
 ## Limits (v0.2)
 
-- Text boxes, headers and footers are found but not placed: `plain_text` returns only the body.
+- `plain_text` copies libmwaw: text that libmwaw draws into generated pictures (groups of
+  frames on one page) is left out; `layout()` still has it.
+- `cwk svg` wraps text with an estimated glyph width and one font size per frame; painting
+  bitmaps, spreadsheet and chart frames are placeholders.
 - 7 corpus pictures do not decode to PNG (an `oxideav-pict` bug, written as `.pct`); EPS is
   exported as-is, not rasterised.
 - Robustness: `make check` runs a deterministic mutation test; `make fuzz` runs cargo-fuzz
   (nightly). See [fuzzing.md](fuzzing.md).
 - Page-number, date and time fields print nothing (as in libmwaw's text output).
-- Paragraph rulers, font names, styles, graphics (beyond the object list of groups) and
-  charts are not decoded yet (see roadmap).
 - Spreadsheet cell formats (currency, date, time display) are not applied: such cells show
   as numbers. Formulas are decoded but not evaluated; the saved result is shown. Database
   layouts, summaries and the stored record order are not used.
@@ -150,7 +157,6 @@ Tagged releases are also built and tested natively on macOS by
   metric-compatible Times New Roman / Arial / Courier New), so widths can differ slightly
   where neither is installed. Copied text has one line per styled segment.
 - Tokens (footnotes, mail-merge fields, page numbers), paragraph rulers, font names, styles,
-  spreadsheets, databases, graphics and charts are not decoded yet (see roadmap).
+  charts are not decoded yet (see roadmap).
 - Page setup, font names, colours, paragraph rulers and named styles are decoded (ADR 0013);
   character styles (`CHAR`) and list levels are not.
-- Tokens (footnotes, mail-merge fields, page numbers), spreadsheets, databases, graphics and charts are not decoded yet (see roadmap).

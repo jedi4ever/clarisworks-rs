@@ -15,6 +15,23 @@
 - Pictures: embedded PICT and the saved preview (`Document.pictures`); `cwk images` writes
   PNG (via `oxideav-pict`) or the original `.pct`; `cwk info` lists pictures; the differential
   compares pictures with libmwaw's (`reports/images.md`).
+- Graphics zones (`Document.graphics`): every object's bounds, kind (rectangle, rounded
+  rectangle, oval, line, arc, polygon/Bézier, text frame, group, picture, other zone frames),
+  z-order, rotation and style (line width/colour, fill colour/pattern/gradient/wallpaper);
+  colours are the shared `Rgb` from the default palette. Graphic object counts are capped by
+  `Limits::max_graphic_objects` in `parse_with`.
+- Zone graph and libmwaw's reading order (ADR 0014): `plain_text` of word-processing files and
+  drawings sends headers, footers, page-placed text boxes, inline groups, footnotes and merge
+  fields in libmwaw's order; spreadsheet and database documents keep their grid. Differential
+  202 → 287 of 346 files (all 154 word-processing files, 95 of 99 drawings).
+- `Document::layout()`: pages with placed objects in page coordinates; the page size comes from
+  `Document.page` (US Letter when unknown).
+- `cwk svg`: one SVG per page.
+- Text sections (`TextFrame.sections`: columns, header/footer zones).
+- PDF: frames, shapes and pictures placed by `Document::layout()` (hooks 7–9), drawn behind
+  the body; bodies and text boxes kept in linked frame chains (AppleWorks 6 columns) flow
+  through their frames; narrow fonts (Arial Narrow) drawn 82 % wide. Visual comparison on the
+  private AW6 set (`tools/visual`): 363 -> 894 of 1364 first pages match their saved preview.
 - Resource limits for untrusted input: `Limits`, `parse_with`, `probe` (ADR 0017).
 - Kaitai Struct spec `docs/format/clarisworks.ksy` (header, `ETBL`, `SNAP`, text `DSET`),
   checked against the corpus by `make ksy-check`; `deny.toml` + `make deny`; `make msrv`
@@ -26,8 +43,7 @@
 - Fuzzing: cargo-fuzz target `parse` (`make fuzz`, nightly) and a stable mutation test in
   `make check`; fixed an out-of-memory on a huge text character count.
 - Text tokens (`TextFrame.tokens`): footnotes, inline graphics, page-number/page-count fields
-  and mail-merge fields with their names; `Document.zones` summarises non-text zones and the
-  objects of graphics groups. `plain_text` prints footnote markers and text, `«field»` names
+  and mail-merge fields with their names. `plain_text` prints footnote markers and text, `«field»` names
   and the text boxes of inline graphics as libmwaw does (ADR 0009). All word-processing files
   now match or are contained in libmwaw's text; 165 matches overall (was 159).
 - Text frames whose character runs do not validate are kept without runs (23 zones in 14

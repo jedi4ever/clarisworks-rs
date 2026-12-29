@@ -6,7 +6,7 @@
 |---|---|---|
 | `clarisworks` | parser library and model | `encoding_rs`, `serde` |
 | `clarisworks-pdf` | layout model, line breaking (tabs, justification), pagination, page setup, rulers, tables, bitmaps, PDF writer, HTML writer ([pdf-rendering.md](pdf-rendering.md), ADR 0018) | `clarisworks`, `krilla`, `skrifa`, `oxideav-pict`; bundled Liberation fonts |
-| `cwk-cli` | `cwk info|text|json|images|table|pdf|html|serve` | `clarisworks`, `clarisworks-pdf`, `serde_json`, `oxideav-pict`, `png` |
+| `cwk-cli` | `cwk info|text|json|images|table|svg|pdf|html|serve` | `clarisworks`, `clarisworks-pdf`, `serde_json`, `oxideav-pict`, `png` |
 | `clarisworks-wasm` | `parseToJson`, `plainText`, `renderPdf`, `renderHtml` (feature `pdf`) for browsers | `clarisworks`, `clarisworks-pdf` (optional), `wasm-bindgen` |
 | `differential` | corpus comparison with libmwaw | `clarisworks` |
 
@@ -20,14 +20,15 @@
 | `text_blocks` | length-prefixed blocks and chunk descriptors after a text zone |
 | `char_run` | `CharRun`, `Face`, `parse_runs` |
 | `token` | `Token`, `TokenKind`, `parse_tokens`: the token block and field names |
-| `zone_summary` | `ZoneSummary`, `ZoneKind`, `GroupObject`: non-text zones, graphics-group objects |
 | `frame_position` | `FramePosition` from the text-type nibble |
 | `encoding` | `Encoding`: Mac Roman, Windows-1252, Shift-JIS |
 | `encoding_detection` | `EncodingChoice`, `Document::detect_encoding` |
-| `plain_text` | `Renderer`: text the way libmwaw's text output reads it (footnotes, fields, inline graphics) |
-| `plain_text` | renders raw text the way libmwaw's text output does |
+| `plain_text` | joins the reading order (`layout::TextPiece`) and decodes control bytes the way libmwaw's text output does |
 | `style` | `PageSetup`, `FontName`, `FontEncoding`, `Rgb`, `Ruler`, `ParagraphRun`, `StyleSheet`: page setup (`page_setup`, `print_info`), end table and STYL zone (`end_table`, `style_zone`, `record_list`), fonts (`font_table`, `font_encoding`), `colors`, `ruler`, `paragraph_run`, `style_sheet` |
 | `picture` | `Picture`, `PictureKind`, `Frame`, `find_pictures`: embedded PICT and the preview |
+| `text_section` | `TextSection`: sections of a text zone (columns, header/footer zones) |
+| `graphics/` | `GraphicsZone`, `GraphicObject`, `ObjectKind`, `ZoneKind`, `GraphicStyle`, `Rect`, `Point`: graphics zones, object records, shapes, polygons, patterns |
+| `layout/` | zone graph, roles, roots, libmwaw reading order (`TextPiece`), `Document::layout` pages |
 | `bitmap/` | `Bitmap`, `find_bitmaps`: bitmap zone header, colour map, pixel layout, `to_rgba` |
 | `postscript` | `PostScript`, `find_postscript`: length-prefixed EPS programs |
 | `table` | spreadsheets and databases (ADR 0011, 0012): `find_tables` owner lookup |

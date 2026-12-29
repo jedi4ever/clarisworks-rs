@@ -101,3 +101,11 @@ back to 0.1 inch margins.
 | `blank_tabloidex` | 864 × 1296 | 12 × 18 inch |
 | `blank_margin` | 612 × 792, margins 71 | Letter |
 | `brownfox_indent` | 612 × 792, margins 72 | Letter |
+
+## Pagination height (layout)
+
+`Document::layout()` paginates with `PageSetup::text_height()` (paper minus top and bottom
+margins) and falls back to `PageSetup::letter()` when the `DocHeader` does not validate. Two
+graphics facts refine the pagination height without changing `Document.page`: a zone's own
+page record and a drawing's master-page record, each used only when between half and the
+whole height (`graphics.md`, "Coordinates and pages").
