@@ -26,6 +26,18 @@ impl<'a> ByteReader<'a> {
         Some(u32::from_be_bytes([b[0], b[1], b[2], b[3]]))
     }
 
+    pub fn i8_at(&self, offset: usize) -> Option<i8> {
+        self.u8_at(offset).map(|b| i8::from_be_bytes([b]))
+    }
+
+    pub fn i16_at(&self, offset: usize) -> Option<i16> {
+        self.u16_at(offset).map(|v| i16::from_be_bytes(v.to_be_bytes()))
+    }
+
+    pub fn i32_at(&self, offset: usize) -> Option<i32> {
+        self.u32_at(offset).map(|v| i32::from_be_bytes(v.to_be_bytes()))
+    }
+
     /// `len` bytes starting at `offset`, if they are all inside the file.
     pub fn slice(&self, offset: usize, len: usize) -> Option<&'a [u8]> {
         let end = offset.checked_add(len)?;
