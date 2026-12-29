@@ -2,6 +2,7 @@
 //! as shapes, text boxes (laid out inside their frame), pictures and painting bitmaps; then
 //! the text of linked frame chains (`linked_frames`), on top. Backs hooks 7–9.
 
+use super::arrows::arrow_items;
 use super::linked_frames::{flow_through_frames, pages_with_text};
 use super::shapes::{bounds_rect, shape_item};
 use super::{frame_paragraphs, frame_paragraphs_on_page, picture_item, PageNumbers, PlacedItem};
@@ -39,6 +40,8 @@ pub fn layout_items(
             if let Some(item) = render_item(doc, placed, &chains, encoding, numbers, measure) {
                 items.push(PlacedItem { page: index, item });
             }
+            let heads = arrow_items(placed).into_iter();
+            items.extend(heads.map(|item| PlacedItem { page: index, item }));
         }
     }
     for (zone_id, chain) in &chains {

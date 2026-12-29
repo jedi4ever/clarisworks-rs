@@ -4,6 +4,7 @@
 //! PICT); pictures, shapes, nested groups and text boxes are drawn (text boxes are laid out
 //! when the object is lifted onto its page).
 
+use super::arrows::arrow_items;
 use super::frames::text_room;
 use super::pictures::picture_item;
 use super::shapes::{bounds_rect, shape_item};
@@ -164,7 +165,10 @@ fn draw_zone(
                 }
             }
             ObjectKind::Zone { .. } => {}
-            _ => drawn.items.extend(shape_item(doc, &placed)),
+            _ => {
+                drawn.items.extend(shape_item(doc, &placed));
+                drawn.items.extend(arrow_items(&placed));
+            }
         }
     }
 }

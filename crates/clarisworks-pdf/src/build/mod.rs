@@ -4,6 +4,7 @@
 //! (paragraphs, media, then notes); placed frames, tables and bitmaps from the hooks; header
 //! and footer on every page.
 
+mod arrows;
 mod bitmaps;
 mod frames;
 mod gradient_fill;
