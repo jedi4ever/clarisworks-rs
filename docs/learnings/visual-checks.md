@@ -226,3 +226,22 @@ Classification of the 158 (counts only): 144 of the 151 "more" use mostly TrueTy
 6 classic Mac families; 116 have several sections or columns; 143 were one page over; all have
 saved columns. The 5 left place rectangles (in nested groups) on a page after the stored
 count. Differential unchanged at every step.
+
+## Patterns, rotation, faces, cell wrap, PDF pictures (ADR 0030)
+
+Private set, page 1 against the saved preview, and "our page count = stored page count":
+
+| Step | Visual | Pages = stored | Notes |
+|---|---|---|---|
+| main `41184a2` | 1210 / 1364 | 1,202 | – |
+| pattern tiles, rotation, wallpaper colours | 1210 | 1,202 | 14 files with patterned fills look as before at preview size; no rotated shape exists |
+| condense / extend spacing, double underline, outline, shadow | 1218 | 1,213 | 255 files have condensed runs; 11 more page counts match, none lost; `colour-missing` 31 → 24 |
+| table cells: wrap, one-line clip | 1218 | 1,213 | 7 private spreadsheets, none wraps |
+| QuickTime `'PDF '` pictures as vector pages | 1220 | 1,213 | both files (0998, 1337) now match; `layout` 21 → 19 |
+
+By eye (contact sheets, deleted after viewing): the two PDF pictures show the right content in
+place; 8 chart files whose page count now matches look as their previews; the 12 patterned
+files show the same grey tones as their previews. Public corpus: 41 of 41 after the last
+step; the five spreadsheet stationery files with wrapping cells show their wrapped lines and
+no longer cut a long single-line cell in mid-word. Differential unchanged (298 text, 143
+pictures, 0 missed, 90 tables, 341 page setups).

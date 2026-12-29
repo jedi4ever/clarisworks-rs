@@ -40,7 +40,8 @@ and byte experiments, and every step is checked against libmwaw's output on 349 
 | Markdown export (`cwk md`, `renderMarkdown`, serve tab): CommonMark + GFM in reading order: emphasis, headings (named styles + guess), lists, footnotes, pipe tables, links, pictures linked or embedded and placed near their text | done (349/349 corpus files; 1367/1367 private documents) |
 | Links and bookmarks (`MARK` zone): PDF link annotations, named destinations and outline; HTML and Markdown links (http/https/mailto only) | done (49 public files; none in the private set) |
 | Web viewer `cwk serve`: browse a folder in a browser (document, info, text, tables, pictures, PDF, JSON), converted in process | done |
-| Charts, text wrap around objects, rotated shapes | planned |
+| Fill and line patterns as tiles, rotated shapes, QuickTime PDF pictures, table cell wrap, condensed / extended / double-underlined / outline / shadow text in PDF and HTML (ADR 0030) | done |
+| Charts, text wrap around objects | planned |
 | Page setup, font names (+ encoding hint), colours, paragraph rulers, named styles | done (model; 341/345 page setups match libmwaw) |
 
 Differential results on the corpus: **287 of 346 files have the same text as libmwaw** (all 154

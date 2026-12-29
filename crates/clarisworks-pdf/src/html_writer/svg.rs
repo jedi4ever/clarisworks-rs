@@ -2,6 +2,7 @@
 
 use super::escape::num;
 use super::svg_gradient::gradient_definition;
+use super::svg_pattern::{pattern_definition, rotation_attribute};
 use super::text::hex_color;
 use crate::model::{Rect, ShapeGeometry, ShapeItem, TableItem};
 use crate::style::Rgb;
@@ -47,20 +48,34 @@ pub fn shape_element(shape: &ShapeItem) -> Option<String> {
         }
     };
     let mut fill = shape.fill.map_or_else(|| "none".to_string(), hex_color);
+    let mut defs = String::new();
     if let Some(gradient) = &shape.gradient {
-        let (id, defs) = gradient_definition(gradient);
-        out.insert_str(0, &defs);
+        let (id, definition) = gradient_definition(gradient);
+        defs.push_str(&definition);
+        fill = format!("url(#{id})");
+    } else if let (Some(pattern), Some(_)) = (&shape.fill_pattern, shape.fill) {
+        let (id, definition) = pattern_definition(pattern);
+        defs.push_str(&definition);
         fill = format!("url(#{id})");
     }
+    out.insert_str(0, &defs);
     let _ = write!(out, " fill=\"{fill}\"");
     if let Some(stroke) = shape.stroke {
+        let paint = match &shape.stroke_pattern {
+            Some(pattern) => {
+                let (id, definition) = pattern_definition(pattern);
+                out.insert_str(0, &definition);
+                format!("url(#{id})")
+            }
+            None => hex_color(stroke),
+        };
         let _ = write!(
             out,
-            " stroke=\"{}\" stroke-width=\"{}\"",
-            hex_color(stroke),
+            " stroke=\"{paint}\" stroke-width=\"{}\"",
             num(shape.stroke_width.max(0.0))
         );
     }
+    out.push_str(&rotation_attribute(shape.rotation.as_ref()));
     out.push_str("/>");
     Some(out)
 }

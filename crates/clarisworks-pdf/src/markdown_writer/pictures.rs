@@ -131,6 +131,7 @@ impl<'a> Media<'a> {
                         height: bitmap.height,
                         pixels: bitmap.to_rgba(),
                         jpeg: None,
+                        pdf: None,
                     };
                     png_data_uri(&rgba).map_or_else(|| placeholder(&label), |uri| image(&label, &uri))
                 }

@@ -26,6 +26,9 @@ pub struct GridCell {
     pub style: Option<TextStyle>,
     /// Background from the cell's style (spreadsheets; white is left out).
     pub fill: Option<Rgb>,
+    /// The cell format's wrap flag: the text breaks into lines inside its column;
+    /// otherwise it stays on one line, clipped by the cell (or the empty cells it spills over).
+    pub wrap: bool,
 }
 
 /// Rows of cells; the first `header_rows` repeat at the top of every page.
@@ -141,6 +144,7 @@ fn sheet_rows(doc: &Document, sheet: &Spreadsheet, encoding: Encoding) -> Vec<Ve
                         align: cell.format.alignment,
                         style: cell.font.as_ref().map(|font| run_style(doc, font)),
                         fill: None,
+                        wrap: cell.format.wrap,
                     })
                 })
                 .collect()

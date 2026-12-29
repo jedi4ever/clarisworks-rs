@@ -110,11 +110,17 @@ pixels any QuickTime image may declare.
 Decoding (`clarisworks_pdf::pict::decode_picture`, ADR 0021): JPEG (`'JPG '` records and
 `'jpeg'` `$8200` images) with `zune-jpeg`; the PDF embeds the JPEG bytes as they are
 (`DCTDecode`) and the HTML as `data:image/jpeg`; `cwk images` writes `.jpg`. Codecs without a
-decoder (`'PDF '` records; a `$8200` codec other than `'raw '`, `'tiff'`, `'jpeg'`) are not
+decoder (a `$8200` codec other than `'raw '`, `'tiff'`, `'jpeg'`) are not
 decoded: the PDF draws a grey outline and warns, `cwk images` keeps the data (`.pdf`, `.bin`,
 `.pct`) and says why, so nothing is drawn black (`oxideav-pict` would, upstream P3). Before:
 the 46 JPEGs were not found at all and their 12 first pages were blank in the visual check
 (`page-1-blank`); after: all 46 decode, the 12 pages show their photos, 4 of them now match.
+
+`'PDF '` records hold a whole PDF document (`%PDF-` header; both private ones parse with
+`hayro-syntax` and have one page). The PDF writer embeds page 1 as a vector form XObject
+scaled into the QuickTime object's frame (krilla `pdf` feature, ADR 0030), after checking that
+krilla takes the document in a throw-away one; HTML and Markdown show a light grey stand-in.
+Both private files now match their previews in the visual check.
 
 ## Pictures of inline graphic tokens
 
@@ -135,5 +141,5 @@ the 45 pages that lacked one coloured element had such an inline picture.
 - 7 corpus PICTs (one `FontName` opcode each) do not decode with `oxideav-pict 0.0.8` and are
   written as `.pct`: an upstream length bug, see
   [../learnings/oxideav-pict-bug.md](../learnings/oxideav-pict-bug.md).
-- `QTIM 'PDF '` images (2 private files) are kept but not drawn: no PDF rasteriser, and their
-  size is unknown (frame 0 × 0; the QuickTime object's bounds place the outline).
+- `QTIM 'PDF '` images are drawn only in the PDF (their own page as vectors); HTML and
+  Markdown show a grey stand-in (no permissive pure-Rust rasteriser small enough, ADR 0030).

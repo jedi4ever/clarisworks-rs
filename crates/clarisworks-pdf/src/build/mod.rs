@@ -27,6 +27,7 @@ mod run_font;
 mod run_style;
 mod sections;
 mod shapes;
+mod table_cell_text;
 mod table_cells;
 mod table_fills;
 pub mod table_grid;

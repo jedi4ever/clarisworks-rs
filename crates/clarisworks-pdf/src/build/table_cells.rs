@@ -35,7 +35,7 @@ pub fn spills(row: &[GridCell], column: usize) -> bool {
     let next_empty = row.get(column + 1).is_some_and(|next| next.text.is_empty());
     let flows_right = |cell: &GridCell| matches!(cell.align, CellAlignment::General | CellAlignment::Left);
     row.get(column)
-        .is_some_and(|cell| !cell.numeric && !cell.bold && flows_right(cell))
+        .is_some_and(|cell| !cell.numeric && !cell.bold && !cell.wrap && flows_right(cell))
         && next_empty
 }
 

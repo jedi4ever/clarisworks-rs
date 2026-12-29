@@ -45,5 +45,8 @@ pub fn fill_item(x: f32, y: f32, width: f32, height: f32, fill: Rgb) -> RenderIt
         stroke: None,
         stroke_width: 0.0,
         gradient: None,
+        fill_pattern: None,
+        stroke_pattern: None,
+        rotation: None,
     })
 }

@@ -105,3 +105,31 @@ fn writes_every_line_of_a_block() {
     assert_eq!(out.matches("<span").count(), 2);
     assert!(out.contains("top:22pt") && out.contains(">two<"), "{out}");
 }
+
+#[test]
+fn writes_double_underlines_letter_spacing_and_hollow_letters() {
+    let style = TextStyle {
+        underline: true,
+        double_underline: true,
+        letter_spacing: -1.0,
+        ..TextStyle::default()
+    };
+    let mut out = String::new();
+    write_segment(&mut out, &segment("Tight", style), 84.0);
+    assert!(
+        out.contains(";text-decoration:underline;text-decoration-style:double"),
+        "{out}"
+    );
+    assert!(out.contains(";letter-spacing:-1pt"), "{out}");
+    let shadowed = TextStyle {
+        shadow: true,
+        ..TextStyle::default()
+    };
+    let mut out = String::new();
+    write_segment(&mut out, &segment("Shade", shadowed), 84.0);
+    assert!(
+        out.contains(";-webkit-text-stroke:0.48pt #000000;color:#ffffff"),
+        "{out}"
+    );
+    assert!(out.contains(";text-shadow:1pt 1pt #000000"), "{out}");
+}

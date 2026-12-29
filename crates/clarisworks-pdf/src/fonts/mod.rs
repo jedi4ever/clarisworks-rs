@@ -38,7 +38,7 @@ impl FontSet {
 
 impl TextMeasure for FontSet {
     fn advance(&self, style: &TextStyle, ch: char) -> f32 {
-        self.face(style).char_advance(ch) * style.size * style.width
+        self.face(style).char_advance(ch) * style.size * style.width + style.letter_spacing
     }
 
     fn metrics(&self, style: &TextStyle) -> LineMetrics {

@@ -30,4 +30,5 @@
 | 0027 | [Page fields filled after pagination, footnotes at the page bottom, script runs](0027-page-fields-footnotes-and-script-runs.md) | accepted |
 | 0028 | [Links and bookmarks in every writer; Markdown pictures in place; the markdown tab with pictures](0028-links-bookmarks-and-markdown-pictures.md) | accepted |
 | 0029 | [Page breaks from the column layout AppleWorks saved](0029-page-breaks-from-the-saved-column-layout.md) | accepted |
+| 0030 | [Patterns, rotation, PDF pictures, cell wrap and extra faces in the renderer](0030-patterns-rotation-pdf-pictures-cell-wrap-and-faces.md) | accepted |
 | 0032 | [A static, client-side web viewer: one page, a module worker, the wasm module](0032-static-client-side-web-viewer.md) | accepted |

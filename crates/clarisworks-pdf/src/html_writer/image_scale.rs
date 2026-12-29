@@ -31,6 +31,7 @@ pub fn fit_to_frame(image: &RgbaImage, frame: Rect) -> Option<RgbaImage> {
         height,
         pixels: box_average(image, width, height),
         jpeg: None,
+        pdf: None,
     })
 }
 
@@ -89,6 +90,7 @@ mod tests {
             height,
             pixels,
             jpeg: None,
+            pdf: None,
         }
     }
 

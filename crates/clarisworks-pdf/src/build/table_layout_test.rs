@@ -59,3 +59,70 @@ fn fills_take_the_stored_row_height_and_hidden_rows_draw_nothing() {
     };
     assert_eq!(table.row_heights, vec![14.0, 30.0]);
 }
+
+fn table_of(grid: &Grid) -> TableItem {
+    let items = grid_items(grid, area(), 0, &HalfEm);
+    match items.last().map(|placed| &placed.item) {
+        Some(RenderItem::Table(table)) => table.clone(),
+        _ => panic!("a table"),
+    }
+}
+
+fn long(wrap: bool) -> GridCell {
+    GridCell {
+        text: "a long sentence here".into(),
+        wrap,
+        ..GridCell::default()
+    }
+}
+
+#[test]
+fn text_that_does_not_wrap_stays_on_one_line_clipped_by_its_cell() {
+    let grid = Grid {
+        rows: vec![vec![long(false), cell("x", None)]],
+        column_widths: vec![40.0, 40.0],
+        row_heights: vec![14.0],
+        ..Grid::default()
+    };
+    let table = table_of(&grid);
+    assert_eq!(table.cells[0].lines.len(), 1);
+    assert_eq!(
+        table.clips[0],
+        Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 40.0,
+            height: 14.0
+        }
+    );
+    assert_eq!(table.clips.len(), table.cells.len());
+}
+
+#[test]
+fn wrapping_text_breaks_in_its_column_and_keeps_its_stored_row() {
+    let grid = Grid {
+        rows: vec![vec![long(true), GridCell::default()]],
+        column_widths: vec![40.0, 40.0],
+        row_heights: vec![14.0],
+        ..Grid::default()
+    };
+    let table = table_of(&grid);
+    assert!(table.cells[0].lines.len() > 1, "broken into lines");
+    assert_eq!(table.clips[0].width, 40.0, "a wrapping cell does not spill");
+    assert_eq!(table.row_heights, vec![14.0]);
+}
+
+#[test]
+fn rows_without_a_stored_height_grow_to_fit_wrapped_text() {
+    let flat = table_of(&Grid {
+        rows: vec![vec![long(false)]],
+        column_widths: vec![40.0],
+        ..Grid::default()
+    });
+    let grown = table_of(&Grid {
+        rows: vec![vec![long(true)]],
+        column_widths: vec![40.0],
+        ..Grid::default()
+    });
+    assert!(grown.row_heights[0] > 2.0 * flat.row_heights[0], "{grown:?}");
+}

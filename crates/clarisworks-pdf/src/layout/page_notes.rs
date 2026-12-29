@@ -159,6 +159,9 @@ fn separator(x: f32, y: f32, width: f32) -> ShapeItem {
         stroke: Some(Rgb::BLACK),
         stroke_width: 0.5,
         gradient: None,
+        fill_pattern: None,
+        stroke_pattern: None,
+        rotation: None,
     }
 }
 

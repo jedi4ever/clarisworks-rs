@@ -108,6 +108,13 @@ matching tables still matches `mwaw2csv` with the formats applied. The date and 
 spellings are libmwaw's patterns; how ClarisWorks itself spells them (abbreviations, zero
 padding) is not verified.
 
+Wrap (byte 16) in the PDF/HTML table (ADR 0030): a wrapping cell breaks its text into lines in
+its column and never spills; any other cell keeps its text on one line, anchored at its
+alignment's side. Every cell's text is clipped to its cell (or the empty cells it spills
+over). Stored row heights stay as stored (the application does not grow a row for wrapped
+text); rows without a stored height grow to fit their wrapped cells. Public corpus: 273
+wrapping cells in 9 files (5 of them spreadsheet documents); private set: none.
+
 `Cell.format` holds the resolved format (`CellFormat`: `NumberFormat`, digits, thousands,
 parentheses, `CellAlignment`, wrap, lock) and `Cell.style` the stored style word (`None` in v1–3). Writers:
 `cwk table` (CSV) and the PDF/HTML table show the number as ClarisWorks does

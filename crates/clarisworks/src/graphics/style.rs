@@ -1,6 +1,7 @@
 //! Line and fill style of a graphic object (libmwaw `ClarisWksGraph::readGroupDef`).
 
-use crate::graphics::pattern::pattern_coverage;
+use crate::graphics::pattern::{is_two_colour_pattern, pattern_coverage, pattern_rows};
+use crate::graphics::wallpaper::wallpaper_colour;
 use crate::{palette_color, Generation, Rgb};
 use serde::Serialize;
 
@@ -116,18 +117,37 @@ impl GraphicStyle {
         }
     }
 
+    /// The rows of the two-colour pattern the surface is painted with (`fill_color` on
+    /// white); `None` for none, solid, unknown patterns, gradients and wallpapers.
+    #[must_use]
+    pub fn fill_pattern_rows(&self) -> Option<[u8; 8]> {
+        let patterned = self.fill_kind == FillKind::Pattern && is_two_colour_pattern(self.fill_pattern);
+        patterned.then(|| pattern_rows(self.fill_pattern)).flatten()
+    }
+
+    /// The rows of the two-colour pattern the line is drawn with (`line_color` on white).
+    #[must_use]
+    pub fn line_pattern_rows(&self) -> Option<[u8; 8]> {
+        is_two_colour_pattern(self.line_pattern)
+            .then(|| pattern_rows(self.line_pattern))
+            .flatten()
+    }
+
     /// The line colour as it looks on screen (pattern averaged on white).
     #[must_use]
     pub fn line_paint(&self) -> Option<Rgb> {
         paint(self.line_color, self.line_pattern)
     }
 
-    /// The fill colour as it looks on screen; gradients and wallpapers
-    /// fall back to the plain colour.
+    /// The fill colour as it looks on screen; wallpapers give their mean colour
+    /// ([`crate::graphics::wallpaper_colour`]), gradients fall back to the plain colour.
     #[must_use]
     pub fn fill_paint(&self) -> Option<Rgb> {
         match self.fill_kind {
             FillKind::Pattern => paint(self.fill_color, self.fill_pattern),
+            FillKind::Wallpaper => wallpaper_colour(self.fill_pattern)
+                .map(|(r, g, b)| Rgb { r, g, b })
+                .or(self.fill_color),
             _ => self.fill_color,
         }
     }
@@ -136,4 +156,41 @@ impl GraphicStyle {
 fn paint(color: Option<Rgb>, pattern: u8) -> Option<Rgb> {
     let color = color?;
     Some(pattern_coverage(pattern).map_or(color, |share| color.on_white(share)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn style(flags: u8, zone_type: u8, line_pattern: u8, fill_pattern: u8) -> GraphicStyle {
+        let raw = StyleBytes {
+            flags,
+            zone_type,
+            line_width: 1,
+            line_color: 0,
+            fill_color: 0,
+            line_pattern,
+            fill_pattern,
+        };
+        GraphicStyle::from_bytes(&raw, Generation::AppleWorks6)
+    }
+
+    #[test]
+    fn only_two_colour_patterns_have_rows() {
+        assert_eq!(style(0, 0, 2, 7).fill_pattern_rows().map(|r| r[0]), Some(0xaa));
+        assert_eq!(style(0, 0, 2, 2).fill_pattern_rows(), None, "solid");
+        assert_eq!(style(0, 0, 2, 1).fill_pattern_rows(), None, "none");
+        assert_eq!(style(0, 0x10, 2, 7).fill_pattern_rows(), None, "gradient id");
+        assert_eq!(style(4, 0, 2, 7).fill_pattern_rows(), None, "wallpaper id");
+        assert_eq!(style(0, 0, 23, 2).line_pattern_rows().map(|r| r[0]), Some(0xff));
+        assert_eq!(style(0, 0, 2, 2).line_pattern_rows(), None);
+    }
+
+    #[test]
+    fn wallpapers_paint_their_mean_colour() {
+        let paper = style(4, 0, 2, 2);
+        assert_eq!(paper.fill_kind, FillKind::Wallpaper);
+        assert_eq!(paper.fill_paint(), Some(Rgb { r: 0, g: 0, b: 0xcd }));
+        assert_eq!(style(4, 0, 2, 99).fill_paint(), style(4, 0, 2, 99).fill_color);
+    }
 }
