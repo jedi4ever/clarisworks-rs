@@ -5,7 +5,7 @@
 | Crate | Role | Depends on |
 |---|---|---|
 | `clarisworks` | parser library and model | `encoding_rs`, `serde` |
-| `cwk-cli` | `cwk info|text|json|images` | `clarisworks`, `serde_json`, `oxideav-pict`, `png` |
+| `cwk-cli` | `cwk info|text|json|images|svg` | `clarisworks`, `serde_json`, `oxideav-pict`, `png` |
 | `clarisworks-wasm` | `parseToJson`, `plainText` for browsers | `clarisworks`, `wasm-bindgen` |
 | `differential` | corpus comparison with libmwaw | `clarisworks` |
 
@@ -22,6 +22,9 @@
 | `encoding` | `Encoding`: Mac Roman, Windows-1252, Shift-JIS |
 | `plain_text` | renders raw text the way libmwaw's text output does |
 | `picture` | `Picture`, `PictureKind`, `Frame`, `find_pictures`: embedded PICT and the preview |
+| `text_flow` | `TextFlow`, `TextToken`, `TextSection`: tokens and sections of a text zone |
+| `graphics/` | `GraphicsZone`, `GraphicObject`, `ObjectKind`, `GraphicStyle`, `Rect`, `Point`: graphics zones, object records, shapes, polygons, palette |
+| `layout/` | zone graph, roles, roots, libmwaw reading order, `PageSetup`, `Document::layout` pages |
 | `document` | `Document`, `parse`: ties the pieces together |
 | `error` | `ParseError` |
 

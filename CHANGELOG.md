@@ -11,5 +11,14 @@
 - Pictures: embedded PICT and the saved preview (`Document.pictures`); `cwk images` writes
   PNG (via `oxideav-pict`) or the original `.pct`; `cwk info` lists pictures; the differential
   compares pictures with libmwaw's (`reports/images.md`).
+- Graphics zones (`Document.graphics`): every object's bounds, kind (rectangle, rounded
+  rectangle, oval, line, arc, polygon/Bézier, text frame, group, picture, other zone frames),
+  z-order, rotation and style (line width/colour, fill colour/pattern/gradient/wallpaper).
+- Zone graph and libmwaw's reading order: `plain_text` now includes text boxes, headers,
+  footers, inline groups and footnotes; differential 159 → 249 of 346 files.
+- `Document::layout()`: pages with placed objects in page coordinates; `Document.page_setup`.
+- `cwk svg`: one SVG per page.
+- Text zones: tokens and sections (`TextFrame.flow`); frames whose run block does not decode
+  keep their text.
 - Linting for every language: clippy pedantic, ruff, shellcheck, pymarkdown; all in `make check`
   and the pre-commit hook.

@@ -28,10 +28,13 @@ and byte experiments, and every step is checked against libmwaw's output on 349 
 | Encodings: Mac Roman, Windows-1252, Shift-JIS (chosen by caller) | done |
 | Pictures: embedded PICT and the saved preview, exported as PNG or PICT | done |
 | Footnote / field tokens, paragraph rulers, font names | next (see roadmap) |
-| Frame placement, drawings, spreadsheets, databases, charts | planned |
+| Graphics zones: shapes, polygons, pictures, styles, frames; page placement; reading order | done |
+| Drawings and page layouts as SVG (`cwk svg`) | done (text wrapping estimated) |
+| Spreadsheets, databases, charts, painting bitmaps | planned |
 
-Differential result on the corpus: **144 of 154 word-processing files have the same body text as
-libmwaw** (112 identical, 32 where libmwaw also prints text boxes we do not place yet). See
+Differential result on the corpus: **249 of 346 files have the same text as libmwaw**: 153 of
+154 word-processing files and 95 of 99 drawings, text boxes, headers and footers in libmwaw's
+order. See
 [reports/differential.md](reports/differential.md).
 
 ## Quick start
@@ -42,7 +45,11 @@ cargo build --release -p cwk-cli
 ./target/release/cwk text --encoding mac-roman letter.cwk
 ./target/release/cwk json letter.cwk
 ./target/release/cwk images --out pictures letter.cwk     # PNG; --format pict keeps the originals
+./target/release/cwk svg --out pages letter.cwk           # one SVG per page
 ```
+
+`cwk svg` writes `<name>-page-<n>.svg`: shapes with their line and fill colours, polygons and
+curves, text frames with their text, embedded pictures as PNG.
 
 `cwk images` writes `<name>-picture-<n>.png` for every embedded picture and
 `<name>-preview.png` for the thumbnail the application saved (skip it with `--no-preview`).

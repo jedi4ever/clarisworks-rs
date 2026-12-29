@@ -4,7 +4,7 @@
 //! The record starts with the word 1, four unknown words, then paper
 //! height and width and the top, left, bottom, right margins, all in
 //! points. It sits at offset 8 up to generation 4 and at offset 20 in
-//! generations 5 and 6 (corpus: holds for 345 of 349 files).
+//! generations 5 and 6 (corpus: validates in all 349 files).
 
 use crate::byte_reader::ByteReader;
 use crate::Generation;

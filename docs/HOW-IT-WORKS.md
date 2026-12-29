@@ -15,7 +15,13 @@ bytes ─> parse_header ─────────────> Header { genera
    └──> every 32-bit length followed by PICT data ──> parse_picture (validate, else skip)
                                         └─ Picture { kind: Embedded | Preview, version, frame, data }
 
-Document { header, text_frames, pictures } ─> plain_text(encoding)   (body frame, CR → newline)
+   └──> "DSET" kind 0 with exact sizes ──> parse_graphics_zone ─> GraphicsZone { objects }
+                                        ├─ object records: kind, bounds, style, zone links
+                                        └─ data after the zone: polygon points, PICT offsets
+
+Document { header, text_frames, pictures, graphics, page_setup }
+   ├─ layout::ZoneGraph (links, roots, roles) ─> text_reading_order ─> plain_text(encoding)
+   ├─ layout() ─> pages of placed objects (absolute points) ─> cwk svg
                                            ─> cwk images: PNG via oxideav-pict, else .pct
                                  ─> serde JSON               (cwk json, parseToJson)
 ```
@@ -25,6 +31,9 @@ Document { header, text_frames, pictures } ─> plain_text(encoding)   (body fra
 - Text stays as raw bytes in the model; decoding happens on output with a caller-chosen
   `Encoding` (ADR 0007).
 - Frames are found by scanning, not by walking the zone list (ADR 0005). File order is kept.
+- Graphics zones are found the same way; the zone graph built from their links decides the
+  reading order (libmwaw's send order, ADR 0014) and the page placement used by `cwk svg`.
+  Every graph walk keeps a visited set, so cyclic zone links cannot loop.
 
 ## Verification loop
 
@@ -59,8 +68,11 @@ type: that ranking is the to-do list for reverse engineering.
 
 ## Limits (v0.1)
 
-- Text boxes, headers and footers are found but not placed: `plain_text` returns only the body.
+- `plain_text` copies libmwaw: text that libmwaw draws into generated pictures (groups of
+  frames on one page) is left out; `layout()` still has it.
+- `cwk svg` wraps text with an estimated glyph width and one font size per frame; painting
+  bitmaps, spreadsheet and chart frames are placeholders.
 - Painting bitmaps and embedded EPS are not extracted yet; 7 corpus pictures do not decode to
   PNG (written as `.pct`).
 - Tokens (footnotes, mail-merge fields, page numbers), paragraph rulers, font names, styles,
-  spreadsheets, databases, graphics and charts are not decoded yet (see roadmap).
+  spreadsheets, databases and charts are not decoded yet (see roadmap).
