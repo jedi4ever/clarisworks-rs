@@ -1,11 +1,12 @@
 //! Graphic objects placed by `Document::layout()` as vector shapes: geometry in page
 //! points (polygon points and line ends moved like the object's bounds), fill and line
 //! colours as they look on screen (`GraphicStyle::fill_paint`, `line_paint`).
-//! Rotation is not applied yet.
+//! Gradient fills come with their mean colour as `fill`. Rotation is not applied yet.
 
+use super::gradient_fill::{gradient_fill, mean_colour};
 use crate::model::{Rect, RenderItem, ShapeGeometry, ShapeItem};
 use crate::style::Rgb;
-use clarisworks::{ObjectKind, PlacedObject, Point, PolygonPoint};
+use clarisworks::{Document, FillKind, ObjectKind, PlacedObject, Point, PolygonPoint};
 
 /// Samples per Bézier segment of a smoothed polygon and per 90° of an arc.
 const CURVE_STEPS: usize = 8;
@@ -13,13 +14,19 @@ const CURVE_STEPS: usize = 8;
 /// The shape for a placed object, or `None` when it is not a drawn shape (frames,
 /// groups, pictures) or paints nothing.
 #[must_use]
-pub fn shape_item(placed: &PlacedObject) -> Option<RenderItem> {
+pub fn shape_item(doc: &Document, placed: &PlacedObject) -> Option<RenderItem> {
     let style = &placed.object.style;
-    let fill = style
-        .has_fill()
-        .then(|| style.fill_paint())
-        .flatten()
-        .map(pdf_rgb);
+    let gradient = (style.fill_kind == FillKind::Gradient)
+        .then(|| doc.gradient(style.fill_pattern))
+        .flatten();
+    let fill = match &gradient {
+        Some(gradient) => Some(mean_colour(gradient)),
+        None => style
+            .has_fill()
+            .then(|| style.fill_paint())
+            .flatten()
+            .map(pdf_rgb),
+    };
     let stroke = style
         .has_line()
         .then(|| style.line_paint())
@@ -34,6 +41,7 @@ pub fn shape_item(placed: &PlacedObject) -> Option<RenderItem> {
         fill,
         stroke,
         stroke_width: style.line_width,
+        gradient: gradient.map(|g| gradient_fill(&g, bounds_rect(placed))),
     }))
 }
 
@@ -49,7 +57,7 @@ pub fn bounds_rect(placed: &PlacedObject) -> Rect {
     }
 }
 
-fn pdf_rgb(color: clarisworks::Rgb) -> Rgb {
+pub(super) fn pdf_rgb(color: clarisworks::Rgb) -> Rgb {
     Rgb {
         red: color.r,
         green: color.g,

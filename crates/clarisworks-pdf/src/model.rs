@@ -132,6 +132,25 @@ pub struct ShapeItem {
     pub fill: Option<Rgb>,
     pub stroke: Option<Rgb>,
     pub stroke_width: f32,
+    /// A gradient painted instead of `fill` (which then holds its mean colour).
+    pub gradient: Option<GradientFill>,
+}
+
+/// A gradient fill in absolute page coordinates; stops are (offset 0..=1, colour),
+/// ascending, and the end colours carry on beyond the geometry.
+#[derive(Debug, Clone, PartialEq)]
+pub struct GradientFill {
+    pub geometry: GradientGeometry,
+    pub stops: Vec<(f32, Rgb)>,
+}
+
+/// Where a gradient's offsets lie on the page.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum GradientGeometry {
+    /// Offset 0 at `from`, 1 at `to`, constant across the line.
+    Linear { from: (f32, f32), to: (f32, f32) },
+    /// Offset 0 at `centre`, 1 on the circle of `radius`.
+    Radial { centre: (f32, f32), radius: f32 },
 }
 
 /// A table: column widths and row heights from `rect`'s top-left, plus cell text.

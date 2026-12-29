@@ -4,12 +4,15 @@
 //! (paragraphs, media, then notes); placed frames, tables and bitmaps from the hooks; header
 //! and footer on every page.
 
+mod arrows;
 mod bitmaps;
 mod frames;
+mod gradient_fill;
 pub mod hooks;
 mod inline_objects;
 mod linked_frames;
 mod page_setup;
+mod picture_cache;
 mod pictures;
 mod reading_order;
 mod ruler_format;
@@ -41,9 +44,14 @@ pub struct PlacedItem {
     pub item: RenderItem,
 }
 
-/// Lays the document out on pages, measuring text with `measure`.
+/// Lays the document out on pages, measuring text with `measure`; each picture is
+/// decoded once however often it is placed.
 #[must_use]
 pub fn build_pages_with(doc: &Document, encoding: Encoding, measure: &dyn TextMeasure) -> Vec<RenderPage> {
+    picture_cache::with_picture_cache(|| lay_out_pages(doc, encoding, measure))
+}
+
+fn lay_out_pages(doc: &Document, encoding: Encoding, measure: &dyn TextMeasure) -> Vec<RenderPage> {
     let geometry = hooks::page_geometry(doc);
     // A spreadsheet or database document's table comes first; text that flows (frames no
     // layout places yet) continues after it.
@@ -107,7 +115,7 @@ pub fn build_pages_with(doc: &Document, encoding: Encoding, measure: &dyn TextMe
                 .push(RenderItem::TextBlock(lay_out_block(rect, &paragraphs, measure)));
         }
     }
-    crate::inline_object::lift_inline_objects(&mut pages);
+    crate::inline_object::lift_inline_objects(&mut pages, measure);
     pages
 }
 

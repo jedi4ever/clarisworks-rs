@@ -123,6 +123,40 @@ Public corpus: 39 -> 41 of 41. The picture-scale cluster (= `colour-extra`) is n
 charts whose preview is drawn at a smaller window zoom with paler fills (sheets checked by
 eye: same structure), plus spreadsheet cell fills; few real scale problems are left.
 
+### Graphics branch 2 (private set, 1,364 scored)
+
+| Step | Match | Cluster changes |
+|---|---|---|
+| main 764c1af | 1128 | picture-scale 96, text-flow 63, colour-missing 53, chart-graphics-missing 22, picture-black 2 |
+| gradient fills (built-in table + document list), PDF shadings / SVG gradients | 1131 | colour-missing 51, chart-graphics-missing 21 (0064, 1002, 0977 match) |
+| spreadsheet cell fills (`GRPH` styles) in measured columns | 1130 | 0657 match -> picture-scale (DEAD-ENDS) |
+| + stored column widths, 14 pt rows | 1132 | chart-graphics-missing 18 (0653, 0654 match), picture-scale 97, text-flow 64 |
+| text boxes in inline groups; arrow heads | 1132 | no change (no private file has an inline group with a text box; 10 public ones do) |
+
+What the clusters hold now (contact sheets looked at, counts by eye):
+
+- **chart-graphics-missing 18:** two pages whose only picture is a QuickTime `PDF ` image
+  (0998, 1337: no decoder, a grey placeholder; the only `PDF ` codec files of the set); the
+  rest are word-processing pages whose text flows differently from the preview (page breaks,
+  columns: the layout branch), plus 0652 and 0696 (coloured spreadsheets now drawn with their
+  fills; the preview window shows more columns than page 1).
+- **colour-missing 51:** sampled 53 of the step before by eye: all but the three gradient
+  files were the same structure, the preview drawn at a smaller window zoom; no paragraph
+  fills were missing.
+- **picture-scale 97:** 36 of them on one sheet: 31 are the same structure with the preview at
+  a smaller window zoom (pale), 1 is a spreadsheet (0656), 0931 is a text page, and 0145,
+  1016/1167 (one document twice) have a colourless preview of a page we draw as a coloured
+  chart (a black-and-white thumbnail or a preview of another state; not a scale bug). No
+  picture drawn at a wrong size was found.
+
+### HTML size of photo documents
+
+Pictures went into `/html` as full-resolution PNG data URIs. Now PNGs are shrunk to at most
+2 pixels per frame point (box average), opaque ones are RGB, and a JPEG is kept unless a PNG
+of it shrunk to the frame is smaller even uncompressed; each picture is decoded once per
+layout. Private 1348 (72 MB file): 61.7 MB in 10.6 s -> 3.1 MB in 1.3 s; whole private set:
+1,786 MB in 227 s -> 905 MB in 131 s (the largest files left hold JPEGs about the size of their frames, kept as stored).
+
 ### Re-run after a merge
 
 ```sh

@@ -20,6 +20,9 @@ pub struct Spreadsheet {
     pub max_row: u16,
     /// Stored cells, by row then column. Cells whose header does not validate are left out.
     pub cells: Vec<Cell>,
+    /// Width of each of the 256 columns in units of 2 points (36 = 72 pt); empty when
+    /// the zone does not hold them.
+    pub column_widths: Vec<u8>,
 }
 
 impl Spreadsheet {
@@ -41,6 +44,7 @@ impl Spreadsheet {
             max_column: table.max_column,
             max_row: table.max_row,
             cells,
+            column_widths: Vec::new(),
         }
     }
 

@@ -2,7 +2,8 @@
 //! of the layout model, next to the PDF writer, so both show the same layout.
 //!
 //! Each page is a fixed-size white box (CSS points). Text segments are absolutely placed
-//! `<span>`s (real text: selectable, searchable, copyable), images are PNG `data:` URIs,
+//! `<span>`s (real text: selectable, searchable, copyable), images are `data:` URIs (JPEG
+//! as stored, else PNG at most twice the frame's size in points),
 //! shapes and table grids are inline SVG. No script, no external fetch: one inline
 //! `<style>` and a `Content-Security-Policy` meta tag that allows nothing else, so the file
 //! works offline and stays inert even if a document's text tries to inject markup (all
@@ -10,7 +11,9 @@
 
 mod escape;
 mod image;
+mod image_scale;
 mod svg;
+mod svg_gradient;
 mod text;
 
 use crate::model::{PageSize, RenderItem, RenderPage};
@@ -81,7 +84,7 @@ fn write_page(out: &mut String, page: &RenderPage, number: usize) {
             }
             RenderItem::Image(image) => {
                 vectors.close(out);
-                if let Some(uri) = image::data_uri(&image.image) {
+                if let Some(uri) = image::data_uri(&image.image, image.rect) {
                     let r = image.rect;
                     let _ = write!(
                         out,

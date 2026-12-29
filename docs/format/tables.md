@@ -80,6 +80,23 @@ result value of the result kind. Generations 1–3: token length (1), tokens, pa
 offset, a two-byte header whose high nibble is the result kind, the result (corpus: 97 formulas
 in `MEASURE.KITCHEN`, all decoded).
 
+### Cell styles and fills
+
+The style id of a generation 4–6 cell is a lookup id into the named styles (`styles.md`):
+lookup → style definition → its graphic style id (+22) → the `GRPH` record, whose fill
+colour and pattern paint the cell's background (libmwaw `ClarisWksDbaseContent::readRecordSS`,
+`ClarisWksStyleManager::readGraphStyles`; private set: the 5 coloured spreadsheets resolve
+every stored cell, 16–23 graphic styles each). `Cell::style`, `Document::cell_fill(style)`.
+
+### Column widths and row heights
+
+A spreadsheet zone stores 256 column widths, one byte each in units of 2 points, at +76
+from the `DSET` tag in generations 2–5 and +72 in generations 1 and 6 (libmwaw
+`ClarisWksSpreadsheet::readSpreadsheetZone`; public corpus: one width dominates every
+spreadsheet at that offset, 36 = 72 pt being the most common). `Spreadsheet::column_widths`.
+Rows default to 14 points; the row height list after the cell table (row i16, height i16)
+is not read yet.
+
 ## Extended numbers
 
 The IEEE 754 80-bit extended type of SANE: sign bit, 15-bit exponent (bias 16383), 64-bit

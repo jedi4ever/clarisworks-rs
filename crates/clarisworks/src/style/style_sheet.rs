@@ -1,4 +1,4 @@
-//! Named styles of v4–6 (STYL zone lists `STYL`, `LKUP`, `NAME`).
+//! Named styles of v4–6 (STYL zone lists `STYL`, `LKUP`, `NAME`, `GRPH`).
 //!
 //! Text refers to styles through a lookup id: `LKUP` record *i* holds the
 //! index of the style definition. A definition (28 bytes, 30 in v6 with an
@@ -7,6 +7,7 @@
 //! Pascal name. Source: libmwaw `ClarisWksStyleManager::readStylesDef`,
 //! `readLookUp`, `readStyleNames`; layout in `docs/format/styles.md`.
 
+use super::graph_style::{parse_graph_style, GraphStyle};
 use super::record_list::RecordList;
 use crate::byte_reader::ByteReader;
 use serde::Serialize;
@@ -20,6 +21,8 @@ pub struct StyleDef {
     pub char_style_id: i16,
     /// Index into [`StyleSheet::names`], or -1 for an unnamed style.
     pub name_id: i16,
+    /// Index into [`StyleSheet::graphics`], or -1.
+    pub graphic_id: i16,
 }
 
 /// A style name as listed in `NAME`.
@@ -37,6 +40,8 @@ pub struct StyleSheet {
     /// Lookup id → index into `styles` (-1 for none).
     pub lookup: Vec<i16>,
     pub names: Vec<StyleName>,
+    /// The `GRPH` list: line and fill of styled cells.
+    pub graphics: Vec<GraphStyle>,
 }
 
 impl StyleSheet {
@@ -66,6 +71,7 @@ pub fn parse_style_sheet(
     styles: Option<&RecordList>,
     lookup: Option<&RecordList>,
     names: Option<&RecordList>,
+    graphics: Option<&RecordList>,
 ) -> StyleSheet {
     StyleSheet {
         styles: styles.and_then(parse_styles).unwrap_or_default(),
@@ -78,6 +84,9 @@ pub fn parse_style_sheet(
             })
             .unwrap_or_default(),
         names: names.and_then(parse_names).unwrap_or_default(),
+        graphics: graphics
+            .and_then(|list| list.records.iter().map(|r| parse_graph_style(r)).collect())
+            .unwrap_or_default(),
     }
 }
 
@@ -93,6 +102,7 @@ fn parse_styles(list: &RecordList) -> Option<Vec<StyleDef>> {
             Some(StyleDef {
                 char_style_id: i16_at(&r, 18)?,
                 ruler_id: i16_at(&r, 24)?,
+                graphic_id: i16_at(&r, 22)?,
                 name_id: i16_at(&r, name_at)?,
             })
         })

@@ -114,7 +114,7 @@ fn paragraph(context: &Context, range: std::ops::Range<usize>, page_break_before
             piece_start = offset;
         }
         if is_token {
-            if let Some(object) = inline_graphic(doc, frame, offset) {
+            if let Some(object) = inline_graphic(doc, frame, offset, encoding) {
                 runs.push(StyledText {
                     text: OBJECT_CHARACTER.to_string(),
                     style: style_at(doc, frame, offset),

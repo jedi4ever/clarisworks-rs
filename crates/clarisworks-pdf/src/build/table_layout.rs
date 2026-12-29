@@ -4,13 +4,15 @@
 //! [`MAX_COLUMN`]; text that spills into empty neighbours does not widen its column, other
 //! longer text is clipped by its cell. Columns that do not fit the content width continue on
 //! later pages, the way ClarisWorks prints a wide sheet: every band of columns is printed
-//! down all its rows before the next band starts.
+//! down all its rows before the next band starts. Cell fills are rectangles drawn before
+//! the table.
 
 use super::table_cells::{cell_paragraph, cell_room, cell_style, spills, text_width};
 use super::table_grid::Grid;
 use super::PlacedItem;
 use crate::layout::{lay_out_block, TextMeasure};
-use crate::model::{Rect, RenderItem, TableItem};
+use crate::model::{Rect, RenderItem, ShapeGeometry, ShapeItem, TableItem};
+use crate::style::Rgb;
 
 /// Narrowest and widest column, in points.
 pub const MIN_COLUMN: f32 = 24.0;
@@ -23,7 +25,8 @@ const PADDING: f32 = 3.0;
 pub fn grid_items(grid: &Grid, area: Rect, first_page: usize, measure: &dyn TextMeasure) -> Vec<PlacedItem> {
     let widths = column_widths(grid, area.width, measure);
     let metrics = measure.metrics(&cell_style(false));
-    let row_height = metrics.ascent + metrics.descent + metrics.leading + 2.0 * PADDING;
+    let line_height = metrics.ascent + metrics.descent + metrics.leading;
+    let row_height = grid.row_height.unwrap_or(line_height + 2.0 * PADDING);
     let header = grid.header_rows.min(grid.rows.len());
     let body_rows: Vec<usize> = (header..grid.rows.len()).collect();
     let per_page = row_capacity(area.height, row_height, header);
@@ -37,7 +40,8 @@ pub fn grid_items(grid: &Grid, area: Rect, first_page: usize, measure: &dyn Text
         };
         for chunk in chunks {
             let rows: Vec<usize> = (0..header).chain(chunk.iter().copied()).collect();
-            let item = table_item(grid, &rows, &widths, band.clone(), area, row_height, measure);
+            let (item, fills) = table_item(grid, &rows, &widths, band.clone(), area, row_height, measure);
+            items.extend(fills.into_iter().map(|fill| PlacedItem { page, item: fill }));
             items.push(PlacedItem {
                 page,
                 item: RenderItem::Table(item),
@@ -59,6 +63,13 @@ fn row_capacity(height: f32, row_height: f32, header: usize) -> usize {
 
 fn column_widths(grid: &Grid, max_width: f32, measure: &dyn TextMeasure) -> Vec<f32> {
     let columns = grid.rows.first().map_or(0, Vec::len);
+    if grid.column_widths.len() >= columns {
+        let widest = max_width.max(MIN_COLUMN);
+        return grid.column_widths[..columns]
+            .iter()
+            .map(|w| w.clamp(1.0, widest))
+            .collect();
+    }
     (0..columns)
         .map(|column| {
             let text = grid
@@ -98,22 +109,30 @@ fn table_item(
     area: Rect,
     row_height: f32,
     measure: &dyn TextMeasure,
-) -> TableItem {
+) -> (TableItem, Vec<RenderItem>) {
+    let metrics = measure.metrics(&cell_style(false));
+    let line_height = metrics.ascent + metrics.descent + metrics.leading;
     let column_widths = widths[band.clone()].to_vec();
     let mut cells = Vec::new();
+    let mut fills = Vec::new();
     let mut top = area.y;
     for &row in rows {
         let mut x = area.x;
         for (index, (column, width)) in band.clone().zip(&column_widths).enumerate() {
             let cell = &grid.rows[row][column];
+            if let Some(fill) = cell.fill {
+                fills.push(fill_item(x, top, *width, row_height, fill));
+            }
             if !cell.text.is_empty() {
                 let following = &column_widths[index + 1..];
                 let room = cell_room(&grid.rows[row], column, *width, following, area.right() - x);
+                // The text line, centred in rows lower than a padded line.
+                let inset = ((row_height - line_height) / 2.0).clamp(0.0, PADDING);
                 let rect = Rect {
                     x: x + PADDING,
-                    y: top + PADDING,
+                    y: top + inset,
                     width: room - 2.0 * PADDING,
-                    height: row_height - 2.0 * PADDING,
+                    height: (row_height - 2.0 * inset).max(line_height),
                 };
                 cells.push(lay_out_block(rect, &[cell_paragraph(cell)], measure));
             }
@@ -121,7 +140,7 @@ fn table_item(
         }
         top += row_height;
     }
-    TableItem {
+    let table = TableItem {
         rect: Rect {
             x: area.x,
             y: area.y,
@@ -132,5 +151,17 @@ fn table_item(
         column_widths,
         cells,
         grid: true,
-    }
+    };
+    (table, fills)
+}
+
+/// A cell's background, painted before the grid and the text.
+fn fill_item(x: f32, y: f32, width: f32, height: f32, fill: Rgb) -> RenderItem {
+    RenderItem::Shape(ShapeItem {
+        geometry: ShapeGeometry::Rectangle(Rect { x, y, width, height }),
+        fill: Some(fill),
+        stroke: None,
+        stroke_width: 0.0,
+        gradient: None,
+    })
 }

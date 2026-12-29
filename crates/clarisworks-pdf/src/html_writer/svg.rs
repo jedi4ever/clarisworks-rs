@@ -1,6 +1,7 @@
 //! Shapes and table grids as SVG elements in page coordinates (1 user unit = 1 point).
 
 use super::escape::num;
+use super::svg_gradient::gradient_definition;
 use super::text::hex_color;
 use crate::model::{Rect, ShapeGeometry, ShapeItem, TableItem};
 use crate::style::Rgb;
@@ -45,7 +46,12 @@ pub fn shape_element(shape: &ShapeItem) -> Option<String> {
             format!("<{tag} points=\"{}\"", list.join(" "))
         }
     };
-    let fill = shape.fill.map_or_else(|| "none".to_string(), hex_color);
+    let mut fill = shape.fill.map_or_else(|| "none".to_string(), hex_color);
+    if let Some(gradient) = &shape.gradient {
+        let (id, defs) = gradient_definition(gradient);
+        out.insert_str(0, &defs);
+        fill = format!("url(#{id})");
+    }
     let _ = write!(out, " fill=\"{fill}\"");
     if let Some(stroke) = shape.stroke {
         let _ = write!(

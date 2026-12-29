@@ -1,40 +1,75 @@
 //! Inline graphics: the graphics zone a `Graphic` token shows (`TextFrame.tokens`), drawn as
 //! one [`InlineObject`] that sits in the text line at the token's position. Its size is the
 //! union of the zone's object bounds (a picture's frame as placed, which may scale the
-//! PICT); pictures, shapes and nested groups are drawn, text boxes inside are not yet.
+//! PICT); pictures, shapes, nested groups and text boxes are drawn (text boxes are laid out
+//! when the object is lifted onto its page).
 
+use super::arrows::arrow_items;
+use super::frames::text_room;
 use super::pictures::picture_item;
 use super::shapes::{bounds_rect, shape_item};
-use crate::inline_object::{InlineObject, InlineRef};
+use super::text_runs::frame_paragraphs;
+use crate::inline_object::{InlineObject, InlineRef, InlineTextBox};
 use crate::model::RenderItem;
-use clarisworks::{Document, GraphicObject, ObjectKind, PlacedObject, Rect, TextFrame, TokenKind};
+use clarisworks::{Document, Encoding, GraphicObject, ObjectKind, PlacedObject, Rect, TextFrame, TokenKind};
+use std::cell::Cell;
 use std::collections::HashSet;
 use std::sync::Arc;
+
+thread_local! {
+    /// Inline objects being built on this thread (a text box's text may hold another one).
+    static NESTING: Cell<usize> = const { Cell::new(0) };
+}
+
+/// What one zone draws: items and text boxes, relative to the object's corner.
+#[derive(Default)]
+struct Drawn {
+    items: Vec<RenderItem>,
+    text_boxes: Vec<InlineTextBox>,
+}
 
 /// How deep nested groups are followed (cycles in corrupt files end here too).
 const MAX_DEPTH: usize = 8;
 
 /// The inline object for graphics zone `zone_id`, when it has a size and draws something.
 #[must_use]
-pub fn inline_object(doc: &Document, zone_id: u16) -> Option<InlineRef> {
+pub fn inline_object(doc: &Document, zone_id: u16, encoding: Encoding) -> Option<InlineRef> {
     let zone = doc.graphics.iter().find(|z| z.zone_id == zone_id)?;
     let extent = extent(&zone.objects)?;
-    let mut items = Vec::new();
-    draw_zone(doc, zone_id, (-extent.left, -extent.top), 0, &mut items);
+    let nesting = NESTING.with(Cell::get);
+    if nesting >= MAX_DEPTH {
+        return None;
+    }
+    NESTING.with(|n| n.set(nesting + 1));
+    let mut drawn = Drawn::default();
+    draw_zone(doc, zone_id, (-extent.left, -extent.top), 0, encoding, &mut drawn);
+    NESTING.with(|n| n.set(nesting));
     let (width, height) = (extent.width(), extent.height());
-    (width > 0.0 && height > 0.0 && !items.is_empty())
-        .then(|| Arc::new(InlineObject { width, height, items }))
+    let anything = !drawn.items.is_empty() || !drawn.text_boxes.is_empty();
+    (width > 0.0 && height > 0.0 && anything).then(|| {
+        Arc::new(InlineObject {
+            width,
+            height,
+            items: drawn.items,
+            text_boxes: drawn.text_boxes,
+        })
+    })
 }
 
 /// The inline object of the `Graphic` token at byte `offset` of `frame`.
 #[must_use]
-pub fn inline_graphic(doc: &Document, frame: &TextFrame, offset: usize) -> Option<InlineRef> {
+pub fn inline_graphic(
+    doc: &Document,
+    frame: &TextFrame,
+    offset: usize,
+    encoding: Encoding,
+) -> Option<InlineRef> {
     frame
         .tokens
         .iter()
         .find(|t| t.position as usize == offset)
         .and_then(|token| match token.kind {
-            TokenKind::Graphic { zone_id } => inline_object(doc, zone_id),
+            TokenKind::Graphic { zone_id } => inline_object(doc, zone_id, encoding),
             _ => None,
         })
 }
@@ -88,7 +123,14 @@ fn extent(objects: &[GraphicObject]) -> Option<Rect> {
 }
 
 /// Draws zone `zone_id`'s objects moved by `offset`, back to front.
-fn draw_zone(doc: &Document, zone_id: u16, offset: (f32, f32), depth: usize, items: &mut Vec<RenderItem>) {
+fn draw_zone(
+    doc: &Document,
+    zone_id: u16,
+    offset: (f32, f32),
+    depth: usize,
+    encoding: Encoding,
+    drawn: &mut Drawn,
+) {
     if depth > MAX_DEPTH {
         return;
     }
@@ -107,15 +149,26 @@ fn draw_zone(doc: &Document, zone_id: u16, offset: (f32, f32), depth: usize, ite
         match object.kind {
             ObjectKind::Picture { data_offset } | ObjectKind::QuickTime { data_offset } => {
                 if let Some(picture) = doc.pictures.iter().find(|p| Some(p.offset) == data_offset) {
-                    items.push(picture_item(picture, bounds_rect(&placed)));
+                    drawn.items.push(picture_item(picture, bounds_rect(&placed)));
                 }
             }
             ObjectKind::Group { zone_id: inner } => {
                 let corner = (placed.bounds.left, placed.bounds.top);
-                draw_zone(doc, inner, corner, depth + 1, items);
+                draw_zone(doc, inner, corner, depth + 1, encoding, drawn);
             }
-            ObjectKind::TextFrame { .. } | ObjectKind::Zone { .. } => {}
-            _ => items.extend(shape_item(&placed)),
+            ObjectKind::TextFrame { zone_id: text, .. } => {
+                if let Some(frame) = doc.text_frames.iter().find(|f| f.zone_id == text) {
+                    drawn.text_boxes.push(InlineTextBox {
+                        rect: text_room(bounds_rect(&placed)),
+                        paragraphs: frame_paragraphs(doc, frame, encoding),
+                    });
+                }
+            }
+            ObjectKind::Zone { .. } => {}
+            _ => {
+                drawn.items.extend(shape_item(doc, &placed));
+                drawn.items.extend(arrow_items(&placed));
+            }
         }
     }
 }

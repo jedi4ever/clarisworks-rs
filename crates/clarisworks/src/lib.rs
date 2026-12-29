@@ -58,6 +58,7 @@ pub use style::{
     font_encoding, mac_font_name, palette_color, Alignment, FontEncoding, FontName, LineSpacing, Margins,
     PageSetup, ParagraphRun, PrintRecord, Rgb, Ruler, StyleDef, StyleName, StyleSheet, TabAlignment, TabStop,
 };
+pub use style::{Gradient, GradientShape, GraphStyle};
 pub use table::{
     column_name, function_name, BinaryOp, Cell, CellRef, CellValue, Database, DatabaseField, Expr, FieldKind,
     Spreadsheet, UnaryOp,
