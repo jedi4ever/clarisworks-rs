@@ -34,3 +34,4 @@
 | 0032 | [A static, client-side web viewer: one page, a module worker, the wasm module](0032-static-client-side-web-viewer.md) | accepted |
 | 0033 | [Conventional CLI help from a hand-written help module, not clap](0033-cli-help.md) | accepted |
 | 0035 | [Rename `clarisworks-pdf` to `clarisworks-render`](0035-rename-pdf-crate-to-render.md) | accepted |
+| 0036 | [SDK documentation: every public item documented, guide examples compiled](0036-sdk-docs-missing-docs-and-compiled-examples.md) | accepted |
