@@ -15,10 +15,13 @@ mod document;
 mod encoding;
 mod error;
 mod frame_position;
+mod graphics;
 mod header;
+mod layout;
 mod picture;
 mod plain_text;
 mod text_blocks;
+mod text_flow;
 mod text_frame;
 
 pub use char_run::{CharRun, Face};
@@ -26,6 +29,12 @@ pub use document::{parse, Document};
 pub use encoding::Encoding;
 pub use error::ParseError;
 pub use frame_position::FramePosition;
+pub use graphics::{
+    FillKind, GraphicObject, GraphicStyle, GraphicsZone, ObjectKind, Point, PolygonPoint, Rect, Rgb, Wrap,
+    ZoneKind,
+};
 pub use header::{parse_header, DocumentKind, Generation, Header};
+pub use layout::PageSetup;
 pub use picture::{Frame, Picture, PictureKind};
+pub use text_flow::{TextFlow, TextSection, TextToken, TokenKind};
 pub use text_frame::TextFrame;
