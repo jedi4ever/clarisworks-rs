@@ -2,6 +2,10 @@
 
 ## 0.1.0 (unreleased)
 
+- WebAssembly: the one-shot exports (`parseToJson`, `plainText`, `renderPdf`, `renderHtml`,
+  `renderMarkdown`) now parse under `Limits::default()` like `ViewerDocument`; they had no
+  caps on users' files.
+
 - Library and JavaScript documentation (ADR 0036): `docs/library.md`, a guide to the Rust
   crates (which crate, git dependency, bytes to `Document` to text, CSV, pictures, PDF, HTML,
   Markdown; the model; encodings; limits and safety; errors; `RenderOptions::now`;

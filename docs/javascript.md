@@ -73,8 +73,8 @@ they throw an `Error` whose message is the parser's (for example `file is trunca
 | `renderHtml(bytes, encoding)` | `string` | one self-contained HTML page, no script, full-resolution pictures as `data:` URIs; show it in `<iframe sandbox srcdoc>` or a blob URL; feature `pdf` |
 | `renderMarkdown(bytes, encoding)` | `string` | CommonMark + GFM in reading order, `\[picture N\]` placeholders; feature `pdf` |
 
-These parse without the safety limits (`clarisworks::parse`). For files from users, use
-`ViewerDocument`, which applies them, and check the size first.
+These parse under the same safety limits as `ViewerDocument` (`Limits::default()`), but parse
+again on every call; to show several outputs of one file, use `ViewerDocument`.
 
 ## `ViewerDocument`
 
