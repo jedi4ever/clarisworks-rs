@@ -9,6 +9,7 @@
 //! println!("{}", doc.plain_text(clarisworks::Encoding::MacRoman));
 //! ```
 
+mod bitmap;
 mod byte_reader;
 mod char_run;
 mod document;
@@ -18,9 +19,11 @@ mod frame_position;
 mod header;
 mod picture;
 mod plain_text;
+mod postscript;
 mod text_blocks;
 mod text_frame;
 
+pub use bitmap::Bitmap;
 pub use char_run::{CharRun, Face};
 pub use document::{parse, Document};
 pub use encoding::Encoding;
@@ -28,4 +31,5 @@ pub use error::ParseError;
 pub use frame_position::FramePosition;
 pub use header::{parse_header, DocumentKind, Generation, Header};
 pub use picture::{Frame, Picture, PictureKind};
+pub use postscript::PostScript;
 pub use text_frame::TextFrame;

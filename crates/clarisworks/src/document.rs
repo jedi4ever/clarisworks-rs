@@ -1,9 +1,14 @@
 //! The parsed document: header plus every text frame found in the file.
 
+use crate::bitmap::find_bitmaps;
 use crate::byte_reader::ByteReader;
 use crate::picture::find_pictures;
+use crate::postscript::find_postscript;
 use crate::text_frame::parse_text_frame;
-use crate::{parse_header, plain_text, Encoding, FramePosition, Header, ParseError, Picture, TextFrame};
+use crate::{
+    parse_header, plain_text, Bitmap, Encoding, FramePosition, Header, ParseError, Picture, PostScript,
+    TextFrame,
+};
 use serde::Serialize;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -13,6 +18,10 @@ pub struct Document {
     pub text_frames: Vec<TextFrame>,
     /// Pictures (embedded and the saved preview) in file order.
     pub pictures: Vec<Picture>,
+    /// Painting bitmaps (bitmap `DSET` zones) in file order.
+    pub bitmaps: Vec<Bitmap>,
+    /// Embedded EPS programs in file order.
+    pub postscript: Vec<PostScript>,
 }
 
 /// Parses a whole file. Unknown or damaged zones are skipped, never guessed.
@@ -32,6 +41,8 @@ pub fn parse(bytes: &[u8]) -> Result<Document, ParseError> {
         header,
         text_frames,
         pictures,
+        bitmaps: find_bitmaps(&reader, header.generation),
+        postscript: find_postscript(&reader, bytes),
     })
 }
 
