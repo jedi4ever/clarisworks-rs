@@ -40,7 +40,7 @@ Document { header, text_frames, zones, pictures, bitmaps, postscript, spreadshee
 Document { header, text_frames, pictures, page, fonts, rulers, styles } ─> plain_text(encoding)   (body frame, CR → newline)
                                            ─> cwk images: PNG via oxideav-pict, else .pct
                                  ─> serde JSON               (cwk json, parseToJson)
-                                 ─> clarisworks-pdf          (cwk pdf, renderPdf)
+                                 ─> clarisworks-pdf          (cwk pdf, renderPdf; cwk html, renderHtml)
 ```
 
 PDF (`crates/clarisworks-pdf`, [specs/pdf-rendering.md](specs/pdf-rendering.md)):
@@ -50,6 +50,7 @@ Document ─> reading_order ─> FlowDoc (paragraphs, media, notes, warnings)
          ─> layout: line breaking + pagination, plus hooks (frames, tables, bitmaps,
             header/footer) ─> RenderPage { size, items }
          ─> pdf_writer (krilla, subset Liberation fonts) ─> PDF bytes
+         ─> html_writer (spans, PNG data: URIs, inline SVG) ─> one HTML page (ADR 0018)
 ```
 
 - `byte_reader.rs`: every read is bounds-checked and returns `Option`; the parser cannot panic
@@ -133,6 +134,9 @@ To look at many documents by eye, `tools/viewer/cwk_viewer.py` serves a folder a
 - PDF pages are US Letter with one-inch margins, left-aligned serif text and no text boxes
   until page setup, rulers, font names and frame placement are wired into
   `clarisworks-pdf/src/build/hooks.rs`. CJK text is drawn as boxes (no CJK font bundled).
+- `cwk html` shows the same pages; it uses the browser's fonts (Liberation or the
+  metric-compatible Times New Roman / Arial / Courier New), so widths can differ slightly
+  where neither is installed. Copied text has one line per styled segment.
 - Tokens (footnotes, mail-merge fields, page numbers), paragraph rulers, font names, styles,
   spreadsheets, databases, graphics and charts are not decoded yet (see roadmap).
 - Page setup, font names, colours, paragraph rulers and named styles are decoded (ADR 0013);
