@@ -5,11 +5,13 @@
 //! and footer on every page.
 
 pub mod hooks;
+mod page_setup;
 mod pictures;
 mod reading_order;
 mod text_runs;
 
 pub use hooks::PageGeometry;
+pub use page_setup::geometry_from_setup;
 pub use pictures::{decode_pict, fitted_size, image_or_placeholder, picture_item};
 pub use reading_order::{reading_order, FlowBlock, FlowDoc, MediaBlock};
 pub use text_runs::{frame_paragraphs, run_style};

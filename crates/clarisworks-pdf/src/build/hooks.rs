@@ -5,6 +5,7 @@
 //! placed); when the parser gains the data, only the body of the matching function changes.
 //! The list with the model fields each one waits for is in `docs/specs/pdf-rendering.md`.
 
+use super::page_setup::geometry_from_setup;
 use super::PlacedItem;
 use crate::fonts::{classic_font_name, family_for_font_name};
 use crate::layout::TextMeasure;
@@ -28,11 +29,13 @@ pub const US_LETTER: PageSize = PageSize {
 /// One inch, ClarisWorks' default margin on every side.
 pub const DEFAULT_MARGIN: f32 = 72.0;
 
-/// HOOK(page setup): page size and margins. Wire `Document.page` (`PageSetup` with
-/// `width_pt`, `height_pt` and margins) here.
+/// HOOK(page setup): page size and margins from `Document.page`; US Letter with 1-inch
+/// margins when there is none or it is not sane (see [`geometry_from_setup`]).
 #[must_use]
 pub fn page_geometry(doc: &Document) -> PageGeometry {
-    let _ = doc;
+    if let Some(geometry) = doc.page.as_ref().and_then(geometry_from_setup) {
+        return geometry;
+    }
     let size = US_LETTER;
     PageGeometry {
         size,
@@ -138,8 +141,10 @@ pub fn bitmap_items(doc: &Document, page: &PageGeometry) -> Vec<PlacedItem> {
     Vec::new()
 }
 
-/// HOOK(page setup): the boxes header and footer text is laid out in. Today the middle of
-/// the top and bottom margins; wire the stored header/footer positions here.
+/// HOOK(page setup): the boxes header and footer text is laid out in: the lower half of the
+/// top margin and the margin below the body, from the page setup's margins. The parsed model
+/// stores no header or footer height (`PageSetup` has the zone ids only), so the boxes keep
+/// these proportions.
 #[must_use]
 pub fn header_footer_rects(doc: &Document, page: &PageGeometry) -> (Rect, Rect) {
     let _ = doc;
