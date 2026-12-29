@@ -6,6 +6,8 @@ mod clock;
 mod commands;
 mod html_export;
 mod image_export;
+mod md_args;
+mod md_export;
 mod pdf_export;
 mod serve;
 mod summary_info;

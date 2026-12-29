@@ -37,6 +37,7 @@ and byte experiments, and every step is checked against libmwaw's output on 349 
 | Document summary (title, author, keywords) in `cwk info`, PDF and HTML metadata; list labels; date/time fields | done |
 | PDF rendering (`cwk pdf`, `renderPdf`): body text, headers/footers with page numbers, pictures, page setup, fonts, colours, rulers, footnote marks, merge fields; spreadsheet/database documents as tables; paintings; placed frames, shapes and paint frames from the graphics layout | done |
 | HTML rendering (`cwk html`, `renderHtml`): the PDF's pages as one self-contained HTML file, real text | done |
+| Markdown export (`cwk md`, `renderMarkdown`, serve tab): CommonMark + GFM in reading order: emphasis, headings (named styles + guess), lists, footnotes, pipe tables, pictures linked or embedded | done (349/349 corpus files; 1367/1367 private documents) |
 | Web viewer `cwk serve`: browse a folder in a browser (document, info, text, tables, pictures, PDF, JSON), converted in process | done |
 | Charts, text wrap around objects, rotated shapes | planned |
 | Page setup, font names (+ encoding hint), colours, paragraph rulers, named styles | done (model; 341/345 page setups match libmwaw) |
@@ -62,6 +63,7 @@ cargo build --release -p cwk-cli
 ./target/release/cwk pdf --out letter.pdf letter.cwk      # PDF, no external programs needed
 CWK_NOW=2026-07-03T09:05 ./target/release/cwk pdf letter.cwk   # fixed date for date/time fields
 ./target/release/cwk html letter.cwk                      # letter.html: same pages, open in a browser
+./target/release/cwk md --out export/ letter.cwk          # export/letter.md + its pictures
 ./target/release/cwk serve --root old-docs --port 8640    # browse a folder at http://127.0.0.1:8640/
 ```
 
@@ -97,11 +99,20 @@ fonts (CJK) are drawn as boxes.
 as SVG; no script, no external files, and a Content-Security-Policy that blocks everything else
 ([ADR 0018](docs/adrs/0018-html-as-a-second-writer.md)). CJK text stays text here.
 
+`cwk md [--out FILE|DIR] [--images DIR|--no-images] [--embed] [--html-inline]
+[--no-heading-guess] [--headers] [--front-matter] <file>` writes CommonMark with GFM tables,
+footnotes and strike-through, in reading order (not page layout): bold, italic and
+strike-through, headings from heading styles or (switchable) short bold larger lines, lists
+from typed bullets and numbers, footnotes as `[^n]`, spreadsheets and databases as pipe
+tables, pictures as links to the files `cwk images` writes (full resolution), `data:` URIs
+(`--embed`) or placeholders. Without `--out` it prints to stdout. Mapping and options:
+[docs/specs/markdown.md](docs/specs/markdown.md) ([ADR 0026](docs/adrs/0026-markdown-reading-order-writer.md)).
+
 `cwk serve` serves a folder to a browser: a searchable folder tree (files without an
 extension are recognised by their header), and per document the tabs document, info, text
-(with an encoding selector), tables, pictures, pdf and json. Conversions run in process with
+(with an encoding selector), tables, pictures, pdf, json and markdown. Conversions run in process with
 the untrusted-input limits and are cached in memory. File pages have a folder sidebar,
-breadcrumbs and previous/next links that keep the tab; keyboard shortcuts (`←`/`→`, `1`–`7`,
+breadcrumbs and previous/next links that keep the tab; keyboard shortcuts (`←`/`→`, `1`–`8`,
 `u`, `/`, `?`) come from one small embedded script and everything also works without
 JavaScript (ADR 0022). It binds `127.0.0.1` by default and
 refuses every interface without `--allow-any-host`; there is no login. Options, routes and the

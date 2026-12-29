@@ -21,6 +21,7 @@ pub fn tab_body(view: &FileView, output: &StepOutput) -> String {
         "tables" => tables_tab(view, output),
         "pictures" => pictures_tab(view, output),
         "pdf" => pdf_tab(view, output),
+        "markdown" => markdown_tab(view, output),
         "json" => format!(
             "<p><a href=\"{}\">raw JSON</a></p>{}",
             href("/json", &[("p", &view.path)]),
@@ -131,5 +132,17 @@ fn pdf_tab(view: &FileView, output: &StepOutput) -> String {
         "<p><a href=\"{inline}\">open PDF</a> \u{b7} <a href=\"{download}\">download PDF</a></p>\
 <object class=\"pdf\" type=\"application/pdf\" data=\"{inline}\"><p>This browser does not show PDFs \
 inline; <a href=\"{inline}\">open it</a>.</p></object>"
+    )
+}
+
+/// The Markdown as escaped text, with a link to the file (`/md`, `text/markdown`).
+fn markdown_tab(view: &FileView, output: &StepOutput) -> String {
+    let download = href(
+        "/md",
+        &[("p", &view.path), ("enc", view.encoding), ("download", "1")],
+    );
+    format!(
+        "<p><a href=\"{download}\">download Markdown</a></p>{}",
+        preformatted(&output.text, TEXT_LIMIT)
     )
 }

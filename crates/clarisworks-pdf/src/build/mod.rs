@@ -25,7 +25,7 @@ mod sections;
 mod shapes;
 mod table_cells;
 mod table_fills;
-mod table_grid;
+pub mod table_grid;
 mod table_layout;
 mod text_runs;
 mod tokens;

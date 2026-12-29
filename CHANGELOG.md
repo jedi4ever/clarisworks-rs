@@ -26,6 +26,17 @@
   document information and HTML pages in `<title>` and meta tags (`write_pdf_with_info`,
   `write_html_with_info`, `clarisworks_pdf::metadata::DocumentInfo`). 281 public and 132
   private files have one, the same files libmwaw gives metadata.
+- Markdown export (ADR 0026, `docs/specs/markdown.md`): `cwk md [--out FILE|DIR] [--images
+  DIR|--no-images] [--embed] [--html-inline] [--no-heading-guess] [--headers]
+  [--front-matter]`, `clarisworks_pdf::markdown_writer::{write_markdown, render_markdown}`,
+  WASM `renderMarkdown(bytes, encoding)`, and a markdown tab (key `8`) with a `/md` download
+  (`text/markdown; charset=utf-8`) in `cwk serve`. CommonMark + GFM in the zone reading order:
+  emphasis placed to satisfy the flanking rules, escaping, headings from named styles and a
+  switchable guess, typed bullet/number lists, `[^n]` footnotes, pipe tables, pictures as
+  full-resolution files, `data:` URIs or placeholders. The core crate now exports
+  `text_reading_order`, `body_reading_order`, `TextPiece` and `decode_runs`. Checked with
+  `pulldown-cmark` (dev-dependency) on the 349 public files; 1367/1367 private documents
+  convert, no panic.
 - HTML pictures: full resolution again by default (`cwk html`, WASM `renderHtml`, the viewer's
   new "download HTML" link); only the viewer's on-screen document tab shrinks them
   (`RenderOptions { images: HtmlImages::FitToFrame, .. }` for `render_html_with`, next to
@@ -35,6 +46,9 @@
   its format, font and fill; column widths are kept in points (`Spreadsheet.column_widths:
   Vec<u16>`, was units of 2 points on one branch); stored row heights replace the fixed
   14-point rows, hidden rows and their fills are left out.
+- Markdown: ruler list labels make list items (`-` for bullets, `1.` for numbered styles) and
+  the front matter takes the summary's title and author; spreadsheet tables show formatted
+  numbers (`$45,000.00`).
 
 - Limits: the default file cap is 512 MiB (was 64 MiB); `cwk serve` refused real AppleWorks 6
   documents with photos (up to ~100 MB).

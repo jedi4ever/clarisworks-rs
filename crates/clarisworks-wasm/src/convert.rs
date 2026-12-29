@@ -30,6 +30,17 @@ pub fn to_html(bytes: &[u8], encoding: &str) -> Result<String, String> {
     clarisworks_pdf::render_html(&doc, choice.resolve(&doc)).map_err(|e| e.to_string())
 }
 
+#[cfg(feature = "pdf")]
+/// The document as Markdown (as `cwk md` without picture files).
+pub fn to_markdown(bytes: &[u8], encoding: &str) -> Result<String, String> {
+    let choice = EncodingChoice::from_name(encoding).ok_or(format!("unknown encoding '{encoding}'"))?;
+    let doc = parse(bytes).map_err(|e| e.to_string())?;
+    Ok(clarisworks_pdf::markdown_writer::render_markdown(
+        &doc,
+        choice.resolve(&doc),
+    ))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -71,5 +82,13 @@ mod tests {
         assert_eq!(html.matches("class=\"page\"").count(), 1);
         assert!(to_html(b"not a cwk file", "mac-roman").is_err());
         assert!(to_html(&minimal_header(), "ebcdic").is_err());
+    }
+
+    #[cfg(feature = "pdf")]
+    #[test]
+    fn writes_a_header_only_file_as_empty_markdown() {
+        assert_eq!(to_markdown(&minimal_header(), "auto").unwrap(), "");
+        assert!(to_markdown(b"not a cwk file", "mac-roman").is_err());
+        assert!(to_markdown(&minimal_header(), "ebcdic").is_err());
     }
 }

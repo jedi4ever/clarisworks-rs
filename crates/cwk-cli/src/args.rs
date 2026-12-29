@@ -11,6 +11,8 @@ pub const USAGE: &str = "usage:
   cwk table  [--encoding ...] [--out DIR] <file>
   cwk pdf    [--out FILE] [--encoding auto|mac-roman|windows-1252|shift-jis] <file>
   cwk html   [--out FILE] [--encoding auto|mac-roman|windows-1252|shift-jis] <file>
+  cwk md     [--out FILE|DIR] [--encoding ...] [--images DIR|--no-images] [--embed]
+             [--html-inline] [--no-heading-guess] [--headers] [--front-matter] <file>
   cwk serve  [--root DIR] [--host ADDR] [--port N] [--allow-any-host] [--encoding ...]
              [--workers N] [--cache-mb N]   (browse a folder in a browser)";
 
@@ -28,6 +30,8 @@ pub enum Action {
     Pdf,
     /// Render to one self-contained HTML document.
     Html,
+    /// Write Markdown (CommonMark + GFM) in reading order.
+    Markdown,
 }
 
 /// How `cwk images` writes pictures.
@@ -54,6 +58,8 @@ pub struct Command {
     /// Output file for `pdf` and `html` (default: `<stem>.pdf` / `<stem>.html` in the
     /// current directory).
     pub out_file: Option<String>,
+    /// `cwk md` switches.
+    pub md: crate::md_args::MdFlags,
 }
 
 pub fn parse(args: &[String]) -> Result<Command, String> {
@@ -67,6 +73,7 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
         "table" => Action::Table,
         "pdf" => Action::Pdf,
         "html" => Action::Html,
+        "md" | "markdown" => Action::Markdown,
         other => return Err(format!("unknown command '{other}'\n{USAGE}")),
     };
     let mut command = Command {
@@ -78,6 +85,7 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
         image_format: ImageFormat::Png,
         include_preview: true,
         out_file: None,
+        md: crate::md_args::MdFlags::default(),
     };
     let mut iter = rest.iter();
     while let Some(arg) = iter.next() {
@@ -95,6 +103,7 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
             }
             "--format" => command.image_format = image_format(&value("--format")?)?,
             "--no-preview" => command.include_preview = false,
+            flag if crate::md_args::apply(flag, &mut command.md, &mut value)? => {}
             _ if command.path.is_empty() && !arg.starts_with("--") => command.path.clone_from(arg),
             _ => return Err(format!("unexpected argument '{arg}'\n{USAGE}")),
         }

@@ -124,7 +124,7 @@
     if (key === "u" || key === "Backspace" || key === "Escape") {
       return follow("a[data-nav=up]");
     }
-    if (/^[1-7]$/.test(key)) {
+    if (/^[1-8]$/.test(key)) {
       return follow("nav.tabs a[data-tab=\"" + key + "\"]");
     }
     return false;

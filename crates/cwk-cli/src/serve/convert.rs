@@ -8,6 +8,7 @@ use crate::commands::{info, json};
 use crate::image_export::{file_stem, render_pictures};
 use crate::table_export::all_tables;
 use clarisworks::{parse_with, Document, EncodingChoice, Limits};
+use clarisworks_pdf::markdown_writer::render_markdown;
 use clarisworks_pdf::HtmlImages;
 use std::path::Path;
 
@@ -22,6 +23,8 @@ pub enum Step {
     Json,
     /// The document HTML with pictures shrunk for the screen.
     Document(&'static str),
+    /// `cwk md` with picture placeholders (the markdown tab and its `/md` download).
+    Markdown(&'static str),
     /// The document HTML with full-resolution pictures (the download).
     DocumentFull(&'static str),
     /// The tabs with nothing to show, space-separated (see [`empty_tabs`]).
@@ -125,6 +128,7 @@ fn run_step(doc: &Document, base_name: &str, step: Step) -> Result<StepOutput, S
         Step::Tables(encoding) => tables(doc, base_name, encoding),
         Step::Pictures => pictures(doc, base_name)?,
         Step::Pdf(encoding) => pdf(doc, encoding)?,
+        Step::Markdown(encoding) => text(render_markdown(doc, resolve(doc, encoding))),
         Step::EmptyTabs => text(empty_tabs(doc)),
     })
 }
