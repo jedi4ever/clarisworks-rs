@@ -2,6 +2,15 @@
 
 use crate::model::RgbaImage;
 
+/// The image as a data URI: its JPEG bytes when it has them, else PNG.
+#[must_use]
+pub fn data_uri(image: &RgbaImage) -> Option<String> {
+    match &image.jpeg {
+        Some(jpeg) => Some(format!("data:image/jpeg;base64,{}", base64(jpeg))),
+        None => png_data_uri(image),
+    }
+}
+
 /// The image as a PNG data URI; `None` when the pixel buffer does not match its size.
 #[must_use]
 pub fn png_data_uri(image: &RgbaImage) -> Option<String> {
@@ -71,6 +80,7 @@ mod tests {
             width: 2,
             height: 1,
             pixels: vec![255, 0, 0, 255, 0, 0, 255, 128],
+            jpeg: None,
         };
         let uri = png_data_uri(&image).unwrap();
         // "\x89PNG\r\n\x1a\n" in base64.
@@ -83,12 +93,14 @@ mod tests {
             width: 3,
             height: 3,
             pixels: vec![0; 8],
+            jpeg: None,
         };
         assert_eq!(png_data_uri(&image), None);
         let empty = RgbaImage {
             width: 0,
             height: 5,
             pixels: vec![],
+            jpeg: None,
         };
         assert_eq!(png_data_uri(&empty), None);
     }

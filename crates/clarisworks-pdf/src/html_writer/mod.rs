@@ -81,7 +81,7 @@ fn write_page(out: &mut String, page: &RenderPage, number: usize) {
             }
             RenderItem::Image(image) => {
                 vectors.close(out);
-                if let Some(uri) = image::png_data_uri(&image.image) {
+                if let Some(uri) = image::data_uri(&image.image) {
                     let r = image.rect;
                     let _ = write!(
                         out,

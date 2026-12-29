@@ -89,6 +89,7 @@ fn writes_images_and_tables() {
             width: 1,
             height: 1,
             pixels: vec![0, 0, 0, 255],
+            jpeg: None,
         },
     });
     let broken = RenderItem::Image(ImageItem {
@@ -97,6 +98,7 @@ fn writes_images_and_tables() {
             width: 9,
             height: 9,
             pixels: vec![],
+            jpeg: None,
         },
     });
     let table = RenderItem::Table(TableItem {

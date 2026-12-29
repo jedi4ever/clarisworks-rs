@@ -56,13 +56,20 @@ pub fn info(doc: &Document) -> String {
     for picture in &doc.pictures {
         let _ = writeln!(
             out,
-            "  {:?} {}x{} PICT v{} at 0x{:x}: {} bytes",
+            "  {:?} {}x{} {} at 0x{:x}: {} bytes{}",
             picture.kind,
             picture.width(),
             picture.height(),
-            picture.version,
+            match picture.format {
+                clarisworks::PictureFormat::Pict => format!("PICT v{}", picture.version),
+                clarisworks::PictureFormat::QuickTimeRecord => "QTIM".to_string(),
+            },
             picture.offset,
-            picture.data.len()
+            picture.data.len(),
+            picture.quicktime.as_ref().map_or_else(String::new, |q| format!(
+                ", QuickTime '{}' {}x{}",
+                q.codec, q.width, q.height
+            ))
         );
     }
     let _ = writeln!(out, "bitmaps: {}", doc.bitmaps.len());
