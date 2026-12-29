@@ -85,7 +85,7 @@ use clarisworks_render::prelude::*;
 let doc = open("letter.cwk")?; // any file: safety limits on by default
 println!("{:?}, {} page(s)\n{}", doc.kind(), doc.page_count()?, doc.text());
 std::fs::write("letter.pdf", doc.to_pdf()?)?; // also to_html, to_markdown, to_svg
-let pdf = doc.convert().encoding(Encoding::Windows1252).now(moment).pdf()?; // options
+let pdf = doc.convert().encoding(Encoding::Windows1252).pdf()?; // options only when needed
 ```
 
 [docs/library.md](docs/library.md) is the Rust guide: quick start, then tasks (inspect, text,
