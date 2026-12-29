@@ -2,7 +2,7 @@
 
 use super::line_break::BrokenLine;
 use super::run_measure::{run_advance, run_metrics};
-use super::tabs::tab_x;
+use super::tabs::{next_tab, tab_x};
 use super::{LineMetrics, TextMeasure};
 use crate::model::TextSegment;
 use crate::style::{Alignment, Paragraph, TextStyle};
@@ -21,7 +21,11 @@ pub fn build_line(
     let mut metrics: Vec<LineMetrics> = Vec::new();
     for (i, &(c, run)) in chars.iter().enumerate() {
         if c == '\t' {
-            x = tab_x(paragraph, &chars[i + 1..], x, measure);
+            let to = tab_x(paragraph, &chars[i + 1..], x, measure);
+            if let Some(leader) = next_tab(&paragraph.format, x).leader {
+                segments.extend(leader_segment(leader, &paragraph.runs[run].style, x, to, measure));
+            }
+            x = to;
             open_run = None;
             continue;
         }
@@ -63,6 +67,33 @@ pub fn build_line(
         ascent,
         below,
     }
+}
+
+/// The leader characters that fit between `from` and `to`, ending at `to`.
+fn leader_segment(
+    leader: char,
+    style: &TextStyle,
+    from: f32,
+    to: f32,
+    measure: &dyn TextMeasure,
+) -> Option<TextSegment> {
+    let advance = measure.advance(style, leader);
+    if advance <= 0.0 || to - from < advance {
+        return None;
+    }
+    // Whole characters only; the count is bounded by the line width over a glyph's.
+    let whole = ((to - from) / advance + 0.01).floor();
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    let count = whole as usize;
+    let width = advance * whole;
+    Some(TextSegment {
+        x: to - width,
+        width,
+        text: leader.to_string().repeat(count),
+        style: *style,
+        inline: None,
+        field: None,
+    })
 }
 
 /// An empty paragraph (or one holding only tabs) takes its height from its own style.

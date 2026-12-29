@@ -61,6 +61,7 @@ pub fn format_from_ruler(ruler: &Ruler) -> ParagraphFormat {
                 0x21..=0x7e => char::from(tab.decimal_char),
                 _ => DEFAULT_DECIMAL,
             },
+            leader: tab.leader.filter(u8::is_ascii_graphic).map(char::from),
         })
         .collect();
     tabs.sort_by(|a, b| a.position.total_cmp(&b.position));

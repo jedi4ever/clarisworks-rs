@@ -44,7 +44,7 @@ pub fn run_style(doc: &Document, run: &CharRun) -> TextStyle {
 }
 
 /// The baseline shift (fraction of the size, up positive) and size scale of the face's
-/// script bits (libmwaw `ClarisWksStyleManager::readFont`: 0x100 up 20 %, 0x200 down 20 %
+/// script bits (libmwaw `ClarisWksStyleManager::readFontAndPos`: 0x100 up 20 %, 0x200 down 20 %
 /// at full size; 0x400 up 33 %, 0x800 down 33 % at 58 %; a later bit wins).
 fn script_shift(face: u16) -> (f32, f32) {
     if face & 0x800 != 0 {

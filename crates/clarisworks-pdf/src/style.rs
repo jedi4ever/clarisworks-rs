@@ -127,6 +127,8 @@ pub struct TabStop {
     pub alignment: TabAlignment,
     /// The character a decimal stop aligns on.
     pub decimal: char,
+    /// The character repeated from the tab up to the text after it (dots, dashes, …).
+    pub leader: Option<char>,
 }
 
 /// Paragraph formatting (a ClarisWorks ruler); every length in points.
