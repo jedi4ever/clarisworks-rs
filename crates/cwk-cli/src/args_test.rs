@@ -81,3 +81,11 @@ fn parses_pdf_with_an_optional_output_file() {
     assert_eq!(custom.out_file.as_deref(), Some("x.pdf"));
     assert_eq!(custom.encoding, EncodingChoice::Fixed(Encoding::Windows1252));
 }
+
+#[test]
+fn parses_html_with_an_optional_output_file() {
+    let defaults = parse(&strings(&["html", "a.cwk"])).unwrap();
+    assert_eq!((defaults.action, defaults.out_file), (Action::Html, None));
+    let custom = parse(&strings(&["html", "--out", "x.html", "a.cwk"])).unwrap();
+    assert_eq!(custom.out_file.as_deref(), Some("x.html"));
+}
