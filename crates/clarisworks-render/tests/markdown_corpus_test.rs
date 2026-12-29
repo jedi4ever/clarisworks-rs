@@ -6,7 +6,7 @@
 mod markdown_events;
 
 use clarisworks::{parse, Document, DocumentKind, Encoding, EncodingChoice};
-use clarisworks_render::markdown_writer::{write_markdown, MarkdownOptions};
+use clarisworks_render::markdown_writer::{render_markdown_with, MarkdownOptions};
 use markdown_events::{outline, visible_text};
 use std::path::{Path, PathBuf};
 
@@ -75,7 +75,7 @@ fn every_corpus_file_converts_to_parseable_markdown_without_markup_leaks() {
             continue;
         };
         let encoding = EncodingChoice::Auto.resolve(&doc);
-        let markdown = write_markdown(&doc, encoding, &options).text;
+        let markdown = render_markdown_with(&doc, encoding, &options).text;
         converted += 1;
         let _ = outline(&markdown);
         let seen = visible_text(&markdown);

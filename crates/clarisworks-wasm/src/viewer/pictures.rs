@@ -5,7 +5,8 @@
 
 use super::NamedFile;
 use clarisworks::{Bitmap, Document, Picture, PictureFormat, PictureKind, PostScript};
-use clarisworks_render::pict::{decode_picture, DECODED_QUICKTIME_CODECS};
+use clarisworks_render::pict::DECODED_QUICKTIME_CODECS;
+use clarisworks_render::{bitmap_png, picture_png};
 
 /// ClarisWorks stores a PICT without the 512-byte file header applications skip.
 const PICT_FILE_HEADER: usize = 512;
@@ -73,7 +74,7 @@ fn picture_file(picture: &Picture, name: &str) -> NamedFile {
             pict_file(&picture.data),
         );
     }
-    match decode_picture(picture).and_then(|image| rgba_png(image.width, image.height, &image.pixels)) {
+    match picture_png(picture).ok() {
         Some(png) => file("png", "image/png", note, png),
         None => file(
             "pct",
@@ -89,7 +90,7 @@ fn bitmap_file(bitmap: &Bitmap, name: String) -> Option<NamedFile> {
         "{}x{}, {} bits per pixel, zone {} at 0x{:x}",
         bitmap.width, bitmap.height, bitmap.bits_per_pixel, bitmap.zone_id, bitmap.offset
     );
-    let bytes = rgba_png(bitmap.width, bitmap.height, &bitmap.to_rgba())?;
+    let bytes = bitmap_png(bitmap).ok()?;
     Some(NamedFile {
         name,
         mime: "image/png",
@@ -123,26 +124,12 @@ fn pict_file(data: &[u8]) -> Vec<u8> {
     file
 }
 
-/// 8-bit RGBA rows as a PNG file; `None` when the sizes do not match.
-fn rgba_png(width: u32, height: u32, rgba: &[u8]) -> Option<Vec<u8>> {
-    let mut png = Vec::new();
-    let mut encoder = png::Encoder::new(&mut png, width, height);
-    encoder.set_color(png::ColorType::Rgba);
-    encoder.set_depth(png::BitDepth::Eight);
-    let mut writer = encoder.write_header().ok()?;
-    writer.write_image_data(rgba).ok()?;
-    writer.finish().ok()?;
-    Some(png)
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{pict_file, rgba_png};
+    use super::pict_file;
 
     #[test]
-    fn encodes_rgba_as_png_and_refuses_a_short_buffer() {
-        assert!(rgba_png(1, 1, &[1, 2, 3, 4]).unwrap().starts_with(b"\x89PNG"));
-        assert!(rgba_png(2, 2, &[1, 2, 3, 4]).is_none());
+    fn pict_files_get_the_512_byte_file_header() {
         assert_eq!(pict_file(&[7]).len(), 513);
     }
 }

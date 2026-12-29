@@ -2,9 +2,9 @@
 //! or as the original QuickDraw PICT file; QuickTime JPEG records as `.jpg`.
 
 use crate::args::ImageFormat;
-use crate::bitmap_export::rgba_png;
 use clarisworks::{Picture, PictureFormat, PictureKind, QuickTimeImage};
 use clarisworks_render::pict::DECODED_QUICKTIME_CODECS;
+use clarisworks_render::RenderError;
 use std::path::Path;
 
 /// One file written by [`export`].
@@ -156,11 +156,17 @@ pub fn pict_file(data: &[u8]) -> Vec<u8> {
     file
 }
 
-/// Any parsed picture (PICT or `QTIM` JPEG) as RGBA PNG.
+/// Any parsed picture (PICT or `QTIM` JPEG) as RGBA PNG ([`clarisworks_render::picture_png`]).
 pub fn picture_png(picture: &Picture) -> Result<Vec<u8>, String> {
-    let image =
-        clarisworks_render::pict::decode_picture(picture).ok_or("the picture could not be decoded")?;
-    rgba_png(image.width, image.height, &image.pixels)
+    clarisworks_render::picture_png(picture).map_err(png_message)
+}
+
+/// The note text for a failed PNG: the encoder's own message, as before ADR 0037.
+pub fn png_message(error: RenderError) -> String {
+    match error {
+        RenderError::Png(message) => message,
+        other => other.to_string(),
+    }
 }
 
 #[cfg(test)]

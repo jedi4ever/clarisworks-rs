@@ -6,7 +6,7 @@ use super::convert::{content_type, Asset, StepOutput};
 use super::zip::zip_stored;
 use crate::md_export::markdown_media;
 use clarisworks::{Document, Encoding};
-use clarisworks_render::markdown_writer::{write_markdown, MarkdownOptions, MediaMode};
+use clarisworks_render::markdown_writer::{render_markdown_with, MarkdownOptions, MediaMode};
 
 /// Folder of the pictures, relative to the Markdown file.
 pub const PICTURE_FOLDER: &str = "pictures/";
@@ -22,7 +22,7 @@ pub fn markdown_bundle(doc: &Document, stem: &str, encoding: Encoding) -> Result
         media: MediaMode::Links(links),
         ..MarkdownOptions::default()
     };
-    let markdown = write_markdown(doc, encoding, &options);
+    let markdown = render_markdown_with(doc, encoding, &options);
     let assets = files
         .into_iter()
         .map(|file| Asset {

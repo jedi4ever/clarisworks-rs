@@ -3,7 +3,7 @@
 //! every writer, and a page-anchored picture placed among the paragraphs.
 
 use clarisworks::{parse, Document, Encoding, MarkAnchor, MarkKind};
-use clarisworks_render::markdown_writer::{write_markdown, MarkdownOptions};
+use clarisworks_render::markdown_writer::{render_markdown_with, MarkdownOptions};
 use std::path::{Path, PathBuf};
 
 fn corpus() -> PathBuf {
@@ -65,7 +65,7 @@ fn the_web_page_links_in_markdown_html_and_pdf() {
         html_inline: true,
         ..MarkdownOptions::default()
     };
-    let markdown = write_markdown(&doc, Encoding::MacRoman, &options).text;
+    let markdown = render_markdown_with(&doc, Encoding::MacRoman, &options).text;
     assert_eq!(
         markdown.matches("](http://www.claris.com)").count(),
         2,
@@ -94,7 +94,7 @@ fn a_page_anchored_picture_sits_between_the_paragraphs_around_it() {
     let Some(doc) = stationery("Lab Report") else {
         return;
     };
-    let markdown = write_markdown(&doc, Encoding::MacRoman, &MarkdownOptions::default()).text;
+    let markdown = render_markdown_with(&doc, Encoding::MacRoman, &MarkdownOptions::default()).text;
     let at = |needle: &str| {
         markdown
             .find(needle)

@@ -44,7 +44,7 @@ fn moved(point: Point, offset: (f32, f32)) -> Point {
 }
 
 /// Draws a shape object; kinds without a drawing of their own are skipped.
-pub fn shape(placed: &PlacedObject, out: &mut String) {
+pub(crate) fn shape(placed: &PlacedObject, out: &mut String) {
     let b = placed.bounds;
     let style = &placed.object.style;
     let turn = rotation(placed);
@@ -148,7 +148,7 @@ fn polygon_path(points: &[PolygonPoint], closed: bool, offset: (f32, f32)) -> St
 }
 
 /// A text frame's own fill and border.
-pub fn frame_background(placed: &PlacedObject, out: &mut String) {
+pub(crate) fn frame_background(placed: &PlacedObject, out: &mut String) {
     let style = &placed.object.style;
     if style.has_fill() || style.has_line() {
         let _ = writeln!(out, "{} {}/>", rect(placed.bounds, 0.0, 0.0), paint(style, true));
@@ -156,7 +156,7 @@ pub fn frame_background(placed: &PlacedObject, out: &mut String) {
 }
 
 /// A light dashed box with a label, for content not rendered here.
-pub fn placeholder(b: Rect, label: &str, out: &mut String) {
+pub(crate) fn placeholder(b: Rect, label: &str, out: &mut String) {
     let _ = writeln!(
         out,
         "{} fill=\"#f4f4f4\" stroke=\"#bbbbbb\" stroke-dasharray=\"3 2\"/>\n\

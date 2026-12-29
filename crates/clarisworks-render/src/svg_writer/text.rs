@@ -17,14 +17,14 @@ struct ZoneText {
 }
 
 /// Per text zone: its paragraphs and how far linked frames have used them.
-pub struct TextFlow {
+pub(crate) struct TextFlow {
     zones: HashMap<u16, ZoneText>,
     /// Remaining lines of a zone after its last drawn frame.
     remaining: HashMap<u16, Vec<String>>,
 }
 
 impl TextFlow {
-    pub fn new(doc: &Document, encoding: Encoding) -> TextFlow {
+    pub(crate) fn new(doc: &Document, encoding: Encoding) -> TextFlow {
         let zones = doc
             .text_frames
             .iter()
@@ -52,7 +52,7 @@ impl TextFlow {
     }
 
     /// Draws as much of zone `zone_id` as fits `b`.
-    pub fn draw(&mut self, zone_id: u16, link_index: u16, b: Rect, out: &mut String) {
+    pub(crate) fn draw(&mut self, zone_id: u16, link_index: u16, b: Rect, out: &mut String) {
         let Some(zone) = self.zones.get(&zone_id) else {
             return;
         };

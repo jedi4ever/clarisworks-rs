@@ -9,10 +9,13 @@
 //! where an inline token shows them, page-anchored ones between the body paragraphs around
 //! them, the others after the text; see [`MediaMode`]. Links and bookmarks: ADR 0028.
 //!
+//! The entry points are re-exported at the crate root: [`crate::render_markdown`] and
+//! [`crate::render_markdown_with`].
+//!
 //! ```no_run
 //! let bytes = std::fs::read("letter.cwk").unwrap();
 //! let doc = clarisworks::parse(&bytes).unwrap();
-//! let markdown = clarisworks_render::markdown_writer::render_markdown(&doc, clarisworks::Encoding::MacRoman);
+//! let markdown = clarisworks_render::render_markdown(&doc, clarisworks::Encoding::MacRoman);
 //! std::fs::write("letter.md", markdown).unwrap();
 //! ```
 
@@ -77,16 +80,30 @@ pub struct MarkdownDocument {
     pub warnings: Vec<String>,
 }
 
-/// Writes `doc` as Markdown with `options`.
-#[must_use]
-pub fn write_markdown(doc: &Document, encoding: Encoding, options: &MarkdownOptions) -> MarkdownDocument {
-    writer::write(doc, encoding, options)
-}
-
 /// Writes `doc` as Markdown with the default options (placeholders for pictures).
 #[must_use]
 pub fn render_markdown(doc: &Document, encoding: Encoding) -> String {
-    write_markdown(doc, encoding, &MarkdownOptions::default()).text
+    render_markdown_with(doc, encoding, &MarkdownOptions::default()).text
+}
+
+/// [`render_markdown`] with `options`, and the warnings (what could not be shown).
+#[must_use]
+pub fn render_markdown_with(
+    doc: &Document,
+    encoding: Encoding,
+    options: &MarkdownOptions,
+) -> MarkdownDocument {
+    writer::write(doc, encoding, options)
+}
+
+/// The old name of [`render_markdown_with`].
+#[deprecated(
+    since = "0.1.0",
+    note = "renamed `render_markdown_with`, at the crate root (ADR 0037)"
+)]
+#[must_use]
+pub fn write_markdown(doc: &Document, encoding: Encoding, options: &MarkdownOptions) -> MarkdownDocument {
+    render_markdown_with(doc, encoding, options)
 }
 
 #[cfg(test)]

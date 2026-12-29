@@ -2,6 +2,19 @@
 
 ## 0.1.0 (unreleased)
 
+- Library API shape (ADR 0037): `clarisworks-render` has one call per format at its root:
+  `render_markdown` / `render_markdown_with` (with `MarkdownOptions`, `MarkdownDocument`,
+  `MediaMode`, `MediaLinks`, `FrontMatter`) next to `render_pdf` and `render_html`, and the
+  new `render_svg(doc, encoding) -> Vec<String>` (one SVG per page; the writer moved from the
+  CLI, `cwk svg` output byte-identical). New PNG helpers `picture_png`, `encode_png` and
+  `bitmap_png` (8-bit RGBA, what `cwk images` writes; `cwk images` and the web viewer's
+  downloads now use them, output byte-identical), `decode_picture`, `RgbaImage` and
+  `DocumentInfo` re-exported at the root. `RenderError` gains `UndecodablePicture` and `Png`.
+  `markdown_writer::write_markdown` is deprecated (renamed `render_markdown_with`). Narrowed:
+  `clarisworks::GraphicStyle::from_bytes` (its parameter type was never exported) and the
+  Markdown writer's internal link helpers are crate-private. `clarisworks-wasm` re-exports
+  `ViewerDocument` and `ViewerFile` for Rust users; the JavaScript API is unchanged. Recipes
+  for PNG pictures and SVG pages in `docs/library.md`.
 - WebAssembly: the one-shot exports (`parseToJson`, `plainText`, `renderPdf`, `renderHtml`,
   `renderMarkdown`) now parse under `Limits::default()` like `ViewerDocument`; they had no
   caps on users' files.

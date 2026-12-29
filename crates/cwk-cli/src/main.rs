@@ -13,7 +13,7 @@ mod md_export;
 mod pdf_export;
 mod serve;
 mod summary_info;
-mod svg;
+mod svg_export;
 mod table_export;
 
 use std::io::Write;

@@ -14,6 +14,9 @@ mod convert;
 pub mod viewer;
 #[cfg(feature = "pdf")]
 mod viewer_bindings;
+/// The viewer's JavaScript classes, nameable from Rust too (ADR 0037).
+#[cfg(feature = "pdf")]
+pub use viewer_bindings::{ViewerDocument, ViewerFile};
 
 use wasm_bindgen::prelude::*;
 
