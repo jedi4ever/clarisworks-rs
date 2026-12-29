@@ -91,7 +91,7 @@ pub fn paragraph_format(doc: &Document, frame: &TextFrame, start: usize) -> Para
 }
 
 /// HOOK(tokens): the text a control byte at `offset` stands for: footnote marks `[n]`,
-/// merge fields `«name»`, and with `pages` (headers and footers) the page number and count.
+/// merge fields `«name»`, with `pages` (headers, footers) page number and count, date/time.
 /// `None` drops the byte (other tokens, control bytes without a token).
 #[must_use]
 pub fn token_text(
@@ -102,8 +102,7 @@ pub fn token_text(
     encoding: Encoding,
     pages: Option<PageNumbers>,
 ) -> Option<String> {
-    let _ = byte;
-    token_string(doc, frame, offset, encoding, pages)
+    token_string(doc, frame, offset, encoding, pages).or_else(|| super::field_clock::field_text(byte))
 }
 
 /// HOOK(graphics layout): the frames that flow as body text: the body frame unless

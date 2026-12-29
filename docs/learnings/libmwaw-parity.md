@@ -53,7 +53,7 @@ it, or no file uses it). Effort: S (hours), M (a day), L (days).
 | character styles (`CHAR` list) | `readStyleFonts` | read: 332 / 1367 | partial (style ids kept, `CHAR` records not decoded) | M |
 | footnote tokens, merge fields, graphic tokens | `readTokens` | read: 92 / 622 | done | – |
 | page number, section number, page count fields | token kind 2; emit `PageNumber` / `PageCount` | emit page number 19 / 536, page count 4 / 0 | done in headers/footers; flowing text drops them | M |
-| date and time fields (`0x04`, `0x05`) | emit `Date`, `Time` (`%H:%M`) fields | emit date: 18 / 98; time: 0 / 0 | missing (prints nothing, like libmwaw's text output) | S |
+| date and time fields (`0x04`, `0x05`) | emit `Date`, `Time` (`%H:%M`) fields | emit date: 18 / 98; time: 0 / 0 | **done**: empty in plain text (as libmwaw); PDF/HTML show the conversion moment (`RenderOptions::now`, ADR 0024) | – |
 | text in Symbol font | font converter | font Symbol: 0 / 7 | done (`symbol_char`) | – |
 | Zapf Dingbats, Wingdings | font converter tables | font: 0 / 0 | missing (no file uses them) | S |
 | linked text frames (chains) | `readTextZoneSize`, `next-frame-name` | emit: 4 / 0 | done (placement branch) | – |
@@ -110,7 +110,6 @@ Ranked by files that use the feature (public + private) and are still missing or
 | Feature | Files (public / private) | Why it is not done yet |
 |---|---|---|
 | page-number fields in flowing text | 19 / 536 | needs the page while laying out text (layout branch owns pagination) |
-| date / time fields | 18 / 98 | the file stores no value: show the conversion date, a placeholder, or nothing (needs a decision) |
 | superscript / subscript in the PDF | 4 / 21 | PDF text runs need a baseline shift (touches line heights, layout branch) |
 | bookmarks and URL marks | 36 / 0 | libmwaw does not emit them either; would become PDF links |
 | character styles (`CHAR` records) | 332 / 1367 lists, usage unknown | the run's font already carries the effect; useful for DOCX export |

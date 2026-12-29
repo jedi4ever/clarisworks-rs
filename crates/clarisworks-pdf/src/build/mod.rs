@@ -5,6 +5,7 @@
 //! and footer on every page.
 
 mod bitmaps;
+pub mod field_clock;
 mod frames;
 pub mod hooks;
 mod inline_objects;

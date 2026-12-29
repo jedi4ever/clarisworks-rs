@@ -2,6 +2,7 @@
 
 mod args;
 mod bitmap_export;
+mod clock;
 mod commands;
 mod html_export;
 mod image_export;

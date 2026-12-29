@@ -179,7 +179,8 @@ pub fn content_type(name: &str) -> &'static str {
 
 fn pdf(doc: &Document, encoding: &str) -> Result<StepOutput, String> {
     let encoding = resolve(doc, encoding);
-    let pdf = clarisworks_pdf::render_pdf(doc, encoding).map_err(|e| e.to_string())?;
+    let options = crate::clock::render_options()?;
+    let pdf = clarisworks_pdf::render_pdf_with(doc, encoding, &options).map_err(|e| e.to_string())?;
     let warnings = clarisworks_pdf::build::reading_order(doc, encoding).warnings;
     let asset = Asset {
         name: PDF_NAME.into(),

@@ -27,6 +27,7 @@ mod pdf_writer;
 pub mod pict;
 pub mod style;
 
+pub use build::field_clock::{ConversionTime, RenderOptions};
 pub use error::RenderError;
 pub use html_writer::{write_html, write_html_titled, write_html_with_info, HTML_CONTENT_SECURITY_POLICY};
 pub use model::{RenderItem, RenderPage};
@@ -42,8 +43,23 @@ use metadata::DocumentInfo;
 /// [`RenderError::Fonts`] only if a bundled font fails to parse (tested, so never in a
 /// release build).
 pub fn build_pages(doc: &Document, encoding: Encoding) -> Result<Vec<RenderPage>, RenderError> {
+    build_pages_with_options(doc, encoding, &RenderOptions::default())
+}
+
+/// Like [`build_pages`], with `options` (the moment date and time fields show).
+///
+/// # Errors
+///
+/// As [`build_pages`].
+pub fn build_pages_with_options(
+    doc: &Document,
+    encoding: Encoding,
+    options: &RenderOptions,
+) -> Result<Vec<RenderPage>, RenderError> {
     let fonts = FontSet::bundled().ok_or(RenderError::Fonts)?;
-    Ok(build::build_pages_with(doc, encoding, &fonts))
+    Ok(build::field_clock::with_clock(options.now, || {
+        build::build_pages_with(doc, encoding, &fonts)
+    }))
 }
 
 /// Writes laid-out pages as PDF.
@@ -72,10 +88,21 @@ pub fn write_pdf_with_info(pages: &[RenderPage], info: &DocumentInfo) -> Result<
 ///
 /// As [`build_pages`] and [`write_pdf`].
 pub fn render_pdf(doc: &Document, encoding: Encoding) -> Result<Vec<u8>, RenderError> {
-    write_pdf_with_info(
-        &build_pages(doc, encoding)?,
-        &DocumentInfo::from_document(doc, encoding),
-    )
+    render_pdf_with(doc, encoding, &RenderOptions::default())
+}
+
+/// [`render_pdf`] with `options`.
+///
+/// # Errors
+///
+/// As [`render_pdf`].
+pub fn render_pdf_with(
+    doc: &Document,
+    encoding: Encoding,
+    options: &RenderOptions,
+) -> Result<Vec<u8>, RenderError> {
+    let pages = build_pages_with_options(doc, encoding, options)?;
+    write_pdf_with_info(&pages, &DocumentInfo::from_document(doc, encoding))
 }
 
 /// Lays out `doc` and writes it as one self-contained HTML document (see [`write_html`]):
@@ -85,10 +112,20 @@ pub fn render_pdf(doc: &Document, encoding: Encoding) -> Result<Vec<u8>, RenderE
 ///
 /// As [`build_pages`].
 pub fn render_html(doc: &Document, encoding: Encoding) -> Result<String, RenderError> {
+    render_html_with(doc, encoding, &RenderOptions::default())
+}
+
+/// [`render_html`] with `options`.
+///
+/// # Errors
+///
+/// As [`render_html`].
+pub fn render_html_with(
+    doc: &Document,
+    encoding: Encoding,
+    options: &RenderOptions,
+) -> Result<String, RenderError> {
+    let pages = build_pages_with_options(doc, encoding, options)?;
     let info = DocumentInfo::from_document(doc, encoding);
-    Ok(write_html_with_info(
-        &build_pages(doc, encoding)?,
-        "ClarisWorks document",
-        &info,
-    ))
+    Ok(write_html_with_info(&pages, "ClarisWorks document", &info))
 }

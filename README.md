@@ -58,6 +58,7 @@ cargo build --release -p cwk-cli
 ./target/release/cwk svg --out pages letter.cwk           # one SVG per page
 ./target/release/cwk table budget.cws > budget.csv        # first table as CSV; --out DIR writes all
 ./target/release/cwk pdf --out letter.pdf letter.cwk      # PDF, no external programs needed
+CWK_NOW=2026-07-03T09:05 ./target/release/cwk pdf letter.cwk   # fixed date for date/time fields
 ./target/release/cwk html letter.cwk                      # letter.html: same pages, open in a browser
 ./target/release/cwk serve --root old-docs --port 8640    # browse a folder at http://127.0.0.1:8640/
 ```

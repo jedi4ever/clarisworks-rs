@@ -2,6 +2,10 @@
 
 ## 0.1.0 (unreleased)
 
+- Date and time fields (0x04, 0x05): PDF and HTML show the moment of conversion
+  (`RenderOptions { now }`, `ConversionTime`, `build_pages_with_options`, `render_pdf_with`,
+  `render_html_with`); `cwk pdf`, `cwk html` and `cwk serve` pass the local time, or `CWK_NOW`
+  for reproducible output; plain text stays empty, as libmwaw (ADR 0024; `jiff` in the CLI).
 - Spreadsheet cell formats: `Cell.format` (`CellFormat`: `NumberFormat` general / currency /
   percent / scientific / fixed / 5 dates / 4 times, digits, thousands, parentheses,
   `CellAlignment`, wrap, lock) from the `CELL` style list (v4–6) or the cell header (v1–3),

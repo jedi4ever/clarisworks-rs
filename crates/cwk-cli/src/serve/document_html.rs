@@ -9,5 +9,6 @@ use clarisworks::{Document, Encoding};
 ///
 /// The renderer's message when the document cannot be laid out.
 pub fn document_html(doc: &Document, encoding: Encoding) -> Result<String, String> {
-    clarisworks_pdf::render_html(doc, encoding).map_err(|e| e.to_string())
+    let options = crate::clock::render_options()?;
+    clarisworks_pdf::render_html_with(doc, encoding, &options).map_err(|e| e.to_string())
 }
