@@ -4,21 +4,30 @@
 //! (paragraphs, media, then notes); placed frames, tables and bitmaps from the hooks; header
 //! and footer on every page.
 
+mod bitmaps;
 mod frames;
 pub mod hooks;
+mod page_setup;
 mod pictures;
 mod reading_order;
+mod ruler_format;
 mod shapes;
+mod table_cells;
+mod table_grid;
+mod table_layout;
 mod text_runs;
+mod tokens;
 
-pub use hooks::PageGeometry;
+pub use hooks::{PageGeometry, PageNumbers};
+pub use page_setup::geometry_from_setup;
 pub use pictures::{decode_pict, fitted_size, image_or_placeholder, picture_item};
 pub use reading_order::{reading_order, FlowBlock, FlowDoc, MediaBlock};
-pub use text_runs::{frame_paragraphs, run_style};
+pub use ruler_format::{format_from_ruler, ruler_at};
+pub use text_runs::{frame_paragraphs, frame_paragraphs_on_page, run_style};
 
 use crate::layout::{flow_paragraphs, lay_out_block, PageCursor, TextMeasure};
 use crate::model::{Rect, RenderItem, RenderPage, TextBlock, TextLine};
-use clarisworks::{Document, Encoding, FramePosition, TextFrame};
+use clarisworks::{Document, Encoding, TextFrame};
 
 /// Space above media and above the notes.
 const BLOCK_GAP: f32 = 6.0;
@@ -34,21 +43,33 @@ pub struct PlacedItem {
 #[must_use]
 pub fn build_pages_with(doc: &Document, encoding: Encoding, measure: &dyn TextMeasure) -> Vec<RenderPage> {
     let geometry = hooks::page_geometry(doc);
+    // A spreadsheet or database document's table comes first; text that flows (frames no
+    // layout places yet) continues after it.
+    let tables = hooks::table_items(doc, encoding, &geometry, measure);
+    let table_pages = tables.iter().map(|p| p.page + 1).max().unwrap_or(0);
     let mut cursor = PageCursor::new(geometry.content);
-    // Placed frames and shapes first: page-anchored graphics sit behind the body text.
+    // Placed frames and shapes go first: page-anchored graphics sit behind the body text.
     let mut placed = hooks::placed_items(doc, encoding, &geometry, measure);
-    placed.extend(flow_blocks(
-        reading_order(doc, encoding).blocks,
-        measure,
-        &mut cursor,
-    ));
-    placed.extend(hooks::table_items(doc, encoding, &geometry, measure));
+    let mut flowed = flow_blocks(reading_order(doc, encoding).blocks, measure, &mut cursor);
+    let mut flowed_pages = cursor.page_count();
+    if table_pages > 0 {
+        flowed_pages = if flowed.is_empty() {
+            0
+        } else {
+            flowed_pages + table_pages
+        };
+        for item in &mut flowed {
+            item.page += table_pages;
+        }
+    }
+    placed.extend(flowed);
+    placed.extend(tables);
     placed.extend(hooks::bitmap_items(doc, &geometry));
 
     let page_count = placed
         .iter()
         .map(|p| p.page + 1)
-        .fold(cursor.page_count(), usize::max);
+        .fold(flowed_pages.max(1), usize::max);
     let mut pages: Vec<RenderPage> = (0..page_count)
         .map(|_| RenderPage {
             size: geometry.size,
@@ -59,15 +80,21 @@ pub fn build_pages_with(doc: &Document, encoding: Encoding, measure: &dyn TextMe
         pages[page].items.push(item);
     }
     let (header_rect, footer_rect) = hooks::header_footer_rects(doc, &geometry);
-    for (position, rect) in [
-        (FramePosition::Header, header_rect),
-        (FramePosition::Footer, footer_rect),
-    ] {
-        if let Some(frame) = doc.text_frames.iter().find(|f| f.position == position) {
-            let block = frame_block(doc, frame, rect, encoding, measure);
-            for page in &mut pages {
-                page.items.push(RenderItem::TextBlock(block.clone()));
-            }
+    let (header, footer) = hooks::header_footer_frames(doc);
+    let boxes: Vec<(&TextFrame, Rect)> = [(header, header_rect), (footer, footer_rect)]
+        .into_iter()
+        .filter_map(|(frame, rect)| Some((frame?, rect)))
+        .collect();
+    let count = pages.len();
+    for (index, page) in pages.iter_mut().enumerate() {
+        let numbers = PageNumbers {
+            page: index + 1,
+            count,
+        };
+        for &(frame, rect) in &boxes {
+            let paragraphs = frame_paragraphs_on_page(doc, frame, encoding, Some(numbers));
+            page.items
+                .push(RenderItem::TextBlock(lay_out_block(rect, &paragraphs, measure)));
         }
     }
     pages

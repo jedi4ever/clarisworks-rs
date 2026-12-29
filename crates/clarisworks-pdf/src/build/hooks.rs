@@ -5,6 +5,13 @@
 //! placed); when the parser gains the data, only the body of the matching function changes.
 //! The list with the model fields each one waits for is in `docs/specs/pdf-rendering.md`.
 
+use super::bitmaps::painting_items;
+use super::page_setup::geometry_from_setup;
+use super::ruler_format::{format_from_ruler, ruler_at};
+use super::table_grid::main_table_grid;
+use super::table_layout::grid_items;
+use super::tokens::token_string;
+pub use super::tokens::PageNumbers;
 use super::PlacedItem;
 use crate::fonts::{classic_font_name, family_for_font_name};
 use crate::layout::TextMeasure;
@@ -28,11 +35,13 @@ pub const US_LETTER: PageSize = PageSize {
 /// One inch, ClarisWorks' default margin on every side.
 pub const DEFAULT_MARGIN: f32 = 72.0;
 
-/// HOOK(page setup): page size and margins. Wire `Document.page` (`PageSetup` with
-/// `width_pt`, `height_pt` and margins) here.
+/// HOOK(page setup): page size and margins from `Document.page`; US Letter with 1-inch
+/// margins when there is none or it is not sane (see [`geometry_from_setup`]).
 #[must_use]
 pub fn page_geometry(doc: &Document) -> PageGeometry {
-    let _ = doc;
+    if let Some(geometry) = doc.page.as_ref().and_then(geometry_from_setup) {
+        return geometry;
+    }
     let size = US_LETTER;
     PageGeometry {
         size,
@@ -45,10 +54,13 @@ pub fn page_geometry(doc: &Document) -> PageGeometry {
     }
 }
 
-/// HOOK(font names): the family for a run. Wire `Document::font_name(run.font_id)` here;
-/// today only ClarisWorks 1–3 (classic Mac font numbers) are named, the rest is serif.
+/// HOOK(font names): the family for a run, from `Document::font_name` (the font table in
+/// v4–6, stored names or the classic Mac font numbers in v1–3); serif when unnamed.
 #[must_use]
 pub fn font_family(doc: &Document, run: &CharRun) -> FontFamily {
+    if let Some(name) = doc.font_name(run.font_id) {
+        return family_for_font_name(&Encoding::MacRoman.decode(name));
+    }
     let classic = matches!(
         doc.header.generation,
         Generation::ClarisWorks1 | Generation::ClarisWorks2To3
@@ -59,27 +71,39 @@ pub fn font_family(doc: &Document, run: &CharRun) -> FontFamily {
     }
 }
 
-/// HOOK(character colours): wire `CharRun.color` here.
+/// HOOK(character colours): the run's colour (`CharRun.color`, from the palette); black
+/// when the index is outside it.
 #[must_use]
 pub fn run_color(doc: &Document, run: &CharRun) -> Rgb {
-    let _ = (doc, run);
-    Rgb::BLACK
+    let _ = doc;
+    run.color.map_or(Rgb::BLACK, |c| Rgb {
+        red: c.r,
+        green: c.g,
+        blue: c.b,
+    })
 }
 
-/// HOOK(rulers): the format of the paragraph starting at byte `start` of `frame`. Wire
-/// `TextFrame.paragraphs` (alignment, indents, spacing, tabs) here.
+/// HOOK(rulers): the format of the paragraph starting at byte `start` of `frame`: the ruler
+/// of its paragraph run (`TextFrame.paragraphs`), else the default ruler.
 #[must_use]
 pub fn paragraph_format(doc: &Document, frame: &TextFrame, start: usize) -> ParagraphFormat {
-    let _ = (doc, frame, start);
-    ParagraphFormat::default()
+    ruler_at(&doc.rulers, frame, start).map_or_else(ParagraphFormat::default, format_from_ruler)
 }
 
-/// HOOK(tokens): the text a control byte at `offset` stands for (footnote mark, page
-/// number, date, merge field). `None` drops the byte, as plain text does today.
+/// HOOK(tokens): the text a control byte at `offset` stands for: footnote marks `[n]`,
+/// merge fields `«name»`, and with `pages` (headers and footers) the page number and count.
+/// `None` drops the byte (other tokens, control bytes without a token).
 #[must_use]
-pub fn token_text(doc: &Document, frame: &TextFrame, offset: usize, byte: u8) -> Option<String> {
-    let _ = (doc, frame, offset, byte);
-    None
+pub fn token_text(
+    doc: &Document,
+    frame: &TextFrame,
+    offset: usize,
+    byte: u8,
+    encoding: Encoding,
+    pages: Option<PageNumbers>,
+) -> Option<String> {
+    let _ = byte;
+    token_string(doc, frame, offset, encoding, pages)
 }
 
 /// HOOK(graphics layout): the frames that flow as body text: the body frame; without one,
@@ -119,8 +143,9 @@ pub fn placed_items(
     super::frames::layout_items(doc, encoding, measure)
 }
 
-/// HOOK(tables): spreadsheet ranges and database records as `RenderItem::Table`. Wire
-/// `Document.spreadsheets` and `Document.databases` here.
+/// HOOK(tables): the main table of a spreadsheet or database document (`Document.spreadsheets`,
+/// `Document.databases`, zone 1) as `RenderItem::Table`s from page 0 on, continuing down and
+/// then across pages. Spreadsheet frames inside other documents wait for the frame layout.
 #[must_use]
 pub fn table_items(
     doc: &Document,
@@ -128,19 +153,21 @@ pub fn table_items(
     page: &PageGeometry,
     measure: &dyn TextMeasure,
 ) -> Vec<PlacedItem> {
-    let _ = (doc, encoding, page, measure);
-    Vec::new()
+    main_table_grid(doc, encoding).map_or_else(Vec::new, |grid| grid_items(&grid, page.content, 0, measure))
 }
 
-/// HOOK(bitmaps): painting documents as `RenderItem::Image`. Wire `Document.bitmaps` (RGBA).
+/// HOOK(bitmaps): a painting document's bitmaps (`Document.bitmaps`, RGBA) as images, one
+/// per page, shrunk to the content area. Bitmaps in other documents are paint frames that the
+/// graphics layout (`placed_items`) will place; they are skipped here.
 #[must_use]
 pub fn bitmap_items(doc: &Document, page: &PageGeometry) -> Vec<PlacedItem> {
-    let _ = (doc, page);
-    Vec::new()
+    painting_items(doc, page.content)
 }
 
-/// HOOK(page setup): the boxes header and footer text is laid out in. Today the middle of
-/// the top and bottom margins; wire the stored header/footer positions here.
+/// HOOK(page setup): the boxes header and footer text is laid out in: the lower half of the
+/// top margin and the margin below the body, from the page setup's margins. The parsed model
+/// stores no header or footer height (`PageSetup` has the zone ids only), so the boxes keep
+/// these proportions.
 #[must_use]
 pub fn header_footer_rects(doc: &Document, page: &PageGeometry) -> (Rect, Rect) {
     let _ = doc;
@@ -158,4 +185,11 @@ pub fn header_footer_rects(doc: &Document, page: &PageGeometry) -> (Rect, Rect) 
         ..content
     };
     (header, footer)
+}
+
+/// HOOK(page setup): the header and footer frames, as the `DocInfo` names them
+/// ([`super::page_setup::running_frames`]).
+#[must_use]
+pub fn header_footer_frames(doc: &Document) -> (Option<&TextFrame>, Option<&TextFrame>) {
+    super::page_setup::running_frames(doc)
 }

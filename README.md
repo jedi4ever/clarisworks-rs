@@ -33,9 +33,9 @@ and byte experiments, and every step is checked against libmwaw's output on 349 
 | Painting bitmaps (PNG) and embedded EPS (`.eps`) | done |
 | Fuzzing: cargo-fuzz target + stable mutation test | done |
 | Spreadsheets and databases: cells, formulas, saved results, fields, records, CSV export | done |
+| PDF rendering (`cwk pdf`, `renderPdf`): body text, headers/footers with page numbers, pictures, page setup, fonts, colours, rulers, footnote marks, merge fields; spreadsheet/database documents as tables; paintings; placed frames, shapes and paint frames from the graphics layout | done |
+| Charts, spreadsheet cell formats, text wrap around objects, rotated shapes | planned |
 | Page setup, font names (+ encoding hint), colours, paragraph rulers, named styles | done (model; 341/345 page setups match libmwaw) |
-| PDF rendering (`cwk pdf`, `renderPdf`): body text, headers/footers, pictures, placed frames and shapes | done (first slice) |
-| Character styles, charts, spreadsheet cell formats; tables and bitmaps in PDF | planned |
 
 Differential results on the corpus: **287 of 346 files have the same text as libmwaw** (all 154
 word-processing files, 95 of 99 drawings, the spreadsheet and database grids that match) — see
@@ -77,8 +77,9 @@ extracts is found (see [reports/images.md](reports/images.md)). The 7 PICT fallb
 upstream decoder bug ([docs/learnings/oxideav-pict-bug.md](docs/learnings/oxideav-pict-bug.md)).
 
 `cwk pdf` lays the document out itself (pure Rust, bundled Liberation fonts) and writes
-`<name>.pdf`, or `--out FILE`; it warns about pictures it could not decode. Pages are US
-Letter with one-inch margins and text is left-aligned until page setup and rulers are parsed
+`<name>.pdf`, or `--out FILE`; it warns about pictures it could not decode. It uses the
+document's page size, margins, fonts, colours and paragraph formats; spreadsheets and
+databases print as tables. Text boxes and drawings are not placed yet
 (see [docs/specs/pdf-rendering.md](docs/specs/pdf-rendering.md)). Characters outside the
 fonts (CJK) are drawn as boxes.
 
@@ -117,7 +118,12 @@ make deny           # licences/advisories/sources of dependencies (needs cargo-d
 make msrv           # build with the rust-version in Cargo.toml (needs rustup)
 make ksy-check      # docs/format/clarisworks.ksy vs the corpus (needs Java, Kaitai compiler, uv)
 make pdf-smoke      # renders five corpus files with cwk pdf (checks text with pdftotext)
+python3 tools/viewer/cwk_viewer.py --root DIR --cwk target/release/cwk  # web viewer (docs/viewer.md)
 ```
+
+Private test files (never in git) can be surveyed with
+`tools/survey/survey.py --cwk target/release/cwk --log OUTSIDE_REPO.jsonl DIR`: it runs every
+`cwk` command on every file and prints totals only (exit codes, panics, slowest run, pages).
 
 ### Linting
 
@@ -146,6 +152,7 @@ agents: [AGENTS.md](AGENTS.md). Decisions: [docs/adrs/](docs/adrs/README.md).
 | `tools/corpus` | fetches the public sample files and libmwaw's text for them |
 | `tools/coverage` | reads libmwaw debug dumps into `reports/coverage.md` |
 | `tools/research` | one-off helpers used while working out the format |
+| `tools/viewer` | web viewer: browse a folder of documents and their `cwk` outputs ([docs/viewer.md](docs/viewer.md)) |
 | `docs/` | how it works, dead ends, format notes, ADRs, specs, learnings |
 
 ## License

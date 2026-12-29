@@ -6,9 +6,10 @@
 //! headers are not part of the flow: they come from the page-layout hooks.
 
 use super::pictures::decode_pict;
+use super::tokens::note_number;
 use super::{hooks, text_runs::frame_paragraphs};
 use crate::model::RgbaImage;
-use crate::style::Paragraph;
+use crate::style::{Paragraph, StyledText};
 use clarisworks::{Document, Encoding, FramePosition, Picture};
 
 /// The document in reading order.
@@ -60,17 +61,38 @@ pub fn reading_order(doc: &Document, encoding: Encoding) -> FlowDoc {
             flow.blocks.push(FlowBlock::Media(media));
         }
     }
-    let notes: Vec<Vec<Paragraph>> = doc
+    let mut notes: Vec<(Option<usize>, Vec<Paragraph>)> = doc
         .text_frames
         .iter()
         .filter(|frame| frame.position == FramePosition::Footnote)
-        .map(|frame| frame_paragraphs(doc, frame, encoding))
-        .filter(|paragraphs| !paragraphs.is_empty())
+        .map(|frame| {
+            let number = note_number(doc, frame.zone_id);
+            (number, numbered(number, frame_paragraphs(doc, frame, encoding)))
+        })
+        .filter(|(_, paragraphs)| !paragraphs.is_empty())
         .collect();
+    // Cited notes in mark order, then the others in file order (the sort is stable).
+    notes.sort_by_key(|(number, _)| number.unwrap_or(usize::MAX));
     if !notes.is_empty() {
-        flow.blocks.push(FlowBlock::Notes(notes));
+        flow.blocks
+            .push(FlowBlock::Notes(notes.into_iter().map(|(_, n)| n).collect()));
     }
     flow
+}
+
+/// Starts a note's first paragraph with its mark `[n] `.
+fn numbered(number: Option<usize>, mut paragraphs: Vec<Paragraph>) -> Vec<Paragraph> {
+    if let (Some(number), Some(first)) = (number, paragraphs.first_mut()) {
+        let style = first.runs.first().map_or(first.empty_style, |run| run.style);
+        first.runs.insert(
+            0,
+            StyledText {
+                text: format!("[{number}] "),
+                style,
+            },
+        );
+    }
+    paragraphs
 }
 
 fn media_block(picture: &Picture) -> MediaBlock {

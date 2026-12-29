@@ -26,8 +26,10 @@ Supporting work:
   the fields that `reports/coverage.md` lists as unknown.
 - Fuzz the parser: done (`make fuzz`, `docs/fuzzing.md`); rerun after each new structure.
 - Fuzz the parser (`cargo fuzz`) once the zone walk lands.
-- PDF: wire the hooks in `clarisworks-pdf/src/build/hooks.rs` as 0.2–0.6 land
-  ([pdf-rendering.md](pdf-rendering.md)); footnotes at the page bottom instead of end notes;
-  justified text and right/centre/decimal tabs; an optional CJK font feature.
+- PDF: page setup, fonts, colours, rulers, tokens, tables and bitmaps are wired (done);
+  the frame hooks (`body_frames`, `flows_after_body`, `placed_items`) wait for the graphics
+  layout ([pdf-rendering.md](pdf-rendering.md)). Still open: footnotes at the page bottom
+  instead of end notes; tab leaders; page numbers in flowing text and placed frames; cell
+  number formats in tables; an optional CJK font feature.
 - Reuse the reading-order layer (`clarisworks_pdf::build::reading_order`) for HTML/Markdown
   export; move it into its own crate when a second back end needs it.

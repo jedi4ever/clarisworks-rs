@@ -87,6 +87,9 @@ writes `main-1.ascii`: one line per structure with offset, decoded fields and he
 libmwaw only names generically (`f0=`, `g1=`, `unkn=`, `dim?=`, `###`) are counted per zone
 type: that ranking is the to-do list for reverse engineering.
 
+To look at many documents by eye, `tools/viewer/cwk_viewer.py` serves a folder and shows every
+`cwk` output of each document, with the exit code and stderr of each run (`docs/viewer.md`).
+
 ## Data formats
 
 - `cwk json` / `parseToJson`: `{ header: { generation, generation_byte, kind }, text_frames:
@@ -134,9 +137,10 @@ type: that ranking is the to-do list for reverse engineering.
   layouts, summaries and the stored record order are not used.
 - Painting bitmaps and embedded EPS are not extracted yet; 7 corpus pictures do not decode to
   PNG (written as `.pct`).
-- PDF pages are US Letter with one-inch margins, left-aligned serif text and no text boxes
-  until page setup, rulers, font names and frame placement are wired into
-  `clarisworks-pdf/src/build/hooks.rs`. CJK text is drawn as boxes (no CJK font bundled).
+- PDF pages use the stored page setup, fonts, colours and rulers, but text boxes, drawings
+  and paint frames are not placed yet (they flow after the body or are left out) until the
+  frame hooks in `clarisworks-pdf/src/build/hooks.rs` are wired. Table cells show unformatted
+  numbers (no cell formats). CJK text is drawn as boxes (no CJK font bundled).
 - Tokens (footnotes, mail-merge fields, page numbers), paragraph rulers, font names, styles,
   charts are not decoded yet (see roadmap).
 - Page setup, font names, colours, paragraph rulers and named styles are decoded (ADR 0013);

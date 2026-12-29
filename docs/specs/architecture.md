@@ -7,7 +7,7 @@
 | `clarisworks` | parser library and model | `encoding_rs`, `serde` |
 | `cwk-cli` | `cwk info|text|json|images|table|svg|pdf` | `clarisworks`, `clarisworks-pdf`, `serde_json`, `oxideav-pict`, `png` |
 | `clarisworks-wasm` | `parseToJson`, `plainText` for browsers | `clarisworks`, `wasm-bindgen` |
-| `clarisworks-pdf` | layout model, line breaking, pagination, PDF writer ([pdf-rendering.md](pdf-rendering.md)) | `clarisworks`, `krilla`, `skrifa`, `oxideav-pict`; bundled Liberation fonts |
+| `clarisworks-pdf` | layout model, line breaking (tabs, justification), pagination, page setup, rulers, tables, bitmaps, PDF writer ([pdf-rendering.md](pdf-rendering.md)) | `clarisworks`, `krilla`, `skrifa`, `oxideav-pict`; bundled Liberation fonts |
 | `cwk-cli` | `cwk info|text|json|images|pdf` | `clarisworks`, `clarisworks-pdf`, `serde_json`, `oxideav-pict`, `png` |
 | `clarisworks-wasm` | `parseToJson`, `plainText`, `renderPdf` (feature `pdf`) for browsers | `clarisworks`, `clarisworks-pdf` (optional), `wasm-bindgen` |
 | `differential` | corpus comparison with libmwaw | `clarisworks` |

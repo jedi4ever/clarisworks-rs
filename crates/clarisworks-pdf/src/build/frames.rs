@@ -3,22 +3,29 @@
 //! Backs the frame hooks 7–9 in [`super::hooks`].
 
 use super::shapes::{bounds_rect, shape_item};
-use super::{frame_block, picture_item, PlacedItem};
-use crate::layout::TextMeasure;
+use super::{frame_paragraphs_on_page, picture_item, PageNumbers, PlacedItem};
+use crate::layout::{lay_out_block, TextMeasure};
 use crate::model::{ImageItem, RenderItem, RgbaImage};
 use clarisworks::{
     Document, DocumentKind, Encoding, FramePosition, ObjectKind, PlacedObject, TextFrame, ZoneKind,
 };
 use std::collections::HashSet;
 
-/// Every object the layout places, as render items with their 0-based page.
+/// Every object the layout places, as render items with their 0-based page; text boxes
+/// show page-number fields for their page.
 #[must_use]
 pub fn layout_items(doc: &Document, encoding: Encoding, measure: &dyn TextMeasure) -> Vec<PlacedItem> {
+    let pages = doc.layout();
+    let count = pages.len();
     let mut items = Vec::new();
-    for page in doc.layout() {
+    for page in &pages {
         let index = usize::from(page.number.saturating_sub(1));
+        let numbers = PageNumbers {
+            page: index + 1,
+            count,
+        };
         for placed in &page.objects {
-            if let Some(item) = render_item(doc, placed, encoding, measure) {
+            if let Some(item) = render_item(doc, placed, encoding, numbers, measure) {
                 items.push(PlacedItem { page: index, item });
             }
         }
@@ -53,17 +60,17 @@ fn render_item(
     doc: &Document,
     placed: &PlacedObject,
     encoding: Encoding,
+    numbers: PageNumbers,
     measure: &dyn TextMeasure,
 ) -> Option<RenderItem> {
     let rect = bounds_rect(placed);
     match placed.object.kind {
         ObjectKind::TextFrame { .. } => {
             let frame = placed_text_frame(doc, placed)?;
-            Some(RenderItem::TextBlock(frame_block(
-                doc,
-                frame,
+            let paragraphs = frame_paragraphs_on_page(doc, frame, encoding, Some(numbers));
+            Some(RenderItem::TextBlock(lay_out_block(
                 text_room(rect),
-                encoding,
+                &paragraphs,
                 measure,
             )))
         }
