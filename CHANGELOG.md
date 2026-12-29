@@ -2,6 +2,15 @@
 
 ## 0.1.0 (unreleased)
 
+- Conventional CLI help (ADR 0033, `docs/cli.md`): `cwk --help` / `-h` / `help` shows the
+  commands grouped (Inspect, Convert, Extract, Browse) with one-line summaries, global options
+  and examples; `cwk help <command>` and `cwk <command> --help` show the command's purpose,
+  usage, every option with its default, output file names and examples; `cwk --version` /
+  `-V` prints the version and licence. Errors are one line plus the command's usage and a
+  pointer to its help. Exit codes: 2 for a usage error, now **1** (was 2) for a failed
+  conversion. Parsing is unchanged (same flags, defaults, aliases). `docs/cli.md` is
+  generated from the help text (`make cli-docs`) and a test fails when it drifts; the README's
+  command notes became a commands table.
 - Static web viewer (`web/`, ADR 0032, `docs/web-viewer.md`): one page plus a module worker
   and the wasm module, no server: drop files or folders, see the document (sandboxed frame),
   info, text (encoding selector), tables (CSV downloads), pictures (PNG/JPEG/EPS downloads at
