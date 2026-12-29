@@ -48,10 +48,13 @@ pub fn page_geometry(doc: &Document) -> PageGeometry {
     }
 }
 
-/// HOOK(font names): the family for a run. Wire `Document::font_name(run.font_id)` here;
-/// today only ClarisWorks 1–3 (classic Mac font numbers) are named, the rest is serif.
+/// HOOK(font names): the family for a run, from `Document::font_name` (the font table in
+/// v4–6, stored names or the classic Mac font numbers in v1–3); serif when unnamed.
 #[must_use]
 pub fn font_family(doc: &Document, run: &CharRun) -> FontFamily {
+    if let Some(name) = doc.font_name(run.font_id) {
+        return family_for_font_name(&Encoding::MacRoman.decode(name));
+    }
     let classic = matches!(
         doc.header.generation,
         Generation::ClarisWorks1 | Generation::ClarisWorks2To3
@@ -62,11 +65,16 @@ pub fn font_family(doc: &Document, run: &CharRun) -> FontFamily {
     }
 }
 
-/// HOOK(character colours): wire `CharRun.color` here.
+/// HOOK(character colours): the run's colour (`CharRun.color`, from the palette); black
+/// when the index is outside it.
 #[must_use]
 pub fn run_color(doc: &Document, run: &CharRun) -> Rgb {
-    let _ = (doc, run);
-    Rgb::BLACK
+    let _ = doc;
+    run.color.map_or(Rgb::BLACK, |c| Rgb {
+        red: c.r,
+        green: c.g,
+        blue: c.b,
+    })
 }
 
 /// HOOK(rulers): the format of the paragraph starting at byte `start` of `frame`. Wire
