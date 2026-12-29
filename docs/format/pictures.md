@@ -44,11 +44,13 @@ AppleWorks 6 stores pasted photos as a version 2 PICT whose only image is a
 `CompressedQuickTime` opcode (`$8200`: length, matrix, matte, mode, source rect, mask, then a
 QuickTime image description and the image data; Inside Macintosh: QuickTime, chapter 3). The
 codec is named by the description's `cType`. Private test set: 178 such pictures in 52
-documents, 125 `'tiff'` (a baseline TIFF: big-endian, uncompressed, 3 × 8-bit RGB, one strip)
+documents, 125 `'tiff'` (a baseline TIFF: big-endian, uncompressed, one strip; 124 with 3 × 8-bit RGB,
+1 with 8-bit palette indexes and a 768-value `ColorMap`, its image description carrying a
+colour table: 2170 bytes instead of 86)
 and 53 `'raw '`; none in the public corpus. `oxideav-pict` decodes `'raw '` itself and asks
 the caller for other codecs; `clarisworks_pdf::pict::decode_pict` (used by `cwk images` and the
 PDF renderer) adds an uncompressed-TIFF decoder (`pict/quicktime_tiff.rs`, TIFF 6.0 baseline
-fields 256–279, 284). Before it, those 125 pictures came out as solid black squares; after it,
+fields 256–279, 284, 320). Before it, those 125 pictures came out as solid black squares; after it,
 347 of 349 decoded pictures in those documents have colour (the 2 left are a mostly-black and
 a few-colour image, both also so before).
 

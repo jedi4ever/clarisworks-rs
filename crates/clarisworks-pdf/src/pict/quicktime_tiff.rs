@@ -1,9 +1,10 @@
 //! Baseline uncompressed TIFF, the image data of QuickTime `'tiff'`
 //! pictures (AppleWorks 6 stores pasted photos this way). Only what those
 //! pictures use is read: one IFD, 8-bit samples, no compression, chunky
-//! RGB (3 or 4 samples) or grey (1 sample), any number of strips.
+//! RGB (3 or 4 samples), grey or palette (1 sample), any number of strips.
 //! Tags and types: TIFF 6.0 specification, sections 2 and 8. Corpus: the
-//! private `'tiff'` pictures are big-endian, 3 × 8-bit RGB, one strip.
+//! private `'tiff'` pictures are big-endian, one strip, 3 × 8-bit RGB
+//! (124) or 8-bit palette with a 768-entry `ColorMap` (1).
 
 /// Decoded pixels, `width × height × 4` bytes R G B A.
 pub struct TiffImage {
@@ -107,6 +108,9 @@ struct Fields {
     planar: u32,
     strip_offsets: Option<usize>,
     strip_counts: Option<usize>,
+    /// Entry offset of the `ColorMap` (320): 256 red, then green, then
+    /// blue 16-bit values.
+    color_map: Option<usize>,
 }
 
 impl Fields {
@@ -122,17 +126,22 @@ impl Fields {
             277 => self.samples = first()?,
             279 => self.strip_counts = Some(entry),
             284 => self.planar = first()?,
+            320 => self.color_map = Some(entry),
             _ => {}
         }
         Some(())
     }
 
     fn decode(&self, tiff: &Tiff) -> Option<TiffImage> {
-        let grey = self.photometric == 1 && self.samples == 1;
+        let palette = match (self.photometric, self.samples, self.color_map) {
+            (1, 1, _) => Some(grey_palette()),
+            (3, 1, Some(map)) => Some(color_palette(tiff, map)?),
+            _ => None,
+        };
         let rgb = self.photometric == 2 && matches!(self.samples, 3 | 4);
         let baseline = self.bits == 8 && self.compression == 1 && self.planar <= 1;
         let pixels = u64::from(self.width) * u64::from(self.height);
-        if !(grey || rgb) || !baseline || pixels == 0 || pixels > MAX_PIXELS {
+        if !(palette.is_some() || rgb) || !baseline || pixels == 0 || pixels > MAX_PIXELS {
             return None;
         }
         let samples = self.samples as usize;
@@ -148,12 +157,9 @@ impl Fields {
         }
         let rgba = raw[..needed]
             .chunks_exact(samples)
-            .flat_map(|p| {
-                if grey {
-                    [p[0], p[0], p[0], 255]
-                } else {
-                    [p[0], p[1], p[2], 255]
-                }
+            .flat_map(|p| match &palette {
+                Some(colors) => colors[usize::from(p[0])],
+                None => [p[0], p[1], p[2], 255],
             })
             .collect();
         Some(TiffImage {
@@ -162,4 +168,16 @@ impl Fields {
             rgba,
         })
     }
+}
+
+fn grey_palette() -> Vec<[u8; 4]> {
+    (0..=255).map(|v| [v, v, v, 255]).collect()
+}
+
+/// The 256 colours of a `ColorMap`, keeping the high byte of each value.
+fn color_palette(tiff: &Tiff, map: usize) -> Option<Vec<[u8; 4]>> {
+    let high = |index: usize| tiff.value(map, index).map(|v| (v >> 8).to_be_bytes()[3]);
+    (0..256)
+        .map(|i| Some([high(i)?, high(256 + i)?, high(512 + i)?, 255]))
+        .collect()
 }

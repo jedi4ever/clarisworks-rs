@@ -94,6 +94,49 @@ pub fn quicktime_pict(width: u16, height: u16, codec: [u8; 4], depth: u16, data:
     p
 }
 
+/// A little-endian, uncompressed, 8-bit palette TIFF with a two-colour
+/// map (index 0 black, index 1 orange).
+pub fn tiff_palette(width: u16, height: u16, indexes: &[u8]) -> Vec<u8> {
+    let le16 = |t: &mut Vec<u8>, v: u16| t.extend_from_slice(&v.to_le_bytes());
+    let le32 = |t: &mut Vec<u8>, v: u32| t.extend_from_slice(&v.to_le_bytes());
+    let mut t = b"II\x2a\x00".to_vec();
+    let map_at = 8 + indexes.len();
+    let ifd_at = map_at + 768 * 2;
+    le32(&mut t, u32::try_from(ifd_at).unwrap());
+    t.extend_from_slice(indexes);
+    for channel in [0xffff_u16, 0x8000, 0] {
+        le16(&mut t, 0);
+        le16(&mut t, channel);
+        t.extend_from_slice(&[0; 254 * 2]);
+    }
+    let entries: [(u16, u16, u32, u32); 9] = [
+        (256, 3, 1, u32::from(width)),
+        (257, 3, 1, u32::from(height)),
+        (258, 3, 1, 8),
+        (259, 3, 1, 1),
+        (262, 3, 1, 3),
+        (273, 4, 1, 8),
+        (277, 3, 1, 1),
+        (279, 4, 1, u32::try_from(indexes.len()).unwrap()),
+        (320, 3, 768, u32::try_from(map_at).unwrap()),
+    ];
+    le16(&mut t, 9);
+    for (tag, kind, count, value) in entries {
+        le16(&mut t, tag);
+        le16(&mut t, kind);
+        le32(&mut t, count);
+        le32(&mut t, value);
+    }
+    le32(&mut t, 0);
+    t
+}
+
+#[test]
+fn decodes_a_palette_tiff() {
+    let image = decode_uncompressed_tiff(&tiff_palette(2, 1, &[1, 0])).unwrap();
+    assert_eq!(image.rgba, vec![255, 128, 0, 255, 0, 0, 0, 255]);
+}
+
 const RED_GREEN_BLUE_WHITE: [u8; 12] = [255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255];
 
 #[test]
