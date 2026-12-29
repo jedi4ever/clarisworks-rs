@@ -152,8 +152,9 @@ Tagged releases are also built and tested natively on macOS by
 - Robustness: `make check` runs a deterministic mutation test; `make fuzz` runs cargo-fuzz
   (nightly). See [fuzzing.md](fuzzing.md).
 - Page-number, date and time fields print nothing in plain text (as in libmwaw's text output);
-  PDF and HTML show page numbers in headers and footers and the conversion date and time
-  (ADR 0024).
+  PDF and HTML show page numbers in headers, footers and flowing text (filled in after
+  pagination, ADR 0027) and the conversion date and time (ADR 0024). Footnotes sit at the
+  bottom of their mark's page in PDF and HTML.
 - Spreadsheet cell formats (currency, percent, date, time) are applied in CSV, PDF and HTML
   (`Cell::shown_text`); `cwk text` writes libmwaw's spelling. Formulas are decoded but not evaluated; the saved result is shown. Database
   layouts, summaries and the stored record order are not used.

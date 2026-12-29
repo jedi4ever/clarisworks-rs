@@ -35,9 +35,9 @@ Supporting work:
 - Fuzz the parser (`cargo fuzz`) once the zone walk lands.
 - PDF: page setup, fonts, colours, rulers, tokens, tables and bitmaps are wired (done);
   the frame hooks (`body_frames`, `flows_after_body`, `placed_items`) wait for the graphics
-  layout ([pdf-rendering.md](pdf-rendering.md)). Still open: footnotes at the page bottom
-  instead of end notes; tab leaders; page numbers in flowing text and placed frames;
-  an optional CJK font feature (cell number formats: done).
+  layout ([pdf-rendering.md](pdf-rendering.md)). Footnotes at the page bottom, tab leaders, page
+  numbers in flowing text and superscript/subscript: done (ADR 0027). Still open: cell text
+  wrap in tables; an optional CJK font feature (cell number formats: done).
 - Markdown uses the zone reading order directly (ADR 0026), with ruler list labels and the
   document summary title and author. Reuse the reading-order layer
   (`clarisworks_pdf::build::reading_order`) for HTML

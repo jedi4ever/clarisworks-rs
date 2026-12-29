@@ -2,6 +2,15 @@
 
 ## 0.1.0 (unreleased)
 
+- PDF/HTML pagination (ADR 0027): page number, page count, section number and page-in-section
+  fields in flowing body text and frame chains show the page they land on (laid out as
+  placeholders, filled after pagination: `clarisworks_pdf::run_field`); footnotes sit at the
+  bottom of their mark's page under a rule, the body stops above them and long notes continue
+  on the next page (`layout::PageNotes`); superscript / subscript runs (face bits 0x100–0x800)
+  are raised or lowered and shrunk as libmwaw maps them (`TextStyle.rise`), with room in the
+  line; tab leaders are drawn. Plain text and Markdown unchanged. Private set: visual
+  1,208 → 1,210 of 1,364, stored page count matched 1,173 → 1,202 of 1,360; public 146 → 149
+  of 154.
 - Spreadsheet cell fonts: `Cell.font` (font, face, size, colour from the style's `CHAR`
   record); the PDF/HTML table draws cells in it; general numbers show in full there
   (`1214950`, not `1.21495e+06`).

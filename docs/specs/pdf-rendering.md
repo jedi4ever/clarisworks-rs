@@ -24,10 +24,13 @@ Document ─> hooks::table_items ─> the document's own table, from page 0 (spr
 | `style` | `TextStyle` (with `mac_font`), `FontFamily`, `Rgb`, `ParagraphFormat`, `TabStop`, `Paragraph`, `SectionStart` |
 | `model` | `RenderPage`, `RenderItem::{TextBlock, Image, Shape, Table}`, `Rect` (points, origin top-left, y down) |
 | `build/reading_order` | `FlowDoc`, `FlowBlock`, `MediaBlock`, `reading_order`: the page-free reading order; notes numbered `[n]` |
-| `build/text_runs` | text frame bytes + char runs to styled `Paragraph`s (CR, column and section breaks end a paragraph, 0x0b breaks the page); `frame_paragraphs_on_page` for text on a known page |
+| `build/text_runs` | text frame bytes + char runs to styled `Paragraph`s (CR, column and section breaks end a paragraph, 0x0b breaks the page); `frame_paragraphs_on_page` for text on a known page; `frame_paragraphs_for_layout` for text that flows (page-field placeholders, footnote marks carrying their note) |
+| `build/run_style` | a character run's `TextStyle`: family, face, size, colour, width, Mac font, superscript/subscript rise and size |
+| `run_field` | `RunField` (page number, page count, page in section, footnote mark) on runs and segments; `fill_page_fields` writes the page numbers after pagination |
+| `layout/page_notes` | `PageNotes`: footnotes at the bottom of their mark's page under a rule, continued on the next page when long |
 | `build/page_setup` | `PageSetup` to `PageGeometry` (sanity checks, printable-area margins); header/footer frames by zone id |
 | `build/ruler_format` | a `Ruler` as `ParagraphFormat` (clamped lengths) |
-| `build/tokens` | footnote marks, merge fields, page numbers (`PageNumbers`) |
+| `build/tokens` | footnote marks, merge fields, page numbers (`PageNumbers`), placeholders for text that flows (`deferred_field`), section numbers |
 | `build/table_grid`, `table_cells`, `table_fills`, `table_layout` | the main table as cell text (formats, fonts and fills from each cell's style; stored column widths and row heights), then paginated `TableItem`s with fill rectangles under them |
 | `build/bitmaps` | painting bitmaps as images |
 | `build/pictures` | PICT to RGBA (`oxideav-pict`), placeholder frame for undecodable pictures |
@@ -35,9 +38,9 @@ Document ─> hooks::table_items ─> the document's own table, from page 0 (spr
 | `build/mod` | `build_pages_with`: ties it together |
 | `layout/line_break` | greedy line breaking (`LineBreaker`: one line at a time, each for its own width), indents |
 | `layout/line_build` | a broken line's segments, height (tallest run's metrics × line spacing, or fixed points) and alignment |
-| `layout/tabs` | left, centre, right and decimal tab stops |
+| `layout/tabs` | left, centre, right and decimal tab stops; leaders (dots, dashes, underscores) fill the gap up to the text |
 | `layout/justify` | justified lines: slack shared by the spaces after the last tab |
-| `layout/cursor` | `PageCursor`: next free position over a page's section columns and pages; wrap objects per page |
+| `layout/cursor` | `PageCursor`: next free position over a page's section columns and pages; wrap objects per page; a bottom reserve per page (footnotes) |
 | `layout/flow` | `flow_paragraphs`: pagination through columns (section starts, column breaks) |
 | `layout/wrap` | text wrap: the free stretch of a line beside page objects (`free_span`, `fit_line`) |
 | `layout/place` | `lay_out_block`, `lay_out_block_around`: text inside a fixed box (frames, headers, cells), clipped, wrapping around objects |
@@ -64,15 +67,19 @@ rendering.
 | 3 | `font_family(&Document, &CharRun) -> FontFamily` | wired | narrow and condensed names (Arial Narrow …) draw the family 82 % wide (`TextStyle.width`, a horizontal glyph transform; measured the same way), so tab-laid charts keep their lines; `Document::font_name` (font table v4–6, stored or classic Mac numbers v1–3) then `fonts::family_for_font_name` |
 | 4 | `run_color(&Document, &CharRun) -> Rgb` | wired | `CharRun.color` (default palette), black without |
 | 5 | `paragraph_format(&Document, &TextFrame, start) -> ParagraphFormat` | wired | the ruler of the paragraph run covering `start`: alignment, indents (right indent from the right edge), first-line indent, space before/after, proportional or fixed-point line spacing, tabs with alignment and decimal character. Lengths clamped to ±720 pt |
-| 6 | `token_text(&Document, &TextFrame, offset, byte, Encoding, Option<PageNumbers>) -> Option<String>` | wired | footnote anchors `[n]` (citation order, only when the note frame exists, as `plain_text`), merge fields `«name»`, page number and page count when the page is known (headers and footers are laid out per page); dropped in flowing text, and for section numbers, inline graphics and unknown tokens |
+| 6 | `token_text(&Document, &TextFrame, offset, byte, Encoding, Option<PageNumbers>) -> Option<String>` | wired | footnote anchors `[n]` (citation order, only when the note frame exists, as `plain_text`), merge fields `«name»`, page number, page count and section number when the page is known (headers and footers are laid out per page); text that flows gets placeholders filled after pagination (`run_field`, ADR 0027); nothing for inline graphics and unknown tokens |
 | 7 | `body_frames(&Document) -> Vec<&TextFrame>` | **wired**: the body frame unless `Document::layout()` shows it in frames (AppleWorks 6 keeps a body's columns and sections as a chain of frames showing zone 1, link index 0, 1, …); without a body, the text boxes the layout does not place | — |
 | 8 | `flows_after_body(&Document, &Picture) -> bool` | **wired**: embedded pictures no layout object places | — |
 | 9 | `placed_items(&Document, Encoding, &PageGeometry, &dyn TextMeasure) -> Vec<PlacedItem>` | **wired** (`build/frames.rs`, `build/shapes.rs`): every `Document::layout()` object back to front — shapes with fill and line paint (gradient fills as PDF axial/radial shadings and SVG gradients, `build/gradient_fill.rs`; arrow heads, `build/arrows.rs`), text boxes via `frame_block` (a fifth taller: Liberation lines run taller than the Mac fonts), pictures via `picture_item`, painting frames as images; drawn before the body text so page-anchored shapes sit behind it | rotation, text wrap around objects, wallpapers and two-colour patterns (mean colour), QuickTime `PDF ` pictures (placeholder). Inline graphics draw their text boxes too (laid out when lifted onto the page). Linked chains (`build/linked_frames.rs`): the body and linked text boxes fill their frames in link order, whole paragraphs at a time (a column break starts the next frame), overflow on new pages; later flow (pictures, notes) starts after the frames' pages |
 | 10 | `table_items(&Document, Encoding, &PageGeometry, &dyn TextMeasure)` | wired | spreadsheet or database **documents** only (zone 1): see Tables |
 | 11 | `bitmap_items(&Document, &PageGeometry)` | wired | painting **documents** only: each bitmap on its own page at one pixel per point, shrunk to the content area. Bitmaps in other documents are paint frames the graphics layout will place (hook 9), so they are skipped |
 
-Footnote frames (`FramePosition::Footnote`) flow as end notes after the body
-(`FlowBlock::Notes`), cited ones first in mark order, each starting with its mark `[n]`.
+Footnote frames (`FramePosition::Footnote`) cited by a mark go to the bottom of the page of
+their mark (`layout::PageNotes`, ADR 0027): under a 9 pt separator with a rule a third of the
+width, each starting with its mark `[n]`; the body (single flow or AppleWorks 6 frame chain)
+stops above them, a mark whose note does not fit moves to the next page, and a long note
+continues at the bottom of the next page. Notes no mark cites flow at the end
+(`FlowBlock::Notes`). The page-free `reading_order` (Markdown) still lists every note at the end.
 
 ## Paragraph layout
 
