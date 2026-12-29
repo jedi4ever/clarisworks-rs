@@ -10,6 +10,7 @@ mod frames;
 pub mod hooks;
 mod inline_objects;
 mod linked_frames;
+mod list_labels;
 mod page_setup;
 mod pictures;
 mod reading_order;

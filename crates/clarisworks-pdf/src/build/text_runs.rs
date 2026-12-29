@@ -9,6 +9,7 @@
 
 use super::hooks::{self, PageNumbers};
 use super::inline_objects::inline_graphic;
+use super::list_labels::{prepend_label, ListCounter};
 use crate::fonts::width_for_font_name;
 use crate::inline_object::OBJECT_CHARACTER;
 use crate::style::{Paragraph, StyledText, TextStyle};
@@ -50,9 +51,13 @@ pub fn frame_paragraphs_on_page(
     let mut start = 0;
     let mut page_break_before = false;
     let mut column_break_before = false;
+    let mut lists = ListCounter::default();
     for (index, &byte) in text.iter().enumerate() {
         if ends_paragraph(frame, index, byte) {
             let mut done = paragraph(&context, start..index, page_break_before);
+            if let Some(label) = lists.next_label(doc, frame, start) {
+                prepend_label(&mut done, &label);
+            }
             done.column_break_before = column_break_before;
             paragraphs.push(done);
             page_break_before = byte == PAGE_BREAK;
@@ -61,6 +66,9 @@ pub fn frame_paragraphs_on_page(
         }
     }
     let mut last = paragraph(&context, start..text.len(), page_break_before);
+    if let Some(label) = lists.next_label(doc, frame, start) {
+        prepend_label(&mut last, &label);
+    }
     last.column_break_before = column_break_before;
     paragraphs.push(last);
     paragraphs

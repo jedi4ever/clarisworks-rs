@@ -173,3 +173,20 @@ STYL-zone lists (libmwaw `readStylesDef`, `readLookUp`, `readStyleNames`):
 
 `StyleSheet::style_name(lookup_id)` returns the name when the style is named directly. libmwaw
 also uses a parent-style heuristic (`getRulerName`) that we do not copy.
+
+## List labels (v4–6 rulers)
+
+Bytes 10 and 11 of a 108-byte ruler (inside the 12 bytes v4–6 put before the common part) are
+the list label style and the outline level (0–10). Styles: 1 diamond, 2 bullet, 3 checkbox,
+4 Harvard (I., A., 1., a., then (1), (a), i) by level), 5 leader, 6 legal (1.2.3.), 7 A.,
+8 a., 9 1., 10 I., 11 i.; other values: no label. A ruler with a label is at level stored + 1.
+Source: libmwaw `ClarisWksText::readParagraph` and `Paragraph::updateListLevel` (style names,
+the Harvard and legal patterns, bullet U+2022, diamond U+25C7, checkbox U+2610); corpus: 15
+public files have labelled rulers, the same 15 libmwaw reports; private set: 9.
+
+Model: `Ruler.list` (`ListLabel { style: ListStyle, level }`, `ListLabel::text(numbers)`).
+The PDF and HTML put the label and a space before the paragraph text (diamond drawn as U+25CA
+and checkbox as U+25A1, which the bundled fonts have); numbers count consecutive list
+paragraphs of a frame per level, a paragraph without a label ends the list and a shallower
+level restarts the deeper ones (our choice; ClarisWorks' own restart rule is not known).
+Plain text has no labels, like libmwaw's text output.

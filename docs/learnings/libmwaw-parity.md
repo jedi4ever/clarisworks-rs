@@ -47,7 +47,7 @@ it, or no file uses it). Effort: S (hours), M (a day), L (days).
 | double underline, condensed / extended letter spacing | face bits 0x2000, 0x20, 0x40 | not counted | missing in PDF | S |
 | paragraph rulers: alignment, indents, spacing, tabs | `readParagraph` | read: 349 / 1367 | done | – |
 | tab leaders | tab flags | emit: 1 / 0 | model done; PDF missing | S |
-| list labels: bullet, diamond, checkbox, Harvard, legal, A., a., 1., I., i., leader | ruler label type and level (v4–6), `updateListLevel`; emit list levels | read: 15 / 9 (bullet 12 / 9, numbered 9 / 6); emit ordered 5 / 0, unordered 9 / 0 | missing (ruler bytes 10–11 not decoded) | M |
+| list labels: bullet, diamond, checkbox, Harvard, legal, A., a., 1., I., i., leader | ruler label type and level (v4–6), `updateListLevel`; emit list levels | read: 15 / 9 (bullet 12 / 9, numbered 9 / 6); emit ordered 5 / 0, unordered 9 / 0 | **done**: `Ruler.list` (15 / 15 files as libmwaw); labels in PDF/HTML; plain text without labels, as libmwaw | – |
 | outline levels, collapsed / hidden topics | paragraph-run flags (printed only) | read level: 4 / 0; collapsed 0 / 0 | missing (libmwaw does not emit it either) | S |
 | named paragraph styles | `getRulerName` (disabled in libmwaw) | read: 332 / 1367 | done (`StyleSheet`, names) | – |
 | character styles (`CHAR` list) | `readStyleFonts` | read: 332 / 1367 | partial (style ids kept, `CHAR` records not decoded) | M |

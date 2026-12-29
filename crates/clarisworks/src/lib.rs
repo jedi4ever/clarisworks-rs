@@ -56,8 +56,9 @@ pub use picture_source::{at_source_resolution, source_frame};
 pub use postscript::PostScript;
 pub use style::{decode_symbol, symbol_char};
 pub use style::{
-    font_encoding, mac_font_name, palette_color, Alignment, FontEncoding, FontName, LineSpacing, Margins,
-    PageSetup, ParagraphRun, PrintRecord, Rgb, Ruler, StyleDef, StyleName, StyleSheet, TabAlignment, TabStop,
+    font_encoding, mac_font_name, palette_color, Alignment, FontEncoding, FontName, LineSpacing, ListLabel,
+    ListStyle, Margins, PageSetup, ParagraphRun, PrintRecord, Rgb, Ruler, StyleDef, StyleName, StyleSheet,
+    TabAlignment, TabStop,
 };
 pub use summary::DocumentSummary;
 pub use table::{

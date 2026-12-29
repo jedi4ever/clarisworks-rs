@@ -2,6 +2,9 @@
 
 ## 0.1.0 (unreleased)
 
+- List labels: `Ruler.list` (`ListLabel`, `ListStyle`: bullet, diamond, checkbox, leader,
+  Harvard, legal, A./a./1./I./i.; outline level) from v4–6 rulers; PDF and HTML paragraphs start
+  with their label, numbered per level. Plain text unchanged (libmwaw prints no labels).
 - Spreadsheet column widths and row heights: `Spreadsheet.column_widths`, `row_heights`,
   `column_width()`, `row_height()`; the PDF/HTML table uses them and hides rows of height 0.
   Equal to libmwaw's widths in 50 of 50 and heights in 49 of 50 corpus spreadsheets.
