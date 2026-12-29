@@ -8,7 +8,9 @@ Every fact names its source: **libmwaw** (function in `src/lib/ClarisWks*.cxx`),
 |---|---|---|
 | [header.md](header.md) | generation byte, `BOBO`, document kind | `header.rs` |
 | [text-frames.md](text-frames.md) | text `DSET` zones, blocks, chunks, character runs | `text_frame.rs`, `text_blocks.rs`, `char_run.rs` |
-| [text-content.md](text-content.md) | control bytes inside text | `plain_text.rs` |
+| [text-content.md](text-content.md) | control bytes inside text | `plain_text/frame.rs` |
+| [text-tokens.md](text-tokens.md) | token block: footnotes, fields, page numbers, inline graphics; graphics-group objects | `token/`, `zone_summary/`, `plain_text/` |
+| [text-encoding.md](text-encoding.md) | which encoding the text bytes use, detection rules | `encoding_detection/` |
 | [pictures.md](pictures.md) | embedded PICT pictures and the saved preview | `picture.rs` |
 
 All integers are big-endian unless noted.

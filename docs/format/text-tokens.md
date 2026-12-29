@@ -1,0 +1,84 @@
+# Text tokens (block 3 after a text zone)
+
+Tokens tie something that is not plain text to a character position: a footnote, an inline
+graphic, a page-number field, a mail-merge field. Parser: `token/mod.rs`,
+`token/field_names.rs`; rendering: `plain_text/`. Sources: libmwaw `ClarisWksText::readTokens`
+(layout), `ClarisWksText::sendText` (rendering); corpus counts from `cwk json` over the 349
+files.
+
+## Token entries
+
+The block length is a multiple of the entry size: **32 bytes** up to ClarisWorks 5, **36** in
+AppleWorks 6 (libmwaw; the corpus has no AW6 file with tokens, so the 36 is unverified).
+A block of any other length is skipped: the frame keeps its text with no tokens.
+
+| Offset | Size | Field |
+|---|---|---|
+| 0 | 4 | character position in the frame's text |
+| 4 | 2 | type: 0 footnote, 1 graphic, 2 page number, 3 field |
+| 6 | 2 | page-number variant (type 2): 0 page, 1 section, 2 page in section, 3 page count |
+| 8 | 2 | zone id (types 0 and 1) |
+| 10 | 22 / 26 | not decoded (libmwaw reads a box and some flags for graphics) |
+
+Corpus: 591 tokens, all in v1–v5 files. The byte at the position is always the token's control
+byte (libmwaw draws them from the token, not the byte):
+
+| Type | Control byte | Tokens | Files |
+|---|---|---|---|
+| footnote | 0x02 | 7 | 3 |
+| graphic | 0x03 | 495 | 83 |
+| page number (variant 0) | 0x06 | 50 | 48 |
+| page count (variant 3) | 0x06 | 32 | 31 |
+| field | 0x06 | 7 | 1 |
+
+## Field names
+
+After the token block come one block per field token, in token order: a 32-bit length then a
+Pascal string (length byte = block length − 1). The chunk descriptors start after them. If a
+name block does not validate the whole token block is dropped (the descriptors could then not
+be found either, so the frame is skipped). libmwaw `readTokens`; corpus: `Parent Letter`
+(7 fields, e.g. `student name`).
+
+## Footnotes
+
+A footnote token's zone id is a text zone whose text type is 6 (`FramePosition::Footnote`).
+Its text starts with 0x07 (footnote index), which prints nothing. libmwaw's text output writes
+`[n]` at the anchor (n counts footnotes in body order, from 1) and, after the end of the
+paragraph that cites it, `[n] ` followed by the footnote text on its own line. Corpus:
+`Resumé Cover Letter`, `Telecom Quick Reference`, `_About Stationery` match byte for byte
+after whitespace normalisation.
+
+## Inline graphics
+
+A graphic token names a graphics-group zone (zone kind 0). Each group ends with N object
+records (N at offset 8, record size at 14, header size at 16; zone size − 12 = header + N ×
+record size, libmwaw `ClarisWksGraph::readGroupZone`). Record byte 0 is the object type
+(v2–6: 1 zone, 2–7 shapes, 8 picture, 9 chart, 10 data box, 11 old text box, 14 movie,
+18 QuickTime; v1: 1 zone, 4–9 shapes, 11 picture, 12 chart, 13 data box —
+`ClarisWksGraph::readGroupDef`). A zone object stores the zone it shows at record offset 32
+(30 in v1). Corpus: 2136 groups in 323 files validate.
+
+What libmwaw prints for an inline graphic (`ClarisWksGraph::sendGroup`, `canSendAsGraphic`,
+`sendGroupChild`):
+
+- a group whose objects can all be drawn into one picture becomes that picture; text inside
+  it is not in the text output;
+- otherwise each run of two or more drawable neighbours becomes a picture, and each other
+  zone object is sent on its own: a text zone prints its text in place, a nested group
+  recurses;
+- drawable: shapes, charts, data boxes, bitmaps, text zones without footnote or graphic
+  tokens, groups whose objects are all drawable; not drawable: pictures, movies,
+  spreadsheets, databases.
+
+Corpus: `Flyer 3` ("Minnesota"), `TIFF (IBMpc to Mac).doc -cw` match; `Read Me` keeps its
+heading text box out (group of one text box, drawn whole), as libmwaw does.
+
+## Rendering summary
+
+| Token | Plain text |
+|---|---|
+| footnote | `[n]`, then `[n] text` after the paragraph |
+| graphic | text of the text boxes libmwaw sends on their own (above), else nothing |
+| page number / page count / section | nothing (libmwaw's text output prints fields as nothing) |
+| field | `«name»` (libmwaw `sendText`, `TKN_FIELD`) |
+| unknown type | nothing |

@@ -10,3 +10,5 @@
 | 0006 | [License: MIT OR Apache-2.0](0006-license-mit-or-apache.md) | accepted |
 | 0007 | [Text encoding is chosen by the caller](0007-encoding-chosen-by-caller.md) | accepted |
 | 0008 | [PICT decoding lives in the CLI, using oxideav-pict](0008-pict-decoding-in-the-cli.md) | accepted |
+| 0009 | [Text tokens are model nodes; plain text follows libmwaw's reading order](0009-text-tokens-as-model-nodes.md) | accepted |
+| 0010 | [Detect the encoding from the text bytes; `auto` is the default](0010-encoding-detection-from-text-bytes.md) | accepted |
