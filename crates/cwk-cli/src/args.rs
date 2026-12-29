@@ -7,6 +7,7 @@ pub const USAGE: &str = "usage:
   cwk text   [--encoding auto|mac-roman|windows-1252|shift-jis] <file>
   cwk json   <file>
   cwk images [--out DIR] [--format png|pict] [--no-preview] <file>
+  cwk svg    [--out DIR] [--encoding ...] <file>
   cwk table  [--encoding ...] [--out DIR] <file>
   cwk pdf    [--out FILE] [--encoding auto|mac-roman|windows-1252|shift-jis] <file>
   cwk html   [--out FILE] [--encoding auto|mac-roman|windows-1252|shift-jis] <file>
@@ -19,6 +20,8 @@ pub enum Action {
     Text,
     Json,
     Images,
+    /// One SVG per page (`--out` directory).
+    Svg,
     /// Spreadsheets and databases as CSV.
     Table,
     /// Render to PDF.
@@ -42,7 +45,7 @@ pub struct Command {
     /// `auto` (the default) detects the encoding per document.
     pub encoding: EncodingChoice,
     pub path: String,
-    /// Output directory for `images` (default: the current directory) and `table`.
+    /// Output directory for `images`, `svg` (default: the current directory) and `table`.
     pub out_dir: String,
     /// `--out` was given (`table` then writes files instead of printing).
     pub out_dir_given: bool,
@@ -60,6 +63,7 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
         "text" => Action::Text,
         "json" => Action::Json,
         "images" => Action::Images,
+        "svg" => Action::Svg,
         "table" => Action::Table,
         "pdf" => Action::Pdf,
         "html" => Action::Html,

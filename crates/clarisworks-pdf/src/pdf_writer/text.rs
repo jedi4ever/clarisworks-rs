@@ -4,7 +4,7 @@ use super::KrillaFonts;
 use crate::fonts::{FontSet, NOTDEF};
 use crate::model::{TextBlock, TextSegment};
 use crate::style::Rgb;
-use krilla::geom::{PathBuilder, Point, Rect};
+use krilla::geom::{PathBuilder, Point, Rect, Transform};
 use krilla::num::NormalizedF32;
 use krilla::paint::Fill;
 use krilla::surface::Surface;
@@ -60,6 +60,12 @@ fn draw_segment(
         .collect();
     surface.set_fill(Some(fill(style.color)));
     surface.set_stroke(None);
+    // Narrow fonts: squeeze the glyphs horizontally around the segment's start.
+    let squeezed = (style.width - 1.0).abs() > f32::EPSILON;
+    if squeezed {
+        let shift = segment.x * (1.0 - style.width);
+        surface.push_transform(&Transform::from_row(style.width, 0.0, 0.0, 1.0, shift, 0.0));
+    }
     surface.draw_glyphs(
         Point::from_xy(segment.x, baseline),
         &glyphs,
@@ -68,6 +74,9 @@ fn draw_segment(
         style.size,
         false,
     );
+    if squeezed {
+        surface.pop();
+    }
     let thickness = (style.size * BAR_THICKNESS).max(0.5);
     if style.underline {
         bar(

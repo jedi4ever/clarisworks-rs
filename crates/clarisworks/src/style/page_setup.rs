@@ -44,6 +44,41 @@ pub struct PageSetup {
     pub print: Option<PrintRecord>,
 }
 
+impl PageSetup {
+    /// Width of the printable area (paper minus left and right margins).
+    #[must_use]
+    pub fn text_width(&self) -> f32 {
+        self.width_pt - self.margins.left - self.margins.right
+    }
+
+    /// Height of the printable area (paper minus top and bottom margins).
+    #[must_use]
+    pub fn text_height(&self) -> f32 {
+        self.height_pt - self.margins.top - self.margins.bottom
+    }
+
+    /// US Letter with half-inch margins, for files whose `DocHeader` does not validate.
+    #[must_use]
+    pub fn letter() -> PageSetup {
+        let half_inch = 36.0;
+        PageSetup {
+            width_pt: 612.0,
+            height_pt: 792.0,
+            margins: Margins {
+                top: half_inch,
+                left: half_inch,
+                bottom: half_inch,
+                right: half_inch,
+            },
+            header_zone: None,
+            footer_zone: None,
+            pages_across: None,
+            pages_down: None,
+            print: None,
+        }
+    }
+}
+
 /// Where the header-area structures start and end, for the other readers.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct HeaderArea {

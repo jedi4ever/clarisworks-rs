@@ -21,6 +21,26 @@ impl Rgb {
         let [_, r, g, b] = value.to_be_bytes();
         Rgb { r, g, b }
     }
+
+    /// `#rrggbb`.
+    #[must_use]
+    pub fn hex(self) -> String {
+        format!("#{:02x}{:02x}{:02x}", self.r, self.g, self.b)
+    }
+
+    /// This colour drawn as a pattern covering `share` of the pixels on white
+    /// (how a graphics fill pattern looks from a distance).
+    // Channels stay within 0..=255, so the casts cannot truncate.
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    #[must_use]
+    pub fn on_white(self, share: f32) -> Rgb {
+        let mix = |c: u8| (f32::from(c) * share + 255.0 * (1.0 - share)).round() as u8;
+        Rgb {
+            r: mix(self.r),
+            g: mix(self.g),
+            b: mix(self.b),
+        }
+    }
 }
 
 /// The colour at `index` in the generation's default palette.

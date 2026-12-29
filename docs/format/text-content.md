@@ -1,6 +1,6 @@
 # Control bytes inside text
 
-From libmwaw `ClarisWksText::sendText`; how `plain_text/frame.rs` renders them. A byte that
+From libmwaw `ClarisWksText::sendText`; how `plain_text.rs` renders them. A byte that
 carries a token ([text-tokens.md](text-tokens.md)) is rendered from the token instead.
 
 | Byte | Meaning | Plain text |

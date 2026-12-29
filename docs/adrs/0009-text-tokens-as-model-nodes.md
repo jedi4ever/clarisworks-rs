@@ -28,3 +28,11 @@ The 6 files match (159 → 164 matches). Text that libmwaw puts inside drawn pic
 out, as libmwaw does, even though it is real text; a later "all text" mode could include it.
 The drawability rule mirrors libmwaw's output choice, not a format fact; if a renderer of our
 own (SVG) lands, the plain-text rule may diverge from it on purpose.
+
+## Update: merged with the graphics model (ADR 0014)
+
+`Document.zones` / `ZoneSummary` / `GroupObject` were replaced by `Document.graphics`
+(`GraphicsZone`, with one `ZoneKind`). The `Renderer` was folded into the zone-graph reading
+order: tokens are walked by `layout/text_pieces.rs` (footnotes `[n]` in place and `[n] text`
+after the paragraph, `«field»` names, inline groups and inline text zones), and the
+drawability rule is `layout/picture_rules.rs`. `TextFrame.tokens` is unchanged.

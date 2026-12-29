@@ -1,15 +1,16 @@
-//! The parsed document: header plus every text frame found in the file.
+//! The parsed document: header plus every structure found in the file.
 
-use crate::plain_text::Renderer;
+use crate::layout::{body_reading_order, layout_pages, text_reading_order, PageLayout};
+use crate::plain_text::render_pieces;
 use crate::style::{font_encoding_hint, font_name};
 use crate::{
-    parse_with, Bitmap, Database, DocumentKind, Encoding, FontName, FramePosition, Header, LimitedParseError,
-    Limits, PageSetup, ParagraphRun, ParseError, Picture, PostScript, Ruler, Spreadsheet, StyleSheet,
-    TextFrame, ZoneSummary,
+    parse_with, Bitmap, Database, DocumentKind, Encoding, FontName, FramePosition, GraphicsZone, Header,
+    LimitedParseError, Limits, PageSetup, ParagraphRun, ParseError, Picture, PostScript, Ruler, Spreadsheet,
+    StyleSheet, TextFrame,
 };
 use serde::Serialize;
 
-/// A parsed document. Not `Eq`: page setup, rulers and cell numbers hold floats.
+/// A parsed document. Not `Eq`: page setup, rulers, cell numbers and graphics hold floats.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Document {
     pub header: Header,
@@ -17,12 +18,12 @@ pub struct Document {
     pub text_frames: Vec<TextFrame>,
     /// Pictures (embedded and the saved preview) in file order.
     pub pictures: Vec<Picture>,
+    /// Graphics zones (drawing layer, master pages, groups, inline graphics) in file order.
+    pub graphics: Vec<GraphicsZone>,
     /// Painting bitmaps (bitmap `DSET` zones) in file order.
     pub bitmaps: Vec<Bitmap>,
     /// Embedded EPS programs in file order.
     pub postscript: Vec<PostScript>,
-    /// Every non-text zone, in file order (used to place inline graphics).
-    pub zones: Vec<ZoneSummary>,
     /// Spreadsheets (the document's own and spreadsheet frames) in file order.
     pub spreadsheets: Vec<Spreadsheet>,
     /// Databases in file order.
@@ -41,7 +42,7 @@ pub struct Document {
 ///
 /// # Errors
 ///
-/// Fails only when the header is unusable (see [`parse_header`]).
+/// Fails only when the header is unusable (see [`crate::parse_header`]).
 pub fn parse(bytes: &[u8]) -> Result<Document, ParseError> {
     match parse_with(bytes, &Limits::unlimited()) {
         Ok(doc) => Ok(doc),
@@ -79,31 +80,30 @@ impl Document {
             .find(|f| f.position == FramePosition::Main)
     }
 
-    /// For a spreadsheet or database document its own table as tab-separated rows; else
-    /// the body text with footnotes, merge fields and inline text boxes; without a body,
-    /// every frame no token shows, joined in file order.
+    /// Spreadsheet and database documents: their own table as tab-separated
+    /// rows. Word processing and drawings: every text zone in the zone
+    /// graph's reading order (headers and footers, page-placed frames, the
+    /// body, then the rest; ADR 0014) with footnotes `[n]`, merge fields
+    /// `«name»` and inline text boxes. Other kinds: the body, or every frame
+    /// no token shows.
     #[must_use]
     pub fn plain_text(&self, encoding: Encoding) -> String {
         if let Some(table) = self.main_table_text(encoding) {
             return table;
         }
-        Renderer::new(&self.text_frames, &self.zones, encoding)
-            .with_symbol_fonts(self.symbol_font_ids())
-            .document()
+        let pieces = match self.header.kind {
+            DocumentKind::WordProcessing | DocumentKind::Drawing => text_reading_order(self),
+            _ => body_reading_order(self),
+        };
+        render_pieces(self, &pieces, encoding)
     }
 
-    /// Font ids of the runs set in the Symbol font.
-    fn symbol_font_ids(&self) -> Vec<u16> {
-        let mut ids: Vec<u16> = self
-            .text_frames
-            .iter()
-            .flat_map(|f| &f.runs)
-            .map(|run| run.font_id)
-            .filter(|id| self.font_encoding_hint(*id) == Some(crate::FontEncoding::Symbol))
-            .collect();
-        ids.sort_unstable();
-        ids.dedup();
-        ids
+    /// Every page with its placed objects (shapes, pictures, text frames,
+    /// groups flattened) in absolute page coordinates, back to front. The
+    /// page size comes from [`Document::page`] (US Letter when unknown).
+    #[must_use]
+    pub fn layout(&self) -> Vec<PageLayout> {
+        layout_pages(self)
     }
 
     /// The document's own table (zone 1) as text, for spreadsheet and database documents.

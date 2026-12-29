@@ -73,18 +73,19 @@ fn inline_graphics_with_a_picture_bring_in_their_text_boxes() {
         group_zone(5, 2, &[(ZONE_OBJECT, 3)]),
         group_zone(5, 3, &[(PICTURE, 0), (ZONE_OBJECT, 4)]),
     ];
-    assert_eq!(inline_graphic_text(&groups), "from Minnesota on");
+    // Iowa is shown by no zone: libmwaw sends it after the body (`flushExtra`).
+    assert_eq!(inline_graphic_text(&groups), "from Minnesota on\nIowa");
 }
 
 #[test]
 fn inline_graphics_that_can_be_drawn_whole_show_no_text() {
     let groups = [group_zone(5, 2, &[(RECTANGLE, 0), (ZONE_OBJECT, 4)])];
-    assert_eq!(inline_graphic_text(&groups), "from  on");
+    assert_eq!(inline_graphic_text(&groups), "from  on\nIowa");
 }
 
 #[test]
 fn neighbouring_drawable_objects_are_drawn_together_without_text() {
-    let objects = [(ZONE_OBJECT, 4), (ZONE_OBJECT, 5), (PICTURE, 0), (ZONE_OBJECT, 5)];
+    let objects = [(ZONE_OBJECT, 4), (RECTANGLE, 0), (PICTURE, 0), (ZONE_OBJECT, 5)];
     let groups = [group_zone(5, 2, &objects)];
     assert_eq!(inline_graphic_text(&groups), "from Iowa on");
 }

@@ -43,6 +43,17 @@ pub enum TokenKind {
     Unknown(u16),
 }
 
+impl Token {
+    /// The zone a footnote or inline-graphic token shows.
+    #[must_use]
+    pub fn linked_zone(&self) -> Option<u16> {
+        match self.kind {
+            TokenKind::Footnote { zone_id } | TokenKind::Graphic { zone_id } => Some(zone_id),
+            _ => None,
+        }
+    }
+}
+
 /// Bytes per entry: 32 up to ClarisWorks 5, 36 in AppleWorks 6
 /// (libmwaw `ClarisWksText::readTokens`).
 fn entry_size(generation: Generation) -> usize {

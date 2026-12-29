@@ -73,3 +73,12 @@ as it lands.
   placement are wired, pages are US Letter, left-aligned, serif, and text boxes are not
   placed (they flow as body text only when a document has no body frame).
 - Justified text is drawn left-aligned; tab stops other than left align as left.
+
+## Update: narrow fonts (graphics merge)
+
+Liberation Sans Narrow is not bundled: its licence is GPL-2 with a font exception, not
+permissive (rule: permissive licences only). Narrow and condensed Mac fonts (Arial Narrow is
+an 82 % compressed Arial) instead draw the matching family with a horizontal scale
+(`TextStyle.width`, applied as a glyph transform and in measuring). A private AppleWorks 6
+timeline set in Arial Narrow 11 pt wrapped its tab-laid rows and spilled onto a second page;
+with the scale its rows stay on their lines.

@@ -210,3 +210,78 @@ Approaches tried that did not work, with the evidence. Newest first.
 - **Observed:** "you like.Sales Representative" vs libmwaw "you like. Sales Representative";
   the byte between is 0x0b.
 - **Why:** libmwaw's text output ends the line at a page break. Now rendered as a newline.
+
+## Reading order without libmwaw's picture rule (2026-12-29)
+
+- **Tried:** walking the root graphics zones and emitting every text frame in record order,
+  then the body, then the rest in id order.
+- **Observed:** 219 of 346 files matched (word processing 139, drawings 79). Most misses had
+  extra text, e.g. "Letter Apology" printed "COMPANY NAME" twice.
+- **Why:** libmwaw draws groups of frames that sit on one page (and consecutive same-page
+  objects of a group) into one generated picture; that text never reaches its text output.
+  Adding the rule (`layout/picture_rules.rs`) gave 235; embedded pictures may not join such
+  a picture, which gave 249.
+
+## Headers and footers before page frames (2026-12-29)
+
+- **Tried:** emitting the word-processing header/footer text first, then page-placed frames.
+- **Observed:** 235 matches either way, but "Olympic Project" and "Rain Forest Project" put
+  the header after the first frame in libmwaw's text.
+- **Why:** libmwaw's text output writes page-anchored frames before the page's header;
+  headers/footers now come after the page frames and before the body.
+
+## Header/footer typed text zones as the page header (2026-12-29)
+
+- **Tried:** treating every text zone typed header/footer as the page header.
+- **Observed:** "Newsletter 2": libmwaw prints its footer last, not first.
+- **Why:** libmwaw takes headers and footers from the body's sections (page spans); a footer
+  that belongs to a later span is only reached by its final flush. Now from the first span.
+
+## Page count from the print record for master pages (2026-12-29)
+
+- **Tried:** using the print record (as libmwaw does for generation 5, whose document header
+  it reads at the wrong offset) to count pages, so master-page text repeats per page.
+- **Observed:** no change (249); Butterfly, Busy Bees, Calculator Slide and Paper and Pencil 1
+  still print "Page of" once where libmwaw prints it twice. Their content fits one page with
+  either page height; the second page comes from elsewhere in libmwaw.
+- **Why:** not found; removed again to keep the true page setup (document header record).
+
+## Two token decoders (graphics branch vs tokens branch), merged (2026-12-29)
+
+- **Tried:** the graphics branch read the token block as fixed 32/36-byte entries and took the
+  chunk descriptors from the next block; the tokens branch also reads the field-name blocks
+  that follow the token block when there are field tokens.
+- **Observed:** 25 corpus files hold 293 field tokens. Without reading their names the next
+  block is not the descriptor block, so those frames fail the chained checks. With the tokens
+  branch's decoder all 154 word-processing files match (graphics alone: 153).
+- **Why:** libmwaw `readTokens` reads one name block per field token. Kept the tokens
+  branch's decoder (`token/`); the graphics one was dropped and its zone-id-for-every-token
+  rule replaced by `Token::linked_zone` (footnotes and inline graphics only).
+
+## Main's inline-graphic renderer next to the zone graph (2026-12-29)
+
+- **Tried:** keeping main's `Renderer` (body frame only, inline groups via `ZoneSummary`)
+  for word processing and the zone graph only for drawings.
+- **Observed:** the renderer alone reached 202 (with tables); the zone graph with the same
+  tokens and table grids reaches 287. The renderer never prints page-placed text boxes,
+  headers or text zones that only libmwaw's final flush reaches.
+- **Why:** both modelled libmwaw's "draw as picture" choice; the zone-graph rules
+  (`picture_rules.rs`) cover root groups too. `ZoneSummary` was removed; its tests now assert
+  libmwaw's flush of unreached text boxes after the body.
+
+## Bundling Liberation Sans Narrow for Arial Narrow (2026-12-29)
+
+- **Tried:** adding the four Liberation Sans Narrow files next to the bundled Liberation 2 set.
+- **Observed:** their licence is GPL-2 with a font exception (Liberation 1.07), not the OFL of
+  the other Liberation files.
+- **Why:** the crate bundles permissive licences only; narrow names now scale the regular
+  family horizontally to 82 % instead (ADR 0016 update).
+
+## Text boxes clipped to their stored height (2026-12-29)
+
+- **Tried:** laying out a placed text box exactly in its frame.
+- **Observed:** one-line titles in tight frames vanished ("Certificate 4", "Annual Report"):
+  a Liberation line is taller than the Mac font line the frame was sized for, and a block
+  drops lines that do not fit.
+- **Why:** lone text boxes get a fifth more height (plus 4 points); chains fill whole
+  paragraphs and let an oversized first paragraph overflow its frame.

@@ -7,6 +7,7 @@ mod html_export;
 mod image_export;
 mod pdf_export;
 mod serve;
+mod svg;
 mod table_export;
 
 use std::io::Write;

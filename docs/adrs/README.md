@@ -15,6 +15,7 @@
 | 0011 | [Spreadsheet cells keep raw bytes, a decoded formula and the saved result](0011-spreadsheet-cells-and-formulas.md) | accepted |
 | 0012 | [Databases: field directory plus records from the cell table](0012-databases-fields-and-records.md) | accepted |
 | 0013 | [Styles and page setup: stored values, rulers by id](0013-styles-and-page-setup-model.md) | accepted |
+| 0014 | [Graphics zones, the zone graph and libmwaw's reading order](0014-graphics-zones-and-reading-order.md) | accepted |
 | 0015 | [Painting bitmaps, embedded EPS and fuzzing](0015-bitmaps-eps-and-fuzzing.md) | accepted |
 | 0016 | [PDF rendering: krilla, bundled Liberation fonts (OFL 1.1 exception, 4.2 MB), our own layout model](0016-pdf-rendering.md) | accepted |
 | 0017 | [Resource limits, a Kaitai spec, optional supply-chain gates](0017-resource-limits-spec-and-supply-chain-gates.md) | accepted |

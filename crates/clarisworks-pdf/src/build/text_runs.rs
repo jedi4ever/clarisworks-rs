@@ -8,6 +8,7 @@
 //! boundaries survive multi-byte encodings.
 
 use super::hooks::{self, PageNumbers};
+use crate::fonts::width_for_font_name;
 use crate::style::{Paragraph, StyledText, TextStyle};
 use clarisworks::{CharRun, Document, Encoding, TextFrame};
 
@@ -144,5 +145,12 @@ pub fn run_style(doc: &Document, run: &CharRun) -> TextStyle {
             f32::from(run.size)
         },
         color: hooks::run_color(doc, run),
+        width: run_width(doc, run),
     }
+}
+
+/// Horizontal glyph scale for the run's font name (narrow designs; 1 otherwise).
+fn run_width(doc: &Document, run: &CharRun) -> f32 {
+    doc.font_name(run.font_id)
+        .map_or(1.0, |name| width_for_font_name(&Encoding::MacRoman.decode(name)))
 }

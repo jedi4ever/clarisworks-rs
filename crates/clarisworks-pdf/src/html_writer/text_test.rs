@@ -35,9 +35,11 @@ fn writes_face_colour_and_decorations() {
             green: 0,
             blue: 16,
         },
+        width: 0.82,
     };
     let mut out = String::new();
     write_segment(&mut out, &segment("x", style), 100.0);
+    assert!(out.contains("transform:scaleX(0.82)"), "{out}");
     assert!(out.starts_with("<span class=\"t sans b i\""), "{out}");
     assert!(out.contains("top:82pt;font-size:18pt;color:#ff0010"), "{out}");
     assert!(out.contains("text-decoration:underline line-through"), "{out}");

@@ -6,11 +6,11 @@
 
 use crate::bitmap::find_bitmaps;
 use crate::byte_reader::ByteReader;
+use crate::graphics::find_graphics_zones;
 use crate::limits::{LimitExceeded, LimitKind, Limits};
 use crate::picture::find_pictures;
 use crate::postscript::find_postscript;
 use crate::text_frame::parse_text_frame;
-use crate::zone_summary::summarise_zone;
 use crate::{parse_header, Document, ParseError};
 use std::fmt;
 
@@ -76,6 +76,7 @@ pub fn parse_with(bytes: &[u8], limits: &Limits) -> Result<Document, LimitedPars
     }
     let pictures = find_pictures(&reader, bytes.len());
     limits.check(LimitKind::Pictures, pictures.len())?;
+    let graphics = find_graphics_zones(&reader, header.generation, &text_frames, limits)?;
     let (spreadsheets, databases) = crate::table::find_tables(&reader, header.generation_byte);
     let styles = crate::style::parse_styles(&reader, bytes.len(), header.generation);
     crate::style::resolve_rulers(&mut text_frames, &styles, header.generation);
@@ -89,11 +90,8 @@ pub fn parse_with(bytes: &[u8], limits: &Limits) -> Result<Document, LimitedPars
         styles: styles.sheet,
         text_frames,
         pictures,
+        graphics,
         bitmaps: find_bitmaps(&reader, header.generation),
         postscript: find_postscript(&reader, bytes),
-        zones: reader
-            .find_tags(*b"DSET")
-            .filter_map(|offset| summarise_zone(&reader, offset, header.generation))
-            .collect(),
     })
 }
