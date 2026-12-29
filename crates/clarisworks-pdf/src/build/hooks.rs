@@ -6,6 +6,7 @@
 //! The list with the model fields each one waits for is in `docs/specs/pdf-rendering.md`.
 
 use super::page_setup::geometry_from_setup;
+use super::ruler_format::{format_from_ruler, ruler_at};
 use super::PlacedItem;
 use crate::fonts::{classic_font_name, family_for_font_name};
 use crate::layout::TextMeasure;
@@ -77,12 +78,11 @@ pub fn run_color(doc: &Document, run: &CharRun) -> Rgb {
     })
 }
 
-/// HOOK(rulers): the format of the paragraph starting at byte `start` of `frame`. Wire
-/// `TextFrame.paragraphs` (alignment, indents, spacing, tabs) here.
+/// HOOK(rulers): the format of the paragraph starting at byte `start` of `frame`: the ruler
+/// of its paragraph run (`TextFrame.paragraphs`), else the default ruler.
 #[must_use]
 pub fn paragraph_format(doc: &Document, frame: &TextFrame, start: usize) -> ParagraphFormat {
-    let _ = (doc, frame, start);
-    ParagraphFormat::default()
+    ruler_at(&doc.rulers, frame, start).map_or_else(ParagraphFormat::default, format_from_ruler)
 }
 
 /// HOOK(tokens): the text a control byte at `offset` stands for (footnote mark, page

@@ -1,12 +1,18 @@
 //! Greedy line breaking of one paragraph into lines of a given width.
 //!
 //! Lines break after a space (spaces hang past the right edge), at a soft line break
-//! (`\n`), or inside a word that is wider than the whole line. Tabs jump to the next stop.
+//! (`\n`), or inside a word that is wider than the whole line. Tabs jump to the next stop
+//! (left, right, centre or decimal aligned, `tabs`); justified lines stretch (`justify`).
 
-use super::tabs::next_tab_stop;
+use super::justify::justify;
+use super::tabs::tab_x;
 use super::{LineMetrics, TextMeasure};
 use crate::model::TextSegment;
 use crate::style::{Alignment, Paragraph, TextStyle};
+
+/// The narrowest line left after indents (points; a quarter of narrower blocks), so a
+/// corrupt indent cannot squeeze a paragraph to one character per line.
+const MIN_ROOM: f32 = 36.0;
 
 /// One broken line; segment `x` is relative to the block's left edge.
 #[derive(Debug, Clone, PartialEq)]
@@ -41,15 +47,21 @@ pub fn break_paragraph(paragraph: &Paragraph, width: f32, measure: &dyn TextMeas
     let mut lines = Vec::new();
     let mut start = 0;
     loop {
-        let indent = format.left_indent
+        let wanted = format.left_indent
             + if lines.is_empty() {
                 format.first_line_indent
             } else {
                 0.0
             };
-        let available = width - format.right_indent - indent;
+        let room = (width / 4.0).min(MIN_ROOM);
+        let indent = wanted.min((width - room - format.right_indent).max(0.0));
+        let available = (width - format.right_indent - indent).max(room);
         let (end, next) = find_break(paragraph, &chars[start..], indent, available, measure);
         let mut line = build_line(paragraph, &chars[start..start + end], indent, measure);
+        let last = start + next >= chars.len() || next > end;
+        if format.alignment == Alignment::Justify && !last {
+            justify(&mut line, available, measure);
+        }
         align(&mut line, format.alignment, available);
         lines.push(line);
         start += next;
@@ -73,7 +85,12 @@ fn find_break(
         if c == '\n' {
             return (i, i + 1);
         }
-        let advance = char_advance(paragraph, c, run, indent + x, measure);
+        let advance = if c == '\t' {
+            let position = indent + x;
+            tab_x(paragraph, &chars[i + 1..], position, measure) - position
+        } else {
+            measure.advance(&paragraph.runs[run].style, c)
+        };
         if x + advance > available && c != ' ' && i > 0 {
             let at = last_break.unwrap_or(i);
             return (at, at);
@@ -84,14 +101,6 @@ fn find_break(
         }
     }
     (chars.len(), chars.len())
-}
-
-fn char_advance(paragraph: &Paragraph, c: char, run: usize, position: f32, measure: &dyn TextMeasure) -> f32 {
-    if c == '\t' {
-        next_tab_stop(&paragraph.format, position) - position
-    } else {
-        measure.advance(&paragraph.runs[run].style, c)
-    }
 }
 
 /// Groups the line's characters into segments (a new one per style change and after a tab).
@@ -106,9 +115,9 @@ fn build_line(
     let mut content_right = indent;
     let mut open_run = None;
     let mut metrics: Vec<LineMetrics> = Vec::new();
-    for &(c, run) in chars {
+    for (i, &(c, run)) in chars.iter().enumerate() {
         if c == '\t' {
-            x = next_tab_stop(&paragraph.format, x);
+            x = tab_x(paragraph, &chars[i + 1..], x, measure);
             open_run = None;
             continue;
         }
@@ -138,11 +147,15 @@ fn build_line(
     let ascent = metrics.iter().map(|m| m.ascent).fold(0.0, f32::max);
     let below = metrics.iter().map(|m| m.descent + m.leading).fold(0.0, f32::max);
     let spacing = paragraph.format.line_spacing.max(0.1);
+    let below = match paragraph.format.line_height {
+        Some(height) if height > 0.0 => height - ascent,
+        _ => (ascent + below).mul_add(spacing, -ascent),
+    };
     BrokenLine {
         segments,
         content_width: content_right - indent,
         ascent,
-        below: (ascent + below).mul_add(spacing, -ascent),
+        below,
     }
 }
 
@@ -169,3 +182,7 @@ fn align(line: &mut BrokenLine, alignment: Alignment, available: f32) {
 #[cfg(test)]
 #[path = "line_break_test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "line_format_test.rs"]
+mod format_tests;
