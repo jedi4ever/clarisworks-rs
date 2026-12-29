@@ -86,7 +86,7 @@ coverage:
 # Optional gates that need extra tools (ADR 0017); not part of `make check`.
 MSRV := $(shell sed -n 's/^rust-version = "\(.*\)"/\1/p' Cargo.toml)
 KSC ?= kaitai-struct-compiler
-.PHONY: deny msrv ksy-check
+.PHONY: deny msrv ksy-check licenses
 
 # Licences, advisories, sources (config: deny.toml). Needs `cargo install cargo-deny`.
 deny:
@@ -113,6 +113,9 @@ fuzz:
 .PHONY: macos dist-linux
 macos:
 	scripts/build-macos.sh
+
+licenses:
+	$(PYTHON) tools/licenses/third_party.py target/THIRD-PARTY-LICENSES.md
 
 dist-linux:
 	scripts/build-linux-musl.sh

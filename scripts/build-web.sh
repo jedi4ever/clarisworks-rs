@@ -33,6 +33,10 @@ fi
 
 cp web/src/index.html web/src/style.css web/src/app.js web/src/worker.js "$out/"
 cp web/src/lib/*.js "$out/lib/"
+# The module embeds the Liberation fonts and Rust crates: their licences travel with it.
+cp LICENSE-MIT LICENSE-APACHE NOTICE "$out/"
+cp crates/clarisworks-pdf/fonts/LICENSE-OFL-1.1.txt "$out/LICENSE-OFL-1.1-fonts.txt"
+python3 tools/licenses/third_party.py "$out/THIRD-PARTY-LICENSES.md"
 
 echo "web/dist:"
 for file in "$module" "$out/pkg/clarisworks_wasm.js" "$out"/*.js "$out"/*.html "$out"/*.css; do

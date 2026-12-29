@@ -17,8 +17,9 @@ rm -rf "$stage"
 mkdir -p "$stage"
 cp "$binary" "$stage/cwk"
 chmod 755 "$stage/cwk"
-cp README.md CHANGELOG.md LICENSE-MIT LICENSE-APACHE "$stage/"
+cp README.md CHANGELOG.md LICENSE-MIT LICENSE-APACHE NOTICE "$stage/"
 cp crates/clarisworks-pdf/fonts/LICENSE-OFL-1.1.txt "$stage/LICENSE-OFL-1.1-fonts.txt"
+python3 tools/licenses/third_party.py "$stage/THIRD-PARTY-LICENSES.md"
 
 # GNU tar: numeric owner 0 keeps the build user's name out of the archive; macOS bsdtar
 # has no such flags, so it packs as is.

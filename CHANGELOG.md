@@ -2,6 +2,10 @@
 
 ## 0.1.0 (unreleased)
 
+- Licence settled (ADR 0006 addendum): `MIT OR Apache-2.0`, copyright Patrick Debois and
+  contributors; new `NOTICE` (AI authorship, clean room, bundled fonts, what is not included,
+  trademarks). Release archives and `web/dist` now ship `NOTICE` and `THIRD-PARTY-LICENSES.md`
+  (licence texts of the 94 crates compiled in, `tools/licenses/third_party.py`, `make licenses`).
 - Conventional CLI help (ADR 0033, `docs/cli.md`): `cwk --help` / `-h` / `help` shows the
   commands grouped (Inspect, Convert, Extract, Browse) with one-line summaries, global options
   and examples; `cwk help <command>` and `cwk <command> --help` show the command's purpose,
