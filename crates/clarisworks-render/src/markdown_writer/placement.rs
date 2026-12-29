@@ -18,15 +18,20 @@ use std::collections::BTreeMap;
 /// and after given paragraphs.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PicturePlaces {
+    /// Pictures written before the first body paragraph.
     pub before: Vec<usize>,
+    /// Pictures written after the paragraph with the given index.
     pub after: BTreeMap<usize, Vec<usize>>,
 }
 
 /// A picture on a page: its index, 0-based page and top edge.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PagePicture {
+    /// Index into `Document::pictures`.
     pub index: usize,
+    /// The 0-based page the picture is on.
     pub page: usize,
+    /// The picture's top edge on its page, in points.
     pub top: f32,
 }
 

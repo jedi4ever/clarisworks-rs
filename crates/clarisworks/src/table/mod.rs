@@ -7,6 +7,7 @@ mod cell_format;
 mod cell_table;
 mod database;
 mod db_value;
+mod expr;
 mod extended;
 mod field;
 mod field_defaults;

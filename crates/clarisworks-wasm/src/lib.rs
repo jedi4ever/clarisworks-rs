@@ -1,7 +1,12 @@
-//! WebAssembly bindings: hand the file's bytes in, get JSON or text out.
+//! WebAssembly bindings: hand the file's bytes in, get JSON, text, PDF, HTML or Markdown out.
+//! The JavaScript API, building and loading are described in `docs/javascript.md`.
 //!
 //! Build: `cargo build -p clarisworks-wasm --target wasm32-unknown-unknown --release`
-//! then `wasm-bindgen --target web` on the `.wasm` for the JS glue.
+//! then `wasm-bindgen --target web` on the `.wasm` for the JS glue (`make web` does both).
+//! The one-shot functions parse without limits; `ViewerDocument` (JavaScript only) applies
+//! `Limits::default()` and is the one to use for files from users.
+
+#![warn(missing_docs)]
 
 mod convert;
 /// The static web viewer's model (ADR 0032), testable natively.

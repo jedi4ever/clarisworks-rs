@@ -3,61 +3,8 @@
 
 use crate::byte_reader::ByteReader;
 use crate::table::extended::{extended_to_f64, EXTENDED_LEN};
-use serde::Serialize;
 
-/// A cell reference, resolved to absolute zero-based indices.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-pub struct CellRef {
-    pub row: u32,
-    pub column: u32,
-    /// Stored as a displacement from the formula's own cell (shown without `$`).
-    pub row_relative: bool,
-    pub column_relative: bool,
-}
-
-/// Binary operators, by token value 0x00–0x0b.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-pub enum BinaryOp {
-    Less,
-    Greater,
-    Equal,
-    LessOrEqual,
-    GreaterOrEqual,
-    NotEqual,
-    Concatenate,
-    Add,
-    Subtract,
-    Multiply,
-    Divide,
-    Power,
-}
-
-/// Unary operators: 0x0c percent (postfix), 0x0d negation, 0x0e parentheses.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-pub enum UnaryOp {
-    Percent,
-    Negate,
-    Group,
-}
-
-/// A decoded formula expression.
-#[derive(Debug, Clone, PartialEq, Serialize)]
-pub enum Expr {
-    Integer(i32),
-    Number(f64),
-    Text(Vec<u8>),
-    Cell(CellRef),
-    Range(CellRef, CellRef),
-    /// A database field, by field index.
-    Field(u8),
-    Unary(UnaryOp, Box<Expr>),
-    Binary(BinaryOp, Box<Expr>, Box<Expr>),
-    /// A function call by function id (see `function_name`).
-    Function {
-        id: u8,
-        args: Vec<Expr>,
-    },
-}
+pub use super::expr::{BinaryOp, CellRef, Expr, UnaryOp};
 
 /// Where the formula lives, needed to resolve relative references.
 #[derive(Debug, Clone, Copy)]

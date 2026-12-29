@@ -53,7 +53,9 @@ use flow_blocks::flow_blocks;
 /// An item and the page (0-based) it goes on.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PlacedItem {
+    /// The 0-based page the item goes on.
     pub page: usize,
+    /// The item itself.
     pub item: RenderItem,
 }
 

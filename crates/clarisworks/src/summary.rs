@@ -15,11 +15,17 @@ use serde::Serialize;
 /// The six summary strings, raw bytes in the document encoding (empty when unset).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct DocumentSummary {
+    /// Title.
     pub title: Vec<u8>,
+    /// Category.
     pub category: Vec<u8>,
+    /// Description.
     pub description: Vec<u8>,
+    /// Author.
     pub author: Vec<u8>,
+    /// Version.
     pub version: Vec<u8>,
+    /// Keywords.
     pub keywords: Vec<u8>,
 }
 

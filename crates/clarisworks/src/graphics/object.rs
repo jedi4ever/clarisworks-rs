@@ -8,19 +8,28 @@ use serde::Serialize;
 /// The kind byte of the zone a frame shows (`DSET` byte 20).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub enum ZoneKind {
+    /// A drawing (graphics) zone.
     Graphics,
+    /// A text zone.
     Text,
+    /// A spreadsheet zone.
     Spreadsheet,
+    /// A database zone.
     Database,
+    /// A painting (bitmap) zone.
     Painting,
+    /// A presentation zone.
     Presentation,
+    /// A table zone (AppleWorks 6).
     Table,
+    /// A kind byte with no known meaning.
     Unknown(u8),
     /// No zone with that id was found in the file.
     Missing,
 }
 
 impl ZoneKind {
+    /// The kind for a stored kind byte.
     #[must_use]
     pub fn from_byte(byte: u8) -> ZoneKind {
         match byte {
@@ -39,6 +48,7 @@ impl ZoneKind {
 /// One vertex of a polygon or a smoothed (Bézier) path, in absolute points.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
 pub struct PolygonPoint {
+    /// The vertex.
     pub at: Point,
     /// Control point of the curve arriving at this vertex.
     pub control_before: Point,
@@ -51,57 +61,78 @@ pub struct PolygonPoint {
 /// What an object is.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub enum ObjectKind {
+    /// A rectangle filling `bounds`.
     Rectangle,
     /// Corner radii in points.
     RoundRect {
+        /// Horizontal corner radius.
         corner_width: f32,
+        /// Vertical corner radius.
         corner_height: f32,
     },
+    /// An oval filling `bounds`.
     Oval,
     /// A straight line between two absolute points.
     Line {
+        /// Start point.
         start: Point,
+        /// End point.
         end: Point,
     },
     /// A QuickDraw arc: angles in degrees, clockwise from 12 o'clock.
     Arc {
+        /// Start angle.
         start_angle: i16,
+        /// Sweep angle (negative: anticlockwise).
         sweep_angle: i16,
     },
     /// Vertices in absolute points (empty when the point data was not found).
     Polygon {
+        /// The vertices in order.
         points: Vec<PolygonPoint>,
+        /// Whether the last vertex joins the first.
         closed: bool,
+        /// Whether the path is smoothed (Bézier curves through the vertices).
         smooth: bool,
     },
     /// A text box showing text zone `zone_id`; linked frames of one text
     /// share the zone and count up `link_index`.
     TextFrame {
+        /// The text zone shown.
         zone_id: u16,
+        /// Which of the zone's linked frames this is (0 = first).
         link_index: u16,
     },
     /// A nested group: graphics zone `zone_id` (in `Document::graphics`).
     Group {
+        /// The nested graphics zone.
         zone_id: u16,
     },
     /// A frame showing another kind of zone (spreadsheet, painting, table …).
     Zone {
+        /// The zone shown.
         zone_id: u16,
+        /// Which of the zone's linked frames this is (0 = first).
         link_index: u16,
+        /// The kind of zone shown.
         kind: ZoneKind,
     },
     /// A picture; `data_offset` is the file offset of its PICT data
     /// (matches `Picture::offset`) when the data block was found.
     Picture {
+        /// File offset of the PICT data, when found.
         data_offset: Option<usize>,
     },
+    /// A chart.
     Chart,
     /// A database field placed on a layout.
     DatabaseField,
+    /// A movie.
     Movie,
     /// A QuickTime picture; `data_offset` is the file offset of its `QTIM`
     /// record (matches `Picture::offset`) when the record was found.
     QuickTime {
+        /// File offset of the `QTIM` record, when found.
         data_offset: Option<usize>,
     },
     /// An object type byte with no known meaning.
@@ -116,11 +147,13 @@ pub struct GraphicObject {
     /// Bounding box in points, relative to the zone's origin (for the main
     /// zone: the top-left corner of the first page's printable area).
     pub bounds: Rect,
+    /// What the object is.
     pub kind: ObjectKind,
     /// Drawing order inside the zone: 0 is drawn first (furthest back).
     pub z_order: u32,
     /// Page (1-based) once placed by `Document::layout`, else `None`.
     pub page: Option<u16>,
+    /// Line, fill and wrap.
     pub style: GraphicStyle,
     /// Rotation in degrees (generations 4–6; 0 otherwise).
     pub rotation: i16,

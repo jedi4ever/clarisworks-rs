@@ -3,11 +3,15 @@
 
 use serde::Serialize;
 
+/// A text encoding for the document's bytes (see [`crate::Document::detect_encoding`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize)]
 pub enum Encoding {
+    /// Mac OS Roman: Mac files in western languages (the default).
     #[default]
     MacRoman,
+    /// Windows-1252: files written by ClarisWorks for Windows.
     Windows1252,
+    /// Shift-JIS: Japanese files.
     ShiftJis,
 }
 

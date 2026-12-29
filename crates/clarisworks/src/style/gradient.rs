@@ -42,6 +42,7 @@ pub enum GradientShape {
 /// One gradient.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Gradient {
+    /// Linear, radial or rectangular.
     pub shape: GradientShape,
     /// 2–4 colours; a linear gradient starts with the first, a radial or
     /// rectangular one has the first at the edge and the last at the centre.

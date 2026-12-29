@@ -10,6 +10,7 @@ use clarisworks::{Document, TextFrame};
 /// Link targets for the Markdown.
 #[derive(Debug, Clone, Copy)]
 pub struct MarkdownLinks<'a> {
+    /// The document's link targets and bookmark names.
     pub table: &'a LinkTable,
     /// Bookmarks as `<a id>` anchors and links to them (raw HTML).
     pub html_anchors: bool,

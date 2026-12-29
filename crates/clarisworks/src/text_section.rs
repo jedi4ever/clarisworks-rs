@@ -15,6 +15,7 @@ pub struct TextSection {
     pub position: u32,
     /// Page (0-based) where the section starts.
     pub first_page: i16,
+    /// Number of columns.
     pub columns: u16,
     /// Width of each column in points (the first `columns` entries; up to
     /// [`MAX_SECTION_COLUMNS`]).

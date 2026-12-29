@@ -8,7 +8,12 @@ use serde::Serialize;
 pub enum CellValue {
     /// A number; `raw` keeps the stored bytes (2- or 4-byte integer, or the
     /// ten bytes of an 80-bit extended number).
-    Number { value: f64, raw: Vec<u8> },
+    Number {
+        /// The number.
+        value: f64,
+        /// The stored bytes.
+        raw: Vec<u8>,
+    },
     /// Text in the document's (unstored) encoding.
     Text(Vec<u8>),
     /// A logical value.
@@ -18,16 +23,24 @@ pub enum CellValue {
     /// A formula: its token bytes, the decoded expression and its text when
     /// every token is understood, and the result saved with the file.
     Formula {
+        /// The stored formula tokens.
         tokens: Vec<u8>,
+        /// The decoded expression, when every token is understood.
         expr: Option<Expr>,
         /// The formula as ClarisWorks shows it, e.g. `=A1+B2` (Mac Roman literals).
         text: Option<String>,
+        /// The result saved with the file.
         cached: Option<Box<CellValue>>,
     },
     /// A stored cell without a value (formatting only, or text overflow from a neighbour).
     Blank,
     /// A cell kind this parser does not decode; the cell's stored bytes.
-    Unknown { kind: u8, raw: Vec<u8> },
+    Unknown {
+        /// The stored cell kind.
+        kind: u8,
+        /// The cell's stored bytes.
+        raw: Vec<u8>,
+    },
 }
 
 impl CellValue {
@@ -56,8 +69,11 @@ impl CellValue {
 /// One spreadsheet cell; rows and columns count from 0 (A1 is row 0, column 0).
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Cell {
+    /// Zero-based row.
     pub row: u32,
+    /// Zero-based column.
     pub column: u32,
+    /// What the cell holds.
     pub value: CellValue,
     /// File offset of the cell's stored bytes.
     pub offset: usize,

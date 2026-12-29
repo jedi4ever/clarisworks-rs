@@ -15,7 +15,9 @@ use std::collections::HashMap;
 pub struct GraphicsZone {
     /// File offset of the `DSET` tag.
     pub offset: usize,
+    /// The zone's id.
     pub zone_id: u16,
+    /// The objects, in drawing order.
     pub objects: Vec<GraphicObject>,
     /// Width and height from the page record before the objects, when set.
     pub page_size: Option<(f32, f32)>,

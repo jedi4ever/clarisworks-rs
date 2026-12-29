@@ -16,6 +16,7 @@ pub enum EncodingChoice {
     /// Use [`Document::detect_encoding`].
     #[default]
     Auto,
+    /// Use this encoding for every document.
     Fixed(Encoding),
 }
 

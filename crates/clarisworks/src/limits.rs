@@ -92,20 +92,30 @@ impl Limits {
 /// The resource a [`Limits`] field caps.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LimitKind {
+    /// The input's size in bytes ([`Limits::max_file_bytes`]).
     FileBytes,
+    /// Text frames ([`Limits::max_text_frames`]).
     TextFrames,
+    /// Text bytes over all frames ([`Limits::max_text_bytes`]).
     TextBytes,
+    /// Pictures ([`Limits::max_pictures`]).
     Pictures,
+    /// Graphic objects ([`Limits::max_graphic_objects`]).
     GraphicObjects,
+    /// Pixels of one QuickTime image ([`Limits::max_quicktime_pixels`]).
     QuickTimePixels,
+    /// Bookmarks and links ([`Limits::max_marks`]).
     Marks,
 }
 
 /// A cap was passed: which one, its value, and the value reached.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LimitExceeded {
+    /// Which cap was passed.
     pub kind: LimitKind,
+    /// The cap's value.
     pub limit: usize,
+    /// The value the input reached.
     pub reached: usize,
 }
 

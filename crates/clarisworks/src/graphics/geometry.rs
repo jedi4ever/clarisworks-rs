@@ -9,16 +9,22 @@ use serde::Serialize;
 /// A position in points; `y` grows downwards.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
 pub struct Point {
+    /// Horizontal position.
     pub x: f32,
+    /// Vertical position (grows downwards).
     pub y: f32,
 }
 
 /// An axis-aligned rectangle in points, normalised so `left <= right` and `top <= bottom`.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
 pub struct Rect {
+    /// Left edge.
     pub left: f32,
+    /// Top edge.
     pub top: f32,
+    /// Right edge.
     pub right: f32,
+    /// Bottom edge.
     pub bottom: f32,
 }
 
@@ -34,11 +40,13 @@ impl Rect {
         }
     }
 
+    /// `right - left`.
     #[must_use]
     pub fn width(&self) -> f32 {
         self.right - self.left
     }
 
+    /// `bottom - top`.
     #[must_use]
     pub fn height(&self) -> f32 {
         self.bottom - self.top

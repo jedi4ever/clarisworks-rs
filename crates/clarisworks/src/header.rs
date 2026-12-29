@@ -7,10 +7,15 @@ use serde::Serialize;
 /// The product generation stored in byte 0.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub enum Generation {
+    /// ClarisWorks 1.
     ClarisWorks1,
+    /// ClarisWorks 2 or 3 (same layout; `Header::generation_byte` tells them apart).
     ClarisWorks2To3,
+    /// ClarisWorks 4.
     ClarisWorks4,
+    /// ClarisWorks 5.
     ClarisWorks5,
+    /// AppleWorks 6.
     AppleWorks6,
 }
 
@@ -41,12 +46,19 @@ impl Generation {
 /// Which ClarisWorks environment created the document.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub enum DocumentKind {
+    /// A drawing document.
     Drawing,
+    /// A word-processing document.
     WordProcessing,
+    /// A spreadsheet document.
     Spreadsheet,
+    /// A database document.
     Database,
+    /// A painting document.
     Painting,
+    /// A presentation document (AppleWorks 6).
     Presentation,
+    /// A kind byte with no known meaning.
     Unknown(u8),
 }
 
@@ -67,9 +79,11 @@ impl DocumentKind {
 /// The decoded file header.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct Header {
+    /// The product generation.
     pub generation: Generation,
     /// The raw generation byte (keeps 2 and 3 apart).
     pub generation_byte: u8,
+    /// The environment that created the document.
     pub kind: DocumentKind,
 }
 

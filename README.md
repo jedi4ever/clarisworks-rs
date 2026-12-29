@@ -54,8 +54,8 @@ for f in old-docs/*; do target/release/cwk pdf --out "pdf/$(basename "$f").pdf" 
 | **CLI** `cwk` | ten commands, [below](#commands); `cwk help <command>` for options | [docs/cli.md](docs/cli.md) |
 | **Local web viewer** `cwk serve` | searchable folder tree; per document: page view, info, text, tables, pictures, PDF, JSON, Markdown; keyboard shortcuts (`←`/`→`, `1`–`8`, `/`, `?`) | [docs/viewer.md](docs/viewer.md) |
 | **Browser only, no server** | `make web` → `web/dist/`; drop files on the page; everything runs in the tab, nothing is uploaded | [docs/web-viewer.md](docs/web-viewer.md) |
-| **Rust library** | `clarisworks::parse_with(&bytes, &Limits::default())` | [below](#library) |
-| **WebAssembly** | `make wasm`; `parseToJson`, `plainText`, `renderPdf`, `renderHtml`, `renderMarkdown`, `ViewerDocument` | [below](#webassembly) |
+| **Rust library** | `clarisworks` (parser, model) and `clarisworks-render` (PDF, HTML, Markdown) as git dependencies | [docs/library.md](docs/library.md) |
+| **WebAssembly / JavaScript** | `make web` (ES module) or `make wasm-smoke` (Node); `parseToJson`, `plainText`, `renderPdf`, `renderHtml`, `renderMarkdown`, `ViewerDocument` | [docs/javascript.md](docs/javascript.md) |
 
 ### Commands
 
@@ -77,23 +77,18 @@ file names and examples; [docs/cli.md](docs/cli.md) has all of them. Text encodi
 Windows-1252, Shift-JIS) are detected or forced with `--encoding`; `CWK_NOW` fixes the date
 fields in PDF and HTML. Exit codes: 0 success, 1 the conversion failed, 2 a usage error.
 
-### Library
+### Library and WebAssembly
 
 ```rust
-let bytes = std::fs::read("letter.cwk")?;
 let doc = clarisworks::parse_with(&bytes, &clarisworks::Limits::default())?; // untrusted input
-println!("{:?} {}", doc.header.kind, doc.plain_text(doc.detect_encoding()));
 let pdf = clarisworks_render::render_pdf(&doc, doc.detect_encoding())?;
 ```
 
-`parse_with` bounds every read and allocation (untrusted files are fuzzed); `parse` skips the
-limits for trusted input. No `unsafe` code.
-
-### WebAssembly
-
-`make wasm`, then `wasm-bindgen --target web target/wasm32-unknown-unknown/release/clarisworks_wasm.wasm`.
-The full module is about 7 MB (3.6 MB gzipped, mostly fonts); `--no-default-features` gives a
-0.26 MB parser-only module.
+[docs/library.md](docs/library.md) is the Rust guide: crates, the document model, limits and
+safety, errors, reproducible output, and recipes (text, pictures, CSV, PDF, HTML, Markdown,
+drawing objects), all compiled by the tests. [docs/javascript.md](docs/javascript.md) covers
+the WebAssembly module: building, loading in a browser, worker or Node, every export. Both are
+0.x: the API may change. `cargo doc --no-deps --open` has every public item documented.
 
 ### Other platforms
 

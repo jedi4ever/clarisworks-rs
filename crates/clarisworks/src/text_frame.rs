@@ -16,10 +16,13 @@ use serde::Serialize;
 pub struct TextFrame {
     /// File offset of the `DSET` tag.
     pub offset: usize,
+    /// The `DSET` zone id (1 = the document body).
     pub zone_id: u16,
+    /// Body, header, footer, footnote, text box or table cell.
     pub position: FramePosition,
     /// Raw text bytes in the document's (unstored) encoding, final NUL removed.
     pub text: Vec<u8>,
+    /// Character runs (font, size, face, colour) by start position.
     pub runs: Vec<CharRun>,
     /// Footnote anchors, inline graphics and fields, in block order.
     pub tokens: Vec<Token>,

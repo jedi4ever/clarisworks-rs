@@ -8,9 +8,13 @@ use crate::style::ParagraphFormat;
 #[allow(clippy::struct_excessive_bools)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Face {
+    /// Bold.
     pub bold: bool,
+    /// Italic.
     pub italic: bool,
+    /// Underlined.
     pub underline: bool,
+    /// Struck through.
     pub strike: bool,
 }
 
@@ -18,7 +22,14 @@ pub struct Face {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Inline {
     /// Text in one face; `size` in points.
-    Text { text: String, face: Face, size: f32 },
+    Text {
+        /// The characters.
+        text: String,
+        /// Their face.
+        face: Face,
+        /// Font size in points.
+        size: f32,
+    },
     /// A line break inside the paragraph (LF).
     LineBreak,
     /// A footnote anchor: the footnote frame's zone id.
@@ -36,7 +47,9 @@ pub enum Inline {
 /// One paragraph with its ruler.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct MdParagraph {
+    /// The paragraph's pieces in order.
     pub inlines: Vec<Inline>,
+    /// The paragraph's ruler.
     pub format: ParagraphFormat,
     /// The named style of the paragraph, when its style is named directly.
     pub style_name: Option<String>,

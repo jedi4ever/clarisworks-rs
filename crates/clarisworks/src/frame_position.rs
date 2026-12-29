@@ -3,12 +3,16 @@
 
 use serde::Serialize;
 
+/// Where a text frame sits in the document.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub enum FramePosition {
     /// The document body (zone 1).
     Main,
+    /// The page header.
     Header,
+    /// The page footer.
     Footer,
+    /// A footnote's text.
     Footnote,
     /// A free-standing text frame (text box) placed on a page.
     Frame,
@@ -19,6 +23,7 @@ pub enum FramePosition {
 }
 
 impl FramePosition {
+    /// The position for a DSET text-type byte and the zone id it belongs to.
     #[must_use]
     pub fn from_text_type(text_type: u8, zone_id: u16) -> FramePosition {
         match text_type >> 4 {

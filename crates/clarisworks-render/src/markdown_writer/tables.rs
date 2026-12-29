@@ -19,7 +19,9 @@ pub const MAX_TABLE_COLUMNS: usize = 64;
 /// A table as Markdown, and a note about what was cut.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MarkdownTable {
+    /// The GFM pipe table.
     pub markdown: String,
+    /// What was cut (rows or columns past the limits), when anything was.
     pub truncated: Option<String>,
 }
 

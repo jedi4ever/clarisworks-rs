@@ -1,5 +1,6 @@
 //! Text and paragraph styles, independent of any PDF or font library.
 
+pub use crate::alignment::{Alignment, TabAlignment, TabStop};
 pub use crate::colour_font::{FontFamily, Rgb};
 pub use crate::page_breaks::{SectionStart, StoredBreak};
 
@@ -8,10 +9,15 @@ pub use crate::page_breaks::{SectionStart, StoredBreak};
 #[allow(clippy::struct_excessive_bools)]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct TextStyle {
+    /// The bundled font family it is drawn with.
     pub family: FontFamily,
+    /// Bold.
     pub bold: bool,
+    /// Italic.
     pub italic: bool,
+    /// Underlined.
     pub underline: bool,
+    /// Struck through.
     pub strike_through: bool,
     /// A second underline bar under the first (`underline` is set too).
     pub double_underline: bool,
@@ -23,6 +29,7 @@ pub struct TextStyle {
     pub letter_spacing: f32,
     /// Size in points.
     pub size: f32,
+    /// Text colour.
     pub color: Rgb,
     /// Horizontal scale of the glyphs: 1 draws the bundled face as is; narrow and
     /// condensed Mac fonts (Arial Narrow …) draw it narrower (`fonts::width_for_font_name`).
@@ -65,7 +72,9 @@ impl Default for TextStyle {
 /// Characters that share one style.
 #[derive(Debug, Clone, PartialEq)]
 pub struct StyledText {
+    /// The characters.
     pub text: String,
+    /// How they look.
     pub style: TextStyle,
     /// A character-anchored picture or group this run stands for (its text is then
     /// [`crate::inline_object::OBJECT_CHARACTER`]).
@@ -87,46 +96,10 @@ impl StyledText {
     }
 }
 
-/// Horizontal alignment of a paragraph's lines.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum Alignment {
-    #[default]
-    Left,
-    Center,
-    Right,
-    /// Lines except the last (and those ending at a soft break) stretch to both edges:
-    /// the slack is shared by the spaces after the line's last tab.
-    Justify,
-}
-
-/// Where a tab stop aligns the text after it (up to the next tab or the line end).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum TabAlignment {
-    /// The text starts at the stop.
-    #[default]
-    Left,
-    /// The text is centred on the stop.
-    Center,
-    /// The text ends at the stop.
-    Right,
-    /// The text's decimal character sits at the stop (right-aligned without one).
-    Decimal,
-}
-
-/// A tab stop, measured from the left edge of the text block.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct TabStop {
-    pub position: f32,
-    pub alignment: TabAlignment,
-    /// The character a decimal stop aligns on.
-    pub decimal: char,
-    /// The character repeated from the tab up to the text after it (dots, dashes, …).
-    pub leader: Option<char>,
-}
-
 /// Paragraph formatting (a ClarisWorks ruler); every length in points.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ParagraphFormat {
+    /// Horizontal alignment of the lines.
     pub alignment: Alignment,
     /// Indent of every line from the block's left edge.
     pub left_indent: f32,
@@ -134,7 +107,9 @@ pub struct ParagraphFormat {
     pub right_indent: f32,
     /// Extra indent of the first line, relative to `left_indent` (may be negative).
     pub first_line_indent: f32,
+    /// Space above the paragraph.
     pub space_before: f32,
+    /// Space below the paragraph.
     pub space_after: f32,
     /// Line height as a multiple of the font's natural line height.
     pub line_spacing: f32,
@@ -167,8 +142,11 @@ impl Default for ParagraphFormat {
 /// One paragraph: its runs, its ruler, and whether it starts a new page.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Paragraph {
+    /// The paragraph's runs in order.
     pub runs: Vec<StyledText>,
+    /// The paragraph's ruler.
     pub format: ParagraphFormat,
+    /// Starts on a new page (a page break before it).
     pub page_break_before: bool,
     /// Starts after a column or section break: a body flowing through linked frames
     /// continues in the next frame (single-column flow ignores it).

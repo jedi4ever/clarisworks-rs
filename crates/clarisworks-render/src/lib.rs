@@ -1,20 +1,39 @@
-//! Renders parsed ClarisWorks documents to PDF, in pure Rust (ADR 0016).
+//! Lays parsed ClarisWorks documents out on pages and writes them as PDF, HTML or Markdown,
+//! in pure Rust (ADRs 0016, 0018, 0026). Developer guide: `docs/library.md`.
 //!
-//! Two stages with a model in between, so every source of layout data plugs in on its own:
+//! One call per format: [`render_pdf`] (bytes), [`render_html`] (one self-contained page) and
+//! [`markdown_writer::render_markdown`] (reading order, not page layout). The `_with` forms
+//! take [`RenderOptions`]: the moment date and time fields show ([`ConversionTime`]; `None`
+//! leaves them empty, so output is reproducible) and how HTML encodes pictures
+//! ([`HtmlImages::Original`], full resolution, unless the page is only for a screen).
 //!
-//! 1. [`build_pages`]: [`clarisworks::Document`] to [`RenderPage`]s of absolutely placed
-//!    items (text already broken into lines, pictures decoded). The data the parser does not
-//!    provide yet enters through the functions in [`build::hooks`].
-//! 2. [`write_pdf`]: pages to PDF bytes (krilla; bundled Liberation fonts, subset), or
-//!    [`write_html`]: the same pages as one self-contained HTML document (ADR 0018).
-//!
-//! ```no_run
-//! let bytes = std::fs::read("letter.cwk").unwrap();
-//! let doc = clarisworks::parse(&bytes).unwrap();
-//! let pdf = clarisworks_render::render_pdf(&doc, clarisworks::Encoding::MacRoman).unwrap();
-//! std::fs::write("letter.pdf", pdf).unwrap();
 //! ```
+//! use clarisworks::{parse_with, Limits};
+//! use clarisworks_render::{render_html_with, render_pdf_with, ConversionTime, RenderOptions};
+//!
+//! let bytes = include_bytes!("../../clarisworks/tests/fixtures/hello.cwk");
+//! let doc = parse_with(bytes, &Limits::default())?;
+//! let now = ConversionTime { year: 2026, month: 7, day: 3, hour: 9, minute: 5, second: 0 };
+//! let options = RenderOptions { now: Some(now), ..RenderOptions::default() };
+//! let encoding = doc.detect_encoding();
+//!
+//! let pdf = render_pdf_with(&doc, encoding, &options)?;
+//! assert!(pdf.starts_with(b"%PDF-"));
+//! let html = render_html_with(&doc, encoding, &options)?;
+//! assert!(html.contains("Hello from ClarisWorks."));
+//! let markdown = clarisworks_render::markdown_writer::render_markdown(&doc, encoding);
+//! assert!(markdown.starts_with("Hello from ClarisWorks."));
+//! # Ok::<(), Box<dyn std::error::Error>>(())
+//! ```
+//!
+//! Underneath are two stages with a model in between: [`build_pages`] turns a
+//! [`clarisworks::Document`] into [`RenderPage`]s of absolutely placed items (text broken
+//! into lines, pictures decoded; data the parser does not provide yet enters through
+//! [`build::hooks`]), and [`write_pdf`] / [`write_html`] draw those pages.
 
+#![warn(missing_docs)]
+
+mod alignment;
 pub mod build;
 mod colour_font;
 mod error;
@@ -31,6 +50,7 @@ mod pdf_writer;
 pub mod pict;
 mod render_options;
 pub mod run_field;
+mod shape_model;
 mod shape_paint;
 pub mod style;
 
@@ -42,6 +62,11 @@ pub use html_writer::{
 };
 pub use model::{RenderItem, RenderPage};
 pub use render_options::RenderOptions;
+
+/// The examples of `docs/library.md`, compiled by `cargo test --doc` (ADR 0036).
+#[cfg(doctest)]
+#[doc = include_str!("../../../docs/library.md")]
+pub struct LibraryGuideExamples;
 
 use clarisworks::{Document, Encoding};
 use fonts::FontSet;

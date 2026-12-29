@@ -6,11 +6,17 @@ use clarisworks::{Document, Encoding};
 /// Decoded summary fields; `None` / empty when the document does not set them.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct DocumentInfo {
+    /// The document's title.
     pub title: Option<String>,
+    /// The document's author.
     pub author: Option<String>,
+    /// The document's description.
     pub description: Option<String>,
+    /// The document's keywords.
     pub keywords: Option<String>,
+    /// The document's category.
     pub category: Option<String>,
+    /// The document's version.
     pub version: Option<String>,
     /// Link targets and bookmark names (ADR 0028).
     pub links: crate::links::LinkTable,

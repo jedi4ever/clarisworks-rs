@@ -18,6 +18,7 @@ pub struct Spreadsheet {
     pub zone_id: u16,
     /// Largest column and row index the cell table declares.
     pub max_column: u16,
+    /// Largest row index the cell table declares.
     pub max_row: u16,
     /// Stored cells, by row then column. Cells whose header does not validate are left out.
     pub cells: Vec<Cell>,

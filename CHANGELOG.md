@@ -2,6 +2,17 @@
 
 ## 0.1.0 (unreleased)
 
+- Library and JavaScript documentation (ADR 0036): `docs/library.md`, a guide to the Rust
+  crates (which crate, git dependency, bytes to `Document` to text, CSV, pictures, PDF, HTML,
+  Markdown; the model; encodings; limits and safety; errors; `RenderOptions::now`;
+  `HtmlImages`; ten recipes, every one compiled by `cargo test`), and `docs/javascript.md`
+  (building, loading in a browser, worker or Node, every export and `ViewerDocument` method,
+  memory and limits; a test fails when an export is missing). `clarisworks`,
+  `clarisworks-render` and `clarisworks-wasm` now document every public item
+  (`missing_docs`); crate docs have examples that run against a tiny synthetic fixture
+  (`crates/clarisworks/tests/fixtures/hello.cwk`). `make check` runs the new `make doc`
+  (rustdoc, warnings as errors). No API changes: a few large modules were split, with every
+  public path re-exported.
 - The renderer crate `clarisworks-pdf` is now `clarisworks-render` (ADR 0035): it holds the
   layout and the PDF, HTML, SVG and Markdown writers.
 - Release CI (ADR 0020 addendum): a `v*` tag builds and tests the macOS universal and static

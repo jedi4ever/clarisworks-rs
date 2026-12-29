@@ -21,12 +21,16 @@ Rules for anyone changing this repo, human or agent.
 8. **No third-party files in git.** The corpus is fetched by `make corpus` into `corpus/`.
 9. **Lint clean.** Rust, Python, shell and Markdown are linted (README, Linting). Fix the
    cause; an exception is a local `#[allow]`/`noqa` with a comment saying why.
-10. **Gates.** `make check` must pass; the hooks run it on commit and (in a clean worktree)
+10. **Document the public API.** Every public item of the library crates needs a doc comment
+   (`missing_docs`, checked by `make doc`); a new wasm export needs a line in
+   `docs/javascript.md`. Examples in `docs/library.md` are compiled by `cargo test`: keep them
+   compiling, and add a recipe there for a new user-facing feature (ADR 0036).
+11. **Gates.** `make check` must pass; the hooks run it on commit and (in a clean worktree)
    on push.
-11. **Cap before you allocate.** A length, count or size read from the file never sizes an
+12. **Cap before you allocate.** A length, count or size read from the file never sizes an
    allocation or a loop on its own: check it against the zone that contains it and, for new
    structures, add a cap to `Limits` (`limits.rs`, ADR 0017). New dependencies must pass
    `make deny` (permissive licences only).
-12. **Log upstream bugs.** When a comparison shows libmwaw, a decoder crate or another tool is
+13. **Log upstream bugs.** When a comparison shows libmwaw, a decoder crate or another tool is
    wrong (not just different), add a row with the sample file and numbers to
    `docs/learnings/upstream-issues.md`. Never file issues yourself; the maintainer decides.

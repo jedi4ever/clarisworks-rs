@@ -26,6 +26,7 @@ pub struct PlacedObject {
     pub offset: (f32, f32),
     /// The zone holding the object's record.
     pub zone_id: u16,
+    /// The object as stored.
     pub object: GraphicObject,
 }
 
@@ -34,8 +35,11 @@ pub struct PlacedObject {
 pub struct PageLayout {
     /// 1-based page number.
     pub number: u16,
+    /// Paper width in points.
     pub width: f32,
+    /// Paper height in points.
     pub height: f32,
+    /// The page's objects, back to front.
     pub objects: Vec<PlacedObject>,
 }
 

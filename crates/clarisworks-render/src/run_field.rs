@@ -16,9 +16,15 @@ pub enum RunField {
     /// The number of pages.
     PageCount,
     /// The page inside the section that AppleWorks starts on 0-based page `first_page`.
-    SectionPage { first_page: i16 },
+    SectionPage {
+        /// The section's first page, 0-based.
+        first_page: i16,
+    },
     /// A footnote mark: note `number` goes to the bottom of this run's page.
-    NoteAnchor { number: usize },
+    NoteAnchor {
+        /// The footnote's number.
+        number: usize,
+    },
 }
 
 impl RunField {

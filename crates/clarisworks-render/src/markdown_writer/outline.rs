@@ -12,9 +12,13 @@ use clarisworks::{Document, DocumentKind, Encoding};
 /// One heading: its text, level (1 = `#`), 0-based page and top in whole points.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HeadingEntry {
+    /// The heading's text.
     pub title: String,
+    /// The heading level, 1 = `#`.
     pub level: u8,
+    /// The 0-based page the heading is on.
     pub page: usize,
+    /// The heading's top edge on its page, in whole points.
     pub top: u32,
 }
 

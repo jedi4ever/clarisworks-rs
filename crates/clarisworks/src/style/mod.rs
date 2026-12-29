@@ -11,6 +11,7 @@ mod gradient;
 mod gradient_defaults;
 mod graph_style;
 mod list_label;
+mod margins;
 mod page_setup;
 mod paragraph_run;
 mod print_info;

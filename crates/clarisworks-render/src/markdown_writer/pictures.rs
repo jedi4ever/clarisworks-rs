@@ -15,6 +15,8 @@ use crate::model::{Rect, RgbaImage};
 use clarisworks::{Document, ObjectKind, PictureKind};
 use std::collections::HashSet;
 
+pub use super::destination::link_destination;
+
 /// How deep nested groups are followed (cycles in corrupt files end here too).
 const MAX_DEPTH: usize = 8;
 
@@ -72,10 +74,12 @@ pub struct Media<'a> {
     doc: &'a Document,
     mode: &'a MediaMode,
     shown: HashSet<usize>,
+    /// What could not be written (pictures that could not be decoded).
     pub warnings: Vec<String>,
 }
 
 impl<'a> Media<'a> {
+    /// Writes the media of `doc` as `mode` says.
     #[must_use]
     pub fn new(doc: &'a Document, mode: &'a MediaMode) -> Self {
         Media {
@@ -169,29 +173,6 @@ fn link_or_placeholder(label: &str, file: Option<&Option<String>>, is_image: boo
     } else {
         format!("[{label}]({destination})")
     }
-}
-
-/// A link destination: `%` written `%25` (browsers decode it), then as is when plain, else
-/// in `<…>` with `<`, `>` and `\` escaped.
-#[must_use]
-pub fn link_destination(file: &str) -> String {
-    let file = file.replace('%', "%25");
-    let plain = !file.is_empty()
-        && file
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || "-_./~%+".contains(c));
-    if plain {
-        return file;
-    }
-    let mut out = String::from("<");
-    for c in file.chars() {
-        if matches!(c, '<' | '>' | '\\') {
-            out.push('\\');
-        }
-        out.push(if c == '\n' || c == '\r' { ' ' } else { c });
-    }
-    out.push('>');
-    out
 }
 
 #[cfg(test)]

@@ -18,10 +18,13 @@ const MAX_DIGITS: usize = 9;
 /// How a list item is marked.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ListMarker {
+    /// An unordered item (`-`).
     Bullet,
     /// A number and its delimiter (`.` or `)`).
     Ordered {
+        /// The item's number.
         number: u32,
+        /// The delimiter after the number.
         delimiter: char,
     },
 }

@@ -4,9 +4,13 @@ use crate::style::FontFamily;
 
 /// One bundled font file and the style it covers.
 pub struct BundledFont {
+    /// The family this file draws.
     pub family: FontFamily,
+    /// Whether this file is the bold face.
     pub bold: bool,
+    /// Whether this file is the italic face.
     pub italic: bool,
+    /// The TrueType file's bytes.
     pub data: &'static [u8],
 }
 

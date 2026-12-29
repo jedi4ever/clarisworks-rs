@@ -12,7 +12,9 @@ pub const PATTERN_TILE: f32 = 8.0;
 pub struct PatternFill {
     /// Rows from the top; bit 7 is the left pixel; a set bit paints `foreground`.
     pub rows: [u8; 8],
+    /// Colour of the set bits.
     pub foreground: Rgb,
+    /// Colour of the clear bits.
     pub background: Rgb,
 }
 
@@ -44,6 +46,7 @@ impl PatternFill {
 pub struct Rotation {
     /// Degrees counter-clockwise on the page, as AppleWorks stores them.
     pub degrees: f32,
+    /// The centre of rotation, in page points.
     pub centre: (f32, f32),
 }
 

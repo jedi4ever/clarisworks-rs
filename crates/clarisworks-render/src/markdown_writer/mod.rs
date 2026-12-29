@@ -17,6 +17,7 @@
 //! ```
 
 mod blocks;
+mod destination;
 pub mod escape;
 mod front_matter;
 pub mod headings;
@@ -51,6 +52,7 @@ pub struct MarkdownOptions {
     pub headers: bool,
     /// YAML front matter at the top.
     pub front_matter: Option<FrontMatter>,
+    /// How pictures are written (placeholders by default).
     pub media: MediaMode,
 }
 
@@ -69,7 +71,9 @@ impl Default for MarkdownOptions {
 /// The Markdown text and what could not be shown faithfully.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct MarkdownDocument {
+    /// The Markdown text.
     pub text: String,
+    /// What could not be shown faithfully (e.g. pictures that could not be decoded).
     pub warnings: Vec<String>,
 }
 

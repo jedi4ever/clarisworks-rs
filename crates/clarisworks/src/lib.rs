@@ -1,13 +1,49 @@
-//! Parser for ClarisWorks and AppleWorks (Mac/Windows) `.cwk` documents.
+//! Parser for ClarisWorks and AppleWorks (Mac/Windows) `.cwk` documents, generations 1 to 6.
 //!
-//! The format was never published; the layout used here comes from the
-//! sources listed in `docs/learnings/prior-art.md`, mainly libmwaw.
+//! The format was never published; the layout used here comes from the sources listed in
+//! `docs/learnings/prior-art.md`, mainly libmwaw, and is described in `docs/format/`. The
+//! developer guide is `docs/library.md`; to lay documents out on pages or write PDF, HTML or
+//! Markdown, use the `clarisworks-render` crate on top of this one.
 //!
-//! ```no_run
-//! let bytes = std::fs::read("letter.cwk").unwrap();
-//! let doc = clarisworks::parse(&bytes).unwrap();
-//! println!("{}", doc.plain_text(clarisworks::Encoding::MacRoman));
+//! # Use
+//!
+//! Hand the file's bytes to [`parse_with`] with [`Limits::default`] (the caps for untrusted
+//! input; [`parse`] applies none), then read the [`Document`]: its [`Header`] (generation and
+//! [`DocumentKind`]), [`TextFrame`]s with their [`CharRun`]s and rulers, [`Spreadsheet`]s and
+//! [`Database`]s, [`Picture`]s, [`GraphicsZone`]s, [`Mark`]s and the [`DocumentSummary`].
+//! Text is stored as bytes in an encoding the file does not name: pick an [`Encoding`] or
+//! let [`Document::detect_encoding`] guess.
+//!
 //! ```
+//! use clarisworks::{parse_with, DocumentKind, Limits};
+//!
+//! let bytes = include_bytes!("../tests/fixtures/hello.cwk");
+//! let doc = parse_with(bytes, &Limits::default()).expect("a ClarisWorks file");
+//! assert_eq!(doc.header.kind, DocumentKind::WordProcessing);
+//!
+//! let text = doc.plain_text(doc.detect_encoding());
+//! assert!(text.starts_with("Hello from ClarisWorks."));
+//! ```
+//!
+//! [`probe`] tells a ClarisWorks file from anything else after reading at most 279 bytes, and
+//! [`parse_header`] reads only the header:
+//!
+//! ```
+//! let bytes = include_bytes!("../tests/fixtures/hello.cwk");
+//! assert!(clarisworks::probe(bytes));
+//! let header = clarisworks::parse_header(bytes).unwrap();
+//! assert_eq!(header.generation, clarisworks::Generation::AppleWorks6);
+//! assert!(!clarisworks::probe(b"%PDF-1.7"));
+//! ```
+//!
+//! # Safety
+//!
+//! Input is treated as hostile: no `unsafe` code (`unsafe_code = "forbid"`), every read is
+//! bounds-checked and returns `None` past the end, structures that do not validate are
+//! skipped rather than guessed, and [`Limits`] caps the input size (512 MiB by default) and
+//! the number of structures kept. The parser is fuzzed (`docs/fuzzing.md`).
+
+#![warn(missing_docs)]
 
 mod bitmap;
 mod bounded_parse;
