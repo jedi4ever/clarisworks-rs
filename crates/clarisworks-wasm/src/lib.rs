@@ -54,3 +54,16 @@ pub fn render_pdf(bytes: &[u8], encoding: &str) -> Result<Vec<u8>, JsError> {
 pub fn render_html(bytes: &[u8], encoding: &str) -> Result<String, JsError> {
     convert::to_html(bytes, encoding).map_err(|e| JsError::new(&e))
 }
+
+/// The document as Markdown (CommonMark + GFM tables and footnotes, in reading order;
+/// ADR 0026): a string, with `\[picture N\]` placeholders for pictures. `encoding` as for
+/// [`plain_text`]; cargo feature `pdf` (the writer lives in `clarisworks-pdf`).
+///
+/// # Errors
+///
+/// Throws for an unknown encoding name or a file that is not ClarisWorks.
+#[cfg(feature = "pdf")]
+#[wasm_bindgen(js_name = renderMarkdown)]
+pub fn render_markdown(bytes: &[u8], encoding: &str) -> Result<String, JsError> {
+    convert::to_markdown(bytes, encoding).map_err(|e| JsError::new(&e))
+}

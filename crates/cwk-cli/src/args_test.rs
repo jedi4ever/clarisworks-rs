@@ -89,3 +89,27 @@ fn parses_html_with_an_optional_output_file() {
     let custom = parse(&strings(&["html", "--out", "x.html", "a.cwk"])).unwrap();
     assert_eq!(custom.out_file.as_deref(), Some("x.html"));
 }
+
+#[test]
+fn parses_markdown_options() {
+    let command = parse(&strings(&[
+        "md",
+        "--out",
+        "out/",
+        "--images",
+        "pics",
+        "--no-heading-guess",
+        "--front-matter",
+        "a.cwk",
+    ]))
+    .unwrap();
+    assert_eq!(command.action, Action::Markdown);
+    assert_eq!(command.out_file.as_deref(), Some("out/"));
+    assert_eq!(command.md.images.as_deref(), Some("pics"));
+    assert!(command.md.no_heading_guess && command.md.front_matter && !command.md.embed);
+    assert_eq!(
+        parse(&strings(&["markdown", "a.cwk"])).unwrap().action,
+        Action::Markdown
+    );
+    assert!(parse(&strings(&["md", "--images"])).is_err());
+}

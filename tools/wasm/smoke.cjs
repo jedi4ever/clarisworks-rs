@@ -16,4 +16,5 @@ assert.throws(() => cwk.parseToJson(new Uint8Array([1, 2, 3])), /truncated/);
 const pdf = cwk.renderPdf(header, "mac-roman");
 assert.ok(pdf instanceof Uint8Array);
 assert.strictEqual(new TextDecoder().decode(pdf.subarray(0, 5)), "%PDF-");
+assert.strictEqual(cwk.renderMarkdown(header, "auto"), "");
 console.log("wasm smoke test passed");
