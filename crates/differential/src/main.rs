@@ -3,12 +3,16 @@
 //! Runs the parser over every corpus file and compares it with libmwaw:
 //! plain text against `corpus/oracle/` (`reports/differential.md`) and
 //! pictures against `corpus/oracle-images/` (`reports/images.md`). Fails
-//! when results fall behind the committed baselines in `reports/`.
+//! when results fall behind the committed baselines in `reports/`. Page
+//! size and margins are compared with `corpus/oracle-pages/` when it exists
+//! (`reports/pages.md`).
 
 mod compare;
 mod corpus;
 mod images;
 mod images_report;
+mod pages;
+mod pages_report;
 mod report;
 
 use std::path::{Path, PathBuf};
@@ -16,6 +20,7 @@ use std::process::ExitCode;
 
 const TEXT_BASELINE: &str = "reports/differential-baseline.txt";
 const MISSED_PICTURES_BASELINE: &str = "reports/images-baseline.txt";
+const PAGES_BASELINE: &str = "reports/pages-baseline.txt";
 
 fn main() -> ExitCode {
     let root = PathBuf::from(std::env::args().nth(1).unwrap_or_else(|| "corpus".into()));
@@ -36,7 +41,8 @@ fn run(root: &Path) -> Result<bool, String> {
     write_report("reports/differential.md", &report::markdown(&text, &text_results))?;
     println!("{}", text.one_line());
 
-    let image_results = images::compare_all(root, &corpus::file_names(root)?);
+    let names = corpus::file_names(root)?;
+    let image_results = images::compare_all(root, &names);
     let pictures = images_report::ImageSummary::of(&image_results);
     write_report(
         "reports/images.md",
@@ -44,7 +50,7 @@ fn run(root: &Path) -> Result<bool, String> {
     )?;
     println!("{}", pictures.one_line());
 
-    let mut ok = true;
+    let mut ok = check_pages(root, &names)?;
     if let Some(min) = read_baseline(TEXT_BASELINE).filter(|min| text.matching < *min) {
         eprintln!(
             "regression: {} files match libmwaw's text, baseline is {min}",
@@ -60,6 +66,26 @@ fn run(root: &Path) -> Result<bool, String> {
         ok = false;
     }
     Ok(ok)
+}
+
+/// Writes the page report; `Ok(false)` when below its baseline. Skipped
+/// (true) when the corpus has no page oracle.
+fn check_pages(root: &Path, names: &[String]) -> Result<bool, String> {
+    let Some(results) = pages::compare_all(root, names) else {
+        println!("pages: no corpus/oracle-pages (run make page-oracle), skipped");
+        return Ok(true);
+    };
+    let summary = pages_report::PageSummary::of(&results);
+    write_report("reports/pages.md", &pages_report::markdown(&summary, &results))?;
+    println!("{}", summary.one_line());
+    if let Some(min) = read_baseline(PAGES_BASELINE).filter(|min| summary.matching < *min) {
+        eprintln!(
+            "regression: {} files match libmwaw's pages, baseline is {min}",
+            summary.matching
+        );
+        return Ok(false);
+    }
+    Ok(true)
 }
 
 fn write_report(path: &str, content: &str) -> Result<(), String> {
