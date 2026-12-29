@@ -10,7 +10,7 @@
 //! 3. word processing: the body (zone 1) if not sent yet;
 //! 4. every text zone not reached yet, in id order.
 
-use crate::layout::header_footer::{first_span_header_footer, typed_header_footer};
+use crate::layout::header_footer::{first_span_header_footer, title_page_header_footer, typed_header_footer};
 use crate::layout::pages::{page_count, page_height_for, page_of};
 use crate::layout::picture_rules::{
     group_as_picture, object_as_picture, text_as_picture, zones_to_send, Sendable, MAX_NESTING,
@@ -179,7 +179,7 @@ pub fn text_reading_order(doc: &Document) -> Vec<TextPiece> {
         }
     }
     if word_processing {
-        sender.emit(MAIN_ZONE);
+        sender.send_body_after_title_page(&title_page_header_footer(&graph));
     }
     let rest: Vec<u16> = graph.texts.keys().copied().collect();
     for id in rest {

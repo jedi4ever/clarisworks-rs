@@ -30,7 +30,9 @@ so the second span, and the header and footer text with it, starts at the first 
 (0x0b) of the body; libmwaw counts pages by 0x0b and 0x01 (`ClarisWksText::numPages`), and
 with more pages from other zones but no page break in the body, the text comes after the body.
 Without a title page it comes first. Private test set: all 47 word-processing files whose text
-"differs" from libmwaw have a title-page section with a header or footer; for 36 of them the
-oracle's header text sits within 0–8 characters of the first 0x0b of the body (footnote and
-field text explains the rest), 3 have no page break and get it at the end. Plain text here
-prints no headers or footers yet; feat/graphics prints them, but not at this position.
+"differed" from libmwaw had a title-page section with a header or footer, the oracle's header
+text sitting at the body's first 0x0b. `layout/header_footer.rs`
+(`title_page_header_footer`, `Sender::send_body_after_title_page`) now sends those zones
+there (no page break: after the body, as before); 39 of the 40 left became exact matches. One
+file still gets the header text at the end in libmwaw although its body has a page break (not
+explained yet).

@@ -104,3 +104,5 @@
   the PDF renderer instead of turning black (`clarisworks_pdf::pict::decode_pict`).
 - `Document::inline_pictures(zone_id)`: the pictures an inline graphic token shows; the PDF
   reading order draws them at their paragraph, not after the body.
+- Plain text: after a title page, header and footer text comes at the body's first page break,
+  as in libmwaw's text output (private set: 1366 of 1367 files now match libmwaw's text).
