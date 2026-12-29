@@ -53,9 +53,9 @@ pub fn build_pages_with(doc: &Document, encoding: Encoding, measure: &dyn TextMe
     let mut placed = hooks::placed_items(doc, encoding, &geometry, measure);
     let mut flowed = flow_blocks(reading_order(doc, encoding).blocks, measure, &mut cursor);
     // A body laid out in its frames (AppleWorks 6 columns): what still flows (pictures,
-    // notes) starts after the pages those frames fill.
+    // notes) starts after the pages its text fills (none for an empty body).
     let after_frames = if doc.main_text_frame().is_some() && hooks::body_frames(doc).is_empty() {
-        placed.iter().map(|p| p.page + 1).max().unwrap_or(0)
+        frames::body_chain_pages(doc, encoding, geometry.content, measure)
     } else {
         0
     };

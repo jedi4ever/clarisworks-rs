@@ -35,6 +35,23 @@ pub fn flow_through_frames(
     items
 }
 
+/// Pages (counted from the first) up to the last one holding visible text.
+#[must_use]
+pub fn pages_with_text(items: &[PlacedItem]) -> usize {
+    items
+        .iter()
+        .filter(|item| match &item.item {
+            RenderItem::TextBlock(block) => block
+                .lines
+                .iter()
+                .any(|line| line.segments.iter().any(|s| !s.text.trim().is_empty())),
+            _ => false,
+        })
+        .map(|item| item.page + 1)
+        .max()
+        .unwrap_or(0)
+}
+
 /// Places paragraphs from `first` into one frame; returns the first one left over.
 /// A frame always takes at least one paragraph, so the flow ends.
 fn fill(

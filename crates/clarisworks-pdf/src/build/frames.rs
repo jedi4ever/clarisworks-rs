@@ -2,7 +2,7 @@
 //! as shapes, text boxes (laid out inside their frame), pictures and painting bitmaps; then
 //! the text of linked frame chains (`linked_frames`), on top. Backs hooks 7–9.
 
-use super::linked_frames::flow_through_frames;
+use super::linked_frames::{flow_through_frames, pages_with_text};
 use super::shapes::{bounds_rect, shape_item};
 use super::{frame_paragraphs, frame_paragraphs_on_page, picture_item, PageNumbers, PlacedItem};
 use crate::layout::{lay_out_block, TextMeasure};
@@ -15,10 +15,9 @@ use std::collections::{BTreeMap, HashSet};
 /// Frames of one text zone: (link index, page, rectangle).
 type Chain = Vec<(u16, usize, Rect)>;
 
-/// Every object the layout places, as render items with their 0-based page. A text zone
-/// shown by one frame is laid out in it (with its page's page numbers); the body and
-/// zones shown by several linked frames flow through them, overflow on new pages in
-/// `content`.
+/// Every object the layout places, as render items with their 0-based page. A lone text
+/// box is laid out in its frame (with page numbers); the body and linked chains flow
+/// through their frames, overflow on new pages in `content`.
 #[must_use]
 pub fn layout_items(
     doc: &Document,
@@ -51,6 +50,26 @@ pub fn layout_items(
         items.extend(flow_through_frames(&paragraphs, &rects, content, measure));
     }
     items
+}
+
+/// Pages (count from the first) that the body's text fills when it flows through its
+/// frames; 0 when the body is not in frames or holds no text.
+#[must_use]
+pub fn body_chain_pages(
+    doc: &Document,
+    encoding: Encoding,
+    content: Rect,
+    measure: &dyn TextMeasure,
+) -> usize {
+    let Some(main) = doc.main_text_frame() else {
+        return 0;
+    };
+    let Some(chain) = chains(doc).remove(&main.zone_id) else {
+        return 0;
+    };
+    let rects: Vec<(usize, Rect)> = chain.iter().map(|&(_, page, rect)| (page, rect)).collect();
+    let paragraphs = frame_paragraphs(doc, main, encoding);
+    pages_with_text(&flow_through_frames(&paragraphs, &rects, content, measure))
 }
 
 /// Text zones the layout shows in frames (their text is not flowed again).
@@ -150,9 +169,8 @@ fn render_item(
 }
 
 /// The box a lone text box's text is laid out in: the frame, a fifth taller (plus 4
-/// points). The bundled Liberation fonts have taller lines than the Mac fonts the frames
-/// were sized for, and a block drops every line that does not fit, so a one-line title in
-/// a tight frame vanished (corpus: "Certificate 4", "Annual Report").
+/// points): Liberation lines run taller than the Mac fonts the frames were sized for
+/// (DEAD-ENDS "Text boxes clipped to their stored height").
 fn text_room(frame: Rect) -> Rect {
     Rect {
         height: frame.height * 1.2 + 4.0,
