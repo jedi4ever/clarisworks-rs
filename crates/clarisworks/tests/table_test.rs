@@ -131,6 +131,28 @@ fn table_documents_render_as_tab_separated_text() {
 }
 
 #[test]
+fn a_column_zone_longer_than_its_markers_is_skipped_by_its_length() {
+    // Corpus: one COLM stores 16 bytes after its group markers (docs/DEAD-ENDS.md).
+    let cells = vec![
+        stored(0, 0, sheet_cell_v5(0, &1i16.to_be_bytes())),
+        stored(1, 0, sheet_cell_v5(0, &2i16.to_be_bytes())),
+    ];
+    let mut bytes = spreadsheet_document(5, &cells);
+    let colm = bytes.windows(4).position(|w| w == b"COLM").unwrap();
+    bytes[colm - 1] += 4;
+    bytes.splice(colm + 12..colm + 12, [0xff; 4]);
+    let ctab = bytes.windows(4).position(|w| w == b"CTAB").unwrap();
+    bytes[ctab - 7] += 4;
+    let doc = parse(&bytes).unwrap();
+    let values: Vec<_> = doc.spreadsheets[0]
+        .cells
+        .iter()
+        .map(|c| c.value.number())
+        .collect();
+    assert_eq!(values, vec![Some(1.0), Some(2.0)]);
+}
+
+#[test]
 fn never_panics_on_truncated_tables() {
     let tokens = [0x16, 0x49, 0x01, 0x14, 0, 0, 0, 0, 0, 3, 0, 0];
     let sheet = spreadsheet_document(

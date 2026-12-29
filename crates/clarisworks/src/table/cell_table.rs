@@ -72,6 +72,8 @@ pub fn parse_cell_table(reader: &ByteReader, tag: usize) -> Option<CellTable> {
 }
 
 /// Reads a `COLM` and its chunks at `at`; returns the offset after them.
+/// The length may exceed the group markers (corpus: one zone with 16 more
+/// bytes); the chunks start after the length, and each must validate.
 /// `bounds` is the table end and the largest row the root declares.
 fn read_column(
     reader: &ByteReader,
@@ -85,7 +87,7 @@ fn read_column(
     let first = u32::try_from(i16_at(reader, at + 8)?).ok()?;
     let last = u32::try_from(i16_at(reader, at + 10)?).ok()?;
     let groups = last.checked_sub(first)? as usize + 1;
-    if reader.slice(at + 4, 4)? != b"COLM" || len != 8 + 4 * groups || at + 4 + len > end {
+    if reader.slice(at + 4, 4)? != b"COLM" || len < 8 + 4 * groups || at + 4 + len > end {
         return None;
     }
     let mut column_slots = Vec::new();
