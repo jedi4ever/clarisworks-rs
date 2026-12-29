@@ -2,6 +2,8 @@
 
 ## 0.1.0 (unreleased)
 
+- Limits: the default file cap is 512 MiB (was 64 MiB); `cwk serve` refused real AppleWorks 6
+  documents with photos (up to ~100 MB).
 - `cwk serve` navigation: a folder sidebar on the file page (current file highlighted), path
   breadcrumbs, a sticky bar with tabs, previous/next (keeping the tab and search) and the
   positions "n / N in folder" and in the whole list; tabs with nothing to show (no tables, no

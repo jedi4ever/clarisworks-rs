@@ -14,7 +14,8 @@ use std::fmt;
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct Limits {
-    /// Largest input accepted, in bytes. Default 64 MiB.
+    /// Largest input accepted, in bytes. Default 512 MiB: AppleWorks 6 documents with
+    /// embedded photos reach about 100 MB, and every read is bounded by the file itself.
     pub max_file_bytes: usize,
     /// Most text frames kept. Default 4096.
     pub max_text_frames: usize,
@@ -32,7 +33,7 @@ pub struct Limits {
 impl Default for Limits {
     fn default() -> Self {
         Limits {
-            max_file_bytes: 64 << 20,
+            max_file_bytes: 512 << 20,
             max_text_frames: 4096,
             max_text_bytes: 16 << 20,
             max_pictures: 4096,

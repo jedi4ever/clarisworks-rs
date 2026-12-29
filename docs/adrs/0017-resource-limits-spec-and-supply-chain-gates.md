@@ -21,7 +21,7 @@ A study of other parsers (`docs/learnings/other-repos.md`) found three gaps.
 
 ## Decision
 
-- `clarisworks::Limits` (`non_exhaustive`, defaults: 64 MiB file, 4,096 text frames, 16 MiB of
+- `clarisworks::Limits` (`non_exhaustive`, defaults: 512 MiB file (raised from 64 MiB: real AppleWorks 6 files with photos reach ~100 MB), 4,096 text frames, 16 MiB of
   text in total, 4,096 pictures; `Limits::unlimited()`) and `parse_with(bytes, &limits)`, which
   returns the same `Document` as `parse` within the caps and `LimitedParseError::Limit` as soon
   as one is passed. `probe(bytes)` answers "is this ours" from the header alone. `parse` stays

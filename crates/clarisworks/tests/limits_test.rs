@@ -42,6 +42,12 @@ fn refuses_files_larger_than_the_file_limit() {
 }
 
 #[test]
+fn default_file_limit_admits_photo_heavy_documents() {
+    // AppleWorks 6 documents with embedded photos reach about 100 MB.
+    assert!(Limits::default().max_file_bytes >= 256 << 20);
+}
+
+#[test]
 fn stops_at_the_text_frame_limit() {
     let mut limits = Limits::default();
     limits.max_text_frames = 2;
