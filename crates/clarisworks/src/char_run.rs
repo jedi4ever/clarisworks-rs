@@ -1,6 +1,7 @@
 //! Character runs: where a font, face and size change inside a text frame.
 
 use crate::byte_reader::ByteReader;
+use crate::style::{palette_color, Rgb};
 use crate::Generation;
 use serde::Serialize;
 
@@ -45,6 +46,8 @@ pub struct CharRun {
     pub face: Face,
     /// Size in points.
     pub size: u8,
+    /// From the colour index byte and the default palette (`style::colors`).
+    pub color: Option<Rgb>,
 }
 
 /// Bytes per run entry for each generation.
@@ -71,6 +74,7 @@ pub fn parse_runs(body: &[u8], generation: Generation) -> Option<Vec<CharRun>> {
             font_id: reader.u16_at(offset + 4)?,
             face: Face(reader.u16_at(offset + 6)?),
             size: reader.u8_at(offset + 8)?,
+            color: palette_color(generation, reader.u8_at(offset + 9)?),
         };
         if runs.last().is_some_and(|prev| run.start < prev.start) {
             return None;

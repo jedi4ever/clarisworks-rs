@@ -18,6 +18,7 @@ mod frame_position;
 mod header;
 mod picture;
 mod plain_text;
+mod style;
 mod text_blocks;
 mod text_frame;
 
@@ -28,4 +29,8 @@ pub use error::ParseError;
 pub use frame_position::FramePosition;
 pub use header::{parse_header, DocumentKind, Generation, Header};
 pub use picture::{Frame, Picture, PictureKind};
+pub use style::{
+    font_encoding, mac_font_name, palette_color, Alignment, FontEncoding, FontName, LineSpacing, Margins,
+    PageSetup, ParagraphRun, PrintRecord, Rgb, Ruler, StyleDef, StyleName, StyleSheet, TabAlignment, TabStop,
+};
 pub use text_frame::TextFrame;

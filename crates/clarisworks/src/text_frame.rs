@@ -3,6 +3,7 @@
 
 use crate::byte_reader::ByteReader;
 use crate::char_run::{parse_runs, CharRun};
+use crate::style::{parse_paragraph_runs, ParagraphRun};
 use crate::text_blocks::{parse_descriptors, read_blocks};
 use crate::{FramePosition, Generation};
 use serde::Serialize;
@@ -17,6 +18,8 @@ pub struct TextFrame {
     /// Raw text bytes in the document's (unstored) encoding, final NUL removed.
     pub text: Vec<u8>,
     pub runs: Vec<CharRun>,
+    /// Paragraph runs; empty when the block does not validate.
+    pub paragraphs: Vec<ParagraphRun>,
 }
 
 /// Field offsets inside a DSET zone, counted from its tag.
@@ -65,6 +68,7 @@ pub fn parse_text_frame(reader: &ByteReader, offset: usize, generation: Generati
         position: FramePosition::from_text_type(reader.u8_at(at(field::TEXT_TYPE)?)?, zone_id),
         text,
         runs,
+        paragraphs: parse_paragraph_runs(blocks[0].body, generation).unwrap_or_default(),
     })
 }
 
