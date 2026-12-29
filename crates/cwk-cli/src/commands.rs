@@ -2,6 +2,7 @@
 
 use crate::args::{Action, Command};
 use crate::bitmap_export::{describe_bitmap, describe_postscript, export_bitmaps};
+use crate::html_export::export_html;
 use crate::image_export::{export, file_stem};
 use crate::pdf_export::export_pdf;
 use crate::table_export::tables;
@@ -20,10 +21,12 @@ pub fn run(command: &Command) -> Result<String, String> {
         Action::Svg => svg(&doc, command)?,
         Action::Table => tables(&doc, command)?,
         Action::Pdf => export_pdf(&doc, command)?,
+        Action::Html => export_html(&doc, command)?,
     })
 }
 
-fn info(doc: &Document) -> String {
+/// The `cwk info` report.
+pub fn info(doc: &Document) -> String {
     let mut out = format!(
         "generation: {:?} (byte {})\nkind: {:?}\ntext frames: {}\n",
         doc.header.generation,
@@ -161,7 +164,8 @@ fn svg(doc: &Document, command: &Command) -> Result<String, String> {
     Ok(out)
 }
 
-fn json(doc: &Document) -> Result<String, String> {
+/// The `cwk json` output.
+pub fn json(doc: &Document) -> Result<String, String> {
     serde_json::to_string_pretty(doc)
         .map(|s| s + "\n")
         .map_err(|e| e.to_string())

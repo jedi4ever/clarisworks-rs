@@ -1,0 +1,27 @@
+//! `cwk html`: renders the document as one self-contained HTML page per document, from the
+//! same layout as `cwk pdf` (ADR 0018).
+
+use crate::args::Command;
+use crate::image_export::file_stem;
+use clarisworks::Document;
+use std::path::{Path, PathBuf};
+
+/// Renders `doc` and writes it to `--out` or `<stem>.html`; returns the message to print.
+pub fn export_html(doc: &Document, command: &Command) -> Result<String, String> {
+    let encoding = command.encoding.resolve(doc);
+    let pages = clarisworks_pdf::build_pages(doc, encoding).map_err(|e| e.to_string())?;
+    let stem = file_stem(Path::new(&command.path));
+    let html = clarisworks_pdf::write_html_titled(&pages, &stem);
+    let out = command
+        .out_file
+        .as_ref()
+        .map_or_else(|| PathBuf::from(format!("{stem}.html")), PathBuf::from);
+    std::fs::write(&out, &html).map_err(|e| format!("{}: {e}", out.display()))?;
+    let plural = if pages.len() == 1 { "" } else { "s" };
+    Ok(format!(
+        "wrote {} ({} page{plural}, {} bytes)\n",
+        out.display(),
+        pages.len(),
+        html.len()
+    ))
+}

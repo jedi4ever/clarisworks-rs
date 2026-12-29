@@ -5,7 +5,8 @@
 //! 1. [`build_pages`]: [`clarisworks::Document`] to [`RenderPage`]s of absolutely placed
 //!    items (text already broken into lines, pictures decoded). The data the parser does not
 //!    provide yet enters through the functions in [`build::hooks`].
-//! 2. [`write_pdf`]: pages to PDF bytes (krilla; bundled Liberation fonts, subset).
+//! 2. [`write_pdf`]: pages to PDF bytes (krilla; bundled Liberation fonts, subset), or
+//!    [`write_html`]: the same pages as one self-contained HTML document (ADR 0018).
 //!
 //! ```no_run
 //! let bytes = std::fs::read("letter.cwk").unwrap();
@@ -17,12 +18,14 @@
 pub mod build;
 mod error;
 pub mod fonts;
+mod html_writer;
 pub mod layout;
 pub mod model;
 mod pdf_writer;
 pub mod style;
 
 pub use error::RenderError;
+pub use html_writer::{write_html, write_html_titled, HTML_CONTENT_SECURITY_POLICY};
 pub use model::{RenderItem, RenderPage};
 
 use clarisworks::{Document, Encoding};
@@ -57,4 +60,14 @@ pub fn write_pdf(pages: &[RenderPage]) -> Result<Vec<u8>, RenderError> {
 /// As [`build_pages`] and [`write_pdf`].
 pub fn render_pdf(doc: &Document, encoding: Encoding) -> Result<Vec<u8>, RenderError> {
     write_pdf(&build_pages(doc, encoding)?)
+}
+
+/// Lays out `doc` and writes it as one self-contained HTML document (see [`write_html`]):
+/// the same pages as [`render_pdf`], with real, selectable text.
+///
+/// # Errors
+///
+/// As [`build_pages`].
+pub fn render_html(doc: &Document, encoding: Encoding) -> Result<String, RenderError> {
+    Ok(write_html(&build_pages(doc, encoding)?))
 }

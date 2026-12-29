@@ -1,7 +1,8 @@
 # PDF rendering
 
 `clarisworks-pdf` turns a parsed `Document` into PDF without any external program
-(decision and library choice: [ADR 0016](../adrs/0016-pdf-rendering.md)).
+(decision and library choice: [ADR 0016](../adrs/0016-pdf-rendering.md)), and into one
+self-contained HTML page from the same layout ([ADR 0018](../adrs/0018-html-as-a-second-writer.md)).
 
 ## Pipeline
 
@@ -15,6 +16,7 @@ Document ─> hooks::table_items ─> the document's own table, from page 0 (spr
                  Vec<RenderPage { size, items: Vec<RenderItem> }>
                                   ▼
                  pdf_writer (krilla): glyph runs, images, paths ─> PDF bytes
+                 html_writer: spans, PNG data: URIs, inline SVG  ─> HTML string
 ```
 
 | Module | Responsibility |
@@ -38,6 +40,7 @@ Document ─> hooks::table_items ─> the document's own table, from page 0 (spr
 | `layout/place` | `lay_out_block`: text inside a fixed box (frames, headers, cells), clipped |
 | `fonts` | bundled Liberation fonts, Mac font-name mapping, `FontSet` measuring via `skrifa` |
 | `pdf_writer` | draws the model with krilla; knows nothing about ClarisWorks |
+| `html_writer` | writes the model as HTML (`write_html`); knows nothing about ClarisWorks |
 
 Without data: US Letter (612 × 792 pt), 72 pt margins, serif 12 pt black, left-aligned, tab
 stops every 36 pt, header box in the top margin's lower half, footer box below the body.
@@ -90,6 +93,28 @@ flows (text boxes the graphics layout does not place yet) follows on the next pa
 - Empty trailing rows and columns are dropped. Columns that do not fit continue on further
   pages: each band of columns is printed down all rows before the next band.
 
+## HTML writer
+
+Both writers read only `Vec<RenderPage>`, so a wired hook shows up in both. Entry points:
+`write_html(&[RenderPage]) -> String`, `write_html_titled(&[RenderPage], &str)`,
+`render_html(&Document, Encoding) -> Result<String, RenderError>` and
+`HTML_CONTENT_SECURITY_POLICY`. Used by `cwk html`, WASM `renderHtml` and the document tab of
+`cwk serve` (which calls `render_html` in-process and sends the policy as a header).
+
+| Model | HTML |
+|---|---|
+| `RenderPage` | `<section class="page">`, `width`/`height` in `pt`, white, shadow, 16 pt gap |
+| `TextSegment` | `<span class="t serif\|sans\|mono [b] [i]">` at `left: x`, `top: baseline - size`, `font-size`, `color`, `text-decoration`; baseline exact through `line-height: 0` and a `1em` `::after` strut |
+| `ImageItem` | `<img>` with a PNG `data:` URI, scaled into its rect |
+| `ShapeItem` | SVG `rect` (`rx` for round rects), `ellipse`, `line`, `polyline`, `polygon`; consecutive shapes share one page-sized `<svg>` |
+| `TableItem` | `<div class="tbl">`: SVG grid path, then one `<div class="cell">` of spans per cell |
+
+Font stacks: `"Liberation Serif", "Times New Roman", Tinos, Times, serif` (sans: Arial,
+Arimo, Helvetica; mono: Courier New, Cousine, Courier); Liberation is metric-compatible with
+the second name, so widths match the PDF where either is installed. Text, title and numbers
+are escaped or formatted by the writer; the page has no script and no external URL, and its
+`<meta http-equiv="Content-Security-Policy">` allows only `data:` images and inline styles.
+
 ## Fonts
 
 | Mac / Windows name contains | Family | Bundled file |
@@ -135,3 +160,11 @@ as Mac Roman (the per-run `font_encoding_hint` is not used yet).
   right-tab footers (`Page 1`), merge fields and footnote marks match; spreadsheets and
   databases print as grids. Painting bitmaps were checked by forcing three drawings to the
   painting kind: the images `pdfimages` extracts equal `cwk images` pixel for pixel.
+- HTML (`html_writer` unit tests: escaping, numbers, segment placement, shapes, grids, PNG
+  and base64; `tests/html_test.rs`: every segment of a synthetic letter at its place, hostile
+  text, CJK as text, every truncation length). Corpus (manual, 2026-12-29): 349 of 349 files
+  through `cwk html` (1 805 pages, no `<script` anywhere); first pages of 12 varied files
+  (AppleWorks 6 novel and form, drawings, letters with pictures, spreadsheets, databases,
+  Japanese, ClarisWorks 1) screenshotted in Chromium next to `pdftoppm` renders of the PDF:
+  same text positions, line breaks, pictures and shapes. The CJK file shows real text in HTML
+  where the PDF has boxes.

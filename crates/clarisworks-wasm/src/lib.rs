@@ -40,3 +40,17 @@ pub fn plain_text(bytes: &[u8], encoding: &str) -> Result<String, JsError> {
 pub fn render_pdf(bytes: &[u8], encoding: &str) -> Result<Vec<u8>, JsError> {
     convert::to_pdf(bytes, encoding).map_err(|e| JsError::new(&e))
 }
+
+/// The document rendered as one self-contained HTML document (a string; same layout as
+/// [`render_pdf`], real selectable text, pictures as `data:` URIs, no script). Show it in an
+/// `<iframe sandbox srcdoc>` or a blob URL. `encoding` as for [`plain_text`]; cargo
+/// feature `pdf` (ADR 0018).
+///
+/// # Errors
+///
+/// Throws for an unknown encoding name or a file that is not ClarisWorks.
+#[cfg(feature = "pdf")]
+#[wasm_bindgen(js_name = renderHtml)]
+pub fn render_html(bytes: &[u8], encoding: &str) -> Result<String, JsError> {
+    convert::to_html(bytes, encoding).map_err(|e| JsError::new(&e))
+}

@@ -34,6 +34,8 @@ and byte experiments, and every step is checked against libmwaw's output on 349 
 | Fuzzing: cargo-fuzz target + stable mutation test | done |
 | Spreadsheets and databases: cells, formulas, saved results, fields, records, CSV export | done |
 | PDF rendering (`cwk pdf`, `renderPdf`): body text, headers/footers with page numbers, pictures, page setup, fonts, colours, rulers, footnote marks, merge fields; spreadsheet/database documents as tables; paintings; placed frames, shapes and paint frames from the graphics layout | done |
+| HTML rendering (`cwk html`, `renderHtml`): the PDF's pages as one self-contained HTML file, real text | done |
+| Web viewer `cwk serve`: browse a folder in a browser (document, info, text, tables, pictures, PDF, JSON), converted in process | done |
 | Charts, spreadsheet cell formats, text wrap around objects, rotated shapes | planned |
 | Page setup, font names (+ encoding hint), colours, paragraph rulers, named styles | done (model; 341/345 page setups match libmwaw) |
 
@@ -56,6 +58,8 @@ cargo build --release -p cwk-cli
 ./target/release/cwk svg --out pages letter.cwk           # one SVG per page
 ./target/release/cwk table budget.cws > budget.csv        # first table as CSV; --out DIR writes all
 ./target/release/cwk pdf --out letter.pdf letter.cwk      # PDF, no external programs needed
+./target/release/cwk html letter.cwk                      # letter.html: same pages, open in a browser
+./target/release/cwk serve --root old-docs --port 8640    # browse a folder at http://127.0.0.1:8640/
 ```
 
 `cwk table` prints the document's own spreadsheet or database as CSV: shown values (formula
@@ -83,6 +87,18 @@ databases print as tables. Text boxes and drawings are not placed yet
 (see [docs/specs/pdf-rendering.md](docs/specs/pdf-rendering.md)). Characters outside the
 fonts (CJK) are drawn as boxes.
 
+`cwk html [--out FILE] [--encoding ...]` writes the same pages as one self-contained
+`<name>.html`: fixed-size page boxes with real, selectable text, pictures inline as PNG, shapes
+as SVG; no script, no external files, and a Content-Security-Policy that blocks everything else
+([ADR 0018](docs/adrs/0018-html-as-a-second-writer.md)). CJK text stays text here.
+
+`cwk serve` serves a folder to a browser: a searchable folder tree (files without an
+extension are recognised by their header), and per document the tabs document, info, text
+(with an encoding selector), tables, pictures, pdf and json. Conversions run in process with
+the untrusted-input limits and are cached in memory. It binds `127.0.0.1` by default and
+refuses every interface without `--allow-any-host`; there is no login. Options, routes and the
+security rules: [docs/viewer.md](docs/viewer.md).
+
 To extract every picture from a folder of old documents:
 
 ```sh
@@ -105,6 +121,20 @@ WebAssembly: `make wasm`, then `wasm-bindgen --target web` on
 `renderPdf` the module is 7.5 MB (3.3 MB gzipped, mostly fonts); build with
 `--no-default-features` for the 0.26 MB parser-only module.
 
+### On a Mac
+
+Download `cwk-<version>-macos-universal.tar.gz` (Apple Silicon and Intel, macOS 11 or later), then:
+
+```sh
+tar xzf cwk-*-macos-universal.tar.gz && cd cwk-*-macos-universal
+xattr -d com.apple.quarantine cwk   # the binary is ad-hoc signed, not notarised
+./cwk info letter.cwk
+```
+
+To build it on the Mac instead: install rustup and `xcode-select --install`, then
+`cargo build --release -p cwk-cli`. To build the Mac binary from Linux: `make macos`
+(needs Zig and cargo-zigbuild; see [docs/building.md](docs/building.md), ADR 0020).
+
 ## Development
 
 ```sh
@@ -117,8 +147,10 @@ make coverage       # needs scripts/build-libmwaw-debug.sh; writes reports/cover
 make deny           # licences/advisories/sources of dependencies (needs cargo-deny; deny.toml)
 make msrv           # build with the rust-version in Cargo.toml (needs rustup)
 make ksy-check      # docs/format/clarisworks.ksy vs the corpus (needs Java, Kaitai compiler, uv)
+make macos          # universal macOS binary from Linux into target/dist/ (docs/building.md)
+make dist-linux     # static x86_64 Linux (musl) binary into target/dist/
 make pdf-smoke      # renders five corpus files with cwk pdf (checks text with pdftotext)
-python3 tools/viewer/cwk_viewer.py --root DIR --cwk target/release/cwk  # web viewer (docs/viewer.md)
+cargo run -q -p cwk-cli -- serve --root DIR  # web viewer (docs/viewer.md); the Python one in tools/viewer until retired
 ```
 
 Private test files (never in git) can be surveyed with
@@ -152,7 +184,7 @@ agents: [AGENTS.md](AGENTS.md). Decisions: [docs/adrs/](docs/adrs/README.md).
 | `tools/corpus` | fetches the public sample files and libmwaw's text for them |
 | `tools/coverage` | reads libmwaw debug dumps into `reports/coverage.md` |
 | `tools/research` | one-off helpers used while working out the format |
-| `tools/viewer` | web viewer: browse a folder of documents and their `cwk` outputs ([docs/viewer.md](docs/viewer.md)) |
+| `tools/viewer` | earlier Python web viewer, replaced by `cwk serve` and retired once that is deployed ([docs/viewer.md](docs/viewer.md)) |
 | `docs/` | how it works, dead ends, format notes, ADRs, specs, learnings |
 
 ## License

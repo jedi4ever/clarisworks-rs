@@ -1,8 +1,8 @@
 //! Builders for reading-order and layout tests: text zones by position nibble.
 #![allow(dead_code, clippy::cast_possible_truncation)]
 
-use crate::support::tokens::{token_blocks, TokenSpec};
-use crate::support::{text_frame, TextFrameSpec};
+use super::tokens::{token_blocks, TokenSpec};
+use super::{text_frame, TextFrameSpec};
 
 /// Text type nibbles (high nibble of the text-type byte).
 pub const FRAME: u8 = 0x80;

@@ -16,6 +16,13 @@ pub struct WrittenPicture {
 /// ignore; ClarisWorks stores the picture without it.
 const PICT_FILE_HEADER: usize = 512;
 
+/// One picture rendered in memory, before it is written anywhere.
+pub struct RenderedImage {
+    pub file_name: String,
+    pub note: String,
+    pub bytes: Vec<u8>,
+}
+
 pub fn export(
     pictures: &[Picture],
     stem: &str,
@@ -24,7 +31,31 @@ pub fn export(
     include_preview: bool,
 ) -> Result<Vec<WrittenPicture>, String> {
     std::fs::create_dir_all(out_dir).map_err(|e| format!("{}: {e}", out_dir.display()))?;
+    write_all(out_dir, render_pictures(pictures, stem, format, include_preview))
+}
+
+/// Writes rendered images into `out_dir`.
+pub fn write_all(out_dir: &Path, images: Vec<RenderedImage>) -> Result<Vec<WrittenPicture>, String> {
     let mut written = Vec::new();
+    for image in images {
+        let path = out_dir.join(&image.file_name);
+        std::fs::write(path, &image.bytes).map_err(|e| format!("{}: {e}", image.file_name))?;
+        written.push(WrittenPicture {
+            file_name: image.file_name,
+            note: image.note,
+        });
+    }
+    Ok(written)
+}
+
+/// Every picture as PNG (or `.pct` when it cannot be decoded or `format` asks for PICT).
+pub fn render_pictures(
+    pictures: &[Picture],
+    stem: &str,
+    format: ImageFormat,
+    include_preview: bool,
+) -> Vec<RenderedImage> {
+    let mut rendered = Vec::new();
     let mut embedded = 0;
     for picture in pictures {
         if picture.kind == PictureKind::Preview && !include_preview {
@@ -48,10 +79,13 @@ pub fn export(
             None => (pict_file(&picture.data), "pct", describe(picture)),
         };
         let file_name = picture_name(stem, picture.kind, embedded, extension);
-        std::fs::write(out_dir.join(&file_name), bytes).map_err(|e| format!("{file_name}: {e}"))?;
-        written.push(WrittenPicture { file_name, note });
+        rendered.push(RenderedImage {
+            file_name,
+            note,
+            bytes,
+        });
     }
-    Ok(written)
+    rendered
 }
 
 fn describe(picture: &Picture) -> String {

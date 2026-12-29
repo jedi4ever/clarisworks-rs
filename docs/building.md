@@ -1,0 +1,97 @@
+# Building release binaries
+
+`cwk` is pure Rust; every dependency is too. That is what makes the cross-builds below work
+without any platform SDK. Decision and alternatives: [ADR 0020](adrs/0020-macos-builds.md).
+
+## On the machine you use (any OS)
+
+```sh
+cargo build --release -p cwk-cli   # target/release/cwk
+```
+
+On a Mac this needs rustup (`curl https://sh.rustup.rs -sSf | sh`) and Apple's Command Line
+Tools for the linker (`xcode-select --install`); the full Xcode is not needed.
+
+## macOS universal binary from Linux: `make macos`
+
+`scripts/build-macos.sh` runs `cargo zigbuild --release -p cwk-cli --target
+universal2-apple-darwin` and writes:
+
+- `target/dist/cwk-macos-universal`: one Mach-O file with an arm64 and an x86_64 slice,
+  macOS 11 or later (`MACOSX_DEPLOYMENT_TARGET=11.0`, the script's default);
+- `target/dist/cwk-<version>-macos-universal.tar.gz`: the binary as `cwk`, `README.md`,
+  `CHANGELOG.md`, `LICENSE-MIT`, `LICENSE-APACHE` and `LICENSE-OFL-1.1-fonts.txt` (the binary
+  embeds the Liberation fonts, ADR 0016).
+
+`make dist-linux` (`scripts/build-linux-musl.sh`) does the same for a static
+`x86_64-unknown-linux-musl` binary: `target/dist/cwk-linux-x86_64` and its tarball.
+
+Both scripts pass `--remap-path-prefix` (`scripts/release-flags.sh`) so panic messages in the
+binary name `/cargo/...` and `/build/...` instead of the build machine's home directory.
+
+### Tools, pinned
+
+| Tool | Version | Licence | Install |
+|---|---|---|---|
+| rustup targets | `aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-musl` | MIT OR Apache-2.0 | `rustup target add ...` |
+| [cargo-zigbuild](https://github.com/rust-cross/cargo-zigbuild) | 0.25.1 | MIT | `cargo install --locked cargo-zigbuild` |
+| [Zig](https://ziglang.org) | 0.14.1 | MIT | release tarball, below |
+
+Zig is the official tarball, checked against the `shasum` in
+`https://ziglang.org/download/index.json`, unpacked under `~/.local` and linked onto `PATH`:
+
+```sh
+v=0.14.1; t=zig-x86_64-linux-$v
+curl -fLO https://ziglang.org/download/$v/$t.tar.xz
+echo "24aeeec8af16c381934a6cd7d95c807a8cb2cf7df9fa40d359aa884195c4716c  $t.tar.xz" | sha256sum -c
+mkdir -p ~/.local/zig ~/.local/bin && tar -xJf $t.tar.xz -C ~/.local/zig && rm $t.tar.xz
+ln -sf ~/.local/zig/$t/zig ~/.local/bin/zig
+```
+
+Or point the scripts at another Zig with `ZIG=/path/to/zig make macos`.
+
+### Why no Apple SDK is needed
+
+Zig ships text stubs (`.tbd`) for `libSystem`, and no crate in `cargo tree --target
+aarch64-apple-darwin -p cwk-cli` links a framework (no `core-foundation`, `security-framework`,
+`objc`, not even `libc`). rustc 1.95 prints a warning that `xcrun` was not found; it is
+harmless here. The binary records `sdk 15.1` (Zig's stubs) and `minos 11.0`. A future
+dependency that links a framework (CoreFoundation, Security, ...) would break this build; then
+the answer is a feature flag that drops it, or the native CI build below. The Apple SDK must
+not be downloaded from unofficial mirrors (its licence allows use on Apple hardware only).
+
+### Checking the result on Linux
+
+```sh
+file target/dist/cwk-macos-universal          # Mach-O universal binary, x86_64 + arm64
+L=$(rustc --print sysroot)/lib/rustlib/x86_64-unknown-linux-gnu/bin   # rustup component add llvm-tools
+$L/llvm-objdump --macho --arch=arm64 --dylibs-used target/dist/cwk-macos-universal
+$L/llvm-objdump --macho --arch=arm64 --private-headers target/dist/cwk-macos-universal | grep -A4 LC_BUILD_VERSION
+rcodesign print-signature-info target/dist/cwk-macos-universal  # apple-codesign, optional
+```
+
+Expected: only `/usr/lib/libSystem.B.dylib` in both slices; `minos 11.0`; the arm64 slice has
+an `LC_CODE_SIGNATURE` with flags `ADHOC | LINKER_SIGNED` (Zig's linker signs it, as Apple's
+`ld` does). The x86_64 slice is unsigned, which macOS allows on Intel and under Rosetta. The
+binary cannot be run on Linux; that check needs a Mac (or the CI job below).
+
+## On a Mac: installing a downloaded binary
+
+```sh
+tar xzf cwk-0.1.0-macos-universal.tar.gz && cd cwk-0.1.0-macos-universal
+xattr -d com.apple.quarantine cwk   # downloaded files are quarantined; Gatekeeper blocks unsigned tools
+./cwk --help                        # prints the usage
+```
+
+If macOS reports the arm64 binary as damaged after it was modified (stripped, patched), re-sign
+it ad hoc: `codesign --force --sign - cwk`. The binary is not notarised (that needs a paid
+Apple Developer ID); the `xattr` step is what replaces notarisation for a tool you built or
+downloaded yourself.
+
+## CI: `.github/workflows/release.yml`
+
+On a pushed `v*` tag (or by hand) it builds natively on `macos-latest`: runs the unit tests,
+builds both targets, joins them with `lipo`, signs ad hoc, runs `cwk` (prints the usage; also
+under Rosetta when available), and uploads the tarball. An `ubuntu-latest` job does the same for the
+static musl binary. It is tag-triggered only because a private repository pays for Actions
+minutes and macOS minutes count ten times Linux minutes.
