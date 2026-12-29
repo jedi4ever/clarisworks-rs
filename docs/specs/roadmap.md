@@ -11,6 +11,7 @@ version that turned them green.
 | 0.4 | sequential zone walk; graphics groups (`GroupDef`): frame boxes, z-order, page anchoring; place text boxes, headers, footers | "Contained" files become "Match" | planned |
 | 0.5 | spreadsheets (CTAB/COLM/CHNK cells, formulas v1–3) and databases (field directory, records) | CSV equal to libmwaw `mwaw2csv` | planned |
 | 0.1 | pictures: embedded PICT + preview, `cwk images` to PNG/PICT | 142/143 libmwaw pictures found | done |
+| 0.1 | PDF rendering: `clarisworks-pdf`, `cwk pdf`, `renderPdf`; reading-order layer (`FlowDoc`), hooks for page setup, fonts, rulers, frames, tables, bitmaps (ADR 0016) | 349/349 corpus files render and open in poppler | done |
 | 0.6 | drawings to SVG (shapes, polygons, styles), painting bitmaps to PNG, embedded EPS | visual diff against LibreOffice renders | planned |
 | 0.7 | v4–6 formulas, charts, AW6 presentations, encoding detection | test files generated in ClarisWorks 5 (Infinite Mac) | planned |
 
@@ -19,3 +20,8 @@ Supporting work:
 - Generate single-feature test files with the original ClarisWorks 5 (Infinite Mac) to name
   the fields that `reports/coverage.md` lists as unknown.
 - Fuzz the parser (`cargo fuzz`) once the zone walk lands.
+- PDF: wire the hooks in `clarisworks-pdf/src/build/hooks.rs` as 0.2–0.6 land
+  ([pdf-rendering.md](pdf-rendering.md)); footnotes at the page bottom instead of end notes;
+  justified text and right/centre/decimal tabs; an optional CJK font feature.
+- Reuse the reading-order layer (`clarisworks_pdf::build::reading_order`) for HTML/Markdown
+  export; move it into its own crate when a second back end needs it.

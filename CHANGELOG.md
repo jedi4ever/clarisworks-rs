@@ -11,5 +11,10 @@
 - Pictures: embedded PICT and the saved preview (`Document.pictures`); `cwk images` writes
   PNG (via `oxideav-pict`) or the original `.pct`; `cwk info` lists pictures; the differential
   compares pictures with libmwaw's (`reports/images.md`).
+- PDF rendering in pure Rust (`clarisworks-pdf`, ADR 0016): reading-order layer, line
+  breaking, pagination, headers/footers, embedded pictures, bundled Liberation fonts (OFL 1.1)
+  subset into the PDF; `cwk pdf [--out FILE] [--encoding ...]`, WASM `renderPdf(bytes,
+  encoding)` (cargo feature `pdf`), `make pdf-smoke`. Page setup, font names, rulers, frames,
+  tables and bitmaps plug in through `build/hooks.rs`.
 - Linting for every language: clippy pedantic, ruff, shellcheck, pymarkdown; all in `make check`
   and the pre-commit hook.

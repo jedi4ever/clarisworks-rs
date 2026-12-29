@@ -2,6 +2,26 @@
 
 Approaches tried that did not work, with the evidence. Newest first.
 
+## Keeping CJK text searchable through the .notdef glyph in PDF (2026-12-29)
+
+- **Tried:** drawing characters the bundled Liberation fonts lack with glyph 0 (`.notdef`)
+  while passing the original text to krilla, expecting the ToUnicode map to keep them.
+- **Observed:** `lopdf` text extraction of a Shift-JIS test document returned `ok` but not
+  `日本`; the PDF maps the single `.notdef` glyph to no text.
+- **Why:** a ToUnicode map is per glyph, and every missing character shares glyph 0. Making
+  them searchable needs a font that has them (a CJK font, 5–16 MB) or ActualText spans.
+  Recorded in ADR 0016; the test now asserts the current behaviour.
+
+## Comparing PDF first pages with the saved previews pixel by pixel (2026-12-29)
+
+- **Tried:** using the 55 AppleWorks 6 preview thumbnails (`cwk images`) as a visual oracle
+  for `cwk pdf`.
+- **Observed:** the previews are 128 × 128 and show the window, not the page: the 9
+  `alice_NN%` files (saved at different zooms) have 8 different previews; all 13 blank
+  documents share one empty preview.
+- **Why:** a thumbnail of the window at its zoom is no page oracle. Kept for eyeballing text
+  flow only (contact sheet), not as an automated gate.
+
 ## Requiring a matching size word and end opcode for every picture (2026-12-29)
 
 - **Tried:** accepting a PICT only when its size word equals the stored length and it ends

@@ -10,3 +10,4 @@
 | 0006 | [License: MIT OR Apache-2.0](0006-license-mit-or-apache.md) | accepted |
 | 0007 | [Text encoding is chosen by the caller](0007-encoding-chosen-by-caller.md) | accepted |
 | 0008 | [PICT decoding lives in the CLI, using oxideav-pict](0008-pict-decoding-in-the-cli.md) | accepted |
+| 0016 | [PDF rendering: krilla, bundled Liberation fonts (OFL 1.1 exception, 4.2 MB), our own layout model](0016-pdf-rendering.md) | accepted |

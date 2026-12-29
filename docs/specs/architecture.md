@@ -5,8 +5,9 @@
 | Crate | Role | Depends on |
 |---|---|---|
 | `clarisworks` | parser library and model | `encoding_rs`, `serde` |
-| `cwk-cli` | `cwk info|text|json|images` | `clarisworks`, `serde_json`, `oxideav-pict`, `png` |
-| `clarisworks-wasm` | `parseToJson`, `plainText` for browsers | `clarisworks`, `wasm-bindgen` |
+| `clarisworks-pdf` | layout model, line breaking, pagination, PDF writer ([pdf-rendering.md](pdf-rendering.md)) | `clarisworks`, `krilla`, `skrifa`, `oxideav-pict`; bundled Liberation fonts |
+| `cwk-cli` | `cwk info|text|json|images|pdf` | `clarisworks`, `clarisworks-pdf`, `serde_json`, `oxideav-pict`, `png` |
+| `clarisworks-wasm` | `parseToJson`, `plainText`, `renderPdf` (feature `pdf`) for browsers | `clarisworks`, `clarisworks-pdf` (optional), `wasm-bindgen` |
 | `differential` | corpus comparison with libmwaw | `clarisworks` |
 
 ## Library modules
