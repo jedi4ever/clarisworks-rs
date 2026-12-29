@@ -14,6 +14,7 @@ pub fn run(command: &Command) -> Result<String, String> {
         Action::Text => format!("{}\n", doc.plain_text(command.encoding)),
         Action::Json => json(&doc)?,
         Action::Images => images(&doc, command)?,
+        Action::Svg => svg(&doc, command)?,
     })
 }
 
@@ -73,6 +74,17 @@ fn images(doc: &Document, command: &Command) -> Result<String, String> {
             out_dir.join(&picture.file_name).display(),
             picture.note
         );
+    }
+    Ok(out)
+}
+
+fn svg(doc: &Document, command: &Command) -> Result<String, String> {
+    let out_dir = Path::new(&command.out_dir);
+    let stem = file_stem(Path::new(&command.path));
+    let names = crate::svg::write_pages(doc, &stem, out_dir, command.encoding)?;
+    let mut out = String::new();
+    for name in names {
+        let _ = writeln!(out, "wrote {}", out_dir.join(name).display());
     }
     Ok(out)
 }

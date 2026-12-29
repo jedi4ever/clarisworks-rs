@@ -6,7 +6,8 @@ pub const USAGE: &str = "usage:
   cwk info   <file>
   cwk text   [--encoding mac-roman|windows-1252|shift-jis] <file>
   cwk json   <file>
-  cwk images [--out DIR] [--format png|pict] [--no-preview] <file>";
+  cwk images [--out DIR] [--format png|pict] [--no-preview] <file>
+  cwk svg    [--out DIR] [--encoding ...] <file>";
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Action {
@@ -14,6 +15,8 @@ pub enum Action {
     Text,
     Json,
     Images,
+    /// One SVG per page (`--out` directory).
+    Svg,
 }
 
 /// How `cwk images` writes pictures.
@@ -30,7 +33,7 @@ pub struct Command {
     pub action: Action,
     pub encoding: Encoding,
     pub path: String,
-    /// Output directory for `images` (default: the current directory).
+    /// Output directory for `images` and `svg` (default: the current directory).
     pub out_dir: String,
     pub image_format: ImageFormat,
     pub include_preview: bool,
@@ -43,6 +46,7 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
         "text" => Action::Text,
         "json" => Action::Json,
         "images" => Action::Images,
+        "svg" => Action::Svg,
         other => return Err(format!("unknown command '{other}'\n{USAGE}")),
     };
     let mut command = Command {
