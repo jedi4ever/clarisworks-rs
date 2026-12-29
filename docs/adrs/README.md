@@ -29,3 +29,4 @@
 | 0026 | [Markdown as a reading-order writer (`cwk md`, `renderMarkdown`)](0026-markdown-reading-order-writer.md) | accepted |
 | 0027 | [Page fields filled after pagination, footnotes at the page bottom, script runs](0027-page-fields-footnotes-and-script-runs.md) | accepted |
 | 0028 | [Links and bookmarks in every writer; Markdown pictures in place; the markdown tab with pictures](0028-links-bookmarks-and-markdown-pictures.md) | accepted |
+| 0032 | [A static, client-side web viewer: one page, a module worker, the wasm module](0032-static-client-side-web-viewer.md) | accepted |

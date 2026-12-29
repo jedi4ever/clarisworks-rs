@@ -184,6 +184,8 @@ version = "0.1.0"
 dependencies = [
  "clarisworks",
  "clarisworks-pdf",
+ "png",
+ "pulldown-cmark",
  "serde_json",
  "wasm-bindgen",
 ]

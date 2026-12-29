@@ -4,7 +4,8 @@
 what `cwk` makes of it: the document itself, `info`, text, tables, pictures, the PDF and the
 JSON model. Everything is converted inside the `cwk` process (no external programs, no
 Python). It is a reading and debugging aid: every tab shows what went wrong (parse errors,
-PDF warnings, a caught panic) above its content. Decisions: ADR 0019.
+PDF warnings, a caught panic) above its content. Decisions: ADR 0019. For the same tabs
+without a server (the parser as WebAssembly in the browser), see [web-viewer.md](web-viewer.md).
 
 ## Running it
 

@@ -3,3 +3,4 @@
 /vendor-build
 __pycache__/
 *.pyc
+/web/dist
