@@ -10,3 +10,4 @@ Facts gathered while building this, with sources and dates.
 | [other-repos.md](other-repos.md) | ideas from other decoders and Rust parsers, with sources; ranked improvements |
 | [oxideav-pict-bug.md](oxideav-pict-bug.md) | why 7 PICTs do not decode: `fontName` length; upstream issue draft (not filed) |
 | [upstream-issues.md](upstream-issues.md) | bugs found in libmwaw, oxideav-pict, fmptools: evidence and status, to report upstream |
+| [visual-checks.md](visual-checks.md) | saved preview thumbnails vs our renders: method, limits, findings |
