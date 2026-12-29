@@ -15,6 +15,8 @@ mod html;
 mod http;
 mod index_page;
 mod listing;
+mod markdown_bundle;
+mod markdown_preview;
 mod paths;
 mod routes;
 mod routes_markdown;
@@ -24,6 +26,7 @@ mod tabs;
 #[cfg(test)]
 mod test_root;
 mod viewer_frame;
+mod zip;
 
 use conversions::Conversions;
 use listing::Catalogue;

@@ -17,7 +17,7 @@ pub(super) fn letter(text: &[u8]) -> Vec<u8> {
 }
 
 /// A real 4x4 PICT (from the decoder crate's encoder), without the 512-byte file header.
-fn red_pict() -> Vec<u8> {
+pub(super) fn red_pict() -> Vec<u8> {
     let rgba = [255u8, 0, 0, 255].repeat(16);
     let file = oxideav_pict::encode_rgba8(4, 4, &rgba, &oxideav_pict::EncodeOptions::default()).unwrap();
     file[512..].to_vec()

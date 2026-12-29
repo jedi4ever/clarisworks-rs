@@ -4,7 +4,7 @@
 
 use crate::args::{Command, ImageFormat};
 use crate::bitmap_export::render_bitmaps;
-use crate::image_export::{file_stem, render_pictures, write_all};
+use crate::image_export::{file_stem, render_pictures, write_all, RenderedImage};
 use clarisworks::{Document, PictureKind};
 use clarisworks_pdf::markdown_writer::{write_markdown, FrontMatter, MarkdownOptions, MediaLinks, MediaMode};
 use std::path::{Path, PathBuf};
@@ -92,6 +92,22 @@ fn link_prefix(markdown: Option<&Path>, dir: &Path) -> String {
 /// Writes the pictures, bitmaps and EPS as `cwk images` does; returns their links.
 fn write_media(doc: &Document, stem: &str, dir: &Path, prefix: &str) -> Result<MediaLinks, String> {
     std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    let (links, files) = markdown_media(doc, stem, prefix)?;
+    write_all(dir, files)?;
+    Ok(links)
+}
+
+/// The pictures, bitmaps and EPS as `cwk images` renders them (full resolution), and the
+/// Markdown links to them: `prefix` then the file name.
+///
+/// # Errors
+///
+/// A bitmap that cannot be encoded as PNG.
+pub fn markdown_media(
+    doc: &Document,
+    stem: &str,
+    prefix: &str,
+) -> Result<(MediaLinks, Vec<RenderedImage>), String> {
     let pictures = render_pictures(&doc.pictures, stem, ImageFormat::Png, false);
     let mut names = pictures.iter().map(|p| format!("{prefix}{}", p.file_name));
     let picture_links = doc
@@ -107,13 +123,12 @@ fn write_media(doc: &Document, stem: &str, dir: &Path, prefix: &str) -> Result<M
         .iter()
         .map(|_| other_names.next().flatten())
         .collect();
-    write_all(dir, pictures)?;
-    write_all(dir, others)?;
-    Ok(MediaLinks {
+    let links = MediaLinks {
         pictures: picture_links,
         bitmaps,
         postscript,
-    })
+    };
+    Ok((links, pictures.into_iter().chain(others).collect()))
 }
 
 #[cfg(test)]

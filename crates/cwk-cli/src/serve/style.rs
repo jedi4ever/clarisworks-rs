@@ -44,5 +44,8 @@ font:12px ui-monospace,monospace;background:#f6f6f6}\
 #help td{padding:.15em .6em .15em 0;vertical-align:top}\
 .hint{display:none;margin:0;padding:.3em .6em;background:#fff4c4;border:1px solid #e0c060;border-radius:4px}\
 .hint.open{display:block}\
+article.md-preview{max-width:50em}article.md-preview img{max-width:100%;height:auto;background:#fff}\
+article.md-preview table{border-collapse:collapse}\
+article.md-preview td,article.md-preview th{border:1px solid #ddd;padding:2px 6px}\
 @media (max-width:760px){.layout{display:block}nav.sidebar{position:static;height:auto;\
 max-height:30vh;border-right:0;border-bottom:1px solid #ccc}}";
