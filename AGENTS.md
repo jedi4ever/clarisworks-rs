@@ -23,3 +23,7 @@ Rules for anyone changing this repo, human or agent.
    cause; an exception is a local `#[allow]`/`noqa` with a comment saying why.
 10. **Gates.** `make check` must pass; the hooks run it on commit and (in a clean worktree)
    on push.
+11. **Cap before you allocate.** A length, count or size read from the file never sizes an
+   allocation or a loop on its own: check it against the zone that contains it and, for new
+   structures, add a cap to `Limits` (`limits.rs`, ADR 0017). New dependencies must pass
+   `make deny` (permissive licences only).

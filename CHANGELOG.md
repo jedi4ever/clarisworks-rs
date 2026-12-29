@@ -11,5 +11,9 @@
 - Pictures: embedded PICT and the saved preview (`Document.pictures`); `cwk images` writes
   PNG (via `oxideav-pict`) or the original `.pct`; `cwk info` lists pictures; the differential
   compares pictures with libmwaw's (`reports/images.md`).
+- Resource limits for untrusted input: `Limits`, `parse_with`, `probe` (ADR 0017).
+- Kaitai Struct spec `docs/format/clarisworks.ksy` (header, `ETBL`, `SNAP`, text `DSET`),
+  checked against the corpus by `make ksy-check`; `deny.toml` + `make deny`; `make msrv`
+  (`rust-version` corrected to 1.95).
 - Linting for every language: clippy pedantic, ruff, shellcheck, pymarkdown; all in `make check`
   and the pre-commit hook.

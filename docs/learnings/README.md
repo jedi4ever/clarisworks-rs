@@ -7,3 +7,4 @@ Facts gathered while building this, with sources and dates.
 | [prior-art.md](prior-art.md) | existing parsers, specs and tools; what each covers and lacks |
 | [corpus.md](corpus.md) | where the sample files come from and what they contain |
 | [reference-tools.md](reference-tools.md) | libmwaw tools and the full-debug dump used as references |
+| [other-repos.md](other-repos.md) | ideas from other decoders and Rust parsers, with sources; ranked improvements |

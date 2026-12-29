@@ -60,7 +60,8 @@ Library:
 
 ```rust
 let bytes = std::fs::read("letter.cwk")?;
-let doc = clarisworks::parse(&bytes)?;
+let doc = clarisworks::parse(&bytes)?; // trusted input
+let doc = clarisworks::parse_with(&bytes, &clarisworks::Limits::default())?; // untrusted input
 println!("{:?} {}", doc.header.kind, doc.plain_text(clarisworks::Encoding::MacRoman));
 ```
 
@@ -75,6 +76,9 @@ make check          # all formatters, linters, the 200-line limit and every test
 make corpus oracle  # fetch the sample files and libmwaw's text for them (not committed)
 make differential   # compare text and pictures with libmwaw: reports/differential.md, images.md
 make coverage       # needs scripts/build-libmwaw-debug.sh; writes reports/coverage.md
+make deny           # licences/advisories/sources of dependencies (needs cargo-deny; deny.toml)
+make msrv           # build with the rust-version in Cargo.toml (needs rustup)
+make ksy-check      # docs/format/clarisworks.ksy vs the corpus (needs Java, Kaitai compiler, uv)
 ```
 
 ### Linting
