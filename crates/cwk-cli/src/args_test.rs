@@ -53,3 +53,12 @@ fn rejects_bad_arguments() {
     assert!(parse(&strings(&["images", "--out"])).is_err());
     assert!(parse(&strings(&["images", "--bogus", "a.cwk"])).is_err());
 }
+
+#[test]
+fn parses_pdf_with_an_optional_output_file() {
+    let defaults = parse(&strings(&["pdf", "a.cwk"])).unwrap();
+    assert_eq!((defaults.action, defaults.out_file), (Action::Pdf, None));
+    let custom = parse(&strings(&["pdf", "--out", "x.pdf", "--encoding", "win", "a.cwk"])).unwrap();
+    assert_eq!(custom.out_file.as_deref(), Some("x.pdf"));
+    assert_eq!(custom.encoding, Encoding::Windows1252);
+}

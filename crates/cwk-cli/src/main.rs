@@ -3,6 +3,7 @@
 mod args;
 mod commands;
 mod image_export;
+mod pdf_export;
 
 use std::io::Write;
 use std::process::ExitCode;

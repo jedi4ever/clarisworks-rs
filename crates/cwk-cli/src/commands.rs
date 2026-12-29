@@ -2,6 +2,7 @@
 
 use crate::args::{Action, Command};
 use crate::image_export::{export, file_stem};
+use crate::pdf_export::export_pdf;
 use clarisworks::{parse, Document};
 use std::fmt::Write;
 use std::path::Path;
@@ -14,6 +15,7 @@ pub fn run(command: &Command) -> Result<String, String> {
         Action::Text => format!("{}\n", doc.plain_text(command.encoding)),
         Action::Json => json(&doc)?,
         Action::Images => images(&doc, command)?,
+        Action::Pdf => export_pdf(&doc, command)?,
     })
 }
 
