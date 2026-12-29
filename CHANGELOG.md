@@ -2,6 +2,30 @@
 
 ## 0.1.0 (unreleased)
 
+- Spreadsheet cell fonts: `Cell.font` (font, face, size, colour from the style's `CHAR`
+  record); the PDF/HTML table draws cells in it; general numbers show in full there
+  (`1214950`, not `1.21495e+06`).
+- List labels: `Ruler.list` (`ListLabel`, `ListStyle`: bullet, diamond, checkbox, leader,
+  Harvard, legal, A./a./1./I./i.; outline level) from v4–6 rulers; PDF and HTML paragraphs start
+  with their label, numbered per level. Plain text unchanged (libmwaw prints no labels).
+- Spreadsheet column widths and row heights: `Spreadsheet.column_widths`, `row_heights`,
+  `column_width()`, `row_height()`; the PDF/HTML table uses them and hides rows of height 0.
+  Equal to libmwaw's widths in 50 of 50 and heights in 49 of 50 corpus spreadsheets.
+- Date and time fields (0x04, 0x05): PDF and HTML show the moment of conversion
+  (`RenderOptions { now }`, `ConversionTime`, `build_pages_with_options`, `render_pdf_with`,
+  `render_html_with`); `cwk pdf`, `cwk html` and `cwk serve` pass the local time, or `CWK_NOW`
+  for reproducible output; plain text stays empty, as libmwaw (ADR 0024; `jiff` in the CLI).
+- Spreadsheet cell formats: `Cell.format` (`CellFormat`: `NumberFormat` general / currency /
+  percent / scientific / fixed / 5 dates / 4 times, digits, thousands, parentheses,
+  `CellAlignment`, wrap, lock) from the `CELL` style list (v4–6) or the cell header (v1–3),
+  `Cell.style`, `StyleDef.cell_format_id`, `Cell::shown_text`. `cwk table` and the PDF/HTML
+  table show `$1,234.00`, `42.53%`, `01/19/98` instead of `1234`, `0.425296`, `34352`, aligned
+  as the cell says; `cwk text` follows libmwaw's spelling: text matches 287 → 298 of 346.
+- Document summary: `Document.summary` (`DocumentSummary`: title, category, description,
+  author, version, keywords from the v4–6 header). `cwk info` prints it; PDFs carry it as their
+  document information and HTML pages in `<title>` and meta tags (`write_pdf_with_info`,
+  `write_html_with_info`, `clarisworks_pdf::metadata::DocumentInfo`). 281 public and 132
+  private files have one, the same files libmwaw gives metadata.
 - Markdown export (ADR 0026, `docs/specs/markdown.md`): `cwk md [--out FILE|DIR] [--images
   DIR|--no-images] [--embed] [--html-inline] [--no-heading-guess] [--headers]
   [--front-matter]`, `clarisworks_pdf::markdown_writer::{write_markdown, render_markdown}`,
@@ -15,7 +39,16 @@
   convert, no panic.
 - HTML pictures: full resolution again by default (`cwk html`, WASM `renderHtml`, the viewer's
   new "download HTML" link); only the viewer's on-screen document tab shrinks them
-  (`HtmlImages::FitToFrame`, `render_html_with`). PDF and `cwk images` never shrink.
+  (`RenderOptions { images: HtmlImages::FitToFrame, .. }` for `render_html_with`, next to
+  `now`). PDF and `cwk images` never shrink. `write_html_with_info` takes the same
+  `HtmlImages`.
+- Spreadsheet tables: one cell style lookup (`Cell.style`, `None` in v1–3) gives each cell
+  its format, font and fill; column widths are kept in points (`Spreadsheet.column_widths:
+  Vec<u16>`, was units of 2 points on one branch); stored row heights replace the fixed
+  14-point rows, hidden rows and their fills are left out.
+- Markdown: ruler list labels make list items (`-` for bullets, `1.` for numbered styles) and
+  the front matter takes the summary's title and author; spreadsheet tables show formatted
+  numbers (`$45,000.00`).
 
 - Limits: the default file cap is 512 MiB (was 64 MiB); `cwk serve` refused real AppleWorks 6
   documents with photos (up to ~100 MB).

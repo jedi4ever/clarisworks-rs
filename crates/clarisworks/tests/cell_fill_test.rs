@@ -25,12 +25,12 @@ fn truncated_styled_sheets_never_panic() {
 }
 
 #[test]
-fn reads_the_256_column_widths_after_the_zone_header() {
+fn reads_the_256_column_widths_after_the_zone_header_in_points() {
     for (generation, at) in [(5u8, 76usize), (6, 72)] {
         let sheet = spreadsheet_document(generation, &[stored(0, 0, sheet_cell_v5(3, &pascal(b"x")))]);
         let doc = parse(&with_column_widths(sheet, at, 50)).unwrap();
         let widths = &doc.main_spreadsheet().unwrap().column_widths;
         assert_eq!(widths.len(), 256, "v{generation}");
-        assert_eq!((widths[0], widths[1], widths[2]), (36, 50, 36), "v{generation}");
+        assert_eq!((widths[0], widths[1], widths[2]), (72, 100, 72), "v{generation}");
     }
 }

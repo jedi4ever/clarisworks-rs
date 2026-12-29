@@ -19,6 +19,7 @@ fn ruler(alignment: CwAlignment) -> Ruler {
         space_before: 0.0,
         space_after: 0.0,
         tabs: Vec::new(),
+        list: None,
     }
 }
 

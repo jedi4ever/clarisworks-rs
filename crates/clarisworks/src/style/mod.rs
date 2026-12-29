@@ -2,6 +2,7 @@
 //! Decisions: ADR 0013; format notes: `docs/format/page-setup.md`,
 //! `docs/format/styles.md`.
 
+mod char_style;
 mod colors;
 mod end_table;
 mod font_encoding;
@@ -9,6 +10,7 @@ mod font_table;
 mod gradient;
 mod gradient_defaults;
 mod graph_style;
+mod list_label;
 mod page_setup;
 mod paragraph_run;
 mod print_info;
@@ -24,9 +26,11 @@ pub use font_table::{mac_font_name, FontName};
 pub use gradient::{Gradient, GradientShape, BUILT_IN_GRADIENTS};
 pub use gradient_defaults::built_in_gradient;
 pub use graph_style::GraphStyle;
+pub use list_label::{ListLabel, ListStyle};
 pub use page_setup::{Margins, PageSetup};
 pub use paragraph_run::{parse_paragraph_runs, ParagraphRun};
 pub use print_info::PrintRecord;
+pub(crate) use record_list::{read_record_list, RecordList};
 pub use ruler::{Alignment, LineSpacing, Ruler, TabAlignment, TabStop};
 pub use style_sheet::{StyleDef, StyleName, StyleSheet};
 pub use symbol_charset::{decode_symbol, symbol_char};
@@ -34,7 +38,7 @@ pub use symbol_charset::{decode_symbol, symbol_char};
 use crate::byte_reader::ByteReader;
 use crate::{Generation, TextFrame};
 use page_setup::{find_header_area, parse_page_setup, HeaderArea};
-use record_list::read_record_list;
+
 use ruler::{parse_ruler, ruler_size};
 
 /// Everything this module decodes, before it is spread over `Document`.
@@ -44,6 +48,10 @@ pub struct Styles {
     pub fonts: Vec<FontName>,
     pub rulers: Vec<Ruler>,
     pub sheet: StyleSheet,
+    /// Spreadsheet cell formats (`CELL` list, v4–6); style definitions index it.
+    pub cell_formats: Vec<crate::CellFormat>,
+    /// Character styles (`CHAR` list, v4–6) as runs; style definitions index it.
+    pub character_fonts: Vec<crate::CharRun>,
     /// The document's own gradients (ids 32 and up).
     pub gradients: Vec<Gradient>,
 }
@@ -77,11 +85,21 @@ pub fn parse_styles(reader: &ByteReader, file_len: usize, generation: Generation
         .find(gradient::is_gradient_list)
         .map(gradient::parse_gradient_list)
         .unwrap_or_default();
+    let cell_formats = zone
+        .list(*b"CELL")
+        .map(crate::table::parse_cell_formats)
+        .unwrap_or_default();
+    let char_styles = zone
+        .list(*b"CHAR")
+        .map(|list| char_style::parse_char_styles(list, generation))
+        .unwrap_or_default();
     Styles {
         page,
         fonts,
         rulers,
         sheet,
+        cell_formats,
+        character_fonts: char_styles,
         gradients,
     }
 }

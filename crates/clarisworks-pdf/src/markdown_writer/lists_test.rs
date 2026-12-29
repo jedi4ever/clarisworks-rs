@@ -53,6 +53,24 @@ fn strips_the_marker_from_the_paragraph() {
 }
 
 #[test]
+fn a_ruler_list_label_makes_a_list_item_without_a_typed_marker() {
+    let labelled = |style| MdParagraph {
+        list: Some(clarisworks::ListLabel { style, level: 1 }),
+        ..text_paragraph("Apples")
+    };
+    let (marker, rest) = list_item(&labelled(clarisworks::ListStyle::Diamond)).unwrap();
+    assert_eq!(marker, ListMarker::Bullet);
+    assert_eq!(rest.plain(), "Apples");
+    let ordered = ListMarker::Ordered {
+        number: 1,
+        delimiter: '.',
+    };
+    for style in [clarisworks::ListStyle::Numeric, clarisworks::ListStyle::Harvard] {
+        assert_eq!(list_item(&labelled(style)).unwrap().0, ordered, "{style:?}");
+    }
+}
+
+#[test]
 fn ranks_indents_into_depths_one_level_at_a_time() {
     assert_eq!(depths(&[18.0, 36.0, 36.0, 18.0, 72.0]), vec![0, 1, 1, 0, 1]);
     assert_eq!(depths(&[36.0, 0.0]), vec![0, 0]);

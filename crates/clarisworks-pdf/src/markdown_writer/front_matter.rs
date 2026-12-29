@@ -1,9 +1,10 @@
 //! Optional YAML front matter: title, kind and generation, plus the source file name.
 //!
-//! The title comes from the document summary when the parser reads one
-//! ([`summary_title`] is the hook), else from the caller (the file name).
+//! The title and author come from the document summary when the file stores one
+//! ([`summary_title`]), else the title from the caller (the file name).
 
-use clarisworks::{Document, DocumentKind, Generation};
+use crate::metadata::DocumentInfo;
+use clarisworks::{Document, DocumentKind, Encoding, Generation};
 use std::fmt::Write;
 
 /// What the caller knows about the document beyond the parsed model.
@@ -15,18 +16,18 @@ pub struct FrontMatter {
     pub source: Option<String>,
 }
 
-/// HOOK(document summary): the title and author stored in the document; `None` until the
-/// parser reads the summary (`DSUM`).
+/// The title and author of the document summary (`Document::summary`), decoded with
+/// `encoding`; blank fields are `None`.
 #[must_use]
-pub fn summary_title(doc: &Document) -> (Option<String>, Option<String>) {
-    let _ = doc;
-    (None, None)
+pub fn summary_title(doc: &Document, encoding: Encoding) -> (Option<String>, Option<String>) {
+    let info = DocumentInfo::from_document(doc, encoding);
+    (info.title, info.author)
 }
 
 /// The front matter block, `---` lines included.
 #[must_use]
-pub fn front_matter(doc: &Document, info: &FrontMatter) -> String {
-    let (title, author) = summary_title(doc);
+pub fn front_matter(doc: &Document, info: &FrontMatter, encoding: Encoding) -> String {
+    let (title, author) = summary_title(doc, encoding);
     let mut lines = vec!["---".to_string()];
     lines.push(format!(
         "title: {}",

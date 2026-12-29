@@ -80,22 +80,82 @@ result value of the result kind. Generations 1–3: token length (1), tokens, pa
 offset, a two-byte header whose high nibble is the result kind, the result (corpus: 97 formulas
 in `MEASURE.KITCHEN`, all decoded).
 
-### Cell styles and fills
+## Cell formats
+
+How a cell shows its number. Generations 4–6: the cell's style word (cell +4) is a style
+lookup id; the style definition (`STYL` list of the style zone, word at +20) indexes the
+`CELL` list, whose records (18 bytes or more) hold:
+
+| Offset | Size | Meaning |
+|---|---|---|
+| 0 | 6 | three words, not decoded |
+| 6 | 4 | four bytes, not decoded |
+| 10 | 1 | format code |
+| 11 | 1 | decimal digits |
+| 12 | 1 | alignment: 0 general, 1 left, 2 centre, 3 right |
+| 13 | 1 | borders (0–15; drawn by the graphics work) |
+| 14, 15, 16, 17 | 1 each | 1 = thousands separators, negatives in parentheses, wrap, locked |
+
+Format codes (v4–6): 0 general, 1 currency, 2 percent, 3 scientific, 4 fixed, 5–9 dates
+(`%m/%d/%y`, `%B %d, %y`, `%B %d, %Y`, `%a, %b %d %y`, `%A, %B %d %Y`), 10–11 not named,
+12–15 times (`%H:%M`, `%H:%M:%S`, `%I:%M %p`, `%I:%M:%S %p`). Generations 1–3 keep the code
+in the low nibble of the cell's first byte, with the times as 10–13 in the order
+`%I:%M %p`, `%I:%M:%S %p`, `%H:%M`, `%H:%M:%S`; the flag byte has thousands (0x08),
+parentheses (0x04), lock (0x02) and the digits in its high nibble. Sources: libmwaw
+`ClarisWksStyleManager::readCellStyles`, `ClarisWksDbaseContent::readRecordSS`,
+`readRecordSSV1`; corpus: 56 public files have a non-general cell style; the CSV of all 90
+matching tables still matches `mwaw2csv` with the formats applied. The date and time
+spellings are libmwaw's patterns; how ClarisWorks itself spells them (abbreviations, zero
+padding) is not verified.
+
+`Cell.format` holds the resolved format (`CellFormat`: `NumberFormat`, digits, thousands,
+parentheses, `CellAlignment`, wrap, lock) and `Cell.style` the stored style word (`None` in v1–3). Writers:
+`cwk table` (CSV) and the PDF/HTML table show the number as ClarisWorks does
+(`Cell::shown_text`: `$1,234.00`, `42.53%`, `1.23e+03`, `(5.0)`, `01/19/98`, `04:30 PM`;
+general numbers stay exact in CSV and `%g` in PDF); `cwk text` writes them as libmwaw's text
+output does (`%g` with a `$` or `%` suffix, dates `MM/DD/YYYY`). Dates show the day of the
+value (a value with a time of day is not rounded up; libmwaw rounds,
+[upstream L13](../learnings/upstream-issues.md)).
+
+## Cell fonts
+
+A v4–6 cell's style definition also names a character style (word at +18, an index into the
+style zone's `CHAR` list). `CHAR` records are 20 bytes: a word, six words not decoded, the font
+id (index into the font table), the face bits, the size in points and a palette colour index.
+Source: libmwaw `ClarisWksStyleManager::readStyleFonts`, `readFont`; corpus: 20-byte records
+in all 332 v4–6 files; libmwaw gives cells a non-default font in 48 public and 7 private files
+(bold, colours such as the stationery's blue input cells). Model: `Cell.font` (a `CharRun`);
+the PDF/HTML table draws the cell text in it, rows as high as their largest text when no
+height is stored.
+
+## Column widths and row heights
+
+- **Widths:** 256 bytes inside the spreadsheet `DSET` zone, from tag +76 (generations 2–5) or
+  +72 (generations 1 and 6), one per column in units of 2 points (36 = one inch, the default).
+  libmwaw `ClarisWksSpreadsheet::readSpreadsheetZone` (offsets; it sends twice the byte as the
+  width); corpus: our widths equal libmwaw's emitted widths in all 50 spreadsheet documents it
+  converts.
+- **Heights:** a record list (`ClarisWksStruct` header, 4-byte records) right after the cell
+  table: row (i16) and height in points (i16). Rows not listed are 14 points high; a height of
+  0 hides the row. libmwaw `readRowHeightZone`; corpus: equal to libmwaw's emitted heights in 49
+  of 50 documents, the 50th (`Timesheet`) differs only by its two hidden rows, which libmwaw
+  sends without a height.
+
+Model: `Spreadsheet.column_widths` (points, 256 or empty), `Spreadsheet.row_heights`
+(`(row, height)` pairs), `Spreadsheet::column_width`, `row_height` (with the defaults). The
+PDF/HTML table uses them for spreadsheet documents and leaves hidden rows out: when a sheet
+stores widths or a height list, every row takes its height (listed, else 14 points), so
+fills and grid lines follow the same rows.
+
+## Cell styles and fills
 
 The style id of a generation 4–6 cell is a lookup id into the named styles (`styles.md`):
 lookup → style definition → its graphic style id (+22) → the `GRPH` record, whose fill
 colour and pattern paint the cell's background (libmwaw `ClarisWksDbaseContent::readRecordSS`,
 `ClarisWksStyleManager::readGraphStyles`; private set: the 5 coloured spreadsheets resolve
 every stored cell, 16–23 graphic styles each). `Cell::style`, `Document::cell_fill(style)`.
-
-### Column widths and row heights
-
-A spreadsheet zone stores 256 column widths, one byte each in units of 2 points, at +76
-from the `DSET` tag in generations 2–5 and +72 in generations 1 and 6 (libmwaw
-`ClarisWksSpreadsheet::readSpreadsheetZone`; public corpus: one width dominates every
-spreadsheet at that offset, 36 = 72 pt being the most common). `Spreadsheet::column_widths`.
-Rows default to 14 points; the row height list after the cell table (row i16, height i16)
-is not read yet.
+The same lookup gives the cell's format (`CELL`) and font (`CHAR`) above; the PDF/HTML table
+paints the fill under the grid.
 
 ## Extended numbers
 

@@ -17,6 +17,7 @@ fn paragraph(text: &str, bold: bool, size: f32, indent: f32) -> MdParagraph {
             ..ParagraphFormat::default()
         },
         style_name: None,
+        list: None,
     }
 }
 

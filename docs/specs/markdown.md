@@ -99,13 +99,14 @@ source: "letter.cwk"
 ---
 ```
 
-The title is the file name until the parser reads the document summary
-(`front_matter::summary_title` is the hook).
+The title and author come from the document summary (`Document::summary`,
+`front_matter::summary_title`); without one the title is the file name.
 
 ## Not covered
 
-- List labels ClarisWorks 5–6 stores in rulers (bullets and numbering styles): hook
-  `lists::ruler_list_label`; until then only typed markers are lists.
+- List labels stored in rulers (`Ruler::list`, `lists::ruler_list_label`) make list items:
+  bullet, diamond, checkbox and leader labels become `-`, numbered styles `1.` (Markdown
+  has no letter or Roman lists). Typed markers are still recognised in other paragraphs.
 - Styles named through a parent ruler style (libmwaw `getRulerName`): hook
   `paragraphs::style_name`.
 - Bullets after a line break inside one paragraph stay text.

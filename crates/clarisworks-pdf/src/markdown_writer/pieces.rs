@@ -34,6 +34,8 @@ pub struct MdParagraph {
     pub format: ParagraphFormat,
     /// The named style of the paragraph, when its style is named directly.
     pub style_name: Option<String>,
+    /// The list label of the paragraph's ruler (`Ruler::list`), when it has one.
+    pub list: Option<clarisworks::ListLabel>,
 }
 
 impl MdParagraph {

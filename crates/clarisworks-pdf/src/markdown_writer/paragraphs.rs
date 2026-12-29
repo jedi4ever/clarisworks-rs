@@ -84,6 +84,7 @@ fn paragraph(
         inlines,
         format: hooks::paragraph_format(doc, frame, range.start),
         style_name: style_name(doc, frame, range.start, encoding),
+        list: crate::build::ruler_at(&doc.rulers, frame, range.start).and_then(|ruler| ruler.list),
     }
 }
 

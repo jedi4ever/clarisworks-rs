@@ -16,6 +16,7 @@ mod svg;
 mod svg_gradient;
 mod text;
 
+use crate::metadata::DocumentInfo;
 use crate::model::{PageSize, RenderItem, RenderPage};
 use escape::{escape, num};
 pub use image::HtmlImages;
@@ -56,11 +57,38 @@ pub fn write_html_titled(pages: &[RenderPage], title: &str) -> String {
 /// Writes `pages` as an HTML document with `title`, pictures encoded as `images` says.
 #[must_use]
 pub fn write_html_with(pages: &[RenderPage], title: &str, images: HtmlImages) -> String {
+    write_html_with_info(pages, title, &DocumentInfo::default(), images)
+}
+
+/// Writes `pages` as an HTML document whose `<head>` carries the document summary: its
+/// title (else `fallback_title`) and `author`, `description` and `keywords` meta tags;
+/// pictures encoded as `images` says.
+#[must_use]
+pub fn write_html_with_info(
+    pages: &[RenderPage],
+    fallback_title: &str,
+    info: &DocumentInfo,
+    images: HtmlImages,
+) -> String {
     let mut out = format!(
         "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\">\
 <meta http-equiv=\"Content-Security-Policy\" content=\"{HTML_CONTENT_SECURITY_POLICY}\">\
-<meta name=\"viewport\" content=\"width=device-width\">\
-<title>{}</title><style>{STYLE}</style></head>\n<body>\n",
+<meta name=\"viewport\" content=\"width=device-width\">"
+    );
+    let meta = [
+        ("author", &info.author),
+        ("description", &info.description),
+        ("keywords", &info.keywords),
+    ];
+    for (name, value) in meta {
+        if let Some(value) = value {
+            let _ = write!(out, "<meta name=\"{name}\" content=\"{}\">", escape(value));
+        }
+    }
+    let title = info.title.as_deref().unwrap_or(fallback_title);
+    let _ = write!(
+        out,
+        "<title>{}</title><style>{STYLE}</style></head>\n<body>\n",
         escape(title)
     );
     for (index, page) in pages.iter().enumerate() {

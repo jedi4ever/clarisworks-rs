@@ -65,6 +65,8 @@ pub struct Ruler {
     pub space_before: f32,
     pub space_after: f32,
     pub tabs: Vec<TabStop>,
+    /// List label and outline level (v4–6 rulers with a label).
+    pub list: Option<super::list_label::ListLabel>,
 }
 
 /// Record size of a ruler for each generation.
@@ -124,6 +126,7 @@ pub fn parse_ruler(record: &[u8], generation: Generation) -> Option<Ruler> {
         space_before,
         space_after,
         tabs,
+        list: super::list_label::read_list_label(record),
     })
 }
 

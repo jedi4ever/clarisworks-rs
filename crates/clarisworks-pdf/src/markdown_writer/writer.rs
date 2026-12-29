@@ -42,7 +42,7 @@ pub fn write(doc: &Document, encoding: Encoding, options: &MarkdownOptions) -> M
     let mut blocks: Vec<String> = options
         .front_matter
         .iter()
-        .map(|info| front_matter(doc, info))
+        .map(|info| front_matter(doc, info, encoding))
         .collect();
     let mut warnings = Vec::new();
     let mut media = Media::new(doc, &options.media);

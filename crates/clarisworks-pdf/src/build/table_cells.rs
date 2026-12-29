@@ -3,6 +3,7 @@
 use super::table_grid::GridCell;
 use crate::layout::TextMeasure;
 use crate::style::{Alignment, FontFamily, Paragraph, ParagraphFormat, StyledText, TextStyle};
+use clarisworks::CellAlignment;
 
 /// Cell text size (ClarisWorks' default spreadsheet font is 9–10 pt).
 const CELL_SIZE: f32 = 9.0;
@@ -17,9 +18,14 @@ pub fn cell_style(bold: bool) -> TextStyle {
     }
 }
 
+/// The style a grid cell's text is drawn in: its own font, else [`cell_style`].
+pub fn grid_cell_style(cell: &GridCell) -> TextStyle {
+    cell.style.unwrap_or_else(|| cell_style(cell.bold))
+}
+
 /// Advance width of the cell's text on one line.
 pub fn text_width(cell: &GridCell, measure: &dyn TextMeasure) -> f32 {
-    let style = cell_style(cell.bold);
+    let style = grid_cell_style(cell);
     cell.text.chars().map(|c| measure.advance(&style, c)).sum()
 }
 
@@ -27,7 +33,10 @@ pub fn text_width(cell: &GridCell, measure: &dyn TextMeasure) -> f32 {
 /// text does (numbers and field names stay in their column).
 pub fn spills(row: &[GridCell], column: usize) -> bool {
     let next_empty = row.get(column + 1).is_some_and(|next| next.text.is_empty());
-    row.get(column).is_some_and(|cell| !cell.numeric && !cell.bold) && next_empty
+    let flows_right = |cell: &GridCell| matches!(cell.align, CellAlignment::General | CellAlignment::Left);
+    row.get(column)
+        .is_some_and(|cell| !cell.numeric && !cell.bold && flows_right(cell))
+        && next_empty
 }
 
 /// The width a cell's text may use: its column, plus the following empty cells when it
@@ -48,16 +57,18 @@ pub fn cell_room(row: &[GridCell], column: usize, width: f32, following: &[f32],
     }
 }
 
-/// The cell as one paragraph: numbers right-aligned, text left-aligned.
+/// The cell as one paragraph in its format's alignment; general: numbers right-aligned,
+/// text left-aligned.
 pub fn cell_paragraph(cell: &GridCell) -> Paragraph {
-    let style = cell_style(cell.bold);
+    let style = grid_cell_style(cell);
     Paragraph {
         runs: vec![StyledText::plain(cell.text.clone(), style)],
         format: ParagraphFormat {
-            alignment: if cell.numeric {
-                Alignment::Right
-            } else {
-                Alignment::Left
+            alignment: match cell.align {
+                CellAlignment::Center => Alignment::Center,
+                CellAlignment::Right => Alignment::Right,
+                CellAlignment::General if cell.numeric => Alignment::Right,
+                CellAlignment::General | CellAlignment::Left => Alignment::Left,
             },
             ..ParagraphFormat::default()
         },

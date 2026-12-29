@@ -33,11 +33,13 @@ and byte experiments, and every step is checked against libmwaw's output on 349 
 | Painting bitmaps (PNG) and embedded EPS (`.eps`) | done |
 | Fuzzing: cargo-fuzz target + stable mutation test | done |
 | Spreadsheets and databases: cells, formulas, saved results, fields, records, CSV export | done |
+| Spreadsheet cell formats (currency, percent, dates, times…), alignment, fonts, column widths, row heights | done |
+| Document summary (title, author, keywords) in `cwk info`, PDF and HTML metadata; list labels; date/time fields | done |
 | PDF rendering (`cwk pdf`, `renderPdf`): body text, headers/footers with page numbers, pictures, page setup, fonts, colours, rulers, footnote marks, merge fields; spreadsheet/database documents as tables; paintings; placed frames, shapes and paint frames from the graphics layout | done |
 | HTML rendering (`cwk html`, `renderHtml`): the PDF's pages as one self-contained HTML file, real text | done |
 | Markdown export (`cwk md`, `renderMarkdown`, serve tab): CommonMark + GFM in reading order: emphasis, headings (named styles + guess), lists, footnotes, pipe tables, pictures linked or embedded | done (349/349 corpus files; 1367/1367 private documents) |
 | Web viewer `cwk serve`: browse a folder in a browser (document, info, text, tables, pictures, PDF, JSON), converted in process | done |
-| Charts, spreadsheet cell formats, text wrap around objects, rotated shapes | planned |
+| Charts, text wrap around objects, rotated shapes | planned |
 | Page setup, font names (+ encoding hint), colours, paragraph rulers, named styles | done (model; 341/345 page setups match libmwaw) |
 
 Differential results on the corpus: **287 of 346 files have the same text as libmwaw** (all 154
@@ -59,6 +61,7 @@ cargo build --release -p cwk-cli
 ./target/release/cwk svg --out pages letter.cwk           # one SVG per page
 ./target/release/cwk table budget.cws > budget.csv        # first table as CSV; --out DIR writes all
 ./target/release/cwk pdf --out letter.pdf letter.cwk      # PDF, no external programs needed
+CWK_NOW=2026-07-03T09:05 ./target/release/cwk pdf letter.cwk   # fixed date for date/time fields
 ./target/release/cwk html letter.cwk                      # letter.html: same pages, open in a browser
 ./target/release/cwk md --out export/ letter.cwk          # export/letter.md + its pictures
 ./target/release/cwk serve --root old-docs --port 8640    # browse a folder at http://127.0.0.1:8640/

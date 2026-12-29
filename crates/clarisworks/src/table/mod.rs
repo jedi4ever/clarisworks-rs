@@ -2,6 +2,8 @@
 //! owned by a spreadsheet or database `DSET` zone, cell values, formulas,
 //! and the database field directory. Layout: `docs/format/tables.md`.
 
+mod cell_display;
+mod cell_format;
 mod cell_table;
 mod database;
 mod db_value;
@@ -15,9 +17,11 @@ mod list_zone;
 mod number_format;
 mod render;
 mod sheet_cell;
+mod sheet_geometry;
 mod spreadsheet;
 mod value;
 
+pub use cell_format::{CellAlignment, CellFormat, DateFormat, NumberFormat, TimeFormat};
 pub use database::Database;
 pub use field::{DatabaseField, FieldKind};
 pub use formula::{BinaryOp, CellRef, Expr, UnaryOp};
@@ -27,6 +31,7 @@ pub use spreadsheet::Spreadsheet;
 pub use value::{Cell, CellValue};
 
 use crate::byte_reader::ByteReader;
+pub(crate) use cell_format::parse_cell_formats;
 use cell_table::parse_cell_table;
 
 const KIND_SPREADSHEET: u8 = 2;
@@ -39,7 +44,7 @@ const ZONE_MIN_SIZE: usize = 30;
 
 /// A spreadsheet or database `DSET` zone.
 struct TableZone {
-    start: usize,
+    tag: usize,
     end: usize,
     kind: u8,
     zone_id: u16,
@@ -68,7 +73,9 @@ pub fn find_tables(reader: &ByteReader, generation_byte: u8) -> (Vec<Spreadsheet
         let zone = &zones[index];
         if zone.kind == KIND_SPREADSHEET {
             let mut sheet = Spreadsheet::from_cell_table(reader, &table, zone.zone_id, generation_byte);
-            sheet.column_widths = column_widths(reader, zone, generation_byte);
+            sheet.column_widths =
+                sheet_geometry::read_column_widths(reader, zone.tag, zone.end, generation_byte);
+            sheet.row_heights = sheet_geometry::read_row_heights(reader, table.end);
             spreadsheets.push(sheet);
         } else if let Some(db) =
             Database::from_cell_table(reader, &table, zone.end, zone.zone_id, generation_byte)
@@ -77,21 +84,6 @@ pub fn find_tables(reader: &ByteReader, generation_byte: u8) -> (Vec<Spreadsheet
         }
     }
     (spreadsheets, databases)
-}
-
-/// Columns a spreadsheet zone sizes.
-const COLUMNS: usize = 256;
-
-/// The spreadsheet zone's column widths: one byte per column (units of 2 points) at +72
-/// from the `DSET` tag in generations 1 and 6, +76 in 2–5; empty when the zone is shorter.
-/// Source: libmwaw `ClarisWksSpreadsheet::readSpreadsheetZone`; corpus: one width
-/// dominates every public spreadsheet at that offset.
-fn column_widths(reader: &ByteReader, zone: &TableZone, generation_byte: u8) -> Vec<u8> {
-    let at = zone.start + if matches!(generation_byte, 2..=5) { 76 } else { 72 };
-    if at + COLUMNS > zone.end {
-        return Vec::new();
-    }
-    reader.slice(at, COLUMNS).map(<[u8]>::to_vec).unwrap_or_default()
 }
 
 fn table_zone(reader: &ByteReader, tag: usize) -> Option<TableZone> {
@@ -106,9 +98,30 @@ fn table_zone(reader: &ByteReader, tag: usize) -> Option<TableZone> {
     let end = tag.checked_add(8)?.checked_add(size)?;
     reader.slice(tag, end - tag)?;
     Some(TableZone {
-        start: tag,
+        tag,
         end,
         kind,
         zone_id: reader.u16_at(tag + ZONE_ID_AT)?,
     })
+}
+
+/// Gives every v4–6 cell the format and font its style names (style lookup → definition →
+/// `CELL` and `CHAR` records); cells whose style does not resolve keep the general format.
+pub fn resolve_cell_styles(sheets: &mut [Spreadsheet], styles: &crate::style::Styles, generation_byte: u8) {
+    if generation_byte < 4 {
+        return;
+    }
+    let pick = |list: &[CellFormat], id: i16| usize::try_from(id).ok().and_then(|i| list.get(i)).copied();
+    for cell in sheets.iter_mut().flat_map(|sheet| sheet.cells.iter_mut()) {
+        let Some(style) = cell.style.and_then(|id| styles.sheet.style(id)) else {
+            continue;
+        };
+        if let Some(format) = pick(&styles.cell_formats, style.cell_format_id) {
+            cell.format = format;
+        }
+        cell.font = usize::try_from(style.char_style_id)
+            .ok()
+            .and_then(|id| styles.character_fonts.get(id))
+            .copied();
+    }
 }

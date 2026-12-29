@@ -94,3 +94,16 @@ text boxes inside an inline group and QuickTime objects are not yet
 | page number / page count / section | nothing (libmwaw's text output prints fields as nothing) |
 | field | `«name»` (libmwaw `sendText`, `TKN_FIELD`) |
 | unknown type | nothing |
+
+## Date and time fields
+
+The control bytes 0x04 (date) and 0x05 (time) in a frame's text are fields without a token:
+the file stores no value and no format we can decode. ClarisWorks shows the current date or
+time. Source: libmwaw `ClarisWksText::sendText` (it sends a date field, and a time field with
+`%H:%M`); corpus: date fields in 18 public and 98 private files, time fields in none (libmwaw
+census).
+
+- Plain text (`Document::plain_text`, `cwk text`): nothing, as libmwaw's text output.
+- PDF and HTML: the moment of conversion passed in `RenderOptions::now` (ADR 0024): the date
+  as `d-m-yyyy`, the time as `HH:MM`; empty without one. `cwk pdf`, `cwk html` and `cwk serve`
+  pass the local time, or `CWK_NOW` (`2026-07-03T09:05:00`) when set.

@@ -62,6 +62,7 @@ their frames instead, so `FlowDoc` alone would lose their text.
   Markdown build would need the shared parts moved out of `clarisworks-pdf` first.
 - Hooks left for other areas, each one function: `lists::ruler_list_label` (list labels
   from rulers), `front_matter::summary_title` (document summary), and `paragraphs::style_name`
-  (named styles reached through a parent ruler style).
+  (named styles reached through a parent ruler style). The first two are wired since the
+  merge with the parity branch (ruler list labels, document summary).
 - Interleaving page-anchored pictures with the text of the page they sit on is not done:
   pictures no token shows come after the text, in file order.

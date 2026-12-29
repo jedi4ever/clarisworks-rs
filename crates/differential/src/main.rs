@@ -10,6 +10,7 @@
 //! baselines in `reports/`.
 
 mod cell_compare;
+mod cell_dates;
 mod compare;
 mod corpus;
 mod csv;

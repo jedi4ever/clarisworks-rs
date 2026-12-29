@@ -59,3 +59,32 @@ fn says_when_the_page_setup_is_unknown() {
     bytes.resize(400, 0);
     assert!(info("bare", &bytes).contains("page: unknown\n"));
 }
+
+#[test]
+fn prints_the_document_summary() {
+    let mut bytes = vec![5, 7, 0xe1, 0, b'B', b'O', b'B', b'O'];
+    bytes.resize(0x158, 0);
+    for field in [&b"Budget"[..], b"", b"", b"Ann", b"", b"money"] {
+        if field.is_empty() {
+            bytes.extend_from_slice(&[0, 0, 0, 0]);
+        } else {
+            let len = u8::try_from(field.len()).unwrap();
+            bytes.extend_from_slice(&(u32::from(len) + 1).to_be_bytes());
+            bytes.push(len);
+            bytes.extend_from_slice(field);
+        }
+    }
+    bytes.resize(0x400, 0);
+    let out = info("summary", &bytes);
+    assert!(
+        out.contains("summary:\n  title: Budget\n  author: Ann\n  keywords: money\n"),
+        "{out}"
+    );
+}
+
+#[test]
+fn says_when_there_is_no_summary() {
+    let mut bytes = vec![5, 7, 0xe1, 0, b'B', b'O', b'B', b'O'];
+    bytes.resize(400, 0);
+    assert!(info("nosummary", &bytes).contains("summary: none\n"));
+}

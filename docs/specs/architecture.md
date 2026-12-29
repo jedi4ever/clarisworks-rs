@@ -6,7 +6,7 @@
 |---|---|---|
 | `clarisworks` | parser library and model | `encoding_rs`, `serde` |
 | `clarisworks-pdf` | layout model, line breaking (tabs, justification, text wrap), QuickDraw line metrics (ADR 0023), pagination through section columns, page setup, rulers, tables, bitmaps, PDF writer, HTML writer ([pdf-rendering.md](pdf-rendering.md), ADR 0018), Markdown writer ([markdown.md](markdown.md), ADR 0026) | `clarisworks`, `krilla`, `skrifa`, `oxideav-pict`; bundled Liberation fonts |
-| `cwk-cli` | `cwk info|text|json|images|table|svg|pdf|html|md|serve` | `clarisworks`, `clarisworks-pdf`, `serde_json`, `oxideav-pict`, `png` |
+| `cwk-cli` | `cwk info|text|json|images|table|svg|pdf|html|md|serve` | `clarisworks`, `clarisworks-pdf`, `serde_json`, `oxideav-pict`, `png`, `jiff` (local time for date fields, ADR 0024) |
 | `clarisworks-wasm` | `parseToJson`, `plainText`, `renderPdf`, `renderHtml`, `renderMarkdown` (feature `pdf`) for browsers | `clarisworks`, `clarisworks-pdf` (optional), `wasm-bindgen` |
 | `differential` | corpus comparison with libmwaw | `clarisworks` |
 
@@ -24,7 +24,7 @@
 | `encoding` | `Encoding`: Mac Roman, Windows-1252, Shift-JIS |
 | `encoding_detection` | `EncodingChoice`, `Document::detect_encoding` |
 | `plain_text` | joins the reading order (`layout::TextPiece`) and decodes control bytes the way libmwaw's text output does |
-| `style` | `PageSetup`, `FontName`, `FontEncoding`, `Rgb`, `Ruler`, `ParagraphRun`, `StyleSheet`: page setup (`page_setup`, `print_info`), end table and STYL zone (`end_table`, `style_zone`, `record_list`), fonts (`font_table`, `font_encoding`), `colors`, `ruler`, `paragraph_run`, `style_sheet`; gradients (`gradient`, `gradient_defaults`: `Gradient`, `GradientShape`) and `GRPH` graphic styles (`graph_style`: `GraphStyle`) |
+| `style` | `PageSetup`, `FontName`, `FontEncoding`, `Rgb`, `Ruler`, `ParagraphRun`, `StyleSheet`: page setup (`page_setup`, `print_info`), end table and STYL zone (`end_table`, `style_zone`, `record_list`), fonts (`font_table`, `font_encoding`), `colors`, `ruler`, `list_label` (`ListLabel`, `ListStyle`), `char_style` (`CHAR` records), `paragraph_run`, `style_sheet`; gradients (`gradient`, `gradient_defaults`: `Gradient`, `GradientShape`) and `GRPH` graphic styles (`graph_style`: `GraphStyle`) |
 | `picture` | `Picture`, `PictureKind`, `PictureFormat`, `QuickTimeImage`, `Frame`, `find_pictures`: embedded PICT, the preview, QuickTime images (`$8200` opcode, `QTIM` records; `opcodes.rs`, `quicktime.rs`, `jpeg_frame.rs`) |
 | `text_section` | `TextSection`: sections of a text zone (columns, header/footer zones) |
 | `graphics/` | `GraphicsZone`, `GraphicObject`, `ObjectKind`, `ZoneKind`, `GraphicStyle`, `Rect`, `Point`: graphics zones, object records, shapes, polygons, patterns |
@@ -40,6 +40,9 @@
 | `table::list_zone`, `field`, `field_defaults` | list zones, field directory, per-field formula/choice blocks |
 | `table::db_value`, `table::database` | database values, `Database` records |
 | `table::render`, `number_format` | CSV and text writing, `%g`, 1904 dates, times |
+| `table::cell_format`, `cell_display` | `CellFormat`, `NumberFormat`, `CellAlignment`: the `CELL` list and v1–3 cell formats; numbers written as shown (`Cell::shown_text`) and as libmwaw's text output |
+| `table::sheet_geometry` | spreadsheet column widths and row heights |
+| `summary` | `DocumentSummary`: title, author, keywords… of the v4–6 header |
 | `document` | `Document`, `parse`: ties the pieces together |
 | `error` | `ParseError` |
 

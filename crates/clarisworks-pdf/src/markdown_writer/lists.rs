@@ -1,7 +1,7 @@
 //! List items: paragraphs that start with a bullet or a number.
 //!
-//! The parsed model has no list labels yet ([`ruler_list_label`] is the hook), so a list item
-//! is a paragraph whose text starts with a bullet character (`•`, `◦`, `▪`, `‣`, `·`, `–`,
+//! A list item is a paragraph whose ruler has a list label ([`ruler_list_label`]), or else a
+//! paragraph whose text starts with a bullet character (`•`, `◦`, `▪`, `‣`, `·`, `–`,
 //! `-`, `*`, `o`-like circles `○` `●`, squares `■` `□`, `➢`, `✓`, `❖`) or with 1–9 digits and
 //! `.` or `)`, followed by a space or tab and some text. The marker and the white space
 //! after it are removed; bullets become `-`, numbers keep their value and delimiter. The
@@ -47,12 +47,22 @@ impl ListMarker {
     }
 }
 
-/// HOOK(lists): the list label the paragraph's ruler gives (ClarisWorks 5–6 bullet and
-/// number styles); `None` until the parser decodes list labels.
+/// The list label the paragraph's ruler gives (ClarisWorks 4–6 bullet and number styles,
+/// `Ruler::list`): bullets, diamonds, checkboxes and leaders are `-` items; numbered styles
+/// (numbers, letters, Roman, Harvard, legal) are `1.` items, which Markdown renders counted.
+/// Markdown has no letter or Roman lists, so their labels become numbers.
 #[must_use]
 pub fn ruler_list_label(paragraph: &MdParagraph) -> Option<ListMarker> {
-    let _ = paragraph;
-    None
+    use clarisworks::ListStyle;
+    Some(match paragraph.list?.style {
+        ListStyle::Diamond | ListStyle::Bullet | ListStyle::Checkbox | ListStyle::Leader => {
+            ListMarker::Bullet
+        }
+        _ => ListMarker::Ordered {
+            number: 1,
+            delimiter: '.',
+        },
+    })
 }
 
 /// The marker a paragraph's text starts with and the length in bytes of the marker plus

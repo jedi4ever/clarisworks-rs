@@ -22,19 +22,25 @@ mod html_writer;
 pub mod inline_object;
 pub mod layout;
 pub mod markdown_writer;
+pub mod metadata;
 pub mod model;
 mod pdf_writer;
 pub mod pict;
+mod render_options;
 pub mod style;
 
+pub use build::field_clock::ConversionTime;
 pub use error::RenderError;
 pub use html_writer::{
-    write_html, write_html_titled, write_html_with, HtmlImages, HTML_CONTENT_SECURITY_POLICY,
+    write_html, write_html_titled, write_html_with, write_html_with_info, HtmlImages,
+    HTML_CONTENT_SECURITY_POLICY,
 };
 pub use model::{RenderItem, RenderPage};
+pub use render_options::RenderOptions;
 
 use clarisworks::{Document, Encoding};
 use fonts::FontSet;
+use metadata::DocumentInfo;
 
 /// Lays `doc` out on pages, measuring with the bundled fonts.
 ///
@@ -43,8 +49,23 @@ use fonts::FontSet;
 /// [`RenderError::Fonts`] only if a bundled font fails to parse (tested, so never in a
 /// release build).
 pub fn build_pages(doc: &Document, encoding: Encoding) -> Result<Vec<RenderPage>, RenderError> {
+    build_pages_with_options(doc, encoding, &RenderOptions::default())
+}
+
+/// Like [`build_pages`], with `options` (the moment date and time fields show).
+///
+/// # Errors
+///
+/// As [`build_pages`].
+pub fn build_pages_with_options(
+    doc: &Document,
+    encoding: Encoding,
+    options: &RenderOptions,
+) -> Result<Vec<RenderPage>, RenderError> {
     let fonts = FontSet::bundled().ok_or(RenderError::Fonts)?;
-    Ok(build::build_pages_with(doc, encoding, &fonts))
+    Ok(build::field_clock::with_clock(options.now, || {
+        build::build_pages_with(doc, encoding, &fonts)
+    }))
 }
 
 /// Writes laid-out pages as PDF.
@@ -54,17 +75,40 @@ pub fn build_pages(doc: &Document, encoding: Encoding) -> Result<Vec<RenderPage>
 /// [`RenderError::Fonts`] for a damaged bundled font, [`RenderError::Pdf`] when the PDF
 /// library rejects the content.
 pub fn write_pdf(pages: &[RenderPage]) -> Result<Vec<u8>, RenderError> {
-    let fonts = FontSet::bundled().ok_or(RenderError::Fonts)?;
-    pdf_writer::write_pdf(pages, &fonts)
+    write_pdf_with_info(pages, &DocumentInfo::default())
 }
 
-/// Lays out and writes `doc` as PDF in one call.
+/// Writes laid-out pages as PDF with `info` (title, author, …) as its metadata.
+///
+/// # Errors
+///
+/// As [`write_pdf`].
+pub fn write_pdf_with_info(pages: &[RenderPage], info: &DocumentInfo) -> Result<Vec<u8>, RenderError> {
+    let fonts = FontSet::bundled().ok_or(RenderError::Fonts)?;
+    pdf_writer::write_pdf(pages, &fonts, info)
+}
+
+/// Lays out and writes `doc` as PDF in one call, its summary as the PDF metadata.
 ///
 /// # Errors
 ///
 /// As [`build_pages`] and [`write_pdf`].
 pub fn render_pdf(doc: &Document, encoding: Encoding) -> Result<Vec<u8>, RenderError> {
-    write_pdf(&build_pages(doc, encoding)?)
+    render_pdf_with(doc, encoding, &RenderOptions::default())
+}
+
+/// [`render_pdf`] with `options`.
+///
+/// # Errors
+///
+/// As [`render_pdf`].
+pub fn render_pdf_with(
+    doc: &Document,
+    encoding: Encoding,
+    options: &RenderOptions,
+) -> Result<Vec<u8>, RenderError> {
+    let pages = build_pages_with_options(doc, encoding, options)?;
+    write_pdf_with_info(&pages, &DocumentInfo::from_document(doc, encoding))
 }
 
 /// Lays out `doc` and writes it as one self-contained HTML document (see [`write_html`]):
@@ -74,20 +118,26 @@ pub fn render_pdf(doc: &Document, encoding: Encoding) -> Result<Vec<u8>, RenderE
 ///
 /// As [`build_pages`].
 pub fn render_html(doc: &Document, encoding: Encoding) -> Result<String, RenderError> {
-    render_html_with(doc, encoding, HtmlImages::Original)
+    render_html_with(doc, encoding, &RenderOptions::default())
 }
 
-/// As [`render_html`], with pictures encoded as `images` says ([`HtmlImages::FitToFrame`]
-/// for screen display only).
+/// [`render_html`] with `options`: the moment date and time fields show, and how pictures
+/// are encoded ([`HtmlImages::FitToFrame`] for screen display only).
 ///
 /// # Errors
 ///
-/// As [`build_pages`].
+/// As [`render_html`].
 pub fn render_html_with(
     doc: &Document,
     encoding: Encoding,
-    images: HtmlImages,
+    options: &RenderOptions,
 ) -> Result<String, RenderError> {
-    let pages = build_pages(doc, encoding)?;
-    Ok(write_html_with(&pages, "ClarisWorks document", images))
+    let pages = build_pages_with_options(doc, encoding, options)?;
+    let info = DocumentInfo::from_document(doc, encoding);
+    Ok(write_html_with_info(
+        &pages,
+        "ClarisWorks document",
+        &info,
+        options.images,
+    ))
 }

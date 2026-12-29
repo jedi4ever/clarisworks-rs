@@ -107,8 +107,9 @@ tab and keyboard shortcuts make it quick to step through a large folder (ADR 002
   tokens: [ { position, kind, offset } ], sections, paragraphs } ], graphics: [ { offset,
   zone_id, objects: [ { bounds, kind, style, .. } ] } ], page, fonts, rulers, styles,
   pictures: [ … ] }`.
-  `text` is a byte array on purpose (no lossy decoding). `spreadsheets: [ { zone_id, cells:
-  [ { row, column, value } ] } ]` and `databases: [ { zone_id, fields: [ { name, kind, .. } ],
+  `text` is a byte array on purpose (no lossy decoding). `summary: { title, category,
+  description, author, version, keywords }` (bytes, or null). `spreadsheets: [ { zone_id,
+  column_widths, row_heights, cells: [ { row, column, value, style, format, font } ] } ]` and `databases: [ { zone_id, fields: [ { name, kind, .. } ],
   records } ]`; values are tagged (`Number { value, raw }`, `Text`, `Formula { tokens, expr,
   text, cached }`, `Blank`, ..).
 - Oracle CSV: libmwaw's `mwaw2csv` output; its header line is `Col1..N`, not field names.
@@ -150,9 +151,11 @@ Tagged releases are also built and tested natively on macOS by
   exported as-is, not rasterised.
 - Robustness: `make check` runs a deterministic mutation test; `make fuzz` runs cargo-fuzz
   (nightly). See [fuzzing.md](fuzzing.md).
-- Page-number, date and time fields print nothing (as in libmwaw's text output).
-- Spreadsheet cell formats (currency, date, time display) are not applied: such cells show
-  as numbers. Formulas are decoded but not evaluated; the saved result is shown. Database
+- Page-number, date and time fields print nothing in plain text (as in libmwaw's text output);
+  PDF and HTML show page numbers in headers and footers and the conversion date and time
+  (ADR 0024).
+- Spreadsheet cell formats (currency, percent, date, time) are applied in CSV, PDF and HTML
+  (`Cell::shown_text`); `cwk text` writes libmwaw's spelling. Formulas are decoded but not evaluated; the saved result is shown. Database
   layouts, summaries and the stored record order are not used.
 - Painting bitmaps and embedded EPS are not extracted yet; 7 corpus pictures do not decode to
   PNG (written as `.pct`).

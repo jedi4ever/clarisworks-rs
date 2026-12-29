@@ -54,6 +54,7 @@ pub fn info(doc: &Document) -> String {
         doc.databases.len()
     );
     out.push_str(&page_and_styles(doc));
+    out.push_str(&crate::summary_info::summary_lines(doc));
     let _ = writeln!(out, "pictures: {}", doc.pictures.len());
     for picture in &doc.pictures {
         let _ = writeln!(

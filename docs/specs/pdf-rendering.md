@@ -28,7 +28,7 @@ Document ─> hooks::table_items ─> the document's own table, from page 0 (spr
 | `build/page_setup` | `PageSetup` to `PageGeometry` (sanity checks, printable-area margins); header/footer frames by zone id |
 | `build/ruler_format` | a `Ruler` as `ParagraphFormat` (clamped lengths) |
 | `build/tokens` | footnote marks, merge fields, page numbers (`PageNumbers`) |
-| `build/table_grid`, `table_cells`, `table_layout` | the main table as cell text, then paginated `TableItem`s |
+| `build/table_grid`, `table_cells`, `table_fills`, `table_layout` | the main table as cell text (formats, fonts and fills from each cell's style; stored column widths and row heights), then paginated `TableItem`s with fill rectangles under them |
 | `build/bitmaps` | painting bitmaps as images |
 | `build/pictures` | PICT to RGBA (`oxideav-pict`), placeholder frame for undecodable pictures |
 | `build/hooks` | the extension points below |
@@ -104,11 +104,14 @@ Footnote frames (`FramePosition::Footnote`) flow as end notes after the body
 The main table of a spreadsheet or database document comes first, from page 0; text that
 flows (text boxes the graphics layout does not place yet) follows on the next pages.
 
-- Cell text is the parser's text rendering (`Spreadsheet::to_text`, `Database::to_text`), so
-  numbers and dates look as in `cwk text`: cell number formats (currency, percent, date
-  styles) are not parsed yet. Numbers are right-aligned. Sans 9 pt.
+- Cell text is the cell as ClarisWorks shows it (`Cell::shown_text`: number formats applied:
+  currency, percent, dates), in the cell format's alignment (`General`: numbers right) and
+  the font of the cell's style (default sans 9 pt); a database's cells are
+  `Database::to_text`. Cell fills from the style's graphic style are drawn under the grid.
 - Databases get a bold header row of field names, repeated on every page.
-- Column width: widest cell text + 6 pt, between 24 and 144 pt. Text whose right neighbour
+- Column width: a spreadsheet's stored widths (points); row height: its stored heights
+  (14 pt unless listed, hidden rows of height 0 left out). Without stored widths: widest
+  cell text + 6 pt, between 24 and 144 pt. Text whose right neighbour
   is empty spills over it (and, when the rest of the row is empty, to the content edge)
   and does not widen its column; other text is clipped by its cell.
 - Empty trailing rows and columns are dropped. Columns that do not fit continue on further
