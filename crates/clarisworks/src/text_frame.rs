@@ -4,6 +4,7 @@
 use crate::byte_reader::ByteReader;
 use crate::char_run::{parse_runs, CharRun};
 use crate::text_blocks::{parse_descriptors, read_blocks};
+use crate::token::{parse_tokens, Token};
 use crate::{FramePosition, Generation};
 use serde::Serialize;
 
@@ -17,6 +18,8 @@ pub struct TextFrame {
     /// Raw text bytes in the document's (unstored) encoding, final NUL removed.
     pub text: Vec<u8>,
     pub runs: Vec<CharRun>,
+    /// Footnote anchors, inline graphics and fields, in block order.
+    pub tokens: Vec<Token>,
 }
 
 /// Field offsets inside a DSET zone, counted from its tag.
@@ -32,10 +35,12 @@ mod field {
 }
 
 const ZONE_KIND_TEXT: u8 = 1;
-/// Paragraph runs, character runs, tokens, chunk descriptors.
-const BLOCKS_BEFORE_CHUNKS: usize = 4;
+/// Paragraph runs, character runs, tokens (then field names, chunk descriptors).
+const BLOCKS_BEFORE_DESCRIPTORS: usize = 3;
 
-/// Tries to read a text frame at `offset`; `None` if anything fails to validate.
+/// Tries to read a text frame at `offset`; `None` if its blocks or text do
+/// not validate. Character runs and tokens that do not validate are dropped
+/// and the text kept.
 pub fn parse_text_frame(reader: &ByteReader, offset: usize, generation: Generation) -> Option<TextFrame> {
     let at = |field: usize| offset.checked_add(field);
     let size = reader.u32_at(at(field::SIZE)?)? as usize;
@@ -48,12 +53,15 @@ pub fn parse_text_frame(reader: &ByteReader, offset: usize, generation: Generati
     let char_count = reader.u32_at(at(field::CHAR_COUNT)?)? as usize;
     let chunk_count = usize::from(reader.u16_at(at(field::CHUNK_COUNT)?)?);
 
-    let blocks = read_blocks(reader, zone_end, BLOCKS_BEFORE_CHUNKS + chunk_count)?;
-    let runs = parse_runs(blocks[1].body, generation)?;
-    let descriptors = parse_descriptors(blocks[3].body, chunk_count)?;
+    let head = read_blocks(reader, zone_end, BLOCKS_BEFORE_DESCRIPTORS)?;
+    // libmwaw still prints text whose runs do not validate: keep it unstyled.
+    let runs = parse_runs(head[1].body, generation).unwrap_or_default();
+    let (tokens, after_tokens) = parse_tokens(reader, head[2], generation);
+    let tail = read_blocks(reader, after_tokens, 1 + chunk_count)?;
+    let descriptors = parse_descriptors(tail[0].body, chunk_count)?;
     // Reserve what the chunks hold, never what the (unchecked) count field says.
-    let mut text = Vec::with_capacity(blocks[BLOCKS_BEFORE_CHUNKS..].iter().map(|b| b.body.len()).sum());
-    for (descriptor, chunk) in descriptors.iter().zip(&blocks[BLOCKS_BEFORE_CHUNKS..]) {
+    let mut text = Vec::with_capacity(tail[1..].iter().map(|b| b.body.len()).sum());
+    for (descriptor, chunk) in descriptors.iter().zip(&tail[1..]) {
         if chunk.body.len() != usize::from(descriptor.length) {
             return None;
         }
@@ -66,6 +74,7 @@ pub fn parse_text_frame(reader: &ByteReader, offset: usize, generation: Generati
         position: FramePosition::from_text_type(reader.u8_at(at(field::TEXT_TYPE)?)?, zone_id),
         text,
         runs,
+        tokens,
     })
 }
 

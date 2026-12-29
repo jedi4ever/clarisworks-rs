@@ -18,22 +18,23 @@ and byte experiments, and every step is checked against libmwaw's output on 349 
           libmwaw mwaw2text ───┴──> differential report (reports/differential.md)
 ```
 
-## Status (v0.1, first slice)
+## Status (v0.2)
 
 | Area | State |
 |---|---|
 | Header: generation (CW1–AW6) and document kind | done |
 | Text frames: body, headers, footers, footnotes, text boxes | done |
 | Character runs (font id, face, size) | done |
-| Encodings: Mac Roman, Windows-1252, Shift-JIS (chosen by caller) | done |
+| Encodings: Mac Roman, Windows-1252, Shift-JIS (detected, or chosen by caller) | done |
+| Tokens: footnotes, mail-merge fields, page-number fields, inline graphics | done |
 | Pictures: embedded PICT and the saved preview, exported as PNG or PICT | done |
 | Painting bitmaps (PNG) and embedded EPS (`.eps`) | done |
 | Fuzzing: cargo-fuzz target + stable mutation test | done |
-| Footnote / field tokens, paragraph rulers, font names | next (see roadmap) |
+| Paragraph rulers, font names | next (see roadmap) |
 | Frame placement, drawings, spreadsheets, databases, charts | planned |
 
-Differential result on the corpus: **144 of 154 word-processing files have the same body text as
-libmwaw** (112 identical, 32 where libmwaw also prints text boxes we do not place yet). See
+Differential result on the corpus: **150 of 154 word-processing files have the same body text as
+libmwaw** (117 identical, 33 where libmwaw also prints text boxes we do not place yet). See
 [reports/differential.md](reports/differential.md).
 
 ## Quick start
@@ -41,7 +42,7 @@ libmwaw** (112 identical, 32 where libmwaw also prints text boxes we do not plac
 ```sh
 cargo build --release -p cwk-cli
 ./target/release/cwk info letter.cwk
-./target/release/cwk text --encoding mac-roman letter.cwk
+./target/release/cwk text letter.cwk                     # encoding detected; or --encoding mac-roman
 ./target/release/cwk json letter.cwk
 ./target/release/cwk images --out pictures letter.cwk     # PNG; --format pict keeps the originals
 ```
@@ -67,12 +68,12 @@ Library:
 let bytes = std::fs::read("letter.cwk")?;
 let doc = clarisworks::parse(&bytes)?; // trusted input
 let doc = clarisworks::parse_with(&bytes, &clarisworks::Limits::default())?; // untrusted input
-println!("{:?} {}", doc.header.kind, doc.plain_text(clarisworks::Encoding::MacRoman));
+println!("{:?} {}", doc.header.kind, doc.plain_text(doc.detect_encoding()));
 ```
 
 WebAssembly: `make wasm`, then `wasm-bindgen --target web` on
 `target/wasm32-unknown-unknown/release/clarisworks_wasm.wasm`. Exports `parseToJson(bytes)` and
-`plainText(bytes, encoding)`.
+`plainText(bytes, encoding)` (`encoding`: `auto`, `mac-roman`, `windows-1252` or `shift-jis`).
 
 ## Development
 

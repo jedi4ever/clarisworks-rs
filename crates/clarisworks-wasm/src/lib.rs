@@ -17,7 +17,8 @@ pub fn parse_to_json(bytes: &[u8]) -> Result<String, JsError> {
     convert::to_json(bytes).map_err(|e| JsError::new(&e))
 }
 
-/// The body text; `encoding` is `mac-roman`, `windows-1252` or `shift-jis`.
+/// The body text; `encoding` is `auto` (detect), `mac-roman`, `windows-1252`
+/// or `shift-jis`.
 ///
 /// # Errors
 ///

@@ -21,5 +21,15 @@
   `<name>-eps-<n>.eps`; the image differential counts EPS (missed pictures 1 -> 0).
 - Fuzzing: cargo-fuzz target `parse` (`make fuzz`, nightly) and a stable mutation test in
   `make check`; fixed an out-of-memory on a huge text character count.
+- Text tokens (`TextFrame.tokens`): footnotes, inline graphics, page-number/page-count fields
+  and mail-merge fields with their names; `Document.zones` summarises non-text zones and the
+  objects of graphics groups. `plain_text` prints footnote markers and text, `«field»` names
+  and the text boxes of inline graphics as libmwaw does (ADR 0009). All word-processing files
+  now match or are contained in libmwaw's text; 165 matches overall (was 159).
+- Text frames whose character runs do not validate are kept without runs (23 zones in 14
+  corpus files were lost).
+- Encoding detection (`Document::detect_encoding`, `EncodingChoice`): Shift-JIS,
+  Windows-1252 or Mac Roman from the text bytes; `cwk text --encoding auto` is the default and
+  the WASM `plainText` accepts `auto` (ADR 0010). `reports/encodings.md`.
 - Linting for every language: clippy pedantic, ruff, shellcheck, pymarkdown; all in `make check`
   and the pre-commit hook.

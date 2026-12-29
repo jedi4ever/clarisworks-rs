@@ -1,8 +1,9 @@
 //! The parsed document: header plus every text frame found in the file.
 
+use crate::plain_text::Renderer;
 use crate::{
-    parse_with, plain_text, Bitmap, Encoding, FramePosition, Header, LimitedParseError, Limits, ParseError,
-    Picture, PostScript, TextFrame,
+    parse_with, Bitmap, Encoding, FramePosition, Header, LimitedParseError, Limits, ParseError, Picture,
+    PostScript, TextFrame, ZoneSummary,
 };
 use serde::Serialize;
 
@@ -17,6 +18,8 @@ pub struct Document {
     pub bitmaps: Vec<Bitmap>,
     /// Embedded EPS programs in file order.
     pub postscript: Vec<PostScript>,
+    /// Every non-text zone, in file order (used to place inline graphics).
+    pub zones: Vec<ZoneSummary>,
 }
 
 /// Parses a whole file. Unknown or damaged zones are skipped, never guessed.
@@ -41,17 +44,10 @@ impl Document {
             .find(|f| f.position == FramePosition::Main)
     }
 
-    /// The body text, or every frame joined in file order when there is no body.
+    /// The body text with footnotes, merge fields and inline text boxes;
+    /// without a body, every frame no token shows, joined in file order.
     #[must_use]
     pub fn plain_text(&self, encoding: Encoding) -> String {
-        match self.main_text_frame() {
-            Some(main) => plain_text::render(&main.text, encoding),
-            None => self
-                .text_frames
-                .iter()
-                .map(|frame| plain_text::render(&frame.text, encoding))
-                .collect::<Vec<_>>()
-                .join("\n"),
-        }
+        Renderer::new(&self.text_frames, &self.zones, encoding).document()
     }
 }

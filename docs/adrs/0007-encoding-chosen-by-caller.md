@@ -1,6 +1,6 @@
 # 0007. Text encoding is chosen by the caller
 
-Status: accepted (2026-12-29)
+Status: accepted (2026-12-29); extended by 0010 (detection, `auto` default)
 
 ## Context
 

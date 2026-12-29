@@ -2,11 +2,13 @@
 //!
 //! Runs the parser over every corpus file and compares it with libmwaw:
 //! plain text against `corpus/oracle/` (`reports/differential.md`) and
-//! pictures against `corpus/oracle-images/` (`reports/images.md`). Fails
-//! when results fall behind the committed baselines in `reports/`.
+//! pictures against `corpus/oracle-images/` (`reports/images.md`), and
+//! lists detected text encodings (`reports/encodings.md`). Fails when
+//! results fall behind the committed baselines in `reports/`.
 
 mod compare;
 mod corpus;
+mod encodings;
 mod images;
 mod images_report;
 mod report;
@@ -16,6 +18,7 @@ use std::process::ExitCode;
 
 const TEXT_BASELINE: &str = "reports/differential-baseline.txt";
 const MISSED_PICTURES_BASELINE: &str = "reports/images-baseline.txt";
+const EXPECTED_ENCODINGS: &str = "reports/encodings-expected.txt";
 
 fn main() -> ExitCode {
     let root = PathBuf::from(std::env::args().nth(1).unwrap_or_else(|| "corpus".into()));
@@ -44,7 +47,15 @@ fn run(root: &Path) -> Result<bool, String> {
     )?;
     println!("{}", pictures.one_line());
 
+    let detected = encodings::detect_all(root, &corpus::file_names(root)?);
+    write_report("reports/encodings.md", &encodings::markdown(&detected))?;
+    println!("{}", encodings::one_line(&detected));
+
     let mut ok = true;
+    if encodings::non_mac_roman(&detected) != encodings::read_expected(EXPECTED_ENCODINGS) {
+        eprintln!("regression: files detected as non-Mac-Roman differ from {EXPECTED_ENCODINGS}");
+        ok = false;
+    }
     if let Some(min) = read_baseline(TEXT_BASELINE).filter(|min| text.matching < *min) {
         eprintln!(
             "regression: {} files match libmwaw's text, baseline is {min}",

@@ -1,4 +1,5 @@
 use super::*;
+use clarisworks::Encoding;
 
 fn strings(args: &[&str]) -> Vec<String> {
     args.iter().map(|s| (*s).to_string()).collect()
@@ -8,8 +9,16 @@ fn strings(args: &[&str]) -> Vec<String> {
 fn parses_a_command_with_an_encoding() {
     let command = parse(&strings(&["text", "--encoding", "sjis", "a.cwk"])).unwrap();
     assert_eq!(command.action, Action::Text);
-    assert_eq!(command.encoding, Encoding::ShiftJis);
+    assert_eq!(command.encoding, EncodingChoice::Fixed(Encoding::ShiftJis));
     assert_eq!(command.path, "a.cwk");
+}
+
+#[test]
+fn detects_the_encoding_unless_one_is_given() {
+    let default = parse(&strings(&["text", "a.cwk"])).unwrap();
+    assert_eq!(default.encoding, EncodingChoice::Auto);
+    let auto = parse(&strings(&["text", "--encoding", "auto", "a.cwk"])).unwrap();
+    assert_eq!(auto.encoding, EncodingChoice::Auto);
 }
 
 #[test]

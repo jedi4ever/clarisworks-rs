@@ -30,6 +30,29 @@ Approaches tried that did not work, with the evidence. Newest first.
   a byte search for `00 2c` can hit pixel data.
 - **Why:** not done; reported upstream instead (`docs/learnings/oxideav-pict-bug.md`).
 
+## Printing the text of every zone an inline graphic contains (2026-12-29)
+
+- **Tried:** for each graphic token, following the group's zone objects recursively and
+  printing every text box found.
+- **Observed:** 163 matches instead of 164: `Flyer 3` and `TIFF (IBMpc to Mac).doc -cw` became
+  matches, but `Read Me`, `Lab Report` and `Newsletter 2` dropped from Match or Contained to
+  Differs (their heading text boxes, e.g. "This Read Me file includes the following information:", are not
+  in libmwaw's text).
+- **Why:** libmwaw draws a group as one picture when all its objects can be drawn, and text
+  inside a picture is not text output. Copying that drawability rule (pictures are never
+  drawable, which is why `Flyer 3`'s "Minnesota" box is printed) gives 164.
+
+## A loose Shift-JIS test (2026-12-29)
+
+- **Tried:** Shift-JIS when every frame decodes without error and two thirds of the non-ASCII
+  characters are kana/kanji.
+- **Observed:** 3 files detected: the 2 Japanese ones and `Clients Horizons d'Aventures`
+  (French, Mac Roman), whose `Cat\x8egorie`, `Coordonn\x8es`, `effectu\x8es` are valid
+  Shift-JIS pairs (使, 仔, 市).
+- **Why:** a Mac Roman accent before an ASCII letter forms a lead + low-trail pair. Real
+  Japanese text has many pairs with a trail byte ≥ 0x80 (93 of 161, 18 of 23); the French
+  file has 0 of 3. Requiring two such pairs and a quarter of all pairs fixed it.
+
 ## Requiring a matching size word and end opcode for every picture (2026-12-29)
 
 - **Tried:** accepting a PICT only when its size word equals the stored length and it ends

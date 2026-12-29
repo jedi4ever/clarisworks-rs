@@ -1,10 +1,10 @@
 //! Command-line parsing (no dependencies; the surface is small).
 
-use clarisworks::Encoding;
+use clarisworks::EncodingChoice;
 
 pub const USAGE: &str = "usage:
   cwk info   <file>
-  cwk text   [--encoding mac-roman|windows-1252|shift-jis] <file>
+  cwk text   [--encoding auto|mac-roman|windows-1252|shift-jis] <file>
   cwk json   <file>
   cwk images [--out DIR] [--format png|pict] [--no-preview] <file>";
 
@@ -28,7 +28,8 @@ pub enum ImageFormat {
 #[derive(Debug, PartialEq, Eq)]
 pub struct Command {
     pub action: Action,
-    pub encoding: Encoding,
+    /// `auto` (the default) detects the encoding per document.
+    pub encoding: EncodingChoice,
     pub path: String,
     /// Output directory for `images` (default: the current directory).
     pub out_dir: String,
@@ -47,7 +48,7 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
     };
     let mut command = Command {
         action,
-        encoding: Encoding::MacRoman,
+        encoding: EncodingChoice::Auto,
         path: String::new(),
         out_dir: ".".into(),
         image_format: ImageFormat::Png,
@@ -59,7 +60,8 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
         match arg.as_str() {
             "--encoding" => {
                 let name = value("--encoding")?;
-                command.encoding = Encoding::from_name(&name).ok_or(format!("unknown encoding '{name}'"))?;
+                command.encoding =
+                    EncodingChoice::from_name(&name).ok_or(format!("unknown encoding '{name}'"))?;
             }
             "--out" => command.out_dir = value("--out")?,
             "--format" => command.image_format = image_format(&value("--format")?)?,

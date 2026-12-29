@@ -1,0 +1,114 @@
+//! The token block of a text frame: footnote anchors, inline graphics,
+//! page-number fields and mail-merge fields, each tied to a character
+//! position. Layout: `docs/format/text-tokens.md`.
+
+mod field_names;
+
+use crate::byte_reader::ByteReader;
+use crate::text_blocks::Block;
+use crate::Generation;
+use serde::Serialize;
+
+/// One token: something that sits at a character position in the text
+/// instead of (or on top of) a plain character.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Token {
+    /// Byte position in the frame's text; the byte there is usually a
+    /// control byte (0x02 footnote, 0x03 graphic, 0x06 page number).
+    pub position: u32,
+    pub kind: TokenKind,
+    /// File offset of the token's entry.
+    pub offset: usize,
+}
+
+/// What a token stands for (the 16-bit type word, and for page numbers
+/// the variant word after it).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub enum TokenKind {
+    /// Type 0: a footnote; its text is the footnote frame with this zone id.
+    Footnote { zone_id: u16 },
+    /// Type 1: an inline graphic (picture or text box group) with this zone id.
+    Graphic { zone_id: u16 },
+    /// Type 2, variant 0: the current page number.
+    PageNumber,
+    /// Type 2, variant 1: the current section number.
+    SectionNumber,
+    /// Type 2, variant 2: the page number inside the section.
+    SectionPageNumber,
+    /// Type 2, variant 3: the number of pages.
+    PageCount,
+    /// Type 3: a mail-merge (database) field; `name` is in the document's encoding.
+    Field { name: Vec<u8> },
+    /// Any other type word (or page-number variant: type 2 is then kept as `Unknown(2)`).
+    Unknown(u16),
+}
+
+/// Bytes per entry: 32 up to ClarisWorks 5, 36 in AppleWorks 6
+/// (libmwaw `ClarisWksText::readTokens`).
+fn entry_size(generation: Generation) -> usize {
+    match generation {
+        Generation::AppleWorks6 => 36,
+        _ => 32,
+    }
+}
+
+mod field {
+    pub const KIND: usize = 4;
+    pub const VARIANT: usize = 6;
+    pub const ZONE_ID: usize = 8;
+}
+
+/// Decodes the token block. Returns the tokens and the offset where the next block
+/// (the chunk descriptors) starts: after the field names that follow the
+/// block when there are field tokens. A block that does not validate
+/// yields no tokens and the next block starts right after it.
+pub fn parse_tokens(reader: &ByteReader, block: Block, generation: Generation) -> (Vec<Token>, usize) {
+    decode(reader, block, generation).unwrap_or((Vec::new(), block.next))
+}
+
+fn decode(reader: &ByteReader, block: Block, generation: Generation) -> Option<(Vec<Token>, usize)> {
+    let size = entry_size(generation);
+    let body_offset = block.next - block.body.len();
+    if !block.body.len().is_multiple_of(size) {
+        return None;
+    }
+    let body = ByteReader::new(block.body);
+    let mut tokens = Vec::with_capacity(block.body.len() / size);
+    for start in (0..block.body.len()).step_by(size) {
+        tokens.push(Token {
+            position: body.u32_at(start)?,
+            kind: kind_of(&body, start)?,
+            offset: body_offset + start,
+        });
+    }
+    let fields = tokens
+        .iter()
+        .filter(|t| matches!(t.kind, TokenKind::Field { .. }))
+        .count();
+    let (names, next) = field_names::read(reader, block.next, fields)?;
+    let field_kinds = tokens.iter_mut().filter_map(|t| match &mut t.kind {
+        TokenKind::Field { name } => Some(name),
+        _ => None,
+    });
+    for (slot, name) in field_kinds.zip(names) {
+        *slot = name;
+    }
+    Some((tokens, next))
+}
+
+fn kind_of(entry: &ByteReader, start: usize) -> Option<TokenKind> {
+    let zone_id = entry.u16_at(start + field::ZONE_ID)?;
+    Some(match entry.u16_at(start + field::KIND)? {
+        0 => TokenKind::Footnote { zone_id },
+        1 => TokenKind::Graphic { zone_id },
+        2 => match entry.u16_at(start + field::VARIANT)? {
+            0 => TokenKind::PageNumber,
+            1 => TokenKind::SectionNumber,
+            2 => TokenKind::SectionPageNumber,
+            3 => TokenKind::PageCount,
+            _ => TokenKind::Unknown(2),
+        },
+        3 => TokenKind::Field { name: Vec::new() },
+        other => TokenKind::Unknown(other),
+    })
+}

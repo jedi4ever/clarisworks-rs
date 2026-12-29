@@ -10,6 +10,7 @@ use crate::limits::{LimitExceeded, LimitKind, Limits};
 use crate::picture::find_pictures;
 use crate::postscript::find_postscript;
 use crate::text_frame::parse_text_frame;
+use crate::zone_summary::summarise_zone;
 use crate::{parse_header, Document, ParseError};
 use std::fmt;
 
@@ -81,5 +82,9 @@ pub fn parse_with(bytes: &[u8], limits: &Limits) -> Result<Document, LimitedPars
         pictures,
         bitmaps: find_bitmaps(&reader, header.generation),
         postscript: find_postscript(&reader, bytes),
+        zones: reader
+            .find_tags(*b"DSET")
+            .filter_map(|offset| summarise_zone(&reader, offset, header.generation))
+            .collect(),
     })
 }

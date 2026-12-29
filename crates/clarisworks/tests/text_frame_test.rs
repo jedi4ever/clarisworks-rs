@@ -63,6 +63,22 @@ fn reads_character_runs_for_each_generation() {
 }
 
 #[test]
+fn keeps_the_text_when_the_character_runs_do_not_validate() {
+    let mut spec = TextFrameSpec::main(5, vec![b"Hello\0"]);
+    let run = |start| Run {
+        start,
+        font: 1,
+        face: 0,
+        size: 12,
+    };
+    spec.runs = vec![run(4), run(0)]; // out of order
+    let doc = parse(&document(5, &[text_frame(&spec)])).expect("parse");
+    let main = doc.main_text_frame().expect("frame kept");
+    assert_eq!(main.text, b"Hello");
+    assert_eq!(main.runs, vec![]);
+}
+
+#[test]
 fn classifies_header_footer_and_footnote_frames() {
     let mut frames = vec![text_frame(&TextFrameSpec::main(5, vec![b"body\0"]))];
     for (zone_id, text_type) in [(2u16, 0x20u8), (3, 0x40), (4, 0x60), (5, 0x80)] {

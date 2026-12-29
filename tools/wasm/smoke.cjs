@@ -11,5 +11,6 @@ header[278] = 1; // word processing
 const doc = JSON.parse(cwk.parseToJson(header));
 assert.deepStrictEqual(doc.header, { generation: "AppleWorks6", generation_byte: 6, kind: "WordProcessing" });
 assert.strictEqual(cwk.plainText(header, "mac-roman"), "");
+assert.strictEqual(cwk.plainText(header, "auto"), "");
 assert.throws(() => cwk.parseToJson(new Uint8Array([1, 2, 3])), /truncated/);
 console.log("wasm smoke test passed");
