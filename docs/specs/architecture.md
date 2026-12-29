@@ -5,7 +5,7 @@
 | Crate | Role | Depends on |
 |---|---|---|
 | `clarisworks` | parser library and model | `encoding_rs`, `serde` |
-| `clarisworks-pdf` | layout model, line breaking (tabs, justification, text wrap), QuickDraw line metrics (ADR 0023), pagination through section columns, footnotes at the page bottom and page fields filled after pagination (ADR 0027), page setup, rulers, tables, bitmaps, PDF writer, HTML writer ([pdf-rendering.md](pdf-rendering.md), ADR 0018), Markdown writer ([markdown.md](markdown.md), ADR 0026) | `clarisworks`, `krilla`, `skrifa`, `oxideav-pict`; bundled Liberation fonts |
+| `clarisworks-pdf` | layout model, line breaking (tabs, justification, text wrap), QuickDraw line metrics (ADR 0023), pagination through section columns, footnotes at the page bottom and page fields filled after pagination (ADR 0027), page setup, rulers, tables (wrap and clipped cells), bitmaps, shape patterns and rotation, PDF pictures (ADR 0030), PDF writer, HTML writer ([pdf-rendering.md](pdf-rendering.md), ADR 0018), Markdown writer ([markdown.md](markdown.md), ADR 0026) | `clarisworks`, `krilla` (with its `pdf` feature: `hayro-write`), `skrifa`, `oxideav-pict`; bundled Liberation fonts |
 | `cwk-cli` | `cwk info|text|json|images|table|svg|pdf|html|md|serve` | `clarisworks`, `clarisworks-pdf`, `serde_json`, `oxideav-pict`, `png`, `jiff` (local time for date fields, ADR 0024) |
 | `clarisworks-wasm` | `parseToJson`, `plainText`, `renderPdf`, `renderHtml`, `renderMarkdown` (feature `pdf`) for browsers | `clarisworks`, `clarisworks-pdf` (optional), `wasm-bindgen` |
 | `differential` | corpus comparison with libmwaw | `clarisworks` |
@@ -27,7 +27,7 @@
 | `style` | `PageSetup`, `FontName`, `FontEncoding`, `Rgb`, `Ruler`, `ParagraphRun`, `StyleSheet`: page setup (`page_setup`, `print_info`), end table and STYL zone (`end_table`, `style_zone`, `record_list`), fonts (`font_table`, `font_encoding`), `colors`, `ruler`, `list_label` (`ListLabel`, `ListStyle`), `char_style` (`CHAR` records), `paragraph_run`, `style_sheet`; gradients (`gradient`, `gradient_defaults`: `Gradient`, `GradientShape`) and `GRPH` graphic styles (`graph_style`: `GraphStyle`) |
 | `picture` | `Picture`, `PictureKind`, `PictureFormat`, `QuickTimeImage`, `Frame`, `find_pictures`: embedded PICT, the preview, QuickTime images (`$8200` opcode, `QTIM` records; `opcodes.rs`, `quicktime.rs`, `jpeg_frame.rs`) |
 | `text_section` | `TextSection`: sections of a text zone (columns, header/footer zones) |
-| `graphics/` | `GraphicsZone`, `GraphicObject`, `ObjectKind`, `ZoneKind`, `GraphicStyle`, `Rect`, `Point`: graphics zones, object records, shapes, polygons, patterns |
+| `graphics/` | `GraphicsZone`, `GraphicObject`, `ObjectKind`, `ZoneKind`, `GraphicStyle`, `Rect`, `Point`: graphics zones, object records, shapes, polygons, patterns (`pattern_rows`), wallpaper colours (`wallpaper_colour`) |
 | `layout/` | zone graph, roles, roots, libmwaw reading order (`TextPiece`), `Document::layout` pages |
 | `bitmap/` | `Bitmap`, `find_bitmaps`: bitmap zone header, colour map, pixel layout, `to_rgba` |
 | `postscript` | `PostScript`, `find_postscript`: length-prefixed EPS programs |

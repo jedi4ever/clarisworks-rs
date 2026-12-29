@@ -63,7 +63,7 @@ All must hold or the candidate is skipped (ADR 0005), except where noted:
 |---|---|---|
 | 1, 2–3 | 10 | start u32, font u16, face u16, size u8, color index u8 |
 | 4, 5 | 12 | as above, then a 16-bit style reference |
-| 6 | 18 | as above, then six bytes not decoded |
+| 6 | 18 | as above, then a style reference (+10), a second face word (+12), four bytes not decoded |
 
 Face bits (libmwaw `ClarisWksStyleManager::readFontAndPos`): 0x1 bold, 0x2 italic,
 0x4 underline, 0x8 outline, 0x10 shadow, 0x20 condensed, 0x40 extended, 0x80 strike-through,
@@ -71,4 +71,12 @@ Face bits (libmwaw `ClarisWksStyleManager::readFontAndPos`): 0x1 bold, 0x2 itali
 as a baseline 20 % of the size up and 0x200 as 20 % down at full size, 0x400 / 0x800 as 33 %
 up / down at 58 % of the size; a later bit wins. The PDF and HTML renderer draws them so,
 rounded to whole points (ADR 0027).
+The second face word of v6 runs (`CharRun.line_face`; libmwaw reads it for 14-byte and
+longer runs) adds 0x1 underline, 0x2 double underline and 0x20 strike-through. Condensed and
+extended letters are 1 point closer / further apart (libmwaw's letter spacing -1 / +1, the
+QuickDraw condense / extend pixel); the renderer adds that after every character and counts
+it when breaking lines (ADR 0030). Private set: 1,700 condensed runs in 255 files, 18
+extended runs in 12; public: 23 / 56 runs in 3 / 8 files; no run uses outline, shadow or a
+double underline in either set. Counting the spacing raised the private files whose page
+count equals the stored one from 1,202 to 1,213 of 1,360 (11 better, none worse).
 In v4–6 the font field indexes the document's font table; in v1–3 it is a Mac font number.

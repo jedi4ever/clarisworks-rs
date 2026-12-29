@@ -61,6 +61,9 @@ Document ─> text_reading_order (zones) ─> markdown_writer: paragraph pieces 
             page-anchored pictures between the paragraphs the body flow puts around them
 Document.marks (MARK zone) ─> TextStyle.link / .bookmark ─> PDF link annotations, named
             destinations, outline; HTML <a href>, id; Markdown [text](url) (ADR 0028)
+GraphicStyle patterns, rotation ─> ShapeItem.fill_pattern / stroke_pattern / rotation ─>
+            PDF tiling patterns + transform; SVG <pattern> + rotate(); QTIM 'PDF ' ─>
+            RgbaImage.pdf ─> embedded page (PDF), grey stand-in (HTML) (ADR 0030)
 ```
 
 - `byte_reader.rs`: every read is bounds-checked and returns `Option`; the parser cannot panic

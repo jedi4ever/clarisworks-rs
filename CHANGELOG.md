@@ -2,6 +2,19 @@
 
 ## 0.1.0 (unreleased)
 
+- Rendering gaps closed (ADR 0030): two-colour fill and line patterns are tiled 8×8 patterns
+  in the PDF (krilla tiling pattern) and HTML (SVG `<pattern>`) instead of their mean colour
+  (`clarisworks::pattern_rows`, `ShapeItem.fill_pattern` / `stroke_pattern`); stored shape
+  rotations turn the shape about its centre (`ShapeItem.rotation`; the CLI's SVG turned the
+  wrong way); wallpapers fill with libmwaw's colour for them (`wallpaper_colour`); QuickTime
+  `'PDF '` pictures are embedded as their own vector page in the PDF (krilla `pdf` feature,
+  `RgbaImage.pdf`), a grey stand-in in HTML; spreadsheet cells follow their wrap flag
+  (wrapping cells break into lines, others stay on one line) and are clipped to their cell
+  (`TableItem.clips`); condensed / extended runs are 1 point tighter / looser and measured
+  (`TextStyle.letter_spacing`), double underlines (face 0x2000 and the AW6 second face word,
+  `CharRun.line_face`) draw two bars, outline and shadow draw hollow letters. Private set:
+  visual 1,210 → 1,220 of 1,364, stored page count matched 1,202 → 1,213 of 1,360; public
+  visual 41 / 41, differential unchanged.
 - PDF/HTML pagination (ADR 0027): page number, page count, section number and page-in-section
   fields in flowing body text and frame chains show the page they land on (laid out as
   placeholders, filled after pagination: `clarisworks_pdf::run_field`); footnotes sit at the
