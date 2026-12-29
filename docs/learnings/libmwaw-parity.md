@@ -70,8 +70,8 @@ it, or no file uses it). Effort: S (hours), M (a day), L (days).
 | wrap, locked | `CellFormat` | not counted | model done (`CellFormat.wrap`, `locked`); wrap not drawn | S |
 | borders per cell | `CellFormat.m_borders` | emit: see graphics2 branch | graphics2 branch | – |
 | fill colour, cell font | style → graphic style / font | emit fill 11 / 7, bold 48 / 7 | graphics2 branch (fills); fonts missing | M |
-| column widths | `SpreadsheetCol` (256 bytes in the zone) | emit non-default widths: 92 / 7 | missing (PDF sizes columns by their text) | S |
-| row heights | `readRowHeightZone` | emit non-default heights: 42 / 0 | missing (one row height) | S |
+| column widths | `SpreadsheetCol` (256 bytes in the zone) | emit non-default widths: 92 / 7 | **done**: `Spreadsheet.column_widths` (equal to libmwaw in 50 / 50), PDF/HTML | – |
+| row heights | `readRowHeightZone` | emit non-default heights: 42 / 0 | **done**: `Spreadsheet.row_heights` (49 / 50 equal, 1 hidden-row difference), PDF/HTML, hidden rows left out | – |
 | `SpreadsheetZone1` (row/column pairs), `SpreadsheetZone2` | read, meaning unknown | read: 43 / 0, 65 / 7 | n/a | – |
 | charts | `readChartData`: skipped ("not implemented") | read: 11 / 0 | ours: placeholder frames; shapes in graphics2 | L |
 

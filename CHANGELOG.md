@@ -2,6 +2,9 @@
 
 ## 0.1.0 (unreleased)
 
+- Spreadsheet column widths and row heights: `Spreadsheet.column_widths`, `row_heights`,
+  `column_width()`, `row_height()`; the PDF/HTML table uses them and hides rows of height 0.
+  Equal to libmwaw's widths in 50 of 50 and heights in 49 of 50 corpus spreadsheets.
 - Date and time fields (0x04, 0x05): PDF and HTML show the moment of conversion
   (`RenderOptions { now }`, `ConversionTime`, `build_pages_with_options`, `render_pdf_with`,
   `render_html_with`); `cwk pdf`, `cwk html` and `cwk serve` pass the local time, or `CWK_NOW`

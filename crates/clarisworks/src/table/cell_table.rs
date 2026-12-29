@@ -21,6 +21,8 @@ pub struct CellSlot {
 pub struct CellTable {
     /// File offset of the outer length word.
     pub offset: usize,
+    /// File offset just past the table (the outer length counts from `offset`).
+    pub end: usize,
     /// Largest column and row index the root declares.
     pub max_column: u16,
     pub max_row: u16,
@@ -53,6 +55,7 @@ pub fn parse_cell_table(reader: &ByteReader, tag: usize) -> Option<CellTable> {
     let max_row = u16::try_from(i16_at(reader, tag + 6)?).ok()?;
     let mut table = CellTable {
         offset,
+        end,
         max_column,
         max_row,
         slots: Vec::new(),

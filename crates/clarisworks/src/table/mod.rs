@@ -17,6 +17,7 @@ mod list_zone;
 mod number_format;
 mod render;
 mod sheet_cell;
+mod sheet_geometry;
 mod spreadsheet;
 mod value;
 
@@ -44,6 +45,7 @@ const ZONE_MIN_SIZE: usize = 30;
 
 /// A spreadsheet or database `DSET` zone.
 struct TableZone {
+    tag: usize,
     end: usize,
     kind: u8,
     zone_id: u16,
@@ -71,12 +73,11 @@ pub fn find_tables(reader: &ByteReader, generation_byte: u8) -> (Vec<Spreadsheet
         }
         let zone = &zones[index];
         if zone.kind == KIND_SPREADSHEET {
-            spreadsheets.push(Spreadsheet::from_cell_table(
-                reader,
-                &table,
-                zone.zone_id,
-                generation_byte,
-            ));
+            let mut sheet = Spreadsheet::from_cell_table(reader, &table, zone.zone_id, generation_byte);
+            sheet.column_widths =
+                sheet_geometry::read_column_widths(reader, zone.tag, zone.end, generation_byte);
+            sheet.row_heights = sheet_geometry::read_row_heights(reader, table.end);
+            spreadsheets.push(sheet);
         } else if let Some(db) =
             Database::from_cell_table(reader, &table, zone.end, zone.zone_id, generation_byte)
         {
@@ -98,6 +99,7 @@ fn table_zone(reader: &ByteReader, tag: usize) -> Option<TableZone> {
     let end = tag.checked_add(8)?.checked_add(size)?;
     reader.slice(tag, end - tag)?;
     Some(TableZone {
+        tag,
         end,
         kind,
         zone_id: reader.u16_at(tag + ZONE_ID_AT)?,

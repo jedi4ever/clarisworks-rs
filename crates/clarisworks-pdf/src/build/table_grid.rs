@@ -24,6 +24,10 @@ pub struct GridCell {
 pub struct Grid {
     pub rows: Vec<Vec<GridCell>>,
     pub header_rows: usize,
+    /// Stored column widths in points (spreadsheets); empty: sized by their text.
+    pub column_widths: Vec<f32>,
+    /// Stored height of each row in points, 0 = hidden (spreadsheets); empty: one height.
+    pub row_heights: Vec<f32>,
 }
 
 /// The grid of the document's own table; `None` for other kinds or an empty table.
@@ -32,8 +36,25 @@ pub fn main_table_grid(doc: &Document, encoding: Encoding) -> Option<Grid> {
     let grid = match doc.header.kind {
         DocumentKind::Spreadsheet => {
             let sheet = doc.main_spreadsheet()?;
+            let rows = sheet_rows(sheet, encoding);
+            let stored = |has: bool, count: usize, size: &dyn Fn(u32) -> f32| {
+                (has).then(|| {
+                    (0..count)
+                        .map(|i| size(u32::try_from(i).unwrap_or(u32::MAX)))
+                        .collect()
+                })
+            };
+            let columns = rows.first().map_or(0, Vec::len);
             Grid {
-                rows: sheet_rows(sheet, encoding),
+                column_widths: stored(!sheet.column_widths.is_empty(), columns, &|c| {
+                    sheet.column_width(c)
+                })
+                .unwrap_or_default(),
+                row_heights: stored(!sheet.row_heights.is_empty(), rows.len(), &|r| {
+                    sheet.row_height(r)
+                })
+                .unwrap_or_default(),
+                rows,
                 header_rows: 0,
             }
         }
@@ -54,7 +75,11 @@ pub fn main_table_grid(doc: &Document, encoding: Encoding) -> Option<Grid> {
             if !db.records.is_empty() {
                 rows.extend(text_rows(&db.to_text(encoding), &numeric));
             }
-            Grid { rows, header_rows: 1 }
+            Grid {
+                rows,
+                header_rows: 1,
+                ..Grid::default()
+            }
         }
         _ => return None,
     };

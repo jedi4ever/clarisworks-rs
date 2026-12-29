@@ -11,6 +11,7 @@ pub mod layout;
 pub mod pict;
 pub mod quicktime;
 pub mod rulers;
+pub mod sheet_geometry;
 pub mod styles;
 pub mod summary;
 pub mod table;

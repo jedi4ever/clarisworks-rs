@@ -1,7 +1,8 @@
 //! A [`Grid`] laid out as `RenderItem::Table`s, page after page.
 //!
-//! Columns are as wide as their widest cell text (plus padding), between [`MIN_COLUMN`] and
-//! [`MAX_COLUMN`]; text that spills into empty neighbours does not widen its column, other
+//! Spreadsheet columns and rows take their stored widths and heights (hidden rows, height 0,
+//! are left out). Other columns are as wide as their widest cell text (plus padding), between
+//! [`MIN_COLUMN`] and [`MAX_COLUMN`]; text that spills into empty neighbours does not widen its column, other
 //! longer text is clipped by its cell. Columns that do not fit the content width continue on
 //! later pages, the way ClarisWorks prints a wide sheet: every band of columns is printed
 //! down all its rows before the next band starts.
@@ -23,21 +24,26 @@ const PADDING: f32 = 3.0;
 pub fn grid_items(grid: &Grid, area: Rect, first_page: usize, measure: &dyn TextMeasure) -> Vec<PlacedItem> {
     let widths = column_widths(grid, area.width, measure);
     let metrics = measure.metrics(&cell_style(false));
-    let row_height = metrics.ascent + metrics.descent + metrics.leading + 2.0 * PADDING;
+    let line = metrics.ascent + metrics.descent + metrics.leading;
+    let heights: Vec<f32> = (0..grid.rows.len())
+        .map(|row| grid.row_heights.get(row).copied().unwrap_or(line + 2.0 * PADDING))
+        .collect();
     let header = grid.header_rows.min(grid.rows.len());
-    let body_rows: Vec<usize> = (header..grid.rows.len()).collect();
-    let per_page = row_capacity(area.height, row_height, header);
+    let body_rows: Vec<usize> = (header..grid.rows.len())
+        .filter(|row| heights[*row] > 0.0)
+        .collect();
+    let header_height: f32 = heights[..header].iter().sum();
     let mut items = Vec::new();
     let mut page = first_page;
     for band in column_bands(&widths, area.width) {
-        let chunks: Vec<&[usize]> = if body_rows.is_empty() {
-            vec![&[]]
-        } else {
-            body_rows.chunks(per_page).collect()
-        };
-        for chunk in chunks {
+        for chunk in row_pages(&body_rows, &heights, area.height - header_height) {
             let rows: Vec<usize> = (0..header).chain(chunk.iter().copied()).collect();
-            let item = table_item(grid, &rows, &widths, band.clone(), area, row_height, measure);
+            let sizes = Sizes {
+                widths: &widths,
+                heights: &heights,
+                line,
+            };
+            let item = table_item(grid, &rows, &sizes, band.clone(), area, measure);
             items.push(PlacedItem {
                 page,
                 item: RenderItem::Table(item),
@@ -48,17 +54,39 @@ pub fn grid_items(grid: &Grid, area: Rect, first_page: usize, measure: &dyn Text
     items
 }
 
-/// Body rows per page below the header rows (at least one).
-fn row_capacity(height: f32, row_height: f32, header: usize) -> usize {
-    let rows = (height / row_height).floor();
-    // Truncation is the intent: whole rows only; the value is small and not negative.
-    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-    let rows = rows.max(0.0) as usize;
-    rows.saturating_sub(header).max(1)
+/// The body rows of each page: as many as fit `room` (at least one per page); one empty
+/// page when there are none.
+fn row_pages(rows: &[usize], heights: &[f32], room: f32) -> Vec<Vec<usize>> {
+    let mut pages = vec![Vec::new()];
+    let mut used = 0.0;
+    for &row in rows {
+        let last = pages.last_mut().expect("never empty");
+        if !last.is_empty() && used + heights[row] > room + 0.01 {
+            pages.push(vec![row]);
+            used = heights[row];
+        } else {
+            last.push(row);
+            used += heights[row];
+        }
+    }
+    pages
+}
+
+/// Column widths and row heights of the whole grid, and the cell text's line height.
+struct Sizes<'a> {
+    widths: &'a [f32],
+    heights: &'a [f32],
+    line: f32,
 }
 
 fn column_widths(grid: &Grid, max_width: f32, measure: &dyn TextMeasure) -> Vec<f32> {
     let columns = grid.rows.first().map_or(0, Vec::len);
+    if grid.column_widths.len() >= columns {
+        return grid.column_widths[..columns]
+            .iter()
+            .map(|w| w.min(max_width.max(MIN_COLUMN)))
+            .collect();
+    }
     (0..columns)
         .map(|column| {
             let text = grid
@@ -93,16 +121,18 @@ fn column_bands(widths: &[f32], width: f32) -> Vec<std::ops::Range<usize>> {
 fn table_item(
     grid: &Grid,
     rows: &[usize],
-    widths: &[f32],
+    sizes: &Sizes,
     band: std::ops::Range<usize>,
     area: Rect,
-    row_height: f32,
     measure: &dyn TextMeasure,
 ) -> TableItem {
-    let column_widths = widths[band.clone()].to_vec();
+    let column_widths = sizes.widths[band.clone()].to_vec();
     let mut cells = Vec::new();
     let mut top = area.y;
     for &row in rows {
+        let row_height = sizes.heights[row];
+        // Stored rows can be lower than the text with padding: the text keeps its line.
+        let pad = PADDING.min(((row_height - sizes.line) / 2.0).max(0.0));
         let mut x = area.x;
         for (index, (column, width)) in band.clone().zip(&column_widths).enumerate() {
             let cell = &grid.rows[row][column];
@@ -111,9 +141,9 @@ fn table_item(
                 let room = cell_room(&grid.rows[row], column, *width, following, area.right() - x);
                 let rect = Rect {
                     x: x + PADDING,
-                    y: top + PADDING,
+                    y: top + pad,
                     width: room - 2.0 * PADDING,
-                    height: row_height - 2.0 * PADDING,
+                    height: (row_height - 2.0 * pad).max(sizes.line),
                 };
                 cells.push(lay_out_block(rect, &[cell_paragraph(cell)], measure));
             }
@@ -128,7 +158,7 @@ fn table_item(
             width: column_widths.iter().sum(),
             height: top - area.y,
         },
-        row_heights: vec![row_height; rows.len()],
+        row_heights: rows.iter().map(|row| sizes.heights[*row]).collect(),
         column_widths,
         cells,
         grid: true,

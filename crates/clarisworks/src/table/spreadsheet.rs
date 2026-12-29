@@ -4,6 +4,7 @@ use crate::byte_reader::ByteReader;
 use crate::table::cell_table::CellTable;
 use crate::table::render::{csv_cell, csv_line, text_cell};
 use crate::table::sheet_cell::parse_sheet_cell;
+use crate::table::sheet_geometry::{DEFAULT_COLUMN_WIDTH, DEFAULT_ROW_HEIGHT};
 use crate::table::value::Cell;
 use crate::Encoding;
 use serde::Serialize;
@@ -20,6 +21,10 @@ pub struct Spreadsheet {
     pub max_row: u16,
     /// Stored cells, by row then column. Cells whose header does not validate are left out.
     pub cells: Vec<Cell>,
+    /// Width of each of the 256 columns in points; empty when not stored.
+    pub column_widths: Vec<u16>,
+    /// (row, height in points) for rows that are not 14 points high.
+    pub row_heights: Vec<(u32, u16)>,
 }
 
 impl Spreadsheet {
@@ -41,7 +46,25 @@ impl Spreadsheet {
             max_column: table.max_column,
             max_row: table.max_row,
             cells,
+            column_widths: Vec::new(),
+            row_heights: Vec::new(),
         }
+    }
+
+    /// The width of a column in points (72 when not stored).
+    #[must_use]
+    pub fn column_width(&self, column: u32) -> f32 {
+        let stored = usize::try_from(column)
+            .ok()
+            .and_then(|c| self.column_widths.get(c));
+        stored.map_or(DEFAULT_COLUMN_WIDTH, |w| f32::from(*w))
+    }
+
+    /// The height of a row in points (14 when not listed).
+    #[must_use]
+    pub fn row_height(&self, row: u32) -> f32 {
+        let listed = self.row_heights.iter().find(|(r, _)| *r == row);
+        listed.map_or(DEFAULT_ROW_HEIGHT, |(_, h)| f32::from(*h))
     }
 
     /// The cell at a zero-based row and column, if one is stored.

@@ -117,6 +117,23 @@ output does (`%g` with a `$` or `%` suffix, dates `MM/DD/YYYY`). Dates show the 
 value (a value with a time of day is not rounded up; libmwaw rounds,
 [upstream L12](../learnings/upstream-issues.md)).
 
+## Column widths and row heights
+
+- **Widths:** 256 bytes inside the spreadsheet `DSET` zone, from tag +76 (generations 2–5) or
+  +72 (generations 1 and 6), one per column in units of 2 points (36 = one inch, the default).
+  libmwaw `ClarisWksSpreadsheet::readSpreadsheetZone` (offsets; it sends twice the byte as the
+  width); corpus: our widths equal libmwaw's emitted widths in all 50 spreadsheet documents it
+  converts.
+- **Heights:** a record list (`ClarisWksStruct` header, 4-byte records) right after the cell
+  table: row (i16) and height in points (i16). Rows not listed are 14 points high; a height of
+  0 hides the row. libmwaw `readRowHeightZone`; corpus: equal to libmwaw's emitted heights in 49
+  of 50 documents, the 50th (`Timesheet`) differs only by its two hidden rows, which libmwaw
+  sends without a height.
+
+Model: `Spreadsheet.column_widths` (points, 256 or empty), `Spreadsheet.row_heights`
+(`(row, height)` pairs), `Spreadsheet::column_width`, `row_height` (with the defaults). The
+PDF/HTML table uses them for spreadsheet documents and leaves hidden rows out.
+
 ## Extended numbers
 
 The IEEE 754 80-bit extended type of SANE: sign bit, 15-bit exponent (bias 16383), 64-bit

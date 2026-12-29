@@ -21,7 +21,7 @@ pub use font_table::{mac_font_name, FontName};
 pub use page_setup::{Margins, PageSetup};
 pub use paragraph_run::{parse_paragraph_runs, ParagraphRun};
 pub use print_info::PrintRecord;
-pub(crate) use record_list::RecordList;
+pub(crate) use record_list::{read_record_list, RecordList};
 pub use ruler::{Alignment, LineSpacing, Ruler, TabAlignment, TabStop};
 pub use style_sheet::{StyleDef, StyleName, StyleSheet};
 pub use symbol_charset::{decode_symbol, symbol_char};
@@ -29,7 +29,7 @@ pub use symbol_charset::{decode_symbol, symbol_char};
 use crate::byte_reader::ByteReader;
 use crate::{Generation, TextFrame};
 use page_setup::{find_header_area, parse_page_setup, HeaderArea};
-use record_list::read_record_list;
+
 use ruler::{parse_ruler, ruler_size};
 
 /// Everything this module decodes, before it is spread over `Document`.
