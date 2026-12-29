@@ -2,6 +2,14 @@
 
 ## 0.1.0 (unreleased)
 
+- PDF/HTML layout (ADR 0023): lines advance by QuickDraw's whole-point font metrics — the
+  classic Mac families by their measured Mac OS 9 `GetFontInfo` values, other fonts by the
+  Liberation face's ascent, descent and line gap each rounded — so pages break where
+  AppleWorks broke them (private set: stored page count matched 1,010 → 1,173 of 1,360;
+  visual score 1,128 → 1,199 of 1,364). Single-flow bodies fill their section columns
+  (`TextSection` column widths, gaps and new-page start; `column_layout`), column breaks
+  move to the next column, and text wraps around page objects with text wrap set.
+
 - `cwk serve` navigation: a folder sidebar on the file page (current file highlighted), path
   breadcrumbs, a sticky bar with tabs, previous/next (keeping the tab and search) and the
   positions "n / N in folder" and in the whole list; tabs with nothing to show (no tables, no

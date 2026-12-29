@@ -298,3 +298,29 @@ Approaches tried that did not work, with the evidence. Newest first.
   drops lines that do not fit.
 - **Why:** lone text boxes get a fifth more height (plus 4 points); chains fill whole
   paragraphs and let an oversized first paragraph overflow its frame.
+
+## TrueType line heights other than each metric rounded (2026-12-29)
+
+- **Tried:** for fonts that are not classic Mac families (Arial, Times New Roman, … drawn
+  with Liberation), five line advances besides rounding ascent, descent and line gap each
+  to whole points (ADR 0023): the face's fractional metrics, without the line gap, rounded
+  without the line gap, each truncated without the gap, and the fractional ascent with the
+  sum rounded up.
+- **Observed:** private set, stored page count matched / visual match of 1,364 (all with
+  the classic Mac metrics and section columns): fractional 1,029 / 1,148; no gap 1,139 / -;
+  rounded without gap 1,176 / 1,179; truncated 1,177 / 1,159; sum rounded up 974 / -; each
+  rounded 1,173 / 1,199. By dominant font, truncation fits Arial 8–12 page counts best and
+  rounding without the gap Times New Roman 12, so no single rule fits all page counts.
+- **Why:** each-rounded scores best on the previews and is what QuickDraw's integer
+  `FontInfo` does; the page-count differences between the rounding rules are within 4 files.
+
+## Text boxes in their frame plus 2 points, after the Mac metrics (2026-12-29)
+
+- **Tried:** with lines advancing by the Mac metrics, laying a lone text box out in its
+  frame plus 2 points instead of 1.2 × height + 4.
+- **Observed:** private visual score unchanged (1,199 of 1,364), public 41 of 41, but the
+  public `Annual Report` loses its last line ("Chief Executive Officer"): the text wraps
+  around the skier's bounding box, not its outline, so it takes more lines than in
+  AppleWorks.
+- **Why:** reverted; the generous room only shows lines AppleWorks would also have shown
+  when our line breaks match.

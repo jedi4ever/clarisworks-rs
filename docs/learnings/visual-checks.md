@@ -123,6 +123,24 @@ Public corpus: 39 -> 41 of 41. The picture-scale cluster (= `colour-extra`) is n
 charts whose preview is drawn at a smaller window zoom with paler fills (sheets checked by
 eye: same structure), plus spreadsheet cell fills; few real scale problems are left.
 
+### Layout branch: line heights, section columns, text wrap (private set, 1,364 scored)
+
+`Pages` = word-processing files whose PDF page count equals the count AppleWorks stored in
+the page setup (private 1,360 files, public 154).
+
+| Step | Match | Pages (private / public) | Cluster changes |
+|---|---|---|---|
+| main 764c1af | 1128 | 1,010 / 112 | picture-scale 96, text-flow 63, colour-missing 53, chart-graphics-missing 22, picture-black 2 |
+| classic Mac fonts advance by QuickDraw's `GetFontInfo` metrics | 1148 | 1,029 / 144 | text-flow 45, chart-graphics-missing 20 |
+| section columns in the single-flow body | 1148 | 1,029 / 144 | none: the private multi-column bodies are AppleWorks 6 frame chains |
+| other fonts: Liberation metrics each rounded to whole points | 1199 | 1,173 / 146 | text-flow 17, colour-missing 33, chart-graphics-missing 10, picture-black 1, picture-scale 104 |
+| text wrap around page objects (bounding box) | 1199 | 1,173 / 146 | none on the private set; the public `Annual Report` body wraps around the skier |
+| text boxes in their frame + 2 pt (reverted, DEAD-ENDS) | 1199 | 1,173 / 146 | none; the public `Annual Report` loses a line |
+
+Public corpus: 41 of 41 at every step; differential unchanged (287 text, 143 pictures, 0
+missed, 90 tables, 341 page setups). Private 1394 now fits on one page, as stored. Rounding
+rules for TrueType fonts compared in DEAD-ENDS ("TrueType line heights ...").
+
 ### Re-run after a merge
 
 ```sh
