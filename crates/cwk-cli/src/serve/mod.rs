@@ -38,14 +38,23 @@ use std::time::Duration;
 /// How long a request waits for its conversion before the page says "still converting".
 const CONVERSION_BUDGET: Duration = Duration::from_secs(30);
 
-/// Runs `cwk serve` with the arguments after `serve`; returns only on an error.
+/// The options after `serve`, checked.
 ///
 /// # Errors
 ///
-/// Bad options, a refused host, or a failure to bind.
-pub fn main(raw: &[String]) -> Result<String, String> {
+/// Bad options or a refused host (a usage error).
+pub fn options(raw: &[String]) -> Result<args::ServeOptions, String> {
     let options = args::parse_options(raw)?;
     args::check(&options)?;
+    Ok(options)
+}
+
+/// Runs `cwk serve`; returns only on an error.
+///
+/// # Errors
+///
+/// A failure to resolve the root or the host, or to bind.
+pub fn run(options: &args::ServeOptions) -> Result<String, String> {
     let root = std::fs::canonicalize(&options.root).map_err(|e| format!("--root: {e}"))?;
     let host = options.host.trim_start_matches('[').trim_end_matches(']');
     let address = (host, options.port)

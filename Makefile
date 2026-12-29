@@ -1,7 +1,7 @@
 # One entry point for every gate. `make check` is what the hooks run.
 PYTHON ?= /usr/bin/python3
 
-.PHONY: check fmt lint lint-md lint-python lint-shell lint-web test-web web image-oracle oracle test test-python file-size wasm wasm-smoke corpus differential coverage fuzz pdf-smoke page-oracle
+.PHONY: check fmt lint lint-md lint-python lint-shell lint-web test-web web image-oracle oracle test test-python file-size wasm wasm-smoke corpus differential coverage fuzz pdf-smoke page-oracle cli-docs
 
 check: fmt lint lint-md lint-python lint-shell lint-web file-size test test-python test-web
 
@@ -75,6 +75,10 @@ image-oracle:
 
 differential:
 	cargo run --quiet -p differential
+
+# docs/cli.md from the help text (ADR 0033); `make test` fails when it drifts.
+cli-docs:
+	CWK_BLESS_CLI_DOCS=1 cargo test --quiet -p cwk-cli --test cli_doc_test
 
 coverage:
 	$(PYTHON) tools/coverage/coverage_report.py

@@ -2,8 +2,10 @@
 
 mod args;
 mod bitmap_export;
+mod cli;
 mod clock;
 mod commands;
+mod help;
 mod html_export;
 mod image_export;
 mod md_args;
@@ -19,20 +21,15 @@ use std::process::ExitCode;
 
 fn main() -> ExitCode {
     let raw: Vec<String> = std::env::args().skip(1).collect();
-    let result = match raw.first().map(String::as_str) {
-        Some("--help" | "-h" | "help") => Ok(format!("{}\n", args::USAGE)),
-        Some("serve") => serve::main(&raw[1..]),
-        _ => args::parse(&raw).and_then(|command| commands::run(&command)),
-    };
-    match result {
+    match cli::dispatch(&raw) {
         Ok(output) => {
             // A closed pipe (`cwk text f | head`) is not an error worth reporting.
             let _ = std::io::stdout().write_all(output.as_bytes());
             ExitCode::SUCCESS
         }
-        Err(message) => {
-            eprintln!("cwk: {message}");
-            ExitCode::from(2)
+        Err(failure) => {
+            let _ = std::io::stderr().write_all(failure.message().as_bytes());
+            ExitCode::from(failure.code())
         }
     }
 }

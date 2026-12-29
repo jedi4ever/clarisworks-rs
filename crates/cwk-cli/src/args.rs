@@ -1,20 +1,7 @@
-//! Command-line parsing (no dependencies; the surface is small).
+//! Command-line parsing (no dependencies; the surface is small, ADR 0033). The help text is
+//! in `help`; errors here are usage errors (exit code 2).
 
 use clarisworks::EncodingChoice;
-
-pub const USAGE: &str = "usage:
-  cwk info   <file>
-  cwk text   [--encoding auto|mac-roman|windows-1252|shift-jis] <file>
-  cwk json   <file>
-  cwk images [--out DIR] [--format png|pict] [--no-preview] <file>
-  cwk svg    [--out DIR] [--encoding ...] <file>
-  cwk table  [--encoding ...] [--out DIR] <file>
-  cwk pdf    [--out FILE] [--encoding auto|mac-roman|windows-1252|shift-jis] <file>
-  cwk html   [--out FILE] [--encoding auto|mac-roman|windows-1252|shift-jis] <file>
-  cwk md     [--out FILE|DIR] [--encoding ...] [--images DIR|--no-images] [--embed]
-             [--html-inline] [--no-heading-guess] [--headers] [--front-matter] <file>
-  cwk serve  [--root DIR] [--host ADDR] [--port N] [--allow-any-host] [--encoding ...]
-             [--workers N] [--cache-mb N]   (browse a folder in a browser)";
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Action {
@@ -63,7 +50,7 @@ pub struct Command {
 }
 
 pub fn parse(args: &[String]) -> Result<Command, String> {
-    let (first, rest) = args.split_first().ok_or(USAGE)?;
+    let (first, rest) = args.split_first().ok_or("missing <command>")?;
     let action = match first.as_str() {
         "info" => Action::Info,
         "text" => Action::Text,
@@ -74,7 +61,7 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
         "pdf" => Action::Pdf,
         "html" => Action::Html,
         "md" | "markdown" => Action::Markdown,
-        other => return Err(format!("unknown command '{other}'\n{USAGE}")),
+        other => return Err(format!("unknown command '{other}'")),
     };
     let mut command = Command {
         action,
@@ -105,11 +92,12 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
             "--no-preview" => command.include_preview = false,
             flag if crate::md_args::apply(flag, &mut command.md, &mut value)? => {}
             _ if command.path.is_empty() && !arg.starts_with("--") => command.path.clone_from(arg),
-            _ => return Err(format!("unexpected argument '{arg}'\n{USAGE}")),
+            _ if arg.starts_with('-') => return Err(format!("unknown option '{arg}'")),
+            _ => return Err(format!("unexpected argument '{arg}'")),
         }
     }
     if command.path.is_empty() {
-        return Err(USAGE.into());
+        return Err("missing <file>".into());
     }
     Ok(command)
 }
@@ -125,3 +113,7 @@ fn image_format(name: &str) -> Result<ImageFormat, String> {
 #[cfg(test)]
 #[path = "args_test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "args_compat_test.rs"]
+mod compat_tests;

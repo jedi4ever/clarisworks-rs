@@ -3,10 +3,6 @@
 use clarisworks::EncodingChoice;
 use std::path::PathBuf;
 
-/// Usage of `cwk serve`.
-pub const SERVE_USAGE: &str = "  cwk serve  [--root DIR] [--host ADDR] [--port N] [--allow-any-host]
-             [--encoding auto|mac-roman|windows-1252|shift-jis] [--workers N] [--cache-mb N]";
-
 /// How `cwk serve` runs.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ServeOptions {
@@ -55,7 +51,8 @@ pub fn parse_options(args: &[String]) -> Result<ServeOptions, String> {
             "--encoding" => options.encoding = encoding_name(&value("--encoding")?)?,
             "--workers" => options.workers = number(&value("--workers")?, "--workers")?,
             "--cache-mb" => options.cache_mb = number(&value("--cache-mb")?, "--cache-mb")?,
-            other => return Err(format!("unexpected argument '{other}'\nusage:\n{SERVE_USAGE}")),
+            other if other.starts_with('-') => return Err(format!("unknown option '{other}'")),
+            other => return Err(format!("unexpected argument '{other}'")),
         }
     }
     if !(1..=64).contains(&options.workers) {
