@@ -9,6 +9,7 @@
 //! println!("{}", doc.plain_text(clarisworks::Encoding::MacRoman));
 //! ```
 
+mod bounded_parse;
 mod byte_reader;
 mod char_run;
 mod document;
@@ -16,16 +17,19 @@ mod encoding;
 mod error;
 mod frame_position;
 mod header;
+mod limits;
 mod picture;
 mod plain_text;
 mod text_blocks;
 mod text_frame;
 
+pub use bounded_parse::{parse_with, probe, LimitedParseError};
 pub use char_run::{CharRun, Face};
 pub use document::{parse, Document};
 pub use encoding::Encoding;
 pub use error::ParseError;
 pub use frame_position::FramePosition;
 pub use header::{parse_header, DocumentKind, Generation, Header};
+pub use limits::{LimitExceeded, LimitKind, Limits};
 pub use picture::{Frame, Picture, PictureKind};
 pub use text_frame::TextFrame;
