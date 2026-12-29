@@ -5,6 +5,7 @@
 #![allow(dead_code, clippy::cast_possible_truncation)]
 
 pub mod pict;
+pub mod tokens;
 
 /// Offset of the document-kind byte for each generation byte.
 pub fn kind_offset(generation: u8) -> usize {
@@ -42,6 +43,8 @@ pub struct TextFrameSpec<'a> {
     pub text_type: u8,
     pub chunks: Vec<&'a [u8]>,
     pub runs: Vec<Run>,
+    /// Token block plus field names (`tokens::token_blocks`); empty = no tokens.
+    pub tokens: Vec<u8>,
 }
 
 impl<'a> TextFrameSpec<'a> {
@@ -52,6 +55,7 @@ impl<'a> TextFrameSpec<'a> {
             text_type: 0,
             chunks,
             runs: vec![],
+            tokens: vec![],
         }
     }
 }
@@ -87,7 +91,11 @@ pub fn text_frame(spec: &TextFrameSpec) -> Vec<u8> {
     out.extend_from_slice(&body);
     be32(&mut out, 0); // block 0: paragraph runs (empty)
     out.extend_from_slice(&font_block(spec));
-    be32(&mut out, 0); // block 2: tokens (empty)
+    if spec.tokens.is_empty() {
+        be32(&mut out, 0); // block 2: tokens (empty)
+    } else {
+        out.extend_from_slice(&spec.tokens);
+    }
     be32(&mut out, (spec.chunks.len() * 10) as u32);
     let mut logical = 0u32;
     for chunk in &spec.chunks {

@@ -20,6 +20,8 @@ mod picture;
 mod plain_text;
 mod text_blocks;
 mod text_frame;
+mod token;
+mod zone_summary;
 
 pub use char_run::{CharRun, Face};
 pub use document::{parse, Document};
@@ -29,3 +31,5 @@ pub use frame_position::FramePosition;
 pub use header::{parse_header, DocumentKind, Generation, Header};
 pub use picture::{Frame, Picture, PictureKind};
 pub use text_frame::TextFrame;
+pub use token::{Token, TokenKind};
+pub use zone_summary::{GroupObject, ZoneKind, ZoneSummary};
