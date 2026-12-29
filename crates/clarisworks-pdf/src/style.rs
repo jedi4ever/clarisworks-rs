@@ -42,6 +42,9 @@ pub struct TextStyle {
     /// Size in points.
     pub size: f32,
     pub color: Rgb,
+    /// Horizontal scale of the glyphs: 1 draws the bundled face as is; narrow and
+    /// condensed Mac fonts (Arial Narrow …) draw it narrower (`fonts::width_for_font_name`).
+    pub width: f32,
 }
 
 impl Default for TextStyle {
@@ -54,6 +57,7 @@ impl Default for TextStyle {
             strike_through: false,
             size: 12.0,
             color: Rgb::BLACK,
+            width: 1.0,
         }
     }
 }
