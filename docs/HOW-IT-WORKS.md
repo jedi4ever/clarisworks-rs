@@ -160,7 +160,10 @@ Tagged releases are also built and tested natively on macOS by
   shadings and SVG gradients, lines get their arrow heads, spreadsheet cells their fills and
   stored column widths. `cwk html` shrinks pictures to at most 2 pixels per frame point, and
   each picture is decoded once per layout. A body shown in linked frames flows line by line, so a
-  paragraph taller than its frame continues in the next. Table cells show unformatted
+  paragraph taller than its frame continues in the next. Lines advance by QuickDraw's
+  whole-point font metrics (classic Mac families: measured Mac OS 9 values; other fonts:
+  Liberation's rounded), single-flow bodies fill their section columns, and text wraps around
+  page objects by their bounding boxes (ADR 0023). Table cells show unformatted
   numbers (no cell formats). CJK text is drawn as boxes (no CJK font bundled).
 - `cwk html` shows the same pages; it uses the browser's fonts (Liberation or the
   metric-compatible Times New Roman / Arial / Courier New), so widths can differ slightly

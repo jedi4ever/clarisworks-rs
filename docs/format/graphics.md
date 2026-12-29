@@ -110,9 +110,15 @@ block after every object. Source: libmwaw `readGroupData`, `readPolygonData`; co
 Text zones carry tokens (decoded once, as `TextFrame.tokens`; layout and field names in
 `text-tokens.md`) and, after the text chunks (after the field names when there are field
 tokens), a section struct (records of 0x4e bytes from gen 4: first page at +4, column
-count at +12, title page at +56, continuous header/footer at +58 bit 0x100, four header and
-footer zone ids at +62), read into `TextFrame.sections`. Source: libmwaw `readTokens`,
-`readTextSection`.
+count at +12, column widths in points at +14 (u16 each), the space before each column at
++32 (i16 each, 0 for the first), start at +52 (bits 0–1 non-zero: on a new page, else on a
+new line), title page at +56, continuous header/footer at +58 bit 0x100, four header and
+footer zone ids at +62), read into `TextFrame.sections`. A section's position is the
+character after its section break (0x0c). Source: libmwaw `readTokens`, `readTextSection`
+(it reads up to 10 widths; more than 9 would reach the gaps at +32, so
+`TextSection::column_layout` takes 1–9 columns of non-zero width). Corpus: `Newsletter 2`
+sections hold 228 + 12 + 228 = 468 points, the page width less its margins; `Telecom Quick
+Reference` 343 + 10 + 344 in a 698-point landscape content area.
 
 ## Coordinates and pages
 

@@ -6,6 +6,7 @@
 
 mod arrows;
 mod bitmaps;
+mod frame_items;
 mod frames;
 mod gradient_fill;
 pub mod hooks;
@@ -16,12 +17,15 @@ mod picture_cache;
 mod pictures;
 mod reading_order;
 mod ruler_format;
+mod run_font;
+mod sections;
 mod shapes;
 mod table_cells;
 mod table_grid;
 mod table_layout;
 mod text_runs;
 mod tokens;
+mod wrap_objects;
 
 pub use hooks::{PageGeometry, PageNumbers};
 pub use page_setup::geometry_from_setup;
@@ -58,6 +62,7 @@ fn lay_out_pages(doc: &Document, encoding: Encoding, measure: &dyn TextMeasure) 
     let tables = hooks::table_items(doc, encoding, &geometry, measure);
     let table_pages = tables.iter().map(|p| p.page + 1).max().unwrap_or(0);
     let mut cursor = PageCursor::new(geometry.content);
+    cursor.set_obstacles(wrap_objects::body_obstacles(doc));
     // Placed frames and shapes go first: page-anchored graphics sit behind the body text.
     let mut placed = hooks::placed_items(doc, encoding, &geometry, measure);
     let mut flowed = flow_blocks(reading_order(doc, encoding).blocks, measure, &mut cursor);

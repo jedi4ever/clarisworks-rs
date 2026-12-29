@@ -5,7 +5,7 @@
 //! when the object is lifted onto its page).
 
 use super::arrows::arrow_items;
-use super::frames::text_room;
+use super::frame_items::text_room;
 use super::pictures::picture_item;
 use super::shapes::{bounds_rect, shape_item};
 use super::text_runs::frame_paragraphs;

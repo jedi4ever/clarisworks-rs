@@ -3,10 +3,12 @@
 mod bundled;
 mod face;
 mod family_map;
+mod mac_metrics;
 
 pub use bundled::{font_index, BundledFont, BUNDLED_FONTS};
 pub use face::{FontFace, NOTDEF};
 pub use family_map::{classic_font_name, family_for_font_name, width_for_font_name, NARROW_WIDTH};
+pub use mac_metrics::MacFont;
 
 use crate::layout::{LineMetrics, TextMeasure};
 use crate::style::TextStyle;
@@ -40,13 +42,26 @@ impl TextMeasure for FontSet {
     }
 
     fn metrics(&self, style: &TextStyle) -> LineMetrics {
+        if let Some(font) = style.mac_font {
+            return font.line_metrics(whole_points(style.size));
+        }
+        // QuickDraw reports a TrueType font's ascent, descent and leading in whole points
+        // too: the face's own metrics, each rounded (ADR 0023).
         let face = self.face(style);
         LineMetrics {
-            ascent: face.ascent * style.size,
-            descent: face.descent * style.size,
-            leading: face.leading * style.size,
+            ascent: (face.ascent * style.size).round(),
+            descent: (face.descent * style.size).round(),
+            leading: (face.leading * style.size).round(),
         }
     }
+}
+
+/// A point size as QuickDraw takes it: whole points, at least 1.
+fn whole_points(size: f32) -> u16 {
+    // Clamped to the u16 range first, so the cast cannot truncate.
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    let points = size.round().clamp(1.0, 2000.0) as u16;
+    points
 }
 
 #[cfg(test)]
@@ -73,5 +88,25 @@ mod tests {
         assert!((fonts.advance(&narrow, 'x') - 3.0).abs() < 0.05);
         let line = fonts.metrics(&regular);
         assert!(line.ascent + line.descent > 12.0 && line.ascent + line.descent < 16.0);
+        // Whole points, like QuickDraw's FontInfo: Liberation Serif (Times New Roman's
+        // metrics) at 12 points is 11 + 3 + 1.
+        assert_eq!((line.ascent, line.descent, line.leading), (11.0, 3.0, 1.0));
+    }
+
+    #[test]
+    fn classic_mac_fonts_set_the_line_metrics() {
+        let fonts = FontSet::bundled().unwrap();
+        let times = TextStyle {
+            mac_font: Some(MacFont::Times),
+            ..TextStyle::default()
+        };
+        let line = fonts.metrics(&times);
+        assert_eq!((line.ascent, line.descent, line.leading), (9.0, 3.0, 0.0));
+        let geneva = TextStyle {
+            mac_font: Some(MacFont::Geneva),
+            size: 9.4,
+            ..times
+        };
+        assert_eq!(fonts.metrics(&geneva).ascent, 10.0, "Geneva 9");
     }
 }

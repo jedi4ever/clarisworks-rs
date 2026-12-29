@@ -3,18 +3,17 @@
 //! the text of linked frame chains (`linked_frames`), on top. Backs hooks 7–9.
 
 use super::arrows::arrow_items;
+use super::frame_items::{render_item, ItemContext};
 use super::linked_frames::{flow_through_frames, pages_with_text};
-use super::shapes::{bounds_rect, shape_item};
-use super::{frame_paragraphs, frame_paragraphs_on_page, picture_item, PageNumbers, PlacedItem};
-use crate::layout::{lay_out_block, TextMeasure};
-use crate::model::{ImageItem, Rect, RenderItem, RgbaImage};
-use clarisworks::{
-    Document, DocumentKind, Encoding, FramePosition, ObjectKind, PlacedObject, TextFrame, ZoneKind,
-};
+use super::shapes::bounds_rect;
+use super::{frame_paragraphs, PageNumbers, PlacedItem};
+use crate::layout::TextMeasure;
+use crate::model::Rect;
+use clarisworks::{Document, Encoding, FramePosition, ObjectKind, TextFrame};
 use std::collections::{BTreeMap, HashSet};
 
 /// Frames of one text zone: (link index, page, rectangle).
-type Chain = Vec<(u16, usize, Rect)>;
+pub(super) type Chain = Vec<(u16, usize, Rect)>;
 
 /// Every object the layout places, as render items with their 0-based page. A lone text
 /// box is laid out in its frame (with page numbers); the body and linked chains flow
@@ -36,8 +35,16 @@ pub fn layout_items(
             page: index + 1,
             count,
         };
-        for placed in &page.objects {
-            if let Some(item) = render_item(doc, placed, &chains, encoding, numbers, measure) {
+        for (index_on_page, placed) in page.objects.iter().enumerate() {
+            let in_front = &page.objects[index_on_page + 1..];
+            let item_context = ItemContext {
+                chains: &chains,
+                encoding,
+                numbers,
+                measure,
+                in_front,
+            };
+            if let Some(item) = render_item(doc, placed, &item_context) {
                 items.push(PlacedItem { page: index, item });
             }
             let heads = arrow_items(placed).into_iter();
@@ -96,7 +103,7 @@ pub fn placed_picture_offsets(doc: &Document) -> HashSet<usize> {
 
 /// Frames per text zone, in link order then page order; headers, footers and footnotes
 /// are drawn elsewhere and left out.
-fn chains(doc: &Document) -> BTreeMap<u16, Chain> {
+pub(super) fn chains(doc: &Document) -> BTreeMap<u16, Chain> {
     let mut chains: BTreeMap<u16, Chain> = BTreeMap::new();
     for page in doc.layout() {
         let index = usize::from(page.number.saturating_sub(1));
@@ -119,71 +126,14 @@ fn chains(doc: &Document) -> BTreeMap<u16, Chain> {
 
 /// The frame whose text flows through `chain`: the body, or a zone shown by several
 /// linked frames (repeats of one frame on every page do not count).
-fn flowing_frame<'a>(doc: &'a Document, zone_id: u16, chain: &Chain) -> Option<&'a TextFrame> {
+pub(super) fn flowing_frame<'a>(doc: &'a Document, zone_id: u16, chain: &Chain) -> Option<&'a TextFrame> {
     let frame = shown_text(doc, zone_id)?;
     let linked = chain.iter().any(|&(link, _, _)| link != chain[0].0);
     (frame.position == FramePosition::Main || linked).then_some(frame)
 }
 
-fn render_item(
-    doc: &Document,
-    placed: &PlacedObject,
-    chains: &BTreeMap<u16, Chain>,
-    encoding: Encoding,
-    numbers: PageNumbers,
-    measure: &dyn TextMeasure,
-) -> Option<RenderItem> {
-    let rect = bounds_rect(placed);
-    match placed.object.kind {
-        ObjectKind::TextFrame { zone_id, .. } => {
-            let chain = chains.get(&zone_id)?;
-            if flowing_frame(doc, zone_id, chain).is_some() {
-                return None; // flowed through the chain afterwards
-            }
-            let frame = shown_text(doc, zone_id)?;
-            let paragraphs = frame_paragraphs_on_page(doc, frame, encoding, Some(numbers));
-            Some(RenderItem::TextBlock(lay_out_block(
-                text_room(rect),
-                &paragraphs,
-                measure,
-            )))
-        }
-        ObjectKind::Picture { data_offset } | ObjectKind::QuickTime { data_offset } => {
-            let picture = doc.pictures.iter().find(|p| Some(p.offset) == data_offset)?;
-            Some(picture_item(picture, rect))
-        }
-        ObjectKind::Zone {
-            zone_id,
-            kind: ZoneKind::Painting,
-            ..
-        } if doc.header.kind != DocumentKind::Painting => {
-            let bitmap = doc.bitmaps.iter().find(|b| b.zone_id == zone_id)?;
-            Some(RenderItem::Image(ImageItem {
-                rect,
-                image: RgbaImage {
-                    width: bitmap.width,
-                    height: bitmap.height,
-                    pixels: bitmap.to_rgba(),
-                    jpeg: None,
-                },
-            }))
-        }
-        _ => shape_item(doc, placed),
-    }
-}
-
-/// The box a lone text box's text is laid out in: the frame, a fifth taller (plus 4
-/// points): Liberation lines run taller than the Mac fonts the frames were sized for
-/// (DEAD-ENDS "Text boxes clipped to their stored height").
-pub(super) fn text_room(frame: Rect) -> Rect {
-    Rect {
-        height: frame.height * 1.2 + 4.0,
-        ..frame
-    }
-}
-
 /// The text frame a frame object shows, unless it is a header, footer or footnote.
-fn shown_text(doc: &Document, zone_id: u16) -> Option<&TextFrame> {
+pub(super) fn shown_text(doc: &Document, zone_id: u16) -> Option<&TextFrame> {
     doc.text_frames.iter().find(|frame| {
         frame.zone_id == zone_id
             && !matches!(
