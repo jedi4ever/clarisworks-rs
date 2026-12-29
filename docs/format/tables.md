@@ -109,13 +109,13 @@ spellings are libmwaw's patterns; how ClarisWorks itself spells them (abbreviati
 padding) is not verified.
 
 `Cell.format` holds the resolved format (`CellFormat`: `NumberFormat`, digits, thousands,
-parentheses, `CellAlignment`, wrap, lock) and `Cell.style_id` the stored style word. Writers:
+parentheses, `CellAlignment`, wrap, lock) and `Cell.style` the stored style word (`None` in v1–3). Writers:
 `cwk table` (CSV) and the PDF/HTML table show the number as ClarisWorks does
 (`Cell::shown_text`: `$1,234.00`, `42.53%`, `1.23e+03`, `(5.0)`, `01/19/98`, `04:30 PM`;
 general numbers stay exact in CSV and `%g` in PDF); `cwk text` writes them as libmwaw's text
 output does (`%g` with a `$` or `%` suffix, dates `MM/DD/YYYY`). Dates show the day of the
 value (a value with a time of day is not rounded up; libmwaw rounds,
-[upstream L12](../learnings/upstream-issues.md)).
+[upstream L13](../learnings/upstream-issues.md)).
 
 ## Cell fonts
 
@@ -143,7 +143,19 @@ height is stored.
 
 Model: `Spreadsheet.column_widths` (points, 256 or empty), `Spreadsheet.row_heights`
 (`(row, height)` pairs), `Spreadsheet::column_width`, `row_height` (with the defaults). The
-PDF/HTML table uses them for spreadsheet documents and leaves hidden rows out.
+PDF/HTML table uses them for spreadsheet documents and leaves hidden rows out: when a sheet
+stores widths or a height list, every row takes its height (listed, else 14 points), so
+fills and grid lines follow the same rows.
+
+## Cell styles and fills
+
+The style id of a generation 4–6 cell is a lookup id into the named styles (`styles.md`):
+lookup → style definition → its graphic style id (+22) → the `GRPH` record, whose fill
+colour and pattern paint the cell's background (libmwaw `ClarisWksDbaseContent::readRecordSS`,
+`ClarisWksStyleManager::readGraphStyles`; private set: the 5 coloured spreadsheets resolve
+every stored cell, 16–23 graphic styles each). `Cell::style`, `Document::cell_fill(style)`.
+The same lookup gives the cell's format (`CELL`) and font (`CHAR`) above; the PDF/HTML table
+paints the fill under the grid.
 
 ## Extended numbers
 

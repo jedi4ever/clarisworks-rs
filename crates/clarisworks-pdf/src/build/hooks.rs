@@ -13,11 +13,11 @@ use super::table_layout::grid_items;
 use super::tokens::token_string;
 pub use super::tokens::PageNumbers;
 use super::PlacedItem;
-use crate::fonts::{classic_font_name, family_for_font_name};
+use crate::fonts::family_for_font_name;
 use crate::layout::TextMeasure;
 use crate::model::{PageSize, Rect};
 use crate::style::{FontFamily, ParagraphFormat, Rgb};
-use clarisworks::{CharRun, Document, Encoding, FramePosition, Generation, Picture, PictureKind, TextFrame};
+use clarisworks::{CharRun, Document, Encoding, FramePosition, Picture, PictureKind, TextFrame};
 
 /// Page size and the body's content area.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -54,21 +54,10 @@ pub fn page_geometry(doc: &Document) -> PageGeometry {
     }
 }
 
-/// HOOK(font names): the family for a run, from `Document::font_name` (the font table in
-/// v4–6, stored names or the classic Mac font numbers in v1–3); serif when unnamed.
+/// HOOK(font names): the family for a run, from [`run_font_name`]; serif when unnamed.
 #[must_use]
 pub fn font_family(doc: &Document, run: &CharRun) -> FontFamily {
-    if let Some(name) = doc.font_name(run.font_id) {
-        return family_for_font_name(&Encoding::MacRoman.decode(name));
-    }
-    let classic = matches!(
-        doc.header.generation,
-        Generation::ClarisWorks1 | Generation::ClarisWorks2To3
-    );
-    match classic.then(|| classic_font_name(run.font_id)).flatten() {
-        Some(name) => family_for_font_name(name),
-        None => FontFamily::Serif,
-    }
+    super::run_font::run_font_name(doc, run).map_or(FontFamily::Serif, |name| family_for_font_name(&name))
 }
 
 /// HOOK(character colours): the run's colour (`CharRun.color`, from the palette); black

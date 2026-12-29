@@ -113,7 +113,7 @@ pub fn resolve_cell_styles(sheets: &mut [Spreadsheet], styles: &crate::style::St
     }
     let pick = |list: &[CellFormat], id: i16| usize::try_from(id).ok().and_then(|i| list.get(i)).copied();
     for cell in sheets.iter_mut().flat_map(|sheet| sheet.cells.iter_mut()) {
-        let Some(style) = styles.sheet.style(cell.style_id) else {
+        let Some(style) = cell.style.and_then(|id| styles.sheet.style(id)) else {
             continue;
         };
         if let Some(format) = pick(&styles.cell_formats, style.cell_format_id) {

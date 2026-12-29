@@ -21,24 +21,30 @@ Document ─> hooks::table_items ─> the document's own table, from page 0 (spr
 
 | Module | Responsibility |
 |---|---|
-| `style` | `TextStyle`, `FontFamily`, `Rgb`, `ParagraphFormat`, `TabStop`, `Paragraph` |
+| `style` | `TextStyle` (with `mac_font`), `FontFamily`, `Rgb`, `ParagraphFormat`, `TabStop`, `Paragraph`, `SectionStart` |
 | `model` | `RenderPage`, `RenderItem::{TextBlock, Image, Shape, Table}`, `Rect` (points, origin top-left, y down) |
 | `build/reading_order` | `FlowDoc`, `FlowBlock`, `MediaBlock`, `reading_order`: the page-free reading order; notes numbered `[n]` |
 | `build/text_runs` | text frame bytes + char runs to styled `Paragraph`s (CR, column and section breaks end a paragraph, 0x0b breaks the page); `frame_paragraphs_on_page` for text on a known page |
 | `build/page_setup` | `PageSetup` to `PageGeometry` (sanity checks, printable-area margins); header/footer frames by zone id |
 | `build/ruler_format` | a `Ruler` as `ParagraphFormat` (clamped lengths) |
 | `build/tokens` | footnote marks, merge fields, page numbers (`PageNumbers`) |
-| `build/table_grid`, `table_cells`, `table_layout` | the main table as cell text, then paginated `TableItem`s |
+| `build/table_grid`, `table_cells`, `table_fills`, `table_layout` | the main table as cell text (formats, fonts and fills from each cell's style; stored column widths and row heights), then paginated `TableItem`s with fill rectangles under them |
 | `build/bitmaps` | painting bitmaps as images |
 | `build/pictures` | PICT to RGBA (`oxideav-pict`), placeholder frame for undecodable pictures |
 | `build/hooks` | the extension points below |
 | `build/mod` | `build_pages_with`: ties it together |
-| `layout/line_break` | greedy line breaking, alignment, indents, line spacing (multiple or fixed points) |
+| `layout/line_break` | greedy line breaking (`LineBreaker`: one line at a time, each for its own width), indents |
+| `layout/line_build` | a broken line's segments, height (tallest run's metrics × line spacing, or fixed points) and alignment |
 | `layout/tabs` | left, centre, right and decimal tab stops |
 | `layout/justify` | justified lines: slack shared by the spaces after the last tab |
-| `layout/flow` | `PageCursor`, `flow_paragraphs`: pagination |
-| `layout/place` | `lay_out_block`: text inside a fixed box (frames, headers, cells), clipped |
-| `fonts` | bundled Liberation fonts, Mac font-name mapping, `FontSet` measuring via `skrifa` |
+| `layout/cursor` | `PageCursor`: next free position over a page's section columns and pages; wrap objects per page |
+| `layout/flow` | `flow_paragraphs`: pagination through columns (section starts, column breaks) |
+| `layout/wrap` | text wrap: the free stretch of a line beside page objects (`free_span`, `fit_line`) |
+| `layout/place` | `lay_out_block`, `lay_out_block_around`: text inside a fixed box (frames, headers, cells), clipped, wrapping around objects |
+| `build/sections` | a frame's `TextSection`s as `SectionStart`s (columns, new page) on the paragraph after the section break |
+| `build/wrap_objects` | the page objects text wraps around (body: all but its own frames; text box: those in front) |
+| `build/run_font`, `build/frame_items` | a run's font name; one placed object as a render item |
+| `fonts` | bundled Liberation fonts, Mac font-name mapping, `FontSet` measuring via `skrifa`; `mac_metrics`: classic Mac fonts' QuickDraw line metrics (ADR 0023) |
 | `pdf_writer` | draws the model with krilla; knows nothing about ClarisWorks |
 | `html_writer` | writes the model as HTML (`write_html`); knows nothing about ClarisWorks |
 
@@ -61,7 +67,7 @@ rendering.
 | 6 | `token_text(&Document, &TextFrame, offset, byte, Encoding, Option<PageNumbers>) -> Option<String>` | wired | footnote anchors `[n]` (citation order, only when the note frame exists, as `plain_text`), merge fields `«name»`, page number and page count when the page is known (headers and footers are laid out per page); dropped in flowing text, and for section numbers, inline graphics and unknown tokens |
 | 7 | `body_frames(&Document) -> Vec<&TextFrame>` | **wired**: the body frame unless `Document::layout()` shows it in frames (AppleWorks 6 keeps a body's columns and sections as a chain of frames showing zone 1, link index 0, 1, …); without a body, the text boxes the layout does not place | — |
 | 8 | `flows_after_body(&Document, &Picture) -> bool` | **wired**: embedded pictures no layout object places | — |
-| 9 | `placed_items(&Document, Encoding, &PageGeometry, &dyn TextMeasure) -> Vec<PlacedItem>` | **wired** (`build/frames.rs`, `build/shapes.rs`): every `Document::layout()` object back to front — shapes with fill and line paint, text boxes via `frame_block` (a fifth taller: Liberation lines run taller than the Mac fonts), pictures via `picture_item`, painting frames as images; drawn before the body text so page-anchored shapes sit behind it | rotation, text wrap around objects, inline (character-anchored) graphics. Linked chains (`build/linked_frames.rs`): the body and linked text boxes fill their frames in link order, whole paragraphs at a time (a column break starts the next frame), overflow on new pages; later flow (pictures, notes) starts after the frames' pages |
+| 9 | `placed_items(&Document, Encoding, &PageGeometry, &dyn TextMeasure) -> Vec<PlacedItem>` | **wired** (`build/frames.rs`, `build/shapes.rs`): every `Document::layout()` object back to front — shapes with fill and line paint (gradient fills as PDF axial/radial shadings and SVG gradients, `build/gradient_fill.rs`; arrow heads, `build/arrows.rs`), text boxes via `frame_block` (a fifth taller: Liberation lines run taller than the Mac fonts), pictures via `picture_item`, painting frames as images; drawn before the body text so page-anchored shapes sit behind it | rotation, text wrap around objects, wallpapers and two-colour patterns (mean colour), QuickTime `PDF ` pictures (placeholder). Inline graphics draw their text boxes too (laid out when lifted onto the page). Linked chains (`build/linked_frames.rs`): the body and linked text boxes fill their frames in link order, whole paragraphs at a time (a column break starts the next frame), overflow on new pages; later flow (pictures, notes) starts after the frames' pages |
 | 10 | `table_items(&Document, Encoding, &PageGeometry, &dyn TextMeasure)` | wired | spreadsheet or database **documents** only (zone 1): see Tables |
 | 11 | `bitmap_items(&Document, &PageGeometry)` | wired | painting **documents** only: each bitmap on its own page at one pixel per point, shrunk to the content area. Bitmaps in other documents are paint frames the graphics layout will place (hook 9), so they are skipped |
 
@@ -77,6 +83,21 @@ Footnote frames (`FramePosition::Footnote`) flow as end notes after the body
   put the decimal character of the text up to the next tab at the stop, never left of the tab
   position. Leaders are not drawn.
 - Indents that leave less than 36 pt (a quarter of narrower boxes) are cut back.
+- Line height (ADR 0023): the tallest ascent plus the largest descent + leading of the
+  line's runs, times the ruler's line spacing (or the ruler's fixed points). Metrics are
+  QuickDraw's whole points: the classic Mac families (Chicago, New York, Geneva, Monaco,
+  Palatino, Times, Helvetica, Courier, Symbol) use the Mac OS 9.0 `GetFontInfo` values
+  (Times 12: 9 + 3 + 0), every other font the Liberation face's ascent, descent and line
+  gap each rounded (Arial 12: 11 + 3 + 0, Times New Roman 12: 11 + 3 + 1). Glyphs are still
+  drawn, and widths measured, with Liberation.
+- Sections (single-flow body): a section's paragraphs fill its columns (stored widths and
+  gaps, scaled down if wider than the content area) left to right, then the next page; a
+  column break (0x01) moves to the next column (ignored in one column); a section starts
+  below everything on the page, or on a new page when it says so. No balancing.
+- Text wrap: a line beside a wrap object (Regular or Irregular, by its bounding box plus a
+  3-point gutter) takes the widest free stretch of its column, or goes below the object when
+  less than 36 points are left. The body wraps around every wrap object on its page but its
+  own frames and header/footer frames; a text box around the wrap objects drawn after it.
 
 ## Tables
 

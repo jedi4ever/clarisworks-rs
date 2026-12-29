@@ -1,7 +1,7 @@
 //! The document summary becomes PDF metadata and HTML `<head>` tags.
 
 use clarisworks_pdf::metadata::DocumentInfo;
-use clarisworks_pdf::{write_html_with_info, write_pdf_with_info};
+use clarisworks_pdf::{write_html_with_info, write_pdf_with_info, HtmlImages};
 
 fn info() -> DocumentInfo {
     DocumentInfo {
@@ -38,7 +38,7 @@ fn pdf_without_info_has_no_title() {
 
 #[test]
 fn html_head_uses_the_title_and_escapes_meta_tags() {
-    let html = write_html_with_info(&[], "file-name", &info());
+    let html = write_html_with_info(&[], "file-name", &info(), HtmlImages::Original);
     assert!(html.contains("<title>Budget &lt;1998&gt;</title>"));
     assert!(html.contains("<meta name=\"author\" content=\"Ann\">"));
     assert!(html.contains("<meta name=\"description\" content=\"Yearly plan\">"));
@@ -47,7 +47,7 @@ fn html_head_uses_the_title_and_escapes_meta_tags() {
 
 #[test]
 fn html_without_a_title_falls_back_to_the_given_one() {
-    let html = write_html_with_info(&[], "file-name", &DocumentInfo::default());
+    let html = write_html_with_info(&[], "file-name", &DocumentInfo::default(), HtmlImages::Original);
     assert!(html.contains("<title>file-name</title>"));
     assert!(!html.contains("name=\"author\""));
 }

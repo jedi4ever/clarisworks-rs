@@ -61,9 +61,9 @@ pub struct Cell {
     pub value: CellValue,
     /// File offset of the cell's stored bytes.
     pub offset: usize,
-    /// The style lookup id stored with a v4–6 cell (0 in v1–3).
-    pub style_id: i16,
-    /// How the cell shows its number (resolved through `style_id` in v4–6).
+    /// Style lookup id (generations 4–6; formats, fonts and `Document::cell_fill` resolve it).
+    pub style: Option<i16>,
+    /// How the cell shows its number (resolved through `style` in v4–6).
     pub format: super::cell_format::CellFormat,
     /// The font of a v4–6 cell's style (font id, face, size, colour), when it has one.
     pub font: Option<crate::CharRun>,

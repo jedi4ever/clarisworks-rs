@@ -171,6 +171,13 @@ STYL-zone lists (libmwaw `readStylesDef`, `readLookUp`, `readStyleNames`):
 - **`LKUP`:** one i16 per lookup id, an index into the definitions.
 - **`NAME`:** lookup id i16, then a Pascal name in records over 4 bytes.
 
+- **`GRPH`:** graphic styles of 24 bytes (28 from v5): line width at +10, line and fill
+  colour indexes at +12 and +13, line and fill pattern i16 at +14 and +16 (1 none, 2 solid);
+  records with a pattern outside 0–64 are refused. A definition's graphic style id is at +22
+  (libmwaw `readGraphStyles`, `readStylesDef`). `StyleSheet::graphics`, `StyleDef::graphic_id`.
+- **Gradient list:** untagged list of 40-byte records (see `graphics.md`, Gradients);
+  `Document::gradients`.
+
 `StyleSheet::style_name(lookup_id)` returns the name when the style is named directly. libmwaw
 also uses a parent-style heuristic (`getRulerName`) that we do not copy.
 

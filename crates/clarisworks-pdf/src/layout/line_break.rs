@@ -5,11 +5,12 @@
 //! (left, right, centre or decimal aligned, `tabs`); justified lines stretch (`justify`).
 
 use super::justify::justify;
-use super::run_measure::{run_advance, run_metrics};
+use super::line_build::{align, build_line};
+use super::run_measure::run_advance;
 use super::tabs::tab_x;
-use super::{LineMetrics, TextMeasure};
+use super::TextMeasure;
 use crate::model::TextSegment;
-use crate::style::{Alignment, Paragraph, TextStyle};
+use crate::style::{Alignment, Paragraph};
 
 /// The narrowest line left after indents (points; a quarter of narrower blocks), so a
 /// corrupt indent cannot squeeze a paragraph to one character per line.
@@ -38,22 +39,63 @@ impl BrokenLine {
 /// Breaks `paragraph` into lines no wider than `width` (points).
 #[must_use]
 pub fn break_paragraph(paragraph: &Paragraph, width: f32, measure: &dyn TextMeasure) -> Vec<BrokenLine> {
-    let chars: Vec<(char, usize)> = paragraph
-        .runs
-        .iter()
-        .enumerate()
-        .flat_map(|(index, run)| run.text.chars().map(move |c| (c, index)))
-        .collect();
-    let format = &paragraph.format;
+    let mut breaker = LineBreaker::new(paragraph, measure);
     let mut lines = Vec::new();
-    let mut start = 0;
-    loop {
-        let wanted = format.left_indent
-            + if lines.is_empty() {
-                format.first_line_indent
-            } else {
-                0.0
-            };
+    while !breaker.is_done() {
+        let (line, next) = breaker.peek(width);
+        breaker.commit(next);
+        lines.push(line);
+    }
+    lines
+}
+
+/// Breaks a paragraph one line at a time, each line for its own width (text wrapping
+/// around objects gives lines different room).
+pub struct LineBreaker<'a> {
+    paragraph: &'a Paragraph,
+    measure: &'a dyn TextMeasure,
+    chars: Vec<(char, usize)>,
+    start: usize,
+    lines: usize,
+}
+
+impl<'a> LineBreaker<'a> {
+    /// Starts at the paragraph's first character.
+    #[must_use]
+    pub fn new(paragraph: &'a Paragraph, measure: &'a dyn TextMeasure) -> Self {
+        let chars = paragraph
+            .runs
+            .iter()
+            .enumerate()
+            .flat_map(|(index, run)| run.text.chars().map(move |c| (c, index)))
+            .collect();
+        LineBreaker {
+            paragraph,
+            measure,
+            chars,
+            start: 0,
+            lines: 0,
+        }
+    }
+
+    /// Whether every line is out (an empty paragraph still has one).
+    #[must_use]
+    pub fn is_done(&self) -> bool {
+        self.lines > 0 && self.start >= self.chars.len()
+    }
+
+    /// The next line in a block `width` wide, and where the line after it starts (pass it
+    /// to [`Self::commit`] to keep the line).
+    #[must_use]
+    pub fn peek(&self, width: f32) -> (BrokenLine, usize) {
+        let (paragraph, measure, chars, start) = (self.paragraph, self.measure, &self.chars, self.start);
+        let format = &paragraph.format;
+        let first = if self.lines == 0 {
+            format.first_line_indent
+        } else {
+            0.0
+        };
+        let wanted = format.left_indent + first;
         let room = (width / 4.0).min(MIN_ROOM);
         let indent = wanted.min((width - room - format.right_indent).max(0.0));
         let available = (width - format.right_indent - indent).max(room);
@@ -64,11 +106,13 @@ pub fn break_paragraph(paragraph: &Paragraph, width: f32, measure: &dyn TextMeas
             justify(&mut line, available, measure);
         }
         align(&mut line, format.alignment, available);
-        lines.push(line);
-        start += next;
-        if start >= chars.len() {
-            return lines;
-        }
+        (line, start + next)
+    }
+
+    /// Keeps the line [`Self::peek`] returned `next` for.
+    pub fn commit(&mut self, next: usize) {
+        self.start = next.min(self.chars.len());
+        self.lines += 1;
     }
 }
 
@@ -106,83 +150,6 @@ fn find_break(
         }
     }
     (chars.len(), chars.len())
-}
-
-/// Groups the line's characters into segments (a new one per style change and after a tab).
-fn build_line(
-    paragraph: &Paragraph,
-    chars: &[(char, usize)],
-    indent: f32,
-    measure: &dyn TextMeasure,
-) -> BrokenLine {
-    let mut segments: Vec<TextSegment> = Vec::new();
-    let mut x = indent;
-    let mut content_right = indent;
-    let mut open_run = None;
-    let mut metrics: Vec<LineMetrics> = Vec::new();
-    for (i, &(c, run)) in chars.iter().enumerate() {
-        if c == '\t' {
-            x = tab_x(paragraph, &chars[i + 1..], x, measure);
-            open_run = None;
-            continue;
-        }
-        let style = &paragraph.runs[run].style;
-        if open_run != Some(run) {
-            segments.push(TextSegment {
-                x,
-                width: 0.0,
-                text: String::new(),
-                style: *style,
-                inline: paragraph.runs[run].inline.clone(),
-            });
-            metrics.push(run_metrics(paragraph, run, measure));
-            open_run = Some(run);
-        }
-        let advance = run_advance(paragraph, run, c, measure);
-        let segment = segments.last_mut().expect("a segment was just opened");
-        segment.text.push(c);
-        segment.width += advance;
-        x += advance;
-        if c != ' ' {
-            content_right = x;
-        }
-    }
-    if metrics.is_empty() {
-        metrics.push(measure.metrics(&empty_style(paragraph)));
-    }
-    let ascent = metrics.iter().map(|m| m.ascent).fold(0.0, f32::max);
-    let below = metrics.iter().map(|m| m.descent + m.leading).fold(0.0, f32::max);
-    let spacing = paragraph.format.line_spacing.max(0.1);
-    let below = match paragraph.format.line_height {
-        Some(height) if height > 0.0 => height - ascent,
-        _ => (ascent + below).mul_add(spacing, -ascent),
-    };
-    BrokenLine {
-        segments,
-        content_width: content_right - indent,
-        ascent,
-        below,
-    }
-}
-
-/// An empty paragraph (or one holding only tabs) takes its height from its own style.
-fn empty_style(paragraph: &Paragraph) -> TextStyle {
-    paragraph
-        .runs
-        .first()
-        .map_or(paragraph.empty_style, |run| run.style)
-}
-
-fn align(line: &mut BrokenLine, alignment: Alignment, available: f32) {
-    let slack = (available - line.content_width).max(0.0);
-    let shift = match alignment {
-        Alignment::Left | Alignment::Justify => 0.0,
-        Alignment::Center => slack / 2.0,
-        Alignment::Right => slack,
-    };
-    for segment in &mut line.segments {
-        segment.x += shift;
-    }
 }
 
 #[cfg(test)]

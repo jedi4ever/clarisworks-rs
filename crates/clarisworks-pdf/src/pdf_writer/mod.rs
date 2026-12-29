@@ -1,6 +1,7 @@
 //! Writes [`RenderPage`]s as a PDF with `krilla` (ADR 0016). Layout is already done; this
 //! module only draws: glyph runs with subset TrueType fonts, images and paths.
 
+mod gradient;
 mod shape;
 mod text;
 

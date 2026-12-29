@@ -60,11 +60,12 @@ pub use style::{
     ListStyle, Margins, PageSetup, ParagraphRun, PrintRecord, Rgb, Ruler, StyleDef, StyleName, StyleSheet,
     TabAlignment, TabStop,
 };
+pub use style::{Gradient, GradientShape, GraphStyle};
 pub use summary::DocumentSummary;
 pub use table::{
     column_name, function_name, BinaryOp, Cell, CellAlignment, CellFormat, CellRef, CellValue, Database,
     DatabaseField, DateFormat, Expr, FieldKind, NumberFormat, Spreadsheet, TimeFormat, UnaryOp,
 };
 pub use text_frame::TextFrame;
-pub use text_section::TextSection;
+pub use text_section::{TextSection, MAX_SECTION_COLUMNS};
 pub use token::{Token, TokenKind};

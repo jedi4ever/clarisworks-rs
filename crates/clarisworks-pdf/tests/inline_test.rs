@@ -8,7 +8,7 @@ use clarisworks::{parse, Encoding};
 use clarisworks_pdf::build_pages;
 use clarisworks_pdf::model::{Rect, RenderItem, RenderPage, ShapeGeometry};
 use support::graphics::{graphics_zone, group_data, picture_blocks, record, RecordSpec};
-use support::layout::text_zone_with_tokens;
+use support::layout::{text_zone, text_zone_with_tokens, FRAME};
 use support::pict::pict_v2;
 use support::styles::{document_start, PageSpec};
 use support::tokens::TokenSpec;
@@ -88,4 +88,49 @@ fn an_inline_picture_is_drawn_at_its_frame_size_and_not_flowed_again() {
     let rects = rectangles(&pages[0]);
     assert_eq!(rects.len(), 1, "drawn once: {rects:?}");
     assert!((rects[0].width - 40.0).abs() < 0.01 && (rects[0].height - 25.0).abs() < 0.01);
+}
+
+#[test]
+fn a_text_box_inside_an_inline_group_is_laid_out_in_its_frame() {
+    let text_box = record(5, &RecordSpec::zone_link([0.0, 0.0, 30.0, 100.0], 3, 0));
+    let mut bytes = body_with_inline(&[text_box], &[]);
+    bytes.extend_from_slice(&text_zone(5, 3, FRAME, b"Inside"));
+    let pages = pages(&bytes);
+    assert_eq!(pages.len(), 1);
+    let (baseline, _, _) = body_line(&pages[0]);
+    let inside = pages[0]
+        .items
+        .iter()
+        .find_map(|item| match item {
+            RenderItem::TextBlock(block) => block
+                .lines
+                .iter()
+                .find(|line| line.segments.iter().any(|s| s.text == "Inside"))
+                .map(|line| (block.rect, line.baseline)),
+            _ => None,
+        })
+        .expect("the text box's text is drawn");
+    let (rect, inside_baseline) = inside;
+    let count: usize = pages
+        .iter()
+        .flat_map(|page| &page.items)
+        .map(|item| match item {
+            RenderItem::TextBlock(block) => block
+                .lines
+                .iter()
+                .flat_map(|line| &line.segments)
+                .filter(|s| s.text == "Inside")
+                .count(),
+            _ => 0,
+        })
+        .sum();
+    assert_eq!(count, 1, "drawn once, not flowed again");
+    assert!(
+        (rect.y - (baseline - 30.0)).abs() < 0.01,
+        "top of the object: {rect:?}"
+    );
+    assert!(
+        inside_baseline < baseline,
+        "inside the object, above the line's baseline"
+    );
 }

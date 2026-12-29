@@ -38,7 +38,7 @@ fn resolves_each_cell_format_through_its_style() {
         (fixed.number, fixed.negative_in_parentheses),
         (NumberFormat::Fixed, true)
     );
-    assert_eq!(sheet.cell(0, 2).unwrap().style_id, 2);
+    assert_eq!(sheet.cell(0, 2).unwrap().style, Some(2));
 }
 
 #[test]

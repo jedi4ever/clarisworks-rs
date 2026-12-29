@@ -98,6 +98,7 @@ pub fn parse_with(bytes: &[u8], limits: &Limits) -> Result<Document, LimitedPars
         fonts: styles.fonts,
         rulers: styles.rulers,
         styles: styles.sheet,
+        gradients: styles.gradients,
         text_frames,
         pictures,
         graphics,

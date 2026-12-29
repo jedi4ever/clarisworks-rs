@@ -18,6 +18,7 @@ mod listing;
 mod paths;
 mod routes;
 mod style;
+mod tab_facts;
 mod tabs;
 #[cfg(test)]
 mod test_root;

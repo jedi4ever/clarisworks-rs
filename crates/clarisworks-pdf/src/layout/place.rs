@@ -1,6 +1,7 @@
 //! Turns broken lines into positioned [`TextLine`]s; lays text out inside a fixed box.
 
-use super::line_break::{break_paragraph, BrokenLine};
+use super::line_break::{BrokenLine, LineBreaker};
+use super::wrap::fit_line;
 use super::TextMeasure;
 use crate::model::{Rect, TextBlock, TextLine, TextSegment};
 use crate::style::Paragraph;
@@ -25,6 +26,18 @@ pub fn to_text_line(line: &BrokenLine, left: f32, top: f32) -> TextLine {
 /// fit below the box are dropped, the way a frame clips its overflow.
 #[must_use]
 pub fn lay_out_block(rect: Rect, paragraphs: &[Paragraph], measure: &dyn TextMeasure) -> TextBlock {
+    lay_out_block_around(rect, paragraphs, measure, &[])
+}
+
+/// Like [`lay_out_block`], with the lines wrapping around `obstacles` (page objects with
+/// text wrap, in the same coordinates as `rect`).
+#[must_use]
+pub fn lay_out_block_around(
+    rect: Rect,
+    paragraphs: &[Paragraph],
+    measure: &dyn TextMeasure,
+    obstacles: &[Rect],
+) -> TextBlock {
     const EPSILON: f32 = 0.01;
     let mut lines = Vec::new();
     let mut y = rect.y;
@@ -32,11 +45,23 @@ pub fn lay_out_block(rect: Rect, paragraphs: &[Paragraph], measure: &dyn TextMea
         if y > rect.y {
             y += paragraph.format.space_before;
         }
-        for line in break_paragraph(paragraph, rect.width, measure) {
+        let mut breaker = LineBreaker::new(paragraph, measure);
+        while !breaker.is_done() {
+            let (line, next, x) = match fit_line(&breaker, obstacles, y, rect.x, rect.width) {
+                Ok(fitted) => fitted,
+                Err(below) => {
+                    y = below;
+                    if y > rect.bottom() {
+                        break 'paragraphs;
+                    }
+                    continue;
+                }
+            };
             if y + line.height() > rect.bottom() + EPSILON {
                 break 'paragraphs;
             }
-            lines.push(to_text_line(&line, rect.x, y));
+            breaker.commit(next);
+            lines.push(to_text_line(&line, x, y));
             y += line.height();
         }
         y += paragraph.format.space_after;
@@ -76,5 +101,43 @@ mod tests {
         assert_eq!(block.lines.len(), 2);
         assert!((block.lines[0].baseline - 28.0).abs() < 0.001);
         assert!((block.lines[1].segments[0].x - 10.0).abs() < 0.001);
+    }
+
+    #[test]
+    fn lines_wrap_around_an_object_in_the_box() {
+        let paragraph = Paragraph {
+            runs: vec![StyledText::plain(
+                "aaaa bbbb cccc",
+                TextStyle {
+                    size: 10.0,
+                    ..TextStyle::default()
+                },
+            )],
+            ..Paragraph::default()
+        };
+        let rect = Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 100.0,
+            height: 100.0,
+        };
+        // An object over the left half of the first 10 points: the first line goes beside
+        // it, the next line below it is full width again.
+        let object = Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 47.0,
+            height: 5.0,
+        };
+        let block = lay_out_block_around(rect, &[paragraph.clone(), paragraph], &HalfEm, &[object]);
+        let starts: Vec<(f32, &str)> = block
+            .lines
+            .iter()
+            .map(|l| (l.segments[0].x, l.segments[0].text.as_str()))
+            .collect();
+        assert_eq!(
+            starts,
+            [(50.0, "aaaa bbbb "), (0.0, "cccc"), (0.0, "aaaa bbbb cccc")]
+        );
     }
 }

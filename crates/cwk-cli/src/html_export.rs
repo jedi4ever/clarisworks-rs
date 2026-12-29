@@ -14,7 +14,8 @@ pub fn export_html(doc: &Document, command: &Command) -> Result<String, String> 
         clarisworks_pdf::build_pages_with_options(doc, encoding, &options).map_err(|e| e.to_string())?;
     let stem = file_stem(Path::new(&command.path));
     let info = clarisworks_pdf::metadata::DocumentInfo::from_document(doc, encoding);
-    let html = clarisworks_pdf::write_html_with_info(&pages, &stem, &info);
+    let html =
+        clarisworks_pdf::write_html_with_info(&pages, &stem, &info, clarisworks_pdf::HtmlImages::Original);
     let out = command
         .out_file
         .as_ref()

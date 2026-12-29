@@ -4,9 +4,9 @@ use crate::layout::{body_reading_order, layout_pages, text_reading_order, PageLa
 use crate::plain_text::render_pieces;
 use crate::style::{font_encoding_hint, font_name};
 use crate::{
-    parse_with, Bitmap, Database, DocumentKind, Encoding, FontName, FramePosition, GraphicsZone, Header,
-    LimitedParseError, Limits, PageSetup, ParagraphRun, ParseError, Picture, PostScript, Ruler, Spreadsheet,
-    StyleSheet, TextFrame,
+    parse_with, Bitmap, Database, DocumentKind, Encoding, FontName, FramePosition, Gradient, GraphicsZone,
+    Header, LimitedParseError, Limits, PageSetup, ParagraphRun, ParseError, Picture, PostScript, Ruler,
+    Spreadsheet, StyleSheet, TextFrame,
 };
 use serde::Serialize;
 
@@ -38,6 +38,8 @@ pub struct Document {
     pub styles: StyleSheet,
     /// Title, author, keywords… (v4–6 Document Info), when any is set.
     pub summary: Option<crate::DocumentSummary>,
+    /// The document's own gradients, ids 32 and up (see [`Document::gradient`]).
+    pub gradients: Vec<Gradient>,
 }
 
 /// Parses a whole file. Unknown or damaged zones are skipped, never guessed.
@@ -54,6 +56,23 @@ pub fn parse(bytes: &[u8]) -> Result<Document, ParseError> {
 }
 
 impl Document {
+    /// The fill of a styled cell: its style (a lookup id) → style definition → `GRPH`
+    /// record; `None` when any link is missing or the style has no fill.
+    #[must_use]
+    pub fn cell_fill(&self, style: i16) -> Option<crate::Rgb> {
+        let graphic = usize::try_from(self.styles.style(style)?.graphic_id).ok()?;
+        self.styles.graphics.get(graphic)?.fill(self.header.generation)
+    }
+
+    /// Gradient `id` of a graphic style: built-in for ids below 32, else the document's own.
+    #[must_use]
+    pub fn gradient(&self, id: u8) -> Option<Gradient> {
+        match id.checked_sub(crate::style::BUILT_IN_GRADIENTS) {
+            None => crate::style::built_in_gradient(id),
+            Some(own) => self.gradients.get(usize::from(own)).cloned(),
+        }
+    }
+
     /// Name of the font a [`crate::CharRun::font_id`] refers to, for every
     /// generation (v1–3 fall back to the classic Mac font numbers).
     #[must_use]

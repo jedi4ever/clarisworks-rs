@@ -1,6 +1,6 @@
 //! Date and time fields (control bytes 0x04 and 0x05 in the text): the file stores no value,
 //! ClarisWorks shows the current date and time. The renderer shows the moment of conversion
-//! the caller passes in [`RenderOptions::now`]; without one the fields stay empty, as in
+//! the caller passes in [`crate::RenderOptions::now`]; without one the fields stay empty, as in
 //! plain text and libmwaw's text output (ADR 0024, `docs/format/text-tokens.md`).
 //!
 //! The moment is set for the length of one build with [`with_clock`] (a scoped
@@ -18,13 +18,6 @@ pub struct ConversionTime {
     pub hour: u8,
     pub minute: u8,
     pub second: u8,
-}
-
-/// Rendering choices beyond the document and the encoding.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct RenderOptions {
-    /// What date and time fields show; `None` leaves them empty.
-    pub now: Option<ConversionTime>,
 }
 
 /// The date-field control byte.

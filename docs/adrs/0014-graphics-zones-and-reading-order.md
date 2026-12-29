@@ -47,3 +47,14 @@ drawings 46 → 95 of 99); merged with the token and table work it is 287 (all 1
 word-processing files). The reading order copies libmwaw's behaviour, including dropping
 text libmwaw draws into pictures; a renderer that wants all text uses `layout()` instead.
 The rules live in `layout/picture_rules.rs` and are cited per function.
+
+## Update: fills and arrow heads in the renderer (feat/graphics2)
+
+Gradient ids resolve against a built-in table of 32 gradients (facts from libmwaw's default
+list) and the document's own list in the `STYL` zone; the renderer draws them as real PDF
+shadings and SVG gradients, keeping the mean colour as the plain fill for anything that
+cannot. Rectangular gradients are drawn as radial ones (no rectangular shading in PDF or
+SVG). Arrow heads have no stored size and are drawn as triangles that grow with the pen.
+Spreadsheet cell fills follow the cell's style to its `GRPH` record. Private visual score
+1128 → 1132 of 1364 (`docs/learnings/visual-checks.md`).
+

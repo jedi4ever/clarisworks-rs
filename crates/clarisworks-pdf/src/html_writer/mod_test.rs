@@ -40,6 +40,7 @@ fn square(x: f32) -> RenderItem {
         fill: Some(Rgb::BLACK),
         stroke: None,
         stroke_width: 1.0,
+        gradient: None,
     })
 }
 
@@ -116,4 +117,53 @@ fn writes_images_and_tables() {
     assert!(html.contains("<div class=\"tbl\"><svg"));
     assert!(html.contains("<div class=\"cell\"><span"));
     assert!(html.contains(">A1</span>"));
+}
+
+fn photo_in(width: f32, height: f32) -> RenderPage {
+    // Noise-like pixels, so PNG cannot compress the full-size image away.
+    let mut state = 0x2545_f491_u32;
+    let pixels = (0..400 * 200 * 4)
+        .map(|_| {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            state.to_be_bytes()[0]
+        })
+        .collect();
+    letter(vec![RenderItem::Image(ImageItem {
+        rect: Rect {
+            x: 0.0,
+            y: 0.0,
+            width,
+            height,
+        },
+        image: RgbaImage {
+            width: 400,
+            height: 200,
+            pixels,
+            jpeg: None,
+        },
+    })])
+}
+
+fn screen(pages: &[RenderPage]) -> String {
+    write_html_with(pages, "ClarisWorks document", HtmlImages::FitToFrame)
+}
+
+#[test]
+fn screen_pictures_are_encoded_at_twice_their_frame_size_at_most() {
+    let small_frame = screen(&[photo_in(50.0, 25.0)]).len();
+    let large_frame = screen(&[photo_in(400.0, 200.0)]).len();
+    assert!(small_frame * 8 < large_frame, "{small_frame} vs {large_frame}");
+}
+
+#[test]
+fn by_default_pictures_keep_every_pixel() {
+    let small_frame = write_html(&[photo_in(50.0, 25.0)]).len();
+    let large_frame = write_html(&[photo_in(400.0, 200.0)]).len();
+    assert!(
+        small_frame.abs_diff(large_frame) < 10,
+        "{small_frame} vs {large_frame}"
+    );
+    assert!(screen(&[photo_in(50.0, 25.0)]).len() * 8 < small_frame);
 }

@@ -15,6 +15,7 @@ mod zone_header;
 
 pub use geometry::{Point, Rect};
 pub use object::{GraphicObject, ObjectKind, PolygonPoint, ZoneKind};
+pub(crate) use pattern::pattern_coverage;
 pub use style::{FillKind, GraphicStyle, Wrap};
 pub use zone::GraphicsZone;
 

@@ -6,6 +6,7 @@
 
 pub mod bitmap;
 pub mod cell_format;
+pub mod gradients;
 pub mod graphics;
 pub mod layout;
 pub mod pict;
@@ -16,6 +17,7 @@ pub mod styles;
 pub mod summary;
 pub mod table;
 pub mod table_db;
+pub mod table_styles;
 pub mod tokens;
 
 /// Offset of the document-kind byte for each generation byte.

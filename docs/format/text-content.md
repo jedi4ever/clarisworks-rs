@@ -35,7 +35,15 @@ text sitting at the body's first 0x0b. `layout/header_footer.rs`
 (`title_page_header_footer`, `Sender::send_body_after_title_page`) now sends those zones
 there (no page break: after the body, as before); 39 of the 40 left became exact matches. One
 file still gets the header text at the end in libmwaw although its body has a page break (not
-explained yet).
+explained yet). What we know of it (private 0926): of 504 title-page files with a header or
+footer, 8 have a section break (0x0c) right before the first page break and a section that
+starts at the break; 7 of them match (the header at the break, or at 0 when the first section
+has no title page in effect), 0926 alone does not. Its sections all keep the header
+(`continuous_header_footer`) and all have the title-page flag, later ones with `first_page`
+values (up to 3) beyond the two pages its breaks give; 0605 has the same opening (0x0c then
+0x0b, a title-page section at the break) and matches, but its later sections have no title
+page. A rule built on that one difference would fit one file; it needs a run of the
+full-debug libmwaw on a synthetic copy of that structure first (DEAD-ENDS).
 
 ## Column and section breaks in linked frames
 

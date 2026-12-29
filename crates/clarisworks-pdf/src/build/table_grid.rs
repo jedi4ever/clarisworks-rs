@@ -3,10 +3,13 @@
 //! Cell text is the parser's own text rendering (`Spreadsheet::to_text`, `Database::to_text`:
 //! tab-separated, numbers and dates as libmwaw's text output writes them), so the PDF shows
 //! the same values as `cwk text`. Numbers are flagged to be right-aligned. A database gets its
-//! field names as a header row, repeated on every page.
+//! field names as a header row, repeated on every page. A spreadsheet cell's style gives its
+//! format (alignment), font and fill (`table_fills`); the sheet's stored geometry gives the
+//! column widths and row heights.
 
+use super::table_fills::add_fills;
 use super::text_runs::run_style;
-use crate::style::TextStyle;
+use crate::style::{Rgb, TextStyle};
 use clarisworks::{CellAlignment, CellValue, Document, DocumentKind, Encoding, Spreadsheet};
 
 /// One cell's text and how it is drawn.
@@ -21,6 +24,8 @@ pub struct GridCell {
     pub align: CellAlignment,
     /// The font of the cell's style (spreadsheets); `None`: the default cell text style.
     pub style: Option<TextStyle>,
+    /// Background from the cell's style (spreadsheets; white is left out).
+    pub fill: Option<Rgb>,
 }
 
 /// Rows of cells; the first `header_rows` repeat at the top of every page.
@@ -30,7 +35,7 @@ pub struct Grid {
     pub header_rows: usize,
     /// Stored column widths in points (spreadsheets); empty: sized by their text.
     pub column_widths: Vec<f32>,
-    /// Stored height of each row in points, 0 = hidden (spreadsheets); empty: one height.
+    /// Stored height of each row in points, 0 = hidden (spreadsheets); empty: fit the text.
     pub row_heights: Vec<f32>,
 }
 
@@ -40,27 +45,9 @@ pub fn main_table_grid(doc: &Document, encoding: Encoding) -> Option<Grid> {
     let grid = match doc.header.kind {
         DocumentKind::Spreadsheet => {
             let sheet = doc.main_spreadsheet()?;
-            let rows = sheet_rows(doc, sheet, encoding);
-            let stored = |has: bool, count: usize, size: &dyn Fn(u32) -> f32| {
-                (has).then(|| {
-                    (0..count)
-                        .map(|i| size(u32::try_from(i).unwrap_or(u32::MAX)))
-                        .collect()
-                })
-            };
-            let columns = rows.first().map_or(0, Vec::len);
-            Grid {
-                column_widths: stored(!sheet.column_widths.is_empty(), columns, &|c| {
-                    sheet.column_width(c)
-                })
-                .unwrap_or_default(),
-                row_heights: stored(!sheet.row_heights.is_empty(), rows.len(), &|r| {
-                    sheet.row_height(r)
-                })
-                .unwrap_or_default(),
-                rows,
-                header_rows: 0,
-            }
+            let mut rows = sheet_rows(doc, sheet, encoding);
+            add_fills(doc, sheet, &mut rows);
+            sheet_grid(sheet, rows)
         }
         DocumentKind::Database => {
             let db = doc.main_database()?;
@@ -71,10 +58,8 @@ pub fn main_table_grid(doc: &Document, encoding: Encoding) -> Option<Grid> {
                 .collect();
             let names = db.fields.iter().map(|field| GridCell {
                 text: encoding.decode(&field.name),
-                numeric: false,
                 bold: true,
-                align: CellAlignment::General,
-                style: None,
+                ..GridCell::default()
             });
             let mut rows = vec![names.collect::<Vec<_>>()];
             if !db.records.is_empty() {
@@ -90,6 +75,31 @@ pub fn main_table_grid(doc: &Document, encoding: Encoding) -> Option<Grid> {
     };
     let grid = trimmed(grid);
     (!grid.rows.is_empty()).then_some(grid)
+}
+
+/// A spreadsheet's rows with its stored geometry: when the file stores column widths or a
+/// row-height list, every row gets its height (listed, else 14 points) and every column its
+/// width; otherwise both are measured from the text.
+fn sheet_grid(sheet: &Spreadsheet, rows: Vec<Vec<GridCell>>) -> Grid {
+    let index = |i: usize| u32::try_from(i).unwrap_or(u32::MAX);
+    let columns = rows.iter().map(Vec::len).max().unwrap_or(0);
+    let column_widths = if sheet.column_widths.is_empty() {
+        Vec::new()
+    } else {
+        (0..columns).map(|c| sheet.column_width(index(c))).collect()
+    };
+    let stored = !sheet.column_widths.is_empty() || !sheet.row_heights.is_empty();
+    let row_heights = if stored {
+        (0..rows.len()).map(|r| sheet.row_height(index(r))).collect()
+    } else {
+        Vec::new()
+    };
+    Grid {
+        rows,
+        header_rows: 0,
+        column_widths,
+        row_heights,
+    }
 }
 
 fn is_number(value: &CellValue) -> bool {
@@ -109,16 +119,15 @@ fn text_rows(text: &str, numeric: &[Vec<bool>]) -> Vec<Vec<GridCell>> {
                         .and_then(|r| r.get(column))
                         .copied()
                         .unwrap_or(false),
-                    bold: false,
-                    align: CellAlignment::General,
-                    style: None,
+                    ..GridCell::default()
                 })
                 .collect()
         })
         .collect()
 }
 
-/// Spreadsheet rows: each cell's shown text (number formats applied), one line.
+/// Spreadsheet rows: each cell's shown text (number formats applied), one line, in the
+/// alignment and font of its style.
 fn sheet_rows(doc: &Document, sheet: &Spreadsheet, encoding: Encoding) -> Vec<Vec<GridCell>> {
     sheet
         .rows()
@@ -131,6 +140,7 @@ fn sheet_rows(doc: &Document, sheet: &Spreadsheet, encoding: Encoding) -> Vec<Ve
                         bold: false,
                         align: cell.format.alignment,
                         style: cell.font.as_ref().map(|font| run_style(doc, font)),
+                        fill: None,
                     })
                 })
                 .collect()
@@ -138,9 +148,10 @@ fn sheet_rows(doc: &Document, sheet: &Spreadsheet, encoding: Encoding) -> Vec<Ve
         .collect()
 }
 
-/// Drops empty rows and columns at the end, and makes every row as wide as the widest.
+/// Drops empty rows and columns at the end (a filled cell is not empty), and makes every row
+/// as wide as the widest.
 fn trimmed(mut grid: Grid) -> Grid {
-    let blank = |cell: &GridCell| cell.text.trim().is_empty();
+    let blank = |cell: &GridCell| cell.text.trim().is_empty() && cell.fill.is_none();
     while grid.rows.len() > grid.header_rows && grid.rows.last().is_some_and(|row| row.iter().all(blank)) {
         grid.rows.pop();
     }

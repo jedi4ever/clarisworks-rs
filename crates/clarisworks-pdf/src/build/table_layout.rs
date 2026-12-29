@@ -5,9 +5,11 @@
 //! [`MIN_COLUMN`] and [`MAX_COLUMN`]; text that spills into empty neighbours does not widen its column, other
 //! longer text is clipped by its cell. Columns that do not fit the content width continue on
 //! later pages, the way ClarisWorks prints a wide sheet: every band of columns is printed
-//! down all its rows before the next band starts.
+//! down all its rows before the next band starts. Cell fills are rectangles drawn before
+//! the table.
 
 use super::table_cells::{cell_paragraph, cell_room, cell_style, grid_cell_style, spills, text_width};
+use super::table_fills::fill_item;
 use super::table_grid::{Grid, GridCell};
 use super::PlacedItem;
 use crate::layout::{lay_out_block, TextMeasure};
@@ -47,7 +49,8 @@ pub fn grid_items(grid: &Grid, area: Rect, first_page: usize, measure: &dyn Text
                 heights: &heights,
                 lines: &lines,
             };
-            let item = table_item(grid, &rows, &sizes, band.clone(), area, measure);
+            let (item, fills) = table_item(grid, &rows, &sizes, band.clone(), area, measure);
+            items.extend(fills.into_iter().map(|fill| PlacedItem { page, item: fill }));
             items.push(PlacedItem {
                 page,
                 item: RenderItem::Table(item),
@@ -100,7 +103,7 @@ fn column_widths(grid: &Grid, max_width: f32, measure: &dyn TextMeasure) -> Vec<
     if grid.column_widths.len() >= columns {
         return grid.column_widths[..columns]
             .iter()
-            .map(|w| w.min(max_width.max(MIN_COLUMN)))
+            .map(|w| w.clamp(1.0, max_width.max(MIN_COLUMN)))
             .collect();
     }
     (0..columns)
@@ -141,9 +144,10 @@ fn table_item(
     band: std::ops::Range<usize>,
     area: Rect,
     measure: &dyn TextMeasure,
-) -> TableItem {
+) -> (TableItem, Vec<RenderItem>) {
     let column_widths = sizes.widths[band.clone()].to_vec();
     let mut cells = Vec::new();
+    let mut fills = Vec::new();
     let mut top = area.y;
     for &row in rows {
         let (row_height, line) = (sizes.heights[row], sizes.lines[row]);
@@ -152,6 +156,9 @@ fn table_item(
         let mut x = area.x;
         for (index, (column, width)) in band.clone().zip(&column_widths).enumerate() {
             let cell = &grid.rows[row][column];
+            if let Some(fill) = cell.fill {
+                fills.push(fill_item(x, top, *width, row_height, fill));
+            }
             if !cell.text.is_empty() {
                 let following = &column_widths[index + 1..];
                 let room = cell_room(&grid.rows[row], column, *width, following, area.right() - x);
@@ -167,7 +174,7 @@ fn table_item(
         }
         top += row_height;
     }
-    TableItem {
+    let table = TableItem {
         rect: Rect {
             x: area.x,
             y: area.y,
@@ -178,5 +185,10 @@ fn table_item(
         column_widths,
         cells,
         grid: true,
-    }
+    };
+    (table, fills)
 }
+
+#[cfg(test)]
+#[path = "table_layout_test.rs"]
+mod tests;

@@ -24,6 +24,7 @@ fn fixed() -> RenderOptions {
             minute: 5,
             second: 7,
         }),
+        ..RenderOptions::default()
     }
 }
 

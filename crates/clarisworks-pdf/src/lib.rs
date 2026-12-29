@@ -25,12 +25,17 @@ pub mod metadata;
 pub mod model;
 mod pdf_writer;
 pub mod pict;
+mod render_options;
 pub mod style;
 
-pub use build::field_clock::{ConversionTime, RenderOptions};
+pub use build::field_clock::ConversionTime;
 pub use error::RenderError;
-pub use html_writer::{write_html, write_html_titled, write_html_with_info, HTML_CONTENT_SECURITY_POLICY};
+pub use html_writer::{
+    write_html, write_html_titled, write_html_with, write_html_with_info, HtmlImages,
+    HTML_CONTENT_SECURITY_POLICY,
+};
 pub use model::{RenderItem, RenderPage};
+pub use render_options::RenderOptions;
 
 use clarisworks::{Document, Encoding};
 use fonts::FontSet;
@@ -106,7 +111,7 @@ pub fn render_pdf_with(
 }
 
 /// Lays out `doc` and writes it as one self-contained HTML document (see [`write_html`]):
-/// the same pages as [`render_pdf`], with real, selectable text.
+/// the same pages as [`render_pdf`], with real, selectable text and full-resolution pictures.
 ///
 /// # Errors
 ///
@@ -115,7 +120,8 @@ pub fn render_html(doc: &Document, encoding: Encoding) -> Result<String, RenderE
     render_html_with(doc, encoding, &RenderOptions::default())
 }
 
-/// [`render_html`] with `options`.
+/// [`render_html`] with `options`: the moment date and time fields show, and how pictures
+/// are encoded ([`HtmlImages::FitToFrame`] for screen display only).
 ///
 /// # Errors
 ///
@@ -127,5 +133,10 @@ pub fn render_html_with(
 ) -> Result<String, RenderError> {
     let pages = build_pages_with_options(doc, encoding, options)?;
     let info = DocumentInfo::from_document(doc, encoding);
-    Ok(write_html_with_info(&pages, "ClarisWorks document", &info))
+    Ok(write_html_with_info(
+        &pages,
+        "ClarisWorks document",
+        &info,
+        options.images,
+    ))
 }

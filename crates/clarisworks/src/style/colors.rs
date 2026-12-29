@@ -17,7 +17,7 @@ pub struct Rgb {
 }
 
 impl Rgb {
-    const fn from_u32(value: u32) -> Rgb {
+    pub(crate) const fn from_u32(value: u32) -> Rgb {
         let [_, r, g, b] = value.to_be_bytes();
         Rgb { r, g, b }
     }

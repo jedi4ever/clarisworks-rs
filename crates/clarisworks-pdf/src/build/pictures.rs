@@ -1,5 +1,6 @@
 //! Pictures: QuickDraw PICT decoded to RGBA (`crate::pict`), and media blocks as items.
 
+use super::picture_cache::decode_cached;
 use super::reading_order::MediaBlock;
 use crate::model::{ImageItem, Rect, RenderItem, RgbaImage, ShapeGeometry, ShapeItem};
 pub use crate::pict::{decode_pict, decode_picture};
@@ -23,6 +24,7 @@ pub fn image_or_placeholder(image: Option<RgbaImage>, rect: Rect) -> RenderItem 
             fill: None,
             stroke: Some(PLACEHOLDER_GREY),
             stroke_width: 1.0,
+            gradient: None,
         }),
     }
 }
@@ -30,7 +32,7 @@ pub fn image_or_placeholder(image: Option<RgbaImage>, rect: Rect) -> RenderItem 
 /// A parsed picture drawn into `rect` (for the frame-layout hook).
 #[must_use]
 pub fn picture_item(picture: &Picture, rect: Rect) -> RenderItem {
-    image_or_placeholder(decode_picture(picture), rect)
+    image_or_placeholder(decode_cached(picture), rect)
 }
 
 /// The media's natural size in points (QuickDraw frames are 72 per inch), shrunk to fit

@@ -4,23 +4,32 @@
 //! (paragraphs, media, then notes); placed frames, tables and bitmaps from the hooks; header
 //! and footer on every page.
 
+mod arrows;
 mod bitmaps;
 pub mod field_clock;
+mod flow_blocks;
+mod frame_items;
 mod frames;
+mod gradient_fill;
 pub mod hooks;
 mod inline_objects;
 mod linked_frames;
 mod list_labels;
 mod page_setup;
+mod picture_cache;
 mod pictures;
 mod reading_order;
 mod ruler_format;
+mod run_font;
+mod sections;
 mod shapes;
 mod table_cells;
+mod table_fills;
 mod table_grid;
 mod table_layout;
 mod text_runs;
 mod tokens;
+mod wrap_objects;
 
 pub use hooks::{PageGeometry, PageNumbers};
 pub use page_setup::geometry_from_setup;
@@ -29,12 +38,10 @@ pub use reading_order::{reading_order, FlowBlock, FlowDoc, MediaBlock};
 pub use ruler_format::{format_from_ruler, ruler_at};
 pub use text_runs::{frame_paragraphs, frame_paragraphs_on_page, run_style};
 
-use crate::layout::{flow_paragraphs, lay_out_block, PageCursor, TextMeasure};
-use crate::model::{Rect, RenderItem, RenderPage, TextBlock, TextLine};
+use crate::layout::{lay_out_block, PageCursor, TextMeasure};
+use crate::model::{Rect, RenderItem, RenderPage, TextBlock};
 use clarisworks::{Document, Encoding, TextFrame};
-
-/// Space above media and above the notes.
-const BLOCK_GAP: f32 = 6.0;
+use flow_blocks::flow_blocks;
 
 /// An item and the page (0-based) it goes on.
 #[derive(Debug, Clone, PartialEq)]
@@ -43,15 +50,21 @@ pub struct PlacedItem {
     pub item: RenderItem,
 }
 
-/// Lays the document out on pages, measuring text with `measure`.
+/// Lays the document out on pages, measuring text with `measure`; each picture is
+/// decoded once however often it is placed.
 #[must_use]
 pub fn build_pages_with(doc: &Document, encoding: Encoding, measure: &dyn TextMeasure) -> Vec<RenderPage> {
+    picture_cache::with_picture_cache(|| lay_out_pages(doc, encoding, measure))
+}
+
+fn lay_out_pages(doc: &Document, encoding: Encoding, measure: &dyn TextMeasure) -> Vec<RenderPage> {
     let geometry = hooks::page_geometry(doc);
     // A spreadsheet or database document's table comes first; text that flows (frames no
     // layout places yet) continues after it.
     let tables = hooks::table_items(doc, encoding, &geometry, measure);
     let table_pages = tables.iter().map(|p| p.page + 1).max().unwrap_or(0);
     let mut cursor = PageCursor::new(geometry.content);
+    cursor.set_obstacles(wrap_objects::body_obstacles(doc));
     // Placed frames and shapes go first: page-anchored graphics sit behind the body text.
     let mut placed = hooks::placed_items(doc, encoding, &geometry, measure);
     let mut flowed = flow_blocks(reading_order(doc, encoding).blocks, measure, &mut cursor);
@@ -109,7 +122,7 @@ pub fn build_pages_with(doc: &Document, encoding: Encoding, measure: &dyn TextMe
                 .push(RenderItem::TextBlock(lay_out_block(rect, &paragraphs, measure)));
         }
     }
-    crate::inline_object::lift_inline_objects(&mut pages);
+    crate::inline_object::lift_inline_objects(&mut pages, measure);
     pages
 }
 
@@ -123,67 +136,4 @@ pub fn frame_block(
     measure: &dyn TextMeasure,
 ) -> TextBlock {
     lay_out_block(rect, &frame_paragraphs(doc, frame, encoding), measure)
-}
-
-/// Flows the reading-order blocks down the pages.
-fn flow_blocks(
-    blocks: Vec<FlowBlock>,
-    measure: &dyn TextMeasure,
-    cursor: &mut PageCursor,
-) -> Vec<PlacedItem> {
-    let area = cursor.area();
-    let mut lines: Vec<(usize, TextLine)> = Vec::new();
-    let mut media = Vec::new();
-    for block in blocks {
-        match block {
-            FlowBlock::Paragraph(paragraph) => lines.extend(flow_paragraphs(&[paragraph], measure, cursor)),
-            FlowBlock::Notes(notes) => {
-                cursor.skip(BLOCK_GAP * 2.0);
-                for note in notes {
-                    lines.extend(flow_paragraphs(&note, measure, cursor));
-                }
-            }
-            FlowBlock::Media(block) => {
-                let (width, height) = fitted_size(&block, area);
-                if !cursor.at_page_top() {
-                    cursor.skip(BLOCK_GAP);
-                }
-                let (page, y) = cursor.reserve(height);
-                let rect = Rect {
-                    x: area.x,
-                    y,
-                    width,
-                    height,
-                };
-                media.push(PlacedItem {
-                    page,
-                    item: image_or_placeholder(block.image, rect),
-                });
-            }
-        }
-    }
-    let mut placed = body_blocks(lines, area);
-    placed.extend(media);
-    placed
-}
-
-/// Groups flowed lines into one text block per page.
-fn body_blocks(lines: Vec<(usize, TextLine)>, content: Rect) -> Vec<PlacedItem> {
-    let mut placed: Vec<PlacedItem> = Vec::new();
-    for (page, line) in lines {
-        match placed.last_mut() {
-            Some(PlacedItem {
-                page: last,
-                item: RenderItem::TextBlock(block),
-            }) if *last == page => block.lines.push(line),
-            _ => placed.push(PlacedItem {
-                page,
-                item: RenderItem::TextBlock(TextBlock {
-                    rect: content,
-                    lines: vec![line],
-                }),
-            }),
-        }
-    }
-    placed
 }

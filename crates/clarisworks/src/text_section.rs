@@ -9,13 +9,20 @@ use crate::Generation;
 use serde::Serialize;
 
 /// One section of a text zone.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Default)]
 pub struct TextSection {
     /// Character position where the section starts.
     pub position: u32,
     /// Page (0-based) where the section starts.
     pub first_page: i16,
     pub columns: u16,
+    /// Width of each column in points (the first `columns` entries; up to
+    /// [`MAX_SECTION_COLUMNS`]).
+    pub column_widths: [u16; MAX_SECTION_COLUMNS],
+    /// Space before each column in points (0 for the first).
+    pub column_gaps: [i16; MAX_SECTION_COLUMNS],
+    /// The section starts on a new page (else on a new line).
+    pub starts_new_page: bool,
     /// The first page has no header or footer.
     pub has_title_page: bool,
     /// Keeps the previous section's header and footer.
@@ -24,12 +31,37 @@ pub struct TextSection {
     pub header_footer: [u16; 4],
 }
 
+/// Most columns a section stores widths for: the widths run from +14 up to the gaps at +32.
+pub const MAX_SECTION_COLUMNS: usize = 9;
+
+impl TextSection {
+    /// `(width, gap before)` of each column in points, when the section has 1 to
+    /// [`MAX_SECTION_COLUMNS`] columns of non-zero width; `None` otherwise.
+    #[must_use]
+    pub fn column_layout(&self) -> Option<Vec<(u16, i16)>> {
+        let count = usize::from(self.columns);
+        if !(1..=MAX_SECTION_COLUMNS).contains(&count) {
+            return None;
+        }
+        let layout: Vec<(u16, i16)> = (0..count)
+            .map(|i| (self.column_widths[i], self.column_gaps[i]))
+            .collect();
+        layout
+            .iter()
+            .all(|&(width, gap)| width > 0 && gap >= 0)
+            .then_some(layout)
+    }
+}
+
 const SECTION_RECORD_SIZE_V4: usize = 0x4e;
 const SECTION_RECORD_MIN_OLD: usize = 60;
 /// Field offsets inside a section record.
 mod section {
     pub const FIRST_PAGE: usize = 4;
     pub const COLUMNS: usize = 12;
+    pub const COLUMN_WIDTHS: usize = 14;
+    pub const COLUMN_GAPS: usize = 32;
+    pub const START: usize = 52;
     pub const TITLE_PAGE: usize = 56;
     pub const CONTINUOUS: usize = 58;
     pub const HEADER_FOOTER: usize = 62;
@@ -78,8 +110,17 @@ fn parse_section(body: &ByteReader, at: usize, record_size: usize) -> Option<Tex
             *id = u16::try_from(raw).unwrap_or(0);
         }
     }
+    let mut column_widths = [0u16; MAX_SECTION_COLUMNS];
+    let mut column_gaps = [0i16; MAX_SECTION_COLUMNS];
+    for i in 0..MAX_SECTION_COLUMNS {
+        column_widths[i] = body.u16_at(at + section::COLUMN_WIDTHS + 2 * i)?;
+        column_gaps[i] = body.i16_at(at + section::COLUMN_GAPS + 2 * i)?;
+    }
     Some(TextSection {
         position: body.u32_at(at)?,
+        column_widths,
+        column_gaps,
+        starts_new_page: body.u16_at(at + section::START)? & 3 != 0,
         first_page: body.i16_at(at + section::FIRST_PAGE)?,
         columns: body.u16_at(at + section::COLUMNS)?,
         has_title_page: body.u16_at(at + section::TITLE_PAGE)? & 1 != 0,
@@ -98,6 +139,10 @@ mod tests {
         section.resize(4 + 12 + 0x4e, 0);
         let record = 4 + 12;
         section[record + 12..record + 14].copy_from_slice(&[0, 2]);
+        // Two columns of 228 points, 12 points apart; starts on a new page.
+        section[record + 14..record + 18].copy_from_slice(&[0, 228, 0, 228]);
+        section[record + 34..record + 36].copy_from_slice(&[0, 12]);
+        section[record + 53] = 1;
         section[record + 70..record + 74].copy_from_slice(&[0, 0, 0, 7]);
         let reader = ByteReader::new(&section);
         let sections = parse_text_sections(&reader, 0, Generation::ClarisWorks5);
@@ -105,6 +150,13 @@ mod tests {
             (sections[0].columns, sections[0].header_footer),
             (2, [0, 0, 7, 0])
         );
+        assert_eq!(sections[0].column_layout(), Some(vec![(228, 0), (228, 12)]));
+        assert!(sections[0].starts_new_page);
+        let mut odd = sections[0];
+        odd.columns = 10;
+        assert_eq!(odd.column_layout(), None);
+        odd.columns = 3;
+        assert_eq!(odd.column_layout(), None, "a zero-width column");
         assert_eq!(
             parse_text_sections(&reader, 0, Generation::ClarisWorks1),
             Vec::<TextSection>::new()

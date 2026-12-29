@@ -45,6 +45,9 @@ pub struct TextStyle {
     /// Horizontal scale of the glyphs: 1 draws the bundled face as is; narrow and
     /// condensed Mac fonts (Arial Narrow …) draw it narrower (`fonts::width_for_font_name`).
     pub width: f32,
+    /// The classic Mac font the run names, whose QuickDraw metrics set the line height
+    /// (ADR 0023); `None` uses the drawn face's own metrics.
+    pub mac_font: Option<crate::fonts::MacFont>,
 }
 
 impl Default for TextStyle {
@@ -58,6 +61,7 @@ impl Default for TextStyle {
             size: 12.0,
             color: Rgb::BLACK,
             width: 1.0,
+            mac_font: None,
         }
     }
 }
@@ -170,4 +174,15 @@ pub struct Paragraph {
     pub column_break_before: bool,
     /// Style for an empty paragraph's line height (the style at its position).
     pub empty_style: TextStyle,
+    /// The section this paragraph starts, when it starts one.
+    pub section: Option<SectionStart>,
+}
+
+/// How a text section lays out the paragraphs from its first one on.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct SectionStart {
+    /// Left edge (from the content area's left) and width of each column, in points.
+    pub columns: Vec<(f32, f32)>,
+    /// The section starts on a new page (else below what the page holds).
+    pub new_page: bool,
 }
