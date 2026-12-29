@@ -2,6 +2,17 @@
 
 ## 0.1.0 (unreleased)
 
+- Markdown export (ADR 0026, `docs/specs/markdown.md`): `cwk md [--out FILE|DIR] [--images
+  DIR|--no-images] [--embed] [--html-inline] [--no-heading-guess] [--headers]
+  [--front-matter]`, `clarisworks_pdf::markdown_writer::{write_markdown, render_markdown}`,
+  WASM `renderMarkdown(bytes, encoding)`, and a markdown tab (key `8`) with a `/md` download
+  (`text/markdown; charset=utf-8`) in `cwk serve`. CommonMark + GFM in the zone reading order:
+  emphasis placed to satisfy the flanking rules, escaping, headings from named styles and a
+  switchable guess, typed bullet/number lists, `[^n]` footnotes, pipe tables, pictures as
+  full-resolution files, `data:` URIs or placeholders. The core crate now exports
+  `text_reading_order`, `body_reading_order`, `TextPiece` and `decode_runs`. Checked with
+  `pulldown-cmark` (dev-dependency) on the 349 public files; 1367/1367 private documents
+  convert, no panic.
 - HTML pictures: full resolution again by default (`cwk html`, WASM `renderHtml`, the viewer's
   new "download HTML" link); only the viewer's on-screen document tab shrinks them
   (`HtmlImages::FitToFrame`, `render_html_with`). PDF and `cwk images` never shrink.

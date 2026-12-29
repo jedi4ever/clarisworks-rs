@@ -11,7 +11,9 @@ use std::fmt::Write;
 pub use super::file_view::FileView;
 
 /// The tabs, in order; the first is the default.
-pub const TABS: [&str; 7] = ["document", "info", "text", "tables", "pictures", "pdf", "json"];
+pub const TABS: [&str; 8] = [
+    "document", "info", "text", "tables", "pictures", "pdf", "json", "markdown",
+];
 
 /// The tab named `name`, or the default tab.
 #[must_use]
@@ -38,6 +40,7 @@ pub fn step_for(tab: &str, encoding: &'static str) -> Option<Step> {
         "pictures" => Some(Step::Pictures),
         "pdf" => Some(Step::Pdf(encoding)),
         "json" => Some(Step::Json),
+        "markdown" => Some(Step::Markdown(encoding)),
         _ => None,
     }
 }

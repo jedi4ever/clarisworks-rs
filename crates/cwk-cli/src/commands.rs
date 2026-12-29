@@ -4,6 +4,7 @@ use crate::args::{Action, Command};
 use crate::bitmap_export::{describe_bitmap, describe_postscript, export_bitmaps};
 use crate::html_export::export_html;
 use crate::image_export::{export, file_stem};
+use crate::md_export::export_markdown;
 use crate::pdf_export::export_pdf;
 use crate::table_export::tables;
 use clarisworks::{font_encoding, parse, Document, Encoding, FontEncoding};
@@ -22,6 +23,7 @@ pub fn run(command: &Command) -> Result<String, String> {
         Action::Table => tables(&doc, command)?,
         Action::Pdf => export_pdf(&doc, command)?,
         Action::Html => export_html(&doc, command)?,
+        Action::Markdown => export_markdown(&doc, command)?,
     })
 }
 

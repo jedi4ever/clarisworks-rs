@@ -11,7 +11,7 @@ pub const SHORTCUTS: [(&str, &str); 9] = [
     ("<kbd>\u{2190}</kbd> <kbd>k</kbd>", "previous document, same tab"),
     ("<kbd>\u{2192}</kbd> <kbd>j</kbd>", "next document, same tab"),
     (
-        "<kbd>1</kbd> \u{2026} <kbd>7</kbd>",
+        "<kbd>1</kbd> \u{2026} <kbd>8</kbd>",
         "switch tab (dashed tabs are empty)",
     ),
     (

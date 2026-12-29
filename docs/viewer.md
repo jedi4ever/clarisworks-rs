@@ -40,6 +40,8 @@ queries, and so file names, are never logged.
 | `/file?p=PATH&tab=pictures` | pictures, previews and bitmaps as PNG in a grid; EPS and undecodable PICT as downloads |
 | `/file?p=PATH&tab=pdf` | `cwk pdf` in an `<object>`, with open and download links (`/pdf?p=PATH[&download=1]`) |
 | `/file?p=PATH&tab=json` | `cwk json` (raw: `/json?p=PATH`) |
+| `/file?p=PATH&tab=markdown&enc=auto` | `cwk md` as escaped text (picture placeholders), with a download link |
+| `/md?p=PATH&enc=auto[&download=1]` | the Markdown as `text/markdown; charset=utf-8` (`<stem>.md`; non-HTML policy `default-src 'none'`) |
 | `/asset?p=PATH&step=STEP&name=NAME` | one picture (`STEP` = `pictures`) or CSV (`tables`) the conversion produced |
 
 | `/assets/app.js` | the one static script of the viewer pages (keyboard shortcuts, filter as you type; ADR 0022) |
@@ -73,7 +75,7 @@ as `cwk html` and `cwk pdf`) in a sandboxed frame with a strict Content-Security
 | Keys | Where | What |
 |---|---|---|
 | `←` `k` / `→` `j` | file page | previous / next document, same tab and search |
-| `1` … `7` | file page | document, info, text, tables, pictures, pdf, json (nothing on a dashed tab) |
+| `1` … `8` | file page | document, info, text, tables, pictures, pdf, json, markdown (nothing on a dashed tab) |
 | `u` `Esc` `Backspace` | file page | back to the index at this file |
 | `↓` `j` / `↑` `k` | index | move the highlighted selection through the visible files |
 | `Enter` | index | open the selected file |

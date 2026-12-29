@@ -21,6 +21,7 @@ pub mod fonts;
 mod html_writer;
 pub mod inline_object;
 pub mod layout;
+pub mod markdown_writer;
 pub mod model;
 mod pdf_writer;
 pub mod pict;

@@ -346,3 +346,14 @@ Approaches tried that did not work, with the evidence. Newest first.
   AppleWorks.
 - **Why:** reverted; the generous room only shows lines AppleWorks would also have shown
   when our line breaks match.
+
+## Markdown from `FlowDoc` and the PDF paragraphs (2026-12-29)
+
+- **Tried:** writing Markdown from the reading-order layer `FlowDoc` and its `Paragraph`s.
+- **Observed:** drawings and AppleWorks 6 column layouts have no flowing body there (their
+  frames are placed), so their text was missing; footnote marks are `[n]` text, so a literal
+  `[1]` in a letter could not be told apart; inline pictures are decoded pixels without the
+  picture's number. Emphasis on punctuation alone (`scheduled**.**`) left 60 literal `*` in one
+  corpus letter.
+- **Why:** the writer takes zone order from `text_reading_order` and builds its own paragraph
+  pieces; lone punctuation keeps the open faces (ADR 0026).

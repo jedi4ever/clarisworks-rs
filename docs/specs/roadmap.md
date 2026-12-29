@@ -19,6 +19,7 @@ version that turned them green.
 | 0.7 | v4–6 formulas, charts, AW6 presentations | test files generated in ClarisWorks 5 (Infinite Mac) | planned |
 | 0.1 | graphics fills: gradients (built-in and document lists), arrow heads, spreadsheet cell fills and column widths, text boxes in inline groups; HTML pictures at frame size | private visual 1128 → 1132 of 1364; 1348's HTML 61.7 → 3.1 MB | done |
 | 0.1 | HTML rendering: `write_html`/`render_html`, `cwk html`, `renderHtml`, the document tab of `cwk serve` (ADR 0018) | 349/349 corpus files render; 12 match their PDF by eye | done |
+| 0.1 | Markdown export: `markdown_writer`, `cwk md`, `renderMarkdown`, markdown tab (ADR 0026) | 349/349 corpus files parse as CommonMark + GFM with no markup lost or leaked; 1367/1367 private documents | done |
 | 0.1 | web viewer in the CLI: `cwk serve` (ADR 0019), replaced the Python viewer (removed) | security rules of the Python viewer kept (tests), corpus browsed: index, letter, spreadsheet, drawing, AW6 preview, PDF | done |
 | 0.1 | PDF rendering: `clarisworks-pdf`, `cwk pdf`, `renderPdf`; reading-order layer (`FlowDoc`), hooks for page setup, fonts, rulers, frames, tables, bitmaps (ADR 0016); frames, shapes and pictures from `Document::layout()` | 349/349 corpus files render and open in poppler | done |
 | 0.1 | PDF line heights from QuickDraw's whole-point metrics, section columns, text wrap around page objects (ADR 0023) | private visual 1128 → 1199 of 1364, stored page count matched 1010 → 1173 of 1360 | done |
@@ -36,5 +37,5 @@ Supporting work:
   layout ([pdf-rendering.md](pdf-rendering.md)). Still open: footnotes at the page bottom
   instead of end notes; tab leaders; page numbers in flowing text and placed frames; cell
   number formats in tables; an optional CJK font feature.
-- Reuse the reading-order layer (`clarisworks_pdf::build::reading_order`) for HTML/Markdown
-  export; move it into its own crate when a second back end needs it.
+- Markdown uses the zone reading order directly (ADR 0026); wire `lists::ruler_list_label`
+  and `front_matter::summary_title` when list labels and the document summary are parsed.

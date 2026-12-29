@@ -10,7 +10,7 @@
 //! text is escaped).
 
 mod escape;
-mod image;
+pub(crate) mod image;
 mod image_scale;
 mod svg;
 mod svg_gradient;

@@ -25,3 +25,4 @@
 | 0021 | [QuickTime pictures: JPEG with zune-jpeg, TIFF with our own baseline decoder](0021-jpeg-and-tiff-decoders.md) | accepted |
 | 0022 | [`cwk serve`: one static script for keyboard navigation on the viewer pages](0022-cwk-serve-keyboard-script.md) | accepted |
 | 0023 | [Line heights from QuickDraw's whole-point font metrics; section columns and text wrap in the PDF layout](0023-quickdraw-line-heights-columns-and-wrap.md) | accepted |
+| 0026 | [Markdown as a reading-order writer (`cwk md`, `renderMarkdown`)](0026-markdown-reading-order-writer.md) | accepted |

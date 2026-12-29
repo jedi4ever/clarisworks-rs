@@ -1,0 +1,52 @@
+//! What the writer knows about a paragraph before it is written: pieces of styled text,
+//! line breaks, footnote anchors and pictures, plus the paragraph's ruler and style name.
+
+use crate::style::ParagraphFormat;
+
+/// The face flags Markdown can show.
+// Mirrors ClarisWorks' independent face bits.
+#[allow(clippy::struct_excessive_bools)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Face {
+    pub bold: bool,
+    pub italic: bool,
+    pub underline: bool,
+    pub strike: bool,
+}
+
+/// One piece of a paragraph.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Inline {
+    /// Text in one face; `size` in points.
+    Text { text: String, face: Face, size: f32 },
+    /// A line break inside the paragraph (LF).
+    LineBreak,
+    /// A footnote anchor: the footnote frame's zone id.
+    NoteRef(u16),
+    /// An inline graphic: indexes into `Document::pictures`.
+    Pictures(Vec<usize>),
+}
+
+/// One paragraph with its ruler.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct MdParagraph {
+    pub inlines: Vec<Inline>,
+    pub format: ParagraphFormat,
+    /// The named style of the paragraph, when its style is named directly.
+    pub style_name: Option<String>,
+}
+
+impl MdParagraph {
+    /// The paragraph's text without markup (pictures and notes left out).
+    #[must_use]
+    pub fn plain(&self) -> String {
+        self.inlines
+            .iter()
+            .map(|inline| match inline {
+                Inline::Text { text, .. } => text.as_str(),
+                Inline::LineBreak => "\n",
+                _ => "",
+            })
+            .collect()
+    }
+}
