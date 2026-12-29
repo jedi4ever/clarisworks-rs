@@ -21,6 +21,7 @@ fn doc_with(body: &'static [u8], title_page: bool) -> String {
         has_title_page: title_page,
         continuous_header_footer: true,
         header_footer: [5, 5, 0, 0],
+        ..TextSection::default()
     }];
     doc.plain_text(Encoding::MacRoman)
 }

@@ -63,5 +63,5 @@ pub use table::{
     Spreadsheet, UnaryOp,
 };
 pub use text_frame::TextFrame;
-pub use text_section::TextSection;
+pub use text_section::{TextSection, MAX_SECTION_COLUMNS};
 pub use token::{Token, TokenKind};
