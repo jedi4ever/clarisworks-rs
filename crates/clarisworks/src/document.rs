@@ -13,6 +13,10 @@ pub struct Document {
 }
 
 /// Parses a whole file. Unknown or damaged zones are skipped, never guessed.
+///
+/// # Errors
+///
+/// Fails only when the header is unusable (see [`parse_header`]).
 pub fn parse(bytes: &[u8]) -> Result<Document, ParseError> {
     let header = parse_header(bytes)?;
     let reader = ByteReader::new(bytes);
@@ -25,6 +29,7 @@ pub fn parse(bytes: &[u8]) -> Result<Document, ParseError> {
 
 impl Document {
     /// The body text frame (zone 1), if the document has one.
+    #[must_use]
     pub fn main_text_frame(&self) -> Option<&TextFrame> {
         self.text_frames
             .iter()
@@ -32,6 +37,7 @@ impl Document {
     }
 
     /// The body text, or every frame joined in file order when there is no body.
+    #[must_use]
     pub fn plain_text(&self, encoding: Encoding) -> String {
         match self.main_text_frame() {
             Some(main) => plain_text::render(&main.text, encoding),

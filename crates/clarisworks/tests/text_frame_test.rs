@@ -73,8 +73,14 @@ fn classifies_header_footer_and_footnote_frames() {
     }
     let doc = parse(&document(5, &frames)).unwrap();
     let positions: Vec<_> = doc.text_frames.iter().map(|f| f.position).collect();
-    use FramePosition::*;
-    assert_eq!(positions, vec![Main, Header, Footer, Footnote, Frame]);
+    let expected = [
+        FramePosition::Main,
+        FramePosition::Header,
+        FramePosition::Footer,
+        FramePosition::Footnote,
+        FramePosition::Frame,
+    ];
+    assert_eq!(positions, expected);
 }
 
 #[test]
@@ -83,7 +89,7 @@ fn ignores_dset_tags_that_do_not_validate() {
     let last = frame.len() - 1;
     frame.truncate(last); // the chunk no longer fits the file
     let doc = parse(&document(5, &[frame])).unwrap();
-    assert!(doc.text_frames.is_empty());
+    assert_eq!(doc.text_frames, vec![]);
 }
 
 #[test]

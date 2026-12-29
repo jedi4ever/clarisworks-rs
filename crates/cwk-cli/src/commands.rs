@@ -2,6 +2,7 @@
 
 use crate::args::{Action, Command};
 use clarisworks::{parse, Document};
+use std::fmt::Write;
 
 pub fn run(command: &Command) -> Result<String, String> {
     let bytes = std::fs::read(&command.path).map_err(|e| format!("{}: {e}", command.path))?;
@@ -22,14 +23,15 @@ fn info(doc: &Document) -> String {
         doc.text_frames.len()
     );
     for frame in &doc.text_frames {
-        out.push_str(&format!(
-            "  zone {} {:?} at 0x{:x}: {} bytes, {} runs\n",
+        let _ = writeln!(
+            out,
+            "  zone {} {:?} at 0x{:x}: {} bytes, {} runs",
             frame.zone_id,
             frame.position,
             frame.offset,
             frame.text.len(),
             frame.runs.len()
-        ));
+        );
     }
     out
 }

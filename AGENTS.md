@@ -19,5 +19,7 @@ Rules for anyone changing this repo, human or agent.
 7. **Record decisions and dead ends.** A new decision gets an ADR in `docs/adrs/`; a failed
    approach gets an entry in `docs/DEAD-ENDS.md` (tried / observed / why).
 8. **No third-party files in git.** The corpus is fetched by `make corpus` into `corpus/`.
-9. **Gates.** `make check` must pass; the hooks run it on commit and (in a clean worktree)
+9. **Lint clean.** Rust, Python, shell and Markdown are linted (README, Linting). Fix the
+   cause; an exception is a local `#[allow]`/`noqa` with a comment saying why.
+10. **Gates.** `make check` must pass; the hooks run it on commit and (in a clean worktree)
    on push.

@@ -4,6 +4,7 @@
 libmwaw (`mwaw2text`, Debian package libmwaw-tools) is the reference
 implementation; the differential test compares our output against it.
 """
+
 import shutil
 import subprocess
 import sys
@@ -23,7 +24,7 @@ def main() -> int:
         return 1
     written = failed = 0
     for file in sorted(p for p in (root / "files").rglob("*") if p.is_file()):
-        result = subprocess.run([tool, str(file)], capture_output=True, timeout=60)
+        result = subprocess.run([tool, str(file)], check=False, capture_output=True, timeout=60)
         target = oracle_path(root, file)
         target.parent.mkdir(parents=True, exist_ok=True)
         if result.returncode == 0:

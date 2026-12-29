@@ -50,7 +50,7 @@ mod tests {
     use super::*;
 
     fn strings(args: &[&str]) -> Vec<String> {
-        args.iter().map(|s| s.to_string()).collect()
+        args.iter().map(|s| (*s).to_string()).collect()
     }
 
     #[test]

@@ -1,15 +1,24 @@
 # One entry point for every gate. `make check` is what the hooks run.
 PYTHON ?= /usr/bin/python3
 
-.PHONY: check fmt lint lint-md test test-python file-size wasm wasm-smoke corpus oracle differential coverage
+.PHONY: check fmt lint lint-md lint-python lint-shell test test-python file-size wasm wasm-smoke corpus oracle differential coverage
 
-check: fmt lint lint-md file-size test test-python
+check: fmt lint lint-md lint-python lint-shell file-size test test-python
 
 fmt:
 	cargo fmt --all -- --check
 
 lint:
 	cargo clippy --workspace --all-targets -- -D warnings
+
+# Python tooling: ruff lint + format check (config: ruff.toml).
+lint-python:
+	uvx --quiet ruff check tools scripts
+	uvx --quiet ruff format --check tools scripts
+
+lint-shell:
+	shellcheck .githooks/pre-commit .githooks/pre-push scripts/*.sh
+	node --check tools/wasm/smoke.cjs
 
 lint-md:
 	uvx --quiet --from pymarkdownlnt pymarkdown -d md013,md024,md033 scan README.md AGENTS.md CHANGELOG.md docs

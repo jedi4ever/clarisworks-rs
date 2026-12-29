@@ -40,6 +40,8 @@ pub fn verdict(ours: Option<&str>, oracle: &str) -> Verdict {
 }
 
 /// Length of the common prefix as a share of the oracle, for triage.
+/// Texts are far below 2^52 characters, so the float conversion is exact.
+#[allow(clippy::cast_precision_loss)]
 pub fn agreement(ours: &str, oracle: &str) -> f64 {
     let (ours, oracle) = (normalise(ours), normalise(oracle));
     if oracle.is_empty() {

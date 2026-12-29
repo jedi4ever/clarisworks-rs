@@ -13,6 +13,7 @@ pub enum Encoding {
 
 impl Encoding {
     /// Decodes bytes; unmappable bytes become U+FFFD.
+    #[must_use]
     pub fn decode(self, bytes: &[u8]) -> String {
         let encoding = match self {
             Encoding::MacRoman => encoding_rs::MACINTOSH,
@@ -23,6 +24,7 @@ impl Encoding {
     }
 
     /// Parses a command-line name such as `mac-roman`.
+    #[must_use]
     pub fn from_name(name: &str) -> Option<Encoding> {
         match name.to_ascii_lowercase().replace('_', "-").as_str() {
             "mac-roman" | "macroman" | "mac" => Some(Encoding::MacRoman),

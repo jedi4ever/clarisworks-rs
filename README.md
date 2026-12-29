@@ -57,11 +57,23 @@ WebAssembly: `make wasm`, then `wasm-bindgen --target web` on
 ## Development
 
 ```sh
-make check          # fmt, clippy -D warnings, file-size limit, Rust + Python tests
+make check          # all formatters, linters, the 200-line limit and every test (see Linting)
 make corpus oracle  # fetch the sample files and libmwaw's text for them (not committed)
 make differential   # compare with libmwaw, write reports/differential.md
 make coverage       # needs scripts/build-libmwaw-debug.sh; writes reports/coverage.md
 ```
+
+### Linting
+
+| Language | Tools | Config | Make target |
+|---|---|---|---|
+| Rust | `rustfmt`, `clippy` with `all` + `pedantic`, warnings are errors, `unsafe` forbidden | `rustfmt.toml`, `clippy.toml`, `[workspace.lints]` in `Cargo.toml` | `fmt`, `lint` |
+| Python (tools, scripts) | `ruff check` (E, F, W, I, B, UP, N, SIM, PL) and `ruff format` | `ruff.toml` | `lint-python` |
+| Shell, hooks | `shellcheck`; `node --check` for the WASM smoke script | defaults | `lint-shell` |
+| Markdown | `pymarkdown` (line length, duplicate headings, inline HTML allowed) | flags in `Makefile` | `lint-md` |
+
+`ruff` and `pymarkdown` run through `uvx`, so only `uv`, `shellcheck` and Node are needed.
+Lint exceptions are local and commented (`#[allow(...)]` with the reason), never global.
 
 Hooks live in `.githooks/` (`git config core.hooksPath .githooks`). Conventions for humans and
 agents: [AGENTS.md](AGENTS.md). Decisions: [docs/adrs/](docs/adrs/README.md).

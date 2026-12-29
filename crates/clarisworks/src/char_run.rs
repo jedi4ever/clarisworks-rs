@@ -9,21 +9,27 @@ use serde::Serialize;
 pub struct Face(pub u16);
 
 impl Face {
+    #[must_use]
     pub fn bold(self) -> bool {
         self.0 & 0x1 != 0
     }
+    #[must_use]
     pub fn italic(self) -> bool {
         self.0 & 0x2 != 0
     }
+    #[must_use]
     pub fn underline(self) -> bool {
         self.0 & 0x4 != 0
     }
+    #[must_use]
     pub fn outline(self) -> bool {
         self.0 & 0x8 != 0
     }
+    #[must_use]
     pub fn shadow(self) -> bool {
         self.0 & 0x10 != 0
     }
+    #[must_use]
     pub fn strike_through(self) -> bool {
         self.0 & 0x80 != 0
     }

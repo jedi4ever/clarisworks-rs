@@ -74,6 +74,12 @@ pub struct Header {
 }
 
 /// Reads the header; this alone identifies a file as ClarisWorks.
+///
+/// # Errors
+///
+/// [`ParseError::Truncated`] when the file ends before the kind byte,
+/// [`ParseError::NotClarisWorks`] without the `BOBO` signature, and
+/// [`ParseError::UnknownGeneration`] for a generation byte outside 1–6.
 pub fn parse_header(bytes: &[u8]) -> Result<Header, ParseError> {
     let reader = ByteReader::new(bytes);
     let signature = reader.slice(4, 4).ok_or(truncated(8, bytes.len()))?;

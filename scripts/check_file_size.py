@@ -4,6 +4,7 @@
 Usage: scripts/check_file_size.py [files...]   (default: every tracked file)
 Small files keep each module about one thing (see AGENTS.md).
 """
+
 import subprocess
 import sys
 from pathlib import Path

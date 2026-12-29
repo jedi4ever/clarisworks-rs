@@ -1,7 +1,8 @@
 //! Builds small synthetic ClarisWorks files for tests.
 //!
 //! The layout follows the text-frame description in `docs/format/text-frames.md`.
-#![allow(dead_code)]
+// Fixtures are tiny, so length casts to u16/u32 cannot truncate.
+#![allow(dead_code, clippy::cast_possible_truncation)]
 
 /// Offset of the document-kind byte for each generation byte.
 pub fn kind_offset(generation: u8) -> usize {

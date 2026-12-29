@@ -9,6 +9,7 @@ Offset, an optional bracketed note, then the bytes as hex (`|` marks
 where libmwaw stopped decoding). Lines without a note are bytes libmwaw
 did not explain; `Skip` ranges are bulk data it consumed (pixels, PICT).
 """
+
 import re
 from dataclasses import dataclass, field
 
@@ -55,7 +56,7 @@ def split_note(rest: str) -> tuple[str, str]:
     for index, char in enumerate(rest):
         depth += {"[": 1, "]": -1}.get(char, 0)
         if depth == 0:
-            return rest[1:index], rest[index + 1:]
+            return rest[1:index], rest[index + 1 :]
     return rest[1:], ""
 
 

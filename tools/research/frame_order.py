@@ -5,6 +5,7 @@ Usage: tools/research/frame_order.py [corpus-dir]
 Needs `cargo build -p cwk-cli` first. Prints how many word-processing
 files each ordering of frame positions reproduces exactly.
 """
+
 import json
 import subprocess
 import sys
@@ -46,7 +47,7 @@ def main() -> int:
         oracle = root / "oracle" / path.relative_to(root / "files").parent / (path.name + ".txt")
         if not oracle.exists():
             continue
-        out = subprocess.run([CWK, "json", str(path)], capture_output=True).stdout
+        out = subprocess.run([CWK, "json", str(path)], check=False, capture_output=True).stdout
         doc = json.loads(out) if out else None
         if not doc or doc["header"]["kind"] != "WordProcessing":
             continue

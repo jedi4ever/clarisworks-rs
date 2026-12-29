@@ -19,6 +19,7 @@ pub enum FramePosition {
 }
 
 impl FramePosition {
+    #[must_use]
     pub fn from_text_type(text_type: u8, zone_id: u16) -> FramePosition {
         match text_type >> 4 {
             0 if zone_id == 1 => FramePosition::Main,
