@@ -40,9 +40,10 @@ queries, and so file names, are never logged.
 | `/file?p=PATH&tab=pictures` | pictures, previews and bitmaps as PNG in a grid; EPS and undecodable PICT as downloads |
 | `/file?p=PATH&tab=pdf` | `cwk pdf` in an `<object>`, with open and download links (`/pdf?p=PATH[&download=1]`) |
 | `/file?p=PATH&tab=json` | `cwk json` (raw: `/json?p=PATH`) |
-| `/file?p=PATH&tab=markdown&enc=auto` | `cwk md` as escaped text (picture placeholders), with a download link |
-| `/md?p=PATH&enc=auto[&download=1]` | the Markdown as `text/markdown; charset=utf-8` (`<stem>.md`; non-HTML policy `default-src 'none'`) |
-| `/asset?p=PATH&step=STEP&name=NAME` | one picture (`STEP` = `pictures`) or CSV (`tables`) the conversion produced |
+| `/file?p=PATH&tab=markdown&enc=auto` | `cwk md` rendered to HTML on the server with its pictures (served by `/asset?step=markdown`), the downloads, and the source in a `<details>` (ADR 0028) |
+| `/md?p=PATH&enc=auto[&download=1]` | the Markdown as `text/markdown; charset=utf-8` (`<stem>.md`, picture placeholders; non-HTML policy `default-src 'none'`) |
+| `/mdzip?p=PATH&enc=auto` | `<stem>.zip`: `<stem>.md` linking `pictures/<file>` plus those pictures at full resolution (stored ZIP, our own writer) |
+| `/asset?p=PATH&step=STEP&name=NAME` | one picture (`STEP` = `pictures`, or `markdown` for the Markdown's pictures) or CSV (`tables`) the conversion produced |
 
 | `/assets/app.js` | the one static script of the viewer pages (keyboard shortcuts, filter as you type; ADR 0022) |
 
@@ -113,6 +114,9 @@ tab; the server keeps running.
   segments, absolute paths, backslashes and control characters are refused (also when
   percent-encoded), and the real path (symlinks resolved) must stay inside the root; anything
   else is 404. Assets are served only if the conversion of that document produced them.
+- The markdown preview is pulldown-cmark's HTML of our Markdown, filtered: raw HTML in it
+  is shown as text, links survive only as `http`, `https` or `mailto` URLs (written with
+  `rel="noopener noreferrer"`), images only when they are pictures of this conversion.
 - Every name and text is HTML-escaped. The index and file pages load one script,
   `/assets/app.js` (static, ours, no inline code); `/html`, the untrusted document, has no
   script. Responses carry `Content-Security-Policy`: on the index and file pages `default-src

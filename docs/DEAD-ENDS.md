@@ -2,6 +2,28 @@
 
 Approaches tried that did not work, with the evidence. Newest first.
 
+## Bookmarks on their own character range (2026-12-29)
+
+- **Tried:** giving a bookmark's style only to its stored range (one character) and using
+  the first segment carrying it as its destination.
+- **Observed:** in the web page stationery (`Business Classic Web Page` and its 11 siblings)
+  all 5 bookmarks sit on a `0x03` inline-graphic token whose graphic draws nothing, so no
+  segment carried them: 0 of 5 destinations, and the 5 links to them were dropped.
+- **Why:** a bookmark marks a place, not text. It now covers the text from its position to
+  the next bookmark; its destination is the first text shown at or after it (5 of 5).
+
+## Marks: libmwaw's v6 layout for v5 lists (2026-12-29)
+
+- **Tried:** reading v5 `MARK` lists with the record layout of libmwaw's `readBookmark`,
+  `readURL` and `readDocumentMark` (a `BMkd`/`ULkd`/`DLkd` tag or 0, fixed-size strings,
+  an end record).
+- **Observed:** the first URL mark of `Business Classic Web Page` has `0000 0015` where the
+  tag should be, then the 21 bytes of `http://www.claris.com`; there is no tag. Read as a
+  32-bit length and its bytes followed by an anchor word (0, 2 or 3), every list of the 49
+  public files validates and the zone is consumed to its last byte.
+- **Why:** libmwaw itself stops at v5 lists ("not implemented"). No file has a v6 list
+  (private set: 1367 v6 zones, all empty), so v6 lists are not read.
+
 ## PDF: first header frame by position (2026-12-29)
 
 - **Tried:** drawing the first text frame typed header (and footer) on every page.

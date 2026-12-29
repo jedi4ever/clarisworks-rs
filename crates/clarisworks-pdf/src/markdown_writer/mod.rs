@@ -6,7 +6,8 @@
 //! frames, the body, then the other frames; ADR 0014), each frame's paragraphs as blocks.
 //! Headers and footers are left out unless asked for; footnotes become `[^n]` with their
 //! definitions at the end. Spreadsheet and database documents are pipe tables. Pictures go
-//! where an inline token shows them, the others after the text; see [`MediaMode`].
+//! where an inline token shows them, page-anchored ones between the body paragraphs around
+//! them, the others after the text; see [`MediaMode`]. Links and bookmarks: ADR 0028.
 //!
 //! ```no_run
 //! let bytes = std::fs::read("letter.cwk").unwrap();

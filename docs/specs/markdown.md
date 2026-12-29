@@ -49,7 +49,11 @@ cwk md --embed --front-matter letter.cwk       # pictures as data: URIs, YAML he
 | merge field | `«name»` | as `cwk text` |
 | date, time, page number fields | nothing | as `cwk text` |
 | inline picture (graphic token) | `![picture N](file)` where the token is | |
+| page-anchored picture (word processing) | between the body paragraphs around it | after the last paragraph that starts above it on its page (PDF body flow vs `Document::layout`; ADR 0028) |
 | other pictures, bitmaps | after the text, file order | `picture N` = numbering of `cwk images` |
+| URL link (`MARK` `LURL`) | `[text](url)` | only `http`, `https`, `mailto` (`links::safe_url`); others plain text |
+| bookmark | nothing, or `<a id="bookmark-N"></a>` with `--html-inline` | |
+| link to a bookmark | plain text, or `[text](#bookmark-N)` with `--html-inline` | links to other files: plain text |
 | EPS | `[EPS N](file.eps)` link | browsers cannot show EPS |
 | picture without a file | `\[picture N\]` | default without an output directory |
 | text boxes, frames | own blocks, zone reading order | |
@@ -110,5 +114,7 @@ The title and author come from the document summary (`Document::summary`,
 - Styles named through a parent ruler style (libmwaw `getRulerName`): hook
   `paragraphs::style_name`.
 - Bullets after a line break inside one paragraph stay text.
-- Page-anchored pictures are not interleaved with the text of their page.
+- Page-anchored pictures are placed only among the paragraphs of a word-processing body;
+  in drawings and other frames they still follow the text.
+- Links anchored on objects (pictures, buttons) and links to other files are not written.
 - AppleWorks 6 table frames (cells stored as text frames) are not written as tables.

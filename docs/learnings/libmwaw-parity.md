@@ -45,7 +45,7 @@ Measured with the parity work (public corpus; private set of 1367 AppleWorks 6 f
 | end table (`ETBL`), zone list | `readEndTable`, `readZone` | read: 332 / 1367 | done | – |
 | saved preview (`SNAP`) | `readSNAP` (debug picture) | read: 55 / 1367 | ours better (`Picture::Preview`, used by tools/visual) | – |
 | `CPRT` (plist copyright/print data), `TNAM`, `MCRO`, `WMBT`, `oBlN`, `BBAR`, `HDNI` | read and skipped (`readCPRT`, `readTNAM`, `readStructZone`) | read: 55–332 / 1367 | n/a (skipped like libmwaw) | – |
-| bookmarks (`MARK` `LDOC`) and URL marks (`LURL`) | `readMARKList`, `readBookmark`, `readURL`: read, not emitted | read: bookmark 36 / 0; url 12 / 0 | missing (no output in libmwaw either) | M |
+| bookmarks (`MARK` `LDOC`) and URL marks (`LURL`) | `readMARKList`, `readBookmark`, `readURL`: read, not emitted (v5: header only) | read: bookmark 36 / 0; url 12 / 0 | **ours better**: `Document.marks` in 49 / 0 files (53 bookmarks, 24 URL links, 361 document links, 54 of them in-document); PDF link annotations, named destinations and outline, HTML `<a href>` / `id`, Markdown `[text](url)` (ADR 0028) | – |
 | data links (`DataLink`) | `readDataLinkList`: read, not emitted | read: 327 / 1367 (mostly empty) | n/a | – |
 | password / locked documents | not decoded (`WMBT` "crypt password?" note only) | – | n/a | – |
 | zone graph, main zone, reading order | `exploreZonesGraph`, `typeMainZones`, `cleanZonesGraph` | all | done (ADR 0014) | – |
@@ -132,7 +132,6 @@ Ranked by files that use the feature (public + private) and are still missing or
 |---|---|---|
 | page-number fields in flowing text | 19 / 536 | needs the page while laying out text (layout branch owns pagination) |
 | superscript / subscript in the PDF | 4 / 21 | PDF text runs need a baseline shift (touches line heights, layout branch) |
-| bookmarks and URL marks | 36 / 0 | libmwaw does not emit them either; would become PDF links |
 | character styles (`CHAR` records) | 332 / 1367 lists, usage unknown | the run's font already carries the effect; useful for DOCX export |
 | footnotes at the page bottom | 3 / 46 | layout work |
 | presentations, AW6 tables, Zapf Dingbats / Wingdings | 0 / 0 | no sample file |

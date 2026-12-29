@@ -45,11 +45,24 @@ Document ─> hooks::table_items ─> the document's own table, from page 0 (spr
 | `build/wrap_objects` | the page objects text wraps around (body: all but its own frames; text box: those in front) |
 | `build/run_font`, `build/frame_items` | a run's font name; one placed object as a render item |
 | `fonts` | bundled Liberation fonts, Mac font-name mapping, `FontSet` measuring via `skrifa`; `mac_metrics`: classic Mac fonts' QuickDraw line metrics (ADR 0023) |
-| `pdf_writer` | draws the model with krilla; knows nothing about ClarisWorks |
-| `html_writer` | writes the model as HTML (`write_html`); knows nothing about ClarisWorks |
+| `links` | `LinkTable` (mark index to target), `safe_url` (the `http`/`https`/`mailto` allow-list), `marks_at`, `mark_edges`: which link and bookmark cover a character (ADR 0028) |
+| `build/paragraph_places` | `body_paragraph_places`: the body flow without drawing (page and top of each paragraph), for the Markdown writer and the heading outline |
+| `pdf_writer` | draws the model with krilla; knows nothing about ClarisWorks. `links`: link annotations (URI or named destination) per line run of linked segments, a named destination per bookmark; `outline`: bookmarks in page order, else the body's headings nested by level |
+| `html_writer` | writes the model as HTML (`write_html`); knows nothing about ClarisWorks. `links`: `<a href rel="noopener noreferrer">` around linked spans, `id` on a bookmark's first span |
 
 Without data: US Letter (612 × 792 pt), 72 pt margins, serif 12 pt black, left-aligned, tab
 stops every 36 pt, header box in the top margin's lower half, footer box below the body.
+
+## Links and bookmarks
+
+`TextStyle::link` and `TextStyle::bookmark` carry the index of the `Document::marks` entry
+over the text (`build/text_runs` cuts runs at mark edges). The writers resolve them with the
+`LinkTable` in `DocumentInfo`: only allowed URLs (`links::safe_url`) and links to a bookmark
+that some segment carries are written; everything else stays plain text. A bookmark covers
+the text from its position to the next bookmark, so its destination is the first text shown
+at or after it (its own character is usually an inline graphic that draws nothing). The PDF
+outline lists the bookmarks; without bookmarks (`DocumentInfo::for_pdf`) the body's headings
+as the Markdown writer detects them. ADR 0028.
 
 ## Hooks
 

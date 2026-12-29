@@ -2,6 +2,20 @@
 
 ## 0.1.0 (unreleased)
 
+- Links and bookmarks (ADR 0028, `docs/format/marks.md`): `Document.marks` (`Mark`, `MarkKind`
+  bookmark / URL / document link, `MarkAnchor`; `Document::bookmark`, `Document::text_marks`;
+  `Limits::max_marks`) from the v5 `MARK` zone (49 public files: 53 bookmarks, 24 URL links,
+  361 document links; libmwaw emits none). PDF: link annotations, a named destination per
+  bookmark, the bookmarks as the outline (else the body's headings, `DocumentInfo::for_pdf`).
+  HTML: `<a href rel="noopener noreferrer">` and `id` anchors. Markdown: `[text](url)`;
+  anchors and links to them with `--html-inline`. Only `http`, `https` and `mailto` URLs
+  become links (`clarisworks_pdf::links::safe_url`). Plain text is unchanged.
+- Markdown: page-anchored pictures of a word-processing body go between the paragraphs
+  around them on their page instead of after the text.
+- `cwk serve`: the markdown tab shows the Markdown rendered with its pictures (pulldown-cmark,
+  raw HTML shown as text, unsafe links dropped) and offers `/mdzip`, a `.zip` of the
+  Markdown and its full-resolution pictures (our own stored-only ZIP writer).
+
 - Spreadsheet cell fonts: `Cell.font` (font, face, size, colour from the style's `CHAR`
   record); the PDF/HTML table draws cells in it; general numbers show in full there
   (`1214950`, not `1.21495e+06`).

@@ -37,7 +37,8 @@ and byte experiments, and every step is checked against libmwaw's output on 349 
 | Document summary (title, author, keywords) in `cwk info`, PDF and HTML metadata; list labels; date/time fields | done |
 | PDF rendering (`cwk pdf`, `renderPdf`): body text, headers/footers with page numbers, pictures, page setup, fonts, colours, rulers, footnote marks, merge fields; spreadsheet/database documents as tables; paintings; placed frames, shapes and paint frames from the graphics layout | done |
 | HTML rendering (`cwk html`, `renderHtml`): the PDF's pages as one self-contained HTML file, real text | done |
-| Markdown export (`cwk md`, `renderMarkdown`, serve tab): CommonMark + GFM in reading order: emphasis, headings (named styles + guess), lists, footnotes, pipe tables, pictures linked or embedded | done (349/349 corpus files; 1367/1367 private documents) |
+| Markdown export (`cwk md`, `renderMarkdown`, serve tab): CommonMark + GFM in reading order: emphasis, headings (named styles + guess), lists, footnotes, pipe tables, links, pictures linked or embedded and placed near their text | done (349/349 corpus files; 1367/1367 private documents) |
+| Links and bookmarks (`MARK` zone): PDF link annotations, named destinations and outline; HTML and Markdown links (http/https/mailto only) | done (49 public files; none in the private set) |
 | Web viewer `cwk serve`: browse a folder in a browser (document, info, text, tables, pictures, PDF, JSON), converted in process | done |
 | Charts, text wrap around objects, rotated shapes | planned |
 | Page setup, font names (+ encoding hint), colours, paragraph rulers, named styles | done (model; 341/345 page setups match libmwaw) |
@@ -110,7 +111,8 @@ tables, pictures as links to the files `cwk images` writes (full resolution), `d
 
 `cwk serve` serves a folder to a browser: a searchable folder tree (files without an
 extension are recognised by their header), and per document the tabs document, info, text
-(with an encoding selector), tables, pictures, pdf, json and markdown. Conversions run in process with
+(with an encoding selector), tables, pictures, pdf, json and markdown (rendered with its pictures,
+plus `.md` and `.zip` downloads). Conversions run in process with
 the untrusted-input limits and are cached in memory. File pages have a folder sidebar,
 breadcrumbs and previous/next links that keep the tab; keyboard shortcuts (`←`/`→`, `1`–`8`,
 `u`, `/`, `?`) come from one small embedded script and everything also works without
