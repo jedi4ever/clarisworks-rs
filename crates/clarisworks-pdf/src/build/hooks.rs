@@ -82,31 +82,32 @@ pub fn token_text(doc: &Document, frame: &TextFrame, offset: usize, byte: u8) ->
     None
 }
 
-/// HOOK(graphics layout): the frames that flow as body text. Today the body frame, or when
-/// there is none every text box in file order (drawings, letterheads). Once frames are
-/// placed by `placed_items`, return only the body frame here.
+/// HOOK(graphics layout): the frames that flow as body text: the body frame; without one,
+/// the text boxes `Document::layout()` does not place (drawings place theirs).
 #[must_use]
 pub fn body_frames(doc: &Document) -> Vec<&TextFrame> {
     if let Some(main) = doc.main_text_frame() {
         return vec![main];
     }
+    let placed = super::frames::placed_text_zones(doc);
     doc.text_frames
         .iter()
         .filter(|f| matches!(f.position, FramePosition::Frame | FramePosition::Unknown(_)))
+        .filter(|f| !placed.contains(&f.zone_id))
         .collect()
 }
 
 /// HOOK(graphics layout): whether a picture still flows after the body text because no
-/// layout places it. Return `false` for pictures `placed_items` draws.
+/// layout places it (`false` for pictures `placed_items` draws).
 #[must_use]
 pub fn flows_after_body(doc: &Document, picture: &Picture) -> bool {
-    let _ = doc;
     picture.kind == PictureKind::Embedded
+        && !super::frames::placed_picture_offsets(doc).contains(&picture.offset)
 }
 
-/// HOOK(graphics layout): absolutely placed items (text boxes by zone id, pictures,
-/// shapes) with their page. Wire the per-page frame layout here; use
-/// [`super::frame_block`] for text frames.
+/// HOOK(graphics layout): absolutely placed items from `Document::layout()` (shapes, text
+/// boxes by zone id, pictures, painting frames) with their page, back to front. They are
+/// drawn before the body text, so page-anchored shapes sit behind it.
 #[must_use]
 pub fn placed_items(
     doc: &Document,
@@ -114,8 +115,8 @@ pub fn placed_items(
     page: &PageGeometry,
     measure: &dyn TextMeasure,
 ) -> Vec<PlacedItem> {
-    let _ = (doc, encoding, page, measure);
-    Vec::new()
+    let _ = page;
+    super::frames::layout_items(doc, encoding, measure)
 }
 
 /// HOOK(tables): spreadsheet ranges and database records as `RenderItem::Table`. Wire

@@ -4,9 +4,11 @@
 //! (paragraphs, media, then notes); placed frames, tables and bitmaps from the hooks; header
 //! and footer on every page.
 
+mod frames;
 pub mod hooks;
 mod pictures;
 mod reading_order;
+mod shapes;
 mod text_runs;
 
 pub use hooks::PageGeometry;
@@ -33,8 +35,13 @@ pub struct PlacedItem {
 pub fn build_pages_with(doc: &Document, encoding: Encoding, measure: &dyn TextMeasure) -> Vec<RenderPage> {
     let geometry = hooks::page_geometry(doc);
     let mut cursor = PageCursor::new(geometry.content);
-    let mut placed = flow_blocks(reading_order(doc, encoding).blocks, measure, &mut cursor);
-    placed.extend(hooks::placed_items(doc, encoding, &geometry, measure));
+    // Placed frames and shapes first: page-anchored graphics sit behind the body text.
+    let mut placed = hooks::placed_items(doc, encoding, &geometry, measure);
+    placed.extend(flow_blocks(
+        reading_order(doc, encoding).blocks,
+        measure,
+        &mut cursor,
+    ));
     placed.extend(hooks::table_items(doc, encoding, &geometry, measure));
     placed.extend(hooks::bitmap_items(doc, &geometry));
 

@@ -48,9 +48,9 @@ rendering; wiring one means replacing its body, nothing else.
 | char colours | `run_color(&Document, &CharRun) -> Rgb` | black | `CharRun.color` |
 | rulers | `paragraph_format(&Document, &TextFrame, start: usize) -> ParagraphFormat` | default ruler | `TextFrame.paragraphs` (alignment, indents, spacing, tabs) for the paragraph starting at byte `start` |
 | tokens | `token_text(&Document, &TextFrame, offset: usize, byte: u8) -> Option<String>` | `None` (control byte dropped) | footnote marks, page numbers, dates, merge fields |
-| frames | `body_frames(&Document) -> Vec<&TextFrame>` | body frame, else all text boxes in file order | once `placed_items` places text boxes: body frame only |
-| frames | `flows_after_body(&Document, &Picture) -> bool` | every embedded picture flows after the body | `false` for pictures the frame layout places |
-| frames | `placed_items(&Document, Encoding, &PageGeometry, &dyn TextMeasure) -> Vec<PlacedItem>` | none | `Document.graphics` per-page layout: text frames by zone id via `build::frame_block`, pictures via `build::picture_item`, shapes as `RenderItem::Shape` |
+| frames | `body_frames(&Document) -> Vec<&TextFrame>` | **wired**: body frame; without one, the text boxes `Document::layout()` does not place | — |
+| frames | `flows_after_body(&Document, &Picture) -> bool` | **wired**: embedded pictures no layout object places | — |
+| frames | `placed_items(&Document, Encoding, &PageGeometry, &dyn TextMeasure) -> Vec<PlacedItem>` | **wired** (`build/frames.rs`, `build/shapes.rs`): every `Document::layout()` object back to front — shapes with fill and line paint, text boxes via `frame_block` (a fifth taller: Liberation lines run taller than the Mac fonts), pictures via `picture_item`, painting frames as images; drawn before the body text so page-anchored shapes sit behind it | rotation, text wrap around objects, linked frame chains (only the first frame gets text), columns |
 | tables | `table_items(&Document, Encoding, &PageGeometry, &dyn TextMeasure) -> Vec<PlacedItem>` | none | `Document.spreadsheets`, `Document.databases` as `RenderItem::Table` (cells via `layout::lay_out_block`) |
 | bitmaps | `bitmap_items(&Document, &PageGeometry) -> Vec<PlacedItem>` | none | `Document.bitmaps` (RGBA) as `RenderItem::Image` |
 
