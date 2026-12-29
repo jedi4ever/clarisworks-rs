@@ -165,6 +165,9 @@ pub struct Paragraph {
     pub runs: Vec<StyledText>,
     pub format: ParagraphFormat,
     pub page_break_before: bool,
+    /// Starts after a column or section break: a body flowing through linked frames
+    /// continues in the next frame (single-column flow ignores it).
+    pub column_break_before: bool,
     /// Style for an empty paragraph's line height (the style at its position).
     pub empty_style: TextStyle,
 }

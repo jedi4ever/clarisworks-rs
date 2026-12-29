@@ -57,6 +57,16 @@ fn column_and_section_breaks_end_the_paragraph() {
     let flow = reading_order(&doc, Encoding::MacRoman);
     let texts: Vec<String> = flow.blocks.iter().map(block_text).collect();
     assert_eq!(texts, ["one", "two", "three"]);
+    let breaks: Vec<bool> = flow
+        .blocks
+        .iter()
+        .map(|b| matches!(b, FlowBlock::Paragraph(p) if p.column_break_before))
+        .collect();
+    assert_eq!(
+        breaks,
+        [false, true, true],
+        "linked frames start a new frame there"
+    );
 }
 
 #[test]

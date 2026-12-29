@@ -49,14 +49,20 @@ pub fn frame_paragraphs_on_page(
     let mut paragraphs = Vec::new();
     let mut start = 0;
     let mut page_break_before = false;
+    let mut column_break_before = false;
     for (index, &byte) in text.iter().enumerate() {
         if ends_paragraph(frame, index, byte) {
-            paragraphs.push(paragraph(&context, start..index, page_break_before));
+            let mut done = paragraph(&context, start..index, page_break_before);
+            done.column_break_before = column_break_before;
+            paragraphs.push(done);
             page_break_before = byte == PAGE_BREAK;
+            column_break_before = matches!(byte, COLUMN_BREAK | SECTION_BREAK);
             start = index + 1;
         }
     }
-    paragraphs.push(paragraph(&context, start..text.len(), page_break_before));
+    let mut last = paragraph(&context, start..text.len(), page_break_before);
+    last.column_break_before = column_break_before;
+    paragraphs.push(last);
     paragraphs
 }
 
@@ -129,6 +135,7 @@ fn paragraph(context: &Context, range: std::ops::Range<usize>, page_break_before
         runs,
         format: hooks::paragraph_format(doc, frame, range.start),
         page_break_before,
+        column_break_before: false,
         empty_style: style_at(doc, frame, range.start),
     }
 }

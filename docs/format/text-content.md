@@ -36,3 +36,14 @@ text sitting at the body's first 0x0b. `layout/header_footer.rs`
 there (no page break: after the body, as before); 39 of the 40 left became exact matches. One
 file still gets the header text at the end in libmwaw although its body has a page break (not
 explained yet).
+
+## Column and section breaks in linked frames
+
+An AppleWorks 6 body kept in linked frames (columns, chart boxes: [graphics.md](graphics.md))
+moves to the next frame at a column break (0x01) or section break (0x0c). **private set:**
+696 files have column breaks; charts give each box its own text this way (1168: 6 frames,
+4 column and 1 section break). The PDF flow (`build/linked_frames.rs`) starts the next frame
+there; when the text left has a break for every frame left, a frame that overflows keeps its
+lines (our Liberation lines run taller than AppleWorks', so otherwise every later box shifts
+one frame on); with fewer breaks than frames, text flows on into the next frame line by line.
+Private visual check: 1034 -> 1117 of 1364 matches.
