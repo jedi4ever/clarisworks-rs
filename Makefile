@@ -57,3 +57,23 @@ differential:
 
 coverage:
 	$(PYTHON) tools/coverage/coverage_report.py
+
+# Optional gates that need extra tools (ADR 0017); not part of `make check`.
+MSRV := $(shell sed -n 's/^rust-version = "\(.*\)"/\1/p' Cargo.toml)
+KSC ?= kaitai-struct-compiler
+.PHONY: deny msrv ksy-check
+
+# Licences, advisories, sources (config: deny.toml). Needs `cargo install cargo-deny`.
+deny:
+	cargo deny check
+
+# Builds with the oldest Rust the workspace claims (rust-version in Cargo.toml).
+msrv:
+	rustup toolchain install $(MSRV) --profile minimal
+	cargo +$(MSRV) check --workspace --all-targets
+
+# The Kaitai spec docs/format/clarisworks.ksy against the corpus and our parser.
+# Needs Java + the Kaitai Struct compiler (KSC=path) and uv.
+ksy-check:
+	cargo build --quiet --release -p cwk-cli
+	KSC=$(KSC) uv run --no-project --quiet --with 'kaitaistruct==0.11' python tools/spec/check_ksy.py corpus

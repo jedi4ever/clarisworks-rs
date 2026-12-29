@@ -60,7 +60,7 @@ pub fn entry_size(generation: Generation) -> usize {
 /// order does not fit, as libmwaw does (`ClarisWksText::readFonts`).
 pub fn parse_runs(body: &[u8], generation: Generation) -> Option<Vec<CharRun>> {
     let size = entry_size(generation);
-    if body.len() % size != 0 {
+    if !body.len().is_multiple_of(size) {
         return None;
     }
     let reader = ByteReader::new(body);
