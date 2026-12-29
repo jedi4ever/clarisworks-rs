@@ -27,6 +27,6 @@ tar_flags=()
 if tar --version 2>/dev/null | grep -q GNU; then
     tar_flags=(--owner=0 --group=0 --numeric-owner --sort=name)
 fi
-tar -C "$dist" "${tar_flags[@]}" -czf "$dist/$name.tar.gz" "$name"
+tar -C "$dist" ${tar_flags[@]+"${tar_flags[@]}"} -czf "$dist/$name.tar.gz" "$name"
 rm -rf "$stage"
 echo "built $binary and $dist/$name.tar.gz"
