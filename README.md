@@ -178,5 +178,8 @@ Testing on private documents: `tools/survey/survey.py` and `tools/visual/` print
 
 ## License
 
-MIT OR Apache-2.0, at your option ([ADR 0006](docs/adrs/0006-license-mit-or-apache.md)). The
-bundled Liberation fonts (`crates/clarisworks-pdf/fonts/`) are under the SIL Open Font License 1.1.
+MIT OR Apache-2.0, at your option ([LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE),
+[ADR 0006](docs/adrs/0006-license-mit-or-apache.md)). [NOTICE](NOTICE) covers the AI authorship,
+the clean-room rule, the bundled Liberation fonts (SIL Open Font License 1.1) and what is not
+included (sample documents, Apple software). Release archives and `web/dist` also carry the
+licences of every Rust crate compiled in (`make licenses` writes the same file).

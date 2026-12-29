@@ -2,6 +2,10 @@
 
 ## 0.1.0 (unreleased)
 
+- Licence settled (ADR 0006 addendum): `MIT OR Apache-2.0`, copyright Patrick Debois and
+  contributors; new `NOTICE` (AI authorship, clean room, bundled fonts, what is not included,
+  trademarks). Release archives and `web/dist` now ship `NOTICE` and `THIRD-PARTY-LICENSES.md`
+  (licence texts of the 94 crates compiled in, `tools/licenses/third_party.py`, `make licenses`).
 - Static web viewer (`web/`, ADR 0032, `docs/web-viewer.md`): one page plus a module worker
   and the wasm module, no server: drop files or folders, see the document (sandboxed frame),
   info, text (encoding selector), tables (CSV downloads), pictures (PNG/JPEG/EPS downloads at
