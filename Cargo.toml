@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/clarisworks", "crates/cwk-cli", "crates/clarisworks-wasm", "crates/differential"]
+members = ["crates/clarisworks", "crates/clarisworks-pdf", "crates/cwk-cli", "crates/clarisworks-wasm", "crates/differential"]
 
 [workspace.package]
 version = "0.1.0"
