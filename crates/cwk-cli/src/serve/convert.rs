@@ -7,6 +7,7 @@ use crate::commands::{info, json};
 use crate::image_export::{file_stem, render_pictures};
 use crate::table_export::all_tables;
 use clarisworks::{parse_with, Document, EncodingChoice, Limits};
+use clarisworks_pdf::markdown_writer::render_markdown;
 use std::path::Path;
 
 /// What a tab (or a download) needs computed. Encodings are names from [`super::args::ENCODINGS`].
@@ -19,6 +20,7 @@ pub enum Step {
     Pdf(&'static str),
     Json,
     Document(&'static str),
+    Markdown(&'static str),
     /// The tabs with nothing to show, space-separated (see [`empty_tabs`]).
     EmptyTabs,
 }
@@ -113,6 +115,7 @@ fn run_step(doc: &Document, base_name: &str, step: Step) -> Result<StepOutput, S
         Step::Tables(encoding) => tables(doc, base_name, encoding),
         Step::Pictures => pictures(doc, base_name)?,
         Step::Pdf(encoding) => pdf(doc, encoding)?,
+        Step::Markdown(encoding) => text(render_markdown(doc, resolve(doc, encoding))),
         Step::EmptyTabs => text(empty_tabs(doc)),
     })
 }

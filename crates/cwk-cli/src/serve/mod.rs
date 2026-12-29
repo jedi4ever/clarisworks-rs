@@ -17,6 +17,7 @@ mod index_page;
 mod listing;
 mod paths;
 mod routes;
+mod routes_markdown;
 mod style;
 mod tabs;
 #[cfg(test)]

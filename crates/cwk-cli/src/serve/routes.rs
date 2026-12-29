@@ -20,7 +20,7 @@ pub struct App {
     pub encoding: &'static str,
 }
 
-type Params = HashMap<String, String>;
+pub(super) type Params = HashMap<String, String>;
 
 impl App {
     /// Answers one request.
@@ -33,6 +33,7 @@ impl App {
             "/html" => self.with_document(&params, |path| self.html(&params, &path)),
             "/pdf" => self.with_document(&params, |path| self.pdf(&params, &path)),
             "/json" => self.with_document(&params, |path| self.json(&path)),
+            "/md" => self.with_document(&params, |path| self.markdown(&params, &path)),
             "/asset" => self.with_document(&params, |path| self.asset(&params, &path)),
             path if path.starts_with("/assets/") => static_asset(path),
             _ => Response::status(404),
@@ -46,7 +47,7 @@ impl App {
             .map_or_else(|| Response::status(404), route)
     }
 
-    fn encoding(&self, params: &Params) -> &'static str {
+    pub(super) fn encoding(&self, params: &Params) -> &'static str {
         params
             .get("enc")
             .and_then(|name| encoding_name(name).ok())
@@ -162,7 +163,7 @@ impl App {
 }
 
 /// `inline` or `attachment` with an RFC 5987 file name (never raw bytes in a header).
-fn disposition(name: &str, download: bool) -> String {
+pub(super) fn disposition(name: &str, download: bool) -> String {
     let kind = if download { "attachment" } else { "inline" };
     format!("{kind}; filename*=UTF-8''{}", percent_encode(name))
 }
@@ -174,3 +175,7 @@ mod tests;
 #[cfg(test)]
 #[path = "routes_nav_test.rs"]
 mod nav_tests;
+
+#[cfg(test)]
+#[path = "routes_markdown_test.rs"]
+mod markdown_tests;
