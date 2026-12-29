@@ -53,6 +53,22 @@ Approaches tried that did not work, with the evidence. Newest first.
   Japanese text has many pairs with a trail byte ≥ 0x80 (93 of 161, 18 of 23); the French
   file has 0 of 3. Requiring two such pairs and a quarter of all pairs fixed it.
 
+## Scoring Windows-1252 punctuation regardless of context (2026-12-29)
+
+- **Tried:** the first Windows-1252 rule: +2 for every typographic punctuation mark, +1 for a
+  letter next to an ASCII letter, −5 for an undefined byte; Windows-1252 wins on a higher
+  score.
+- **Observed:** on a private set of 1367 Dutch AppleWorks documents (all Mac Roman by
+  libmwaw's text), 242 were detected as Windows-1252 and 3 as Shift-JIS. Mac Roman `ë` (0x91)
+  read as `‘` 1193 times, `ï` (0x95) as `•` 100 times, option-space (0xca) as `Ê` 871 times.
+  Making punctuation context-aware left 13; adding +1 for a no-break space then raised it to
+  29, because Mac Roman `†` (0xa0, before dates) is the Windows no-break space; limiting that
+  bonus to spaces next to letters left 10, which only a positive-evidence test removed.
+- **Why:** Windows-1252 text cannot be told from Mac Roman by a score alone when the Mac
+  letters at 0x80–0x9f are Windows punctuation. Real Windows text has lowercase accents at
+  0xdf–0xff or an in-word `’` (0x92) and never an undefined byte; requiring that, and a
+  Japanese font for Shift-JIS, gives 0 false detections (`docs/format/text-encoding.md`).
+
 ## Requiring an exact COLM length (2026-12-29)
 
 - **Tried:** accepting a cell-table column zone only when its length is exactly

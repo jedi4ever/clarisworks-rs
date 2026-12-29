@@ -24,3 +24,14 @@ for Windows still hold Mac Roman text (`docs/format/text-encoding.md`).
 The two Japanese corpus files decode correctly by default; no Mac Roman file changes. The
 Windows-1252 rule is tested only on synthetic text (no corpus file needs it), so it is kept
 conservative: ties go to Mac Roman.
+
+## Amendment (2026-12-29): positive evidence
+
+A private set of 1367 Dutch Mac Roman documents was read as Windows-1252 242 times and as
+Shift-JIS 3 times: Mac Roman `ë`, `ï` and option-space look like Windows `‘`, `•` and `Ê`,
+and short Mac Roman runs can decode as kanji. Detection now asks for positive evidence
+before leaving Mac Roman: Shift-JIS needs a Japanese font in the document; Windows-1252 needs
+no byte it leaves undefined and at least one Windows lowercase accented letter or in-word
+apostrophe, and punctuation only scores where it fits its neighbours
+(`docs/format/text-encoding.md`). Result: 0 non-Mac-Roman detections on the private set; the
+public corpus keeps 347 Mac Roman and 2 Shift-JIS.

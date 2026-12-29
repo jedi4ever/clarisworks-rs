@@ -50,3 +50,6 @@
   `make page-oracle` + `reports/pages.md` compare page setups with libmwaw.
 - Linting for every language: clippy pedantic, ruff, shellcheck, pymarkdown; all in `make check`
   and the pre-commit hook.
+- Encoding detection asks for positive evidence: Shift-JIS needs a Japanese font, Windows-1252
+  needs a Windows-only lowercase accent or apostrophe and no undefined byte (ADR 0010
+  amendment). `tools/survey/encoding_check.py` checks detection against an oracle set.
