@@ -27,6 +27,7 @@ mod notes;
 pub mod paragraphs;
 pub mod pictures;
 pub mod pieces;
+pub mod placement;
 pub mod tables;
 mod writer;
 

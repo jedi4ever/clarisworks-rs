@@ -16,6 +16,7 @@ mod inline_objects;
 mod linked_frames;
 mod list_labels;
 mod page_setup;
+mod paragraph_places;
 mod picture_cache;
 mod pictures;
 mod reading_order;
@@ -33,6 +34,7 @@ mod wrap_objects;
 
 pub use hooks::{PageGeometry, PageNumbers};
 pub use page_setup::geometry_from_setup;
+pub use paragraph_places::body_paragraph_places;
 pub use pictures::{decode_pict, decode_picture, fitted_size, image_or_placeholder, picture_item};
 pub use reading_order::{reading_order, FlowBlock, FlowDoc, MediaBlock};
 pub use ruler_format::{format_from_ruler, ruler_at};

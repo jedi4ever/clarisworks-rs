@@ -1,7 +1,6 @@
 //! Puts the parts together: front matter, text frames in reading order (or the document's
 //! table), spreadsheet frames, the pictures no text showed, footnote definitions.
 
-use super::blocks::render_paragraphs;
 use super::front_matter::front_matter;
 use super::headings::HeadingGuess;
 use super::inline::{render_inlines, InlineContext, NoteNumbers};
@@ -9,6 +8,7 @@ use super::links::MarkdownLinks;
 use super::notes::definitions;
 use super::paragraphs::{frame_paragraphs, MdParagraph};
 use super::pictures::Media;
+use super::placement::{page_picture_places, render_placed, PicturePlaces};
 use super::tables::{frame_tables, main_table, MarkdownTable};
 use super::{MarkdownDocument, MarkdownOptions};
 use crate::build::hooks::header_footer_frames;
@@ -19,7 +19,8 @@ use clarisworks::{
 
 /// A part of the document before it is written.
 enum Part {
-    Text(Vec<MdParagraph>),
+    /// Paragraphs of one frame and the page-anchored pictures among them.
+    Text(Vec<MdParagraph>, PicturePlaces),
     Table(MarkdownTable),
 }
 
@@ -28,7 +29,7 @@ pub fn write(doc: &Document, encoding: Encoding, options: &MarkdownOptions) -> M
     let all: Vec<&MdParagraph> = parts
         .iter()
         .flat_map(|part| match part {
-            Part::Text(paragraphs) => paragraphs.iter().collect(),
+            Part::Text(paragraphs, _) => paragraphs.iter().collect(),
             Part::Table(_) => Vec::new(),
         })
         .collect();
@@ -65,8 +66,8 @@ pub fn write(doc: &Document, encoding: Encoding, options: &MarkdownOptions) -> M
         };
         for part in &parts {
             match part {
-                Part::Text(paragraphs) => {
-                    blocks.extend(render_paragraphs(paragraphs, guess.as_ref(), &mut context));
+                Part::Text(paragraphs, places) => {
+                    blocks.extend(render_placed(paragraphs, places, guess.as_ref(), &mut context));
                 }
                 Part::Table(table) => {
                     blocks.push(table.markdown.clone());
@@ -131,14 +132,23 @@ fn parts(doc: &Document, encoding: Encoding, options: &MarkdownOptions) -> Vec<P
             parts.extend(main_table(doc, encoding).map(Part::Table));
         }
         DocumentKind::Painting => {}
-        _ => parts.extend(text_parts(doc, encoding, options).into_iter().map(Part::Text)),
+        _ => parts.extend(
+            text_parts(doc, encoding, options)
+                .into_iter()
+                .map(|(paragraphs, places)| Part::Text(paragraphs, places)),
+        ),
     }
     parts.extend(frame_tables(doc, encoding).into_iter().map(Part::Table));
     parts
 }
 
 /// Paragraphs per text frame in reading order: headers, the rest, footers.
-fn text_parts(doc: &Document, encoding: Encoding, options: &MarkdownOptions) -> Vec<Vec<MdParagraph>> {
+/// The word-processing body also gets its page-anchored pictures placed.
+fn text_parts(
+    doc: &Document,
+    encoding: Encoding,
+    options: &MarkdownOptions,
+) -> Vec<(Vec<MdParagraph>, PicturePlaces)> {
     let pieces = match doc.header.kind {
         DocumentKind::WordProcessing | DocumentKind::Drawing => text_reading_order(doc),
         _ => body_reading_order(doc),
@@ -166,7 +176,13 @@ fn text_parts(doc: &Document, encoding: Encoding, options: &MarkdownOptions) -> 
             _ if is_footer => &mut footers,
             _ => &mut body,
         };
-        target.push(frame_paragraphs(doc, frame, encoding));
+        let places =
+            if frame.position == FramePosition::Main && doc.header.kind == DocumentKind::WordProcessing {
+                page_picture_places(doc, frame, encoding)
+            } else {
+                PicturePlaces::default()
+            };
+        target.push((frame_paragraphs(doc, frame, encoding), places));
     }
     if !options.headers {
         headers.clear();
