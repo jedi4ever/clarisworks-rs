@@ -5,6 +5,7 @@ mod bitmap_export;
 mod commands;
 mod image_export;
 mod pdf_export;
+mod serve;
 mod table_export;
 
 use std::io::Write;
@@ -12,7 +13,11 @@ use std::process::ExitCode;
 
 fn main() -> ExitCode {
     let raw: Vec<String> = std::env::args().skip(1).collect();
-    let result = args::parse(&raw).and_then(|command| commands::run(&command));
+    let result = if raw.first().map(String::as_str) == Some("serve") {
+        serve::main(&raw[1..])
+    } else {
+        args::parse(&raw).and_then(|command| commands::run(&command))
+    };
     match result {
         Ok(output) => {
             // A closed pipe (`cwk text f | head`) is not an error worth reporting.
