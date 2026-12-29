@@ -7,6 +7,8 @@
 
 use super::page_setup::geometry_from_setup;
 use super::ruler_format::{format_from_ruler, ruler_at};
+use super::table_grid::main_table_grid;
+use super::table_layout::grid_items;
 use super::tokens::token_string;
 pub use super::tokens::PageNumbers;
 use super::PlacedItem;
@@ -139,8 +141,9 @@ pub fn placed_items(
     Vec::new()
 }
 
-/// HOOK(tables): spreadsheet ranges and database records as `RenderItem::Table`. Wire
-/// `Document.spreadsheets` and `Document.databases` here.
+/// HOOK(tables): the main table of a spreadsheet or database document (`Document.spreadsheets`,
+/// `Document.databases`, zone 1) as `RenderItem::Table`s from page 0 on, continuing down and
+/// then across pages. Spreadsheet frames inside other documents wait for the frame layout.
 #[must_use]
 pub fn table_items(
     doc: &Document,
@@ -148,8 +151,7 @@ pub fn table_items(
     page: &PageGeometry,
     measure: &dyn TextMeasure,
 ) -> Vec<PlacedItem> {
-    let _ = (doc, encoding, page, measure);
-    Vec::new()
+    main_table_grid(doc, encoding).map_or_else(Vec::new, |grid| grid_items(&grid, page.content, 0, measure))
 }
 
 /// HOOK(bitmaps): painting documents as `RenderItem::Image`. Wire `Document.bitmaps` (RGBA).

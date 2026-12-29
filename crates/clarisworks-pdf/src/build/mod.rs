@@ -9,6 +9,8 @@ mod page_setup;
 mod pictures;
 mod reading_order;
 mod ruler_format;
+mod table_grid;
+mod table_layout;
 mod text_runs;
 mod tokens;
 
@@ -37,16 +39,31 @@ pub struct PlacedItem {
 #[must_use]
 pub fn build_pages_with(doc: &Document, encoding: Encoding, measure: &dyn TextMeasure) -> Vec<RenderPage> {
     let geometry = hooks::page_geometry(doc);
+    // A spreadsheet or database document's table comes first; text that flows (frames no
+    // layout places yet) continues after it.
+    let tables = hooks::table_items(doc, encoding, &geometry, measure);
+    let table_pages = tables.iter().map(|p| p.page + 1).max().unwrap_or(0);
     let mut cursor = PageCursor::new(geometry.content);
     let mut placed = flow_blocks(reading_order(doc, encoding).blocks, measure, &mut cursor);
+    let mut flowed_pages = cursor.page_count();
+    if table_pages > 0 {
+        flowed_pages = if placed.is_empty() {
+            0
+        } else {
+            flowed_pages + table_pages
+        };
+        for item in &mut placed {
+            item.page += table_pages;
+        }
+    }
+    placed.extend(tables);
     placed.extend(hooks::placed_items(doc, encoding, &geometry, measure));
-    placed.extend(hooks::table_items(doc, encoding, &geometry, measure));
     placed.extend(hooks::bitmap_items(doc, &geometry));
 
     let page_count = placed
         .iter()
         .map(|p| p.page + 1)
-        .fold(cursor.page_count(), usize::max);
+        .fold(flowed_pages.max(1), usize::max);
     let mut pages: Vec<RenderPage> = (0..page_count)
         .map(|_| RenderPage {
             size: geometry.size,
