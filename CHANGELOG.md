@@ -2,6 +2,15 @@
 
 ## 0.1.0 (unreleased)
 
+- Page breaks as AppleWorks saved them (ADR 0029): `TextFrame.stored_columns` (`StoredColumn`:
+  first character, box, line count and used height of each page column, from the child
+  records at the end of a text zone, `docs/format/text-frames.md`). The PDF/HTML layout cuts
+  the body at those starts; a body in AppleWorks 6 frames puts each piece into the frame
+  AppleWorks saved it in (empty saved columns stay empty, taller lines stay in their frame);
+  the single flow moves to the next column there; an object whose bottom edge lies on a page
+  break stays on the page above. Private set: page count equal to the stored count
+  1,202 → 1,355 of 1,360 (151 more / 7 fewer → 5 / 0), visual 1,210 → 1,222 of 1,364; public
+  149 → 153 of 154. Differential unchanged.
 - PDF/HTML pagination (ADR 0027): page number, page count, section number and page-in-section
   fields in flowing body text and frame chains show the page they land on (laid out as
   placeholders, filled after pagination: `clarisworks_pdf::run_field`); footnotes sit at the
