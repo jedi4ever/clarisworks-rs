@@ -1,19 +1,26 @@
 //! Raster images as `data:` URIs, so the page needs no other file: JPEG payloads as they
-//! are, decoded pixels as PNG shrunk to the size they are shown at (`image_scale`).
+//! are (unless far larger than their frame), decoded pixels as PNG shrunk to the size they
+//! are shown at (`image_scale`).
 
 use super::image_scale::fit_to_frame;
 use crate::model::{Rect, RgbaImage};
 
-/// The image shown in `frame` as a data URI: its JPEG bytes when it has them, else PNG.
+/// The image shown in `frame` as a data URI: its JPEG bytes when it has them (unless the
+/// picture shrunk to its frame is smaller even as raw RGB, the most a PNG of it takes), else
+/// PNG of the picture shrunk to its frame.
 #[must_use]
 pub fn data_uri(image: &RgbaImage, frame: Rect) -> Option<String> {
-    match &image.jpeg {
-        Some(jpeg) => Some(format!("data:image/jpeg;base64,{}", base64(jpeg))),
-        None => match fit_to_frame(image, frame) {
-            Some(smaller) => png_data_uri(&smaller),
-            None => png_data_uri(image),
-        },
+    let smaller = fit_to_frame(image, frame);
+    match (&image.jpeg, smaller) {
+        (Some(jpeg), Some(smaller)) if raw_rgb_size(&smaller) < jpeg.len() => png_data_uri(&smaller),
+        (Some(jpeg), _) => Some(format!("data:image/jpeg;base64,{}", base64(jpeg))),
+        (None, Some(smaller)) => png_data_uri(&smaller),
+        (None, None) => png_data_uri(image),
     }
+}
+
+fn raw_rgb_size(image: &RgbaImage) -> usize {
+    usize::try_from(u64::from(image.width) * u64::from(image.height) * 3).unwrap_or(usize::MAX)
 }
 
 /// The image as a PNG data URI; `None` when the pixel buffer does not match its size.
@@ -124,5 +131,40 @@ mod tests {
             jpeg: None,
         };
         assert_eq!(png_data_uri(&empty), None);
+    }
+
+    fn photo(jpeg_len: usize) -> RgbaImage {
+        RgbaImage {
+            width: 400,
+            height: 200,
+            pixels: vec![200; 400 * 200 * 4],
+            jpeg: Some(std::sync::Arc::new(vec![0xff; jpeg_len])),
+        }
+    }
+
+    fn frame(width: f32, height: f32) -> Rect {
+        Rect {
+            x: 0.0,
+            y: 0.0,
+            width,
+            height,
+        }
+    }
+
+    #[test]
+    fn a_jpeg_much_larger_than_its_frame_becomes_a_small_png() {
+        let uri = data_uri(&photo(1_000_000), frame(50.0, 25.0)).unwrap();
+        assert!(uri.starts_with("data:image/png;"), "{}", &uri[..30]);
+    }
+
+    #[test]
+    fn a_jpeg_that_fits_its_frame_stays_jpeg() {
+        let fits = data_uri(&photo(1_000_000), frame(400.0, 200.0)).unwrap();
+        assert!(fits.starts_with("data:image/jpeg;"));
+        let small_file = data_uri(&photo(10_000), frame(50.0, 25.0)).unwrap();
+        assert!(
+            small_file.starts_with("data:image/jpeg;"),
+            "the JPEG is already smaller"
+        );
     }
 }
