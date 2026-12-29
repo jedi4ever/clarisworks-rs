@@ -2,6 +2,17 @@
 
 ## 0.1.0 (unreleased)
 
+- Graphics: gradient fills (`Document::gradient`, `Document::gradients`, `Gradient`,
+  `GradientShape`: the 32 built-in gradients and the document's own list in the `STYL` zone)
+  drawn as PDF axial/radial shadings and SVG gradients; arrow heads on lines; text boxes
+  inside inline graphics. Spreadsheets: cell style ids (`Cell::style`), `GRPH` graphic styles
+  (`StyleSheet::graphics`, `GraphStyle`, `StyleDef::graphic_id`), `Document::cell_fill`,
+  stored column widths (`Spreadsheet::column_widths`) — cell fills under the grid, columns at
+  their stored width, 14 pt rows. Private visual score 1128 → 1132 of 1364.
+- HTML: pictures shrunk to at most 2 pixels per frame point before encoding, opaque PNGs as
+  RGB, oversized JPEGs replaced by a smaller PNG; pictures decoded once per layout. A 72 MB
+  photo document's HTML went from 61.7 MB / 10.6 s to 3.1 MB / 1.3 s.
+
 - `cwk serve` navigation: a folder sidebar on the file page (current file highlighted), path
   breadcrumbs, a sticky bar with tabs, previous/next (keeping the tab and search) and the
   positions "n / N in folder" and in the whole list; tabs with nothing to show (no tables, no

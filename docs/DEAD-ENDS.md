@@ -298,3 +298,25 @@ Approaches tried that did not work, with the evidence. Newest first.
   drops lines that do not fit.
 - **Why:** lone text boxes get a fifth more height (plus 4 points); chains fill whole
   paragraphs and let an oversized first paragraph overflow its frame.
+
+## A header-placement rule for private 0926 from structure alone (2026-12-29)
+
+- **Tried:** finding what sets the one title-page file whose header libmwaw prints at the end
+  apart, from the section list and break positions (`ClarisWksText::updatePageSpanList`,
+  `sendText`, `ClarisWksParser::newPage` read for the facts).
+- **Observed:** 8 of 504 title-page files open with a section break right before the first
+  page break and a section starting at it; 7 match libmwaw. 0926 differs from its closest
+  twin (0605) only in later sections that keep the title-page flag and carry `first_page`
+  values past the page count its breaks give. Reading libmwaw's page-span code predicts the
+  header at the break for both.
+- **Why not kept:** a rule fitting one file is a guess; the next step is the full-debug
+  libmwaw on a synthetic file with 0926's section layout (no private bytes).
+
+## Spreadsheet cell fills without the stored column widths (2026-12-29)
+
+- **Tried:** painting cell fills (`GRPH` styles) into the measured-width grid.
+- **Observed:** private visual score 1131 -> 1130: the fills appeared (0652-0655, 0696) but
+  in columns sized to their text, so the coloured areas did not line up with the previews;
+  one matching file (0657) turned into colour-extra.
+- **Why:** kept together with the stored column widths and 14 pt rows, which bring it to
+  1132 (0653 and 0654 match).
