@@ -1,0 +1,52 @@
+# Configure LaserWriter 8 "Save as File": PostScript Job, Level 2 and 3, ASCII, Font
+# Inclusion All, then "Save Settings" (the Destination popup itself is not saved: the print
+# loop sets it per document). Also performs AppleWorks's first launch (name dialog).
+# Precondition: AppleWorks installed, cwk-lpr desktop printer created, cwk-runner in place,
+# booted without a job; the "AppleWorks 6" folder window is open at the top left.
+
+expect appleworks-folder-icon 264 152 32 32 154 152 158 40 240
+click 279 168 2
+# First launch only: registration name (a later launch goes straight to Starting Points)
+expect registration-splash 290 100 440 240 229 228 226 10 90
+type cwk
+keys tab
+type cwk
+click 690 461
+expect starting-points 205 230 610 110 223 225 226 10 90
+# New word-processing document, then File > Print (Cmd-P)
+click 253 285
+sleep 3
+keys meta_l-p
+expect print-dialog 265 30 495 305 208 208 209 6 60
+# Destination: File (popups must be opened and chosen in one go)
+click 705 55
+goto 693 72
+click
+sleep 1
+# Panel popup: "Save as File"
+click 378 82
+goto 335 209
+click
+sleep 1
+# PostScript Level 2 and 3; Font Inclusion: All
+click 427 167
+click 527 247
+goto 450 262
+click
+sleep 1
+# Save Settings, confirm "The current settings will be saved for the printer"
+click 334 309
+expect save-settings-alert 360 262 50 40 202 201 167 10 30
+keys ret
+sleep 2
+# Cancel the print, quit AppleWorks without saving (Cmd-Q, then "Don't Save" = Cmd-D)
+click 632 309
+sleep 2
+keys meta_l-q
+sleep 3
+keys meta_l-d
+sleep 5
+expect finder-app-menu 915 3 45 13 161 161 174 3 60
+click 246 9
+sleep 1
+click 270 136

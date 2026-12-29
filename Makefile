@@ -17,7 +17,7 @@ lint-python:
 	uvx --quiet ruff format --check tools scripts
 
 lint-shell:
-	shellcheck .githooks/pre-commit .githooks/pre-push scripts/*.sh tools/visual/run.sh
+	shellcheck .githooks/pre-commit .githooks/pre-push scripts/*.sh tools/visual/run.sh tools/emulator/*.sh
 	node --check tools/wasm/smoke.cjs
 	node --check crates/cwk-cli/src/serve/app.js
 
@@ -27,7 +27,7 @@ doc:
 	RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --workspace --quiet
 
 lint-md:
-	uvx --quiet --from pymarkdownlnt pymarkdown -d md013,md024,md033 scan README.md AGENTS.md CHANGELOG.md docs
+	uvx --quiet --from pymarkdownlnt pymarkdown -d md013,md024,md033 scan README.md AGENTS.md CHANGELOG.md docs spikes tools/emulator
 
 test:
 	cargo test --workspace --quiet

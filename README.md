@@ -126,7 +126,7 @@ Plans: [docs/specs/roadmap.md](docs/specs/roadmap.md).
 | Page size and margins equal to libmwaw's | 341 of 345 |
 | A private set of 1,367 real AppleWorks 6 documents (kept off the repo) | text matches libmwaw in 1,366; page 1 matches AppleWorks' own saved thumbnail in 1,226 of 1,364; page count equals the stored count in 1,355 of 1,360 |
 | Fuzzing and limits | cargo-fuzz target, mutation tests, every read bounded ([docs/fuzzing.md](docs/fuzzing.md)) |
-| Reference renders from AppleWorks itself | in progress: AppleWorks 6 runs in an emulator (Mac OS 9 in QEMU) and prints each document, for page-by-page comparison |
+| Reference renders from AppleWorks itself | AppleWorks 6 in an emulator (Mac OS 9 in QEMU) printed 341 of 349 public files (1,973 pages); page counts equal ours for 148 of 151 word-processing documents ([tools/emulator](tools/emulator/README.md), [docs/learnings/emulator.md](docs/learnings/emulator.md), ADR 0031) |
 
 What did not work, and why: [docs/DEAD-ENDS.md](docs/DEAD-ENDS.md). Bugs found in libmwaw and
 other libraries: [docs/learnings/upstream-issues.md](docs/learnings/upstream-issues.md).
