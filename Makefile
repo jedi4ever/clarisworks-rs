@@ -17,7 +17,7 @@ lint-python:
 	uvx --quiet ruff format --check tools scripts
 
 lint-shell:
-	shellcheck .githooks/pre-commit .githooks/pre-push scripts/*.sh
+	shellcheck .githooks/pre-commit .githooks/pre-push scripts/*.sh tools/visual/run.sh
 	node --check tools/wasm/smoke.cjs
 
 lint-md:
@@ -30,6 +30,7 @@ test-python:
 	cd scripts && $(PYTHON) -m unittest -q test_check_file_size
 	cd tools/coverage && $(PYTHON) -m unittest -q test_ascii_dump
 	cd tools/viewer && $(PYTHON) -m unittest -q
+	cd tools/visual && $(PYTHON) -m unittest -q test_report test_score
 
 file-size:
 	$(PYTHON) scripts/check_file_size.py

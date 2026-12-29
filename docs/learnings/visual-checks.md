@@ -44,3 +44,74 @@ holding charts):
 | Plain text documents | several | — | match the preview |
 
 Once the renderer changes, repeat the same sample (same seed) and compare sheets.
+
+## Full comparison, 2026-12-29
+
+Tooling: `tools/visual/` (README there). `run.sh CWK DIR WORK` renders every file with
+`cwk images` and `cwk pdf`, rasterises page 1 at 40 dpi and scores each preview / page
+pair; `WORK/report.txt` starts with one `visual score:` line to compare between runs.
+Whole private set: about 30 s on 24 cores.
+
+### Metrics
+
+Both images are cropped to their content box (pixels darker than 240 in some channel)
+before comparing, because previews are window thumbnails at the window's zoom.
+
+| Metric | Meaning |
+|---|---|
+| `ink_preview`, `ink_ours` | mean darkness (1 - luminance) inside the content box, resized to 96 px wide |
+| `colour_preview`, `colour_ours` | share of coloured pixels (max - min channel >= 48) in that box |
+| `layout` | mean abs. difference of the two 32x32 darkness maps (means equalised) / sum of means; 0 = same, 1 = no overlap or one side blank |
+| `aspect`, `narrower` | log ratio of the two content boxes' width/height (abs, signed: > 0 = ours narrower) |
+| `pages`, `ours_landscape` | page count and orientation of our PDF (hints only: the preview shows page 1) |
+
+Flags (`report.py`): `blank-ours`, `too-dark` (ours >= 0.15 darker), `too-light` (ours < half
+the preview's ink), `colour-missing` / `colour-extra` (>= 5 points of coloured area),
+`aspect` (> 1.65x), `layout` (>= 0.45). `match` = no flag. Our text at 40 dpi is lighter
+than the thumbnail's (median ink 0.04 against 0.10 on the private set), so ink is
+compared as a ratio, not a difference. A 24-file random sample of `match` files was
+checked by eye: all alike. One-line public files score `aspect` about 0.4 (tiny content
+boxes) and still match.
+
+### Private set (1,367 AppleWorks 6 files, main at d0d9133)
+
+`visual score: 363/1364 match (26.6%); median layout 0.651; no-page 0; blank-ours 32;
+colour-missing 547; colour-extra 30; too-dark 29; too-light 694; aspect 413; layout 878`
+
+Layout p10/25/50/75/90: 0.21 / 0.35 / 0.65 / 0.80 / 0.88. Our PDFs: 338 one page, 236 two,
+793 more (the preview shows page 1 only, so page count is a hint, not a score).
+
+Clusters (`symptoms.py`, first matching rule; examples looked at on contact sheets):
+
+| Symptom (structural) | Files | Examples | Likely owner |
+|---|---|---|---|
+| Chart drawn as a list: boxes, connector lines and coloured fills missing, the box texts stacked in one narrow column (known; includes 1394) | 782 | 0064, 0108, 0318 | graphics placement: page-anchored shapes in WP documents (feat/graphics) |
+| Text flow differs: section columns set as one column; or chart text in place but its lines and boxes missing | 88 | 0787, 0674, 0281 | text layout (section columns); graphics placement |
+| Coloured element missing in an otherwise matching page: a picture in the text, table-cell or paragraph fills | 45 | 0437, 0641, 0580 | pictures in text frames; fills |
+| Page 1 blank: the page holds only pictures (photos, maps, cover art) or a chart | 32 | 1083, 0975, 1328 | graphics placement: page-anchored pictures |
+| Picture rendered as a solid black rectangle (known for 0155) | 21 | 0155, 0159, 0702 | picture decoding |
+| Picture drawn about 1.5-2x too large (or cropped differently); the next pictures move off page 1 | 21 | 0557, 0567, 0442 | picture placement: frame size / crop |
+| Rows of small side-by-side pictures stacked one per line in a narrow column | 12 | 1404, 1351, 1343 | picture placement / inline picture line breaking |
+| Preview blank (nothing to compare) | 3 | 0528 | - |
+| Match | 363 | 0002, 0434 | - |
+
+Worst by metric: layout 0203, 0304, 0445; aspect 0158, 0562, 0641; colour lost 0975,
+0304, 0592; ink lost 1328, 1083, 1345; too dark 0159, 0155, 0450.
+
+### Public corpus (55 AppleWorks 6 files with a preview)
+
+`visual score: 39/41 match (95.1%); median layout 0.277; no-page 0; blank-ours 2;
+colour-missing 2; colour-extra 0; too-dark 0; too-light 0; aspect 0; layout 0`
+
+14 previews are blank (the `blank_*` set and one alice file). The two misses are
+`drawing_6.2.9_osx.cwk` (dexvert and teacurran copies): a drawing document whose page 1
+is blank in our PDF (shapes and bitmaps of drawing documents not drawn yet).
+
+### Re-run after a merge
+
+```sh
+tools/visual/run.sh target/release/cwk DIR WORK && head -1 WORK/report.txt
+```
+
+Compare the `visual score` line and the cluster counts at the end of `report.txt` with the
+numbers above.
