@@ -2,6 +2,8 @@
 
 ## 0.1.0 (unreleased)
 
+- `cwk serve` replaced the Python web viewer in deployment; `tools/viewer/` is removed
+  (ADR 0019).
 - macOS builds from Linux: `make macos` cross-compiles a universal (arm64 + x86_64, macOS 11+)
   `cwk` with cargo-zigbuild and Zig, no Apple SDK, into `target/dist/` with a tarball holding
   the README and licences; `make dist-linux` builds a static musl binary; a tag-triggered

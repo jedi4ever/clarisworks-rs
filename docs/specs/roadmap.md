@@ -17,7 +17,7 @@ version that turned them green.
 | 0.6 | drawings to SVG (shapes, polygons, styles) | contact sheet against saved previews | done (`cwk svg`) |
 | 0.7 | v4–6 formulas, charts, AW6 presentations | test files generated in ClarisWorks 5 (Infinite Mac) | planned |
 | 0.1 | HTML rendering: `write_html`/`render_html`, `cwk html`, `renderHtml`, the document tab of `cwk serve` (ADR 0018) | 349/349 corpus files render; 12 match their PDF by eye | done |
-| 0.1 | web viewer in the CLI: `cwk serve` (ADR 0019), replacing `tools/viewer` after deployment | security rules of the Python viewer kept (tests), corpus browsed: index, letter, spreadsheet, drawing, AW6 preview, PDF | done (document tab waits for `render_html`) |
+| 0.1 | web viewer in the CLI: `cwk serve` (ADR 0019), replaced the Python viewer (removed) | security rules of the Python viewer kept (tests), corpus browsed: index, letter, spreadsheet, drawing, AW6 preview, PDF | done |
 | 0.1 | PDF rendering: `clarisworks-pdf`, `cwk pdf`, `renderPdf`; reading-order layer (`FlowDoc`), hooks for page setup, fonts, rulers, frames, tables, bitmaps (ADR 0016); frames, shapes and pictures from `Document::layout()` | 349/349 corpus files render and open in poppler | done |
 | 0.8 | real text metrics in SVG; frames wrapping text | visual diff against saved previews | planned |
 | 0.7 | v4–6 formulas, charts, AW6 presentations, encoding detection | test files generated in ClarisWorks 5 (Infinite Mac) | planned |
