@@ -3,7 +3,7 @@
 #[path = "../../clarisworks/tests/support/mod.rs"]
 mod support;
 
-use clarisworks::{parse, Document, Encoding, Margins, PageSetup};
+use clarisworks::{parse, Document, Encoding, Frame, Margins, PageSetup, PrintRecord};
 use clarisworks_pdf::build::hooks::{header_footer_rects, page_geometry, US_LETTER};
 use clarisworks_pdf::build_pages;
 use support::{document, text_frame, TextFrameSpec};
@@ -69,6 +69,36 @@ fn letter_when_there_is_no_or_no_sane_page_setup() {
     ] {
         assert_eq!(page_geometry(&doc_with_page(Some(bad))), letter);
     }
+}
+
+#[test]
+fn margins_never_leave_the_printable_area() {
+    // A landscape letter page stored with zero margins; the printer prints from 18 pt in
+    // (40 pt on the right).
+    let mut page = setup(792.0, 612.0, [0.0; 4]);
+    page.print = Some(PrintRecord {
+        vertical_dpi: 72,
+        horizontal_dpi: 72,
+        page: Frame {
+            top: 0,
+            left: 0,
+            bottom: 576,
+            right: 734,
+        },
+        paper: Frame {
+            top: -18,
+            left: -18,
+            bottom: 594,
+            right: 774,
+        },
+    });
+    let geometry = page_geometry(&doc_with_page(Some(page.clone())));
+    let c = geometry.content;
+    assert_eq!((c.x, c.y, c.right(), c.bottom()), (18.0, 18.0, 752.0, 594.0));
+    // A print record for another paper size says nothing about this page.
+    page.width_pt = 1224.0;
+    let geometry = page_geometry(&doc_with_page(Some(page)));
+    assert_eq!(geometry.content.x, 0.0);
 }
 
 #[test]
