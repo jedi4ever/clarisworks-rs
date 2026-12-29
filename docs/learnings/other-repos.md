@@ -117,6 +117,11 @@ synthetic file) is what our `tests/support` already does.
 - A 65 KB file of nested frames makes `parse` copy 31 MB of text in 949 frames; `parse_with`
   stops at the 16 MiB text cap.
 - `rust-version = "1.80"` did not build (`oxideav-pict` needs 1.95, `encoding_rs` 1.88).
+- **systemless** (`github.com/benletchford/systemless`, GPL-3.0-or-later, read 2026-12-29 on
+  docs.rs): `src/systems/macintosh/quickdraw/fonts/classic_metrics.rs` publishes
+  `GetFontInfo` ascent/descent/leading measured on Mac OS 9.0 for the built-in families at
+  6–48 points. We use the numbers as facts for line heights (ADR 0023,
+  `clarisworks-pdf/src/fonts/mac_metrics.rs`, own code); nothing was copied. Area: layout.
 
 ## Top 10 improvements, ranked
 

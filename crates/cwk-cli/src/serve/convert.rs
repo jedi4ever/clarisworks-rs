@@ -1,6 +1,7 @@
 //! One conversion step of one document, in process: parse under [`Limits`], then render.
 
 use super::document_html::document_html;
+pub use super::tab_facts::{content_type, empty_tabs};
 use crate::args::ImageFormat;
 use crate::bitmap_export::render_bitmaps;
 use crate::commands::{info, json};
@@ -8,6 +9,7 @@ use crate::image_export::{file_stem, render_pictures};
 use crate::table_export::all_tables;
 use clarisworks::{parse_with, Document, EncodingChoice, Limits};
 use clarisworks_pdf::markdown_writer::render_markdown;
+use clarisworks_pdf::HtmlImages;
 use std::path::Path;
 
 /// What a tab (or a download) needs computed. Encodings are names from [`super::args::ENCODINGS`].
@@ -19,8 +21,12 @@ pub enum Step {
     Pictures,
     Pdf(&'static str),
     Json,
+    /// The document HTML with pictures shrunk for the screen.
     Document(&'static str),
+    /// `cwk md` with picture placeholders (the markdown tab and its `/md` download).
     Markdown(&'static str),
+    /// The document HTML with full-resolution pictures (the download).
+    DocumentFull(&'static str),
     /// The tabs with nothing to show, space-separated (see [`empty_tabs`]).
     EmptyTabs,
 }
@@ -111,28 +117,20 @@ fn run_step(doc: &Document, base_name: &str, step: Step) -> Result<StepOutput, S
         Step::Info => text(info(doc)),
         Step::Json => text(json(doc)?),
         Step::Text(encoding) => text(doc.plain_text(resolve(doc, encoding))),
-        Step::Document(encoding) => text(document_html(doc, resolve(doc, encoding))?),
+        Step::Document(encoding) => text(document_html(
+            doc,
+            resolve(doc, encoding),
+            HtmlImages::FitToFrame,
+        )?),
+        Step::DocumentFull(encoding) => {
+            text(document_html(doc, resolve(doc, encoding), HtmlImages::Original)?)
+        }
         Step::Tables(encoding) => tables(doc, base_name, encoding),
         Step::Pictures => pictures(doc, base_name)?,
         Step::Pdf(encoding) => pdf(doc, encoding)?,
         Step::Markdown(encoding) => text(render_markdown(doc, resolve(doc, encoding))),
         Step::EmptyTabs => text(empty_tabs(doc)),
     })
-}
-
-/// `tables` and/or `pictures` when the document has none, counted from the model (nothing is
-/// rendered): the same lists the tables and pictures tabs turn into files.
-#[must_use]
-pub fn empty_tabs(doc: &Document) -> String {
-    let tables = doc.spreadsheets.len() + doc.databases.len();
-    let pictures = doc.pictures.len() + doc.bitmaps.len() + doc.postscript.len();
-    let names = [(tables, "tables"), (pictures, "pictures")];
-    let empty: Vec<&str> = names
-        .iter()
-        .filter(|(n, _)| *n == 0)
-        .map(|(_, name)| *name)
-        .collect();
-    empty.join(" ")
 }
 
 fn tables(doc: &Document, stem: &str, encoding: &str) -> StepOutput {
@@ -167,17 +165,6 @@ fn pictures(doc: &Document, stem: &str) -> Result<StepOutput, String> {
         assets,
         ..StepOutput::default()
     })
-}
-
-/// Content type of a picture file by its extension.
-#[must_use]
-pub fn content_type(name: &str) -> &'static str {
-    match name.rsplit_once('.').map(|(_, ext)| ext) {
-        Some("png") => "image/png",
-        Some("eps") => "application/postscript",
-        Some("csv") => "text/csv; charset=utf-8",
-        _ => "application/octet-stream",
-    }
 }
 
 fn pdf(doc: &Document, encoding: &str) -> Result<StepOutput, String> {

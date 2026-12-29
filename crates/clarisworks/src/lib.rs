@@ -59,10 +59,11 @@ pub use style::{
     font_encoding, mac_font_name, palette_color, Alignment, FontEncoding, FontName, LineSpacing, Margins,
     PageSetup, ParagraphRun, PrintRecord, Rgb, Ruler, StyleDef, StyleName, StyleSheet, TabAlignment, TabStop,
 };
+pub use style::{Gradient, GradientShape, GraphStyle};
 pub use table::{
     column_name, function_name, BinaryOp, Cell, CellRef, CellValue, Database, DatabaseField, Expr, FieldKind,
     Spreadsheet, UnaryOp,
 };
 pub use text_frame::TextFrame;
-pub use text_section::TextSection;
+pub use text_section::{TextSection, MAX_SECTION_COLUMNS};
 pub use token::{Token, TokenKind};

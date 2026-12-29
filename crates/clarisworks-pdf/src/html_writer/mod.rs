@@ -2,7 +2,8 @@
 //! of the layout model, next to the PDF writer, so both show the same layout.
 //!
 //! Each page is a fixed-size white box (CSS points). Text segments are absolutely placed
-//! `<span>`s (real text: selectable, searchable, copyable), images are PNG `data:` URIs,
+//! `<span>`s (real text: selectable, searchable, copyable), images are `data:` URIs (full
+//! resolution by default; [`HtmlImages::FitToFrame`] shrinks them for screen display),
 //! shapes and table grids are inline SVG. No script, no external fetch: one inline
 //! `<style>` and a `Content-Security-Policy` meta tag that allows nothing else, so the file
 //! works offline and stays inert even if a document's text tries to inject markup (all
@@ -10,11 +11,14 @@
 
 mod escape;
 pub(crate) mod image;
+mod image_scale;
 mod svg;
+mod svg_gradient;
 mod text;
 
 use crate::model::{PageSize, RenderItem, RenderPage};
 use escape::{escape, num};
+pub use image::HtmlImages;
 use std::fmt::Write;
 
 /// The policy in the page's `<meta http-equiv>`; servers should send the same header.
@@ -42,9 +46,16 @@ pub fn write_html(pages: &[RenderPage]) -> String {
     write_html_titled(pages, "ClarisWorks document")
 }
 
-/// Writes `pages` as an HTML document with `title` (escaped) in its `<title>`.
+/// Writes `pages` as an HTML document with `title` (escaped) in its `<title>`, pictures at
+/// full resolution.
 #[must_use]
 pub fn write_html_titled(pages: &[RenderPage], title: &str) -> String {
+    write_html_with(pages, title, HtmlImages::Original)
+}
+
+/// Writes `pages` as an HTML document with `title`, pictures encoded as `images` says.
+#[must_use]
+pub fn write_html_with(pages: &[RenderPage], title: &str, images: HtmlImages) -> String {
     let mut out = format!(
         "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\">\
 <meta http-equiv=\"Content-Security-Policy\" content=\"{HTML_CONTENT_SECURITY_POLICY}\">\
@@ -53,14 +64,14 @@ pub fn write_html_titled(pages: &[RenderPage], title: &str) -> String {
         escape(title)
     );
     for (index, page) in pages.iter().enumerate() {
-        write_page(&mut out, page, index + 1);
+        write_page(&mut out, page, index + 1, images);
     }
     out.push_str("</body></html>\n");
     out
 }
 
 /// One page: a `<section class="page">` with its items in painting order.
-fn write_page(out: &mut String, page: &RenderPage, number: usize) {
+fn write_page(out: &mut String, page: &RenderPage, number: usize, images: HtmlImages) {
     let _ = write!(
         out,
         "<section class=\"page\" aria-label=\"Page {number}\" style=\"width:{}pt;height:{}pt\">",
@@ -81,7 +92,7 @@ fn write_page(out: &mut String, page: &RenderPage, number: usize) {
             }
             RenderItem::Image(image) => {
                 vectors.close(out);
-                if let Some(uri) = image::data_uri(&image.image) {
+                if let Some(uri) = image::data_uri(&image.image, image.rect, images) {
                     let r = image.rect;
                     let _ = write!(
                         out,

@@ -13,6 +13,7 @@ fn square(size: f32) -> RenderItem {
         fill: None,
         stroke: None,
         stroke_width: 1.0,
+        gradient: None,
     })
 }
 
@@ -48,12 +49,13 @@ fn lifts_objects_onto_the_baseline() {
         width: 20.0,
         height: 20.0,
         items: vec![square(20.0)],
+        text_boxes: Vec::new(),
     });
     let mut pages = vec![page_with(vec![
         segment(10.0, "ab", None),
         segment(30.0, "\u{fffc}", Some(object)),
     ])];
-    lift_inline_objects(&mut pages);
+    lift_inline_objects(&mut pages, &crate::layout::fake::HalfEm);
     let items = &pages[0].items;
     assert_eq!(items.len(), 2);
     let RenderItem::TextBlock(block) = &items[0] else {
@@ -79,6 +81,7 @@ fn translates_lines_and_polylines() {
         fill: None,
         stroke: None,
         stroke_width: 1.0,
+        gradient: None,
     });
     let RenderItem::Shape(moved) = translated(&line, 10.0, 20.0) else {
         panic!("shape")

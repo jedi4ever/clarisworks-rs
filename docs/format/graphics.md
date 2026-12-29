@@ -59,6 +59,42 @@ also used for character colours; generation 1 has its own 81 colours there, see
 `styles.md`). Patterns are the 64 standard 8×8 patterns (`graphics/pattern.rs`); we keep
 their coverage (set pixels / 64) to blend the colour on white (`Rgb::on_white`).
 
+### Gradients
+
+An object whose zone-type byte has bit 0x10 fills with a gradient; its fill-pattern byte is
+the gradient id (libmwaw `ClarisWksGraph::readGroupDef`, `updateGradient`; public corpus:
+12 files, ids 0–33). Ids 0–31 are built-in gradients that files never store
+(`style/gradient_defaults.rs`, from libmwaw's default list: shape, colour count, angle,
+focus, centre box, colours; unset colours are black, the second white). Ids 32 and up are
+the document's own, in a record list of the `STYL` zone recognised by its shape (40-byte
+records, 64-byte header holding the ids 0–31; libmwaw `readGradientList`, `readGenStyle`):
+
+| Offset | Size | Field |
+|---|---|---|
+| 0 | 24 | four colours, each three 16-bit channels |
+| 24 | 1 | colour count, 2–4 |
+| 25 | 1 | shape: 0 linear, 1 radial, 2 rectangular |
+| 26 | 2 | angle in degrees (linear) |
+| 28 | 4 | focus, 16.16 fixed point |
+| 32 | 8 | centre box in percent: top, left, bottom, right |
+
+Direction and colour order were set against the application's own previews on the private
+set (0977: linear, angle 90, black at the bottom, the last colour at the top; 0064 and
+1002: rectangular, centre box at the top-right corner with the last colour there): a linear
+gradient runs from the first colour at the edge the angle points away from (angle counted
+counter-clockwise from left-to-right) to the last; radial and rectangular ones have the
+last colour in the centre box and the first at the far edge. The renderer spreads linear
+colours over the `focus` share of the axis (a focus near 0 mirrors them around the middle,
+libmwaw's "axial"; not seen in the private set) and draws rectangular gradients as radial
+ones (PDF and SVG have no rectangular shading). `Document::gradient(id)` resolves an id.
+
+### Arrow heads
+
+Zone-type bits 0x40 and 0x80 put an arrow head at a line's start and end
+(`GraphicStyle::arrows`; libmwaw `readGroupDef` uses a generic plain arrow). The file
+stores no head size: the renderer draws a filled triangle 5 + 3 × pen width points long
+and about half as wide, in the line colour (private set: 11 to 60 arrows per chart).
+
 ## Data after the zone
 
 In object order, after a group header struct and its 16-bit int lists: one block per
@@ -74,9 +110,15 @@ block after every object. Source: libmwaw `readGroupData`, `readPolygonData`; co
 Text zones carry tokens (decoded once, as `TextFrame.tokens`; layout and field names in
 `text-tokens.md`) and, after the text chunks (after the field names when there are field
 tokens), a section struct (records of 0x4e bytes from gen 4: first page at +4, column
-count at +12, title page at +56, continuous header/footer at +58 bit 0x100, four header and
-footer zone ids at +62), read into `TextFrame.sections`. Source: libmwaw `readTokens`,
-`readTextSection`.
+count at +12, column widths in points at +14 (u16 each), the space before each column at
++32 (i16 each, 0 for the first), start at +52 (bits 0–1 non-zero: on a new page, else on a
+new line), title page at +56, continuous header/footer at +58 bit 0x100, four header and
+footer zone ids at +62), read into `TextFrame.sections`. A section's position is the
+character after its section break (0x0c). Source: libmwaw `readTokens`, `readTextSection`
+(it reads up to 10 widths; more than 9 would reach the gaps at +32, so
+`TextSection::column_layout` takes 1–9 columns of non-zero width). Corpus: `Newsletter 2`
+sections hold 228 + 12 + 228 = 468 points, the page width less its margins; `Telecom Quick
+Reference` 343 + 10 + 344 in a 698-point landscape content area.
 
 ## Coordinates and pages
 

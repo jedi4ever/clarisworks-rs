@@ -64,5 +64,6 @@ pub fn cell_paragraph(cell: &GridCell) -> Paragraph {
         page_break_before: false,
         column_break_before: false,
         empty_style: style,
+        section: None,
     }
 }

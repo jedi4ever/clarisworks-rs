@@ -1,0 +1,85 @@
+//! One broken line's segments, height and alignment.
+
+use super::line_break::BrokenLine;
+use super::run_measure::{run_advance, run_metrics};
+use super::tabs::tab_x;
+use super::{LineMetrics, TextMeasure};
+use crate::model::TextSegment;
+use crate::style::{Alignment, Paragraph, TextStyle};
+
+/// Groups the line's characters into segments (a new one per style change and after a tab).
+pub fn build_line(
+    paragraph: &Paragraph,
+    chars: &[(char, usize)],
+    indent: f32,
+    measure: &dyn TextMeasure,
+) -> BrokenLine {
+    let mut segments: Vec<TextSegment> = Vec::new();
+    let mut x = indent;
+    let mut content_right = indent;
+    let mut open_run = None;
+    let mut metrics: Vec<LineMetrics> = Vec::new();
+    for (i, &(c, run)) in chars.iter().enumerate() {
+        if c == '\t' {
+            x = tab_x(paragraph, &chars[i + 1..], x, measure);
+            open_run = None;
+            continue;
+        }
+        let style = &paragraph.runs[run].style;
+        if open_run != Some(run) {
+            segments.push(TextSegment {
+                x,
+                width: 0.0,
+                text: String::new(),
+                style: *style,
+                inline: paragraph.runs[run].inline.clone(),
+            });
+            metrics.push(run_metrics(paragraph, run, measure));
+            open_run = Some(run);
+        }
+        let advance = run_advance(paragraph, run, c, measure);
+        let segment = segments.last_mut().expect("a segment was just opened");
+        segment.text.push(c);
+        segment.width += advance;
+        x += advance;
+        if c != ' ' {
+            content_right = x;
+        }
+    }
+    if metrics.is_empty() {
+        metrics.push(measure.metrics(&empty_style(paragraph)));
+    }
+    let ascent = metrics.iter().map(|m| m.ascent).fold(0.0, f32::max);
+    let below = metrics.iter().map(|m| m.descent + m.leading).fold(0.0, f32::max);
+    let spacing = paragraph.format.line_spacing.max(0.1);
+    let below = match paragraph.format.line_height {
+        Some(height) if height > 0.0 => height - ascent,
+        _ => (ascent + below).mul_add(spacing, -ascent),
+    };
+    BrokenLine {
+        segments,
+        content_width: content_right - indent,
+        ascent,
+        below,
+    }
+}
+
+/// An empty paragraph (or one holding only tabs) takes its height from its own style.
+fn empty_style(paragraph: &Paragraph) -> TextStyle {
+    paragraph
+        .runs
+        .first()
+        .map_or(paragraph.empty_style, |run| run.style)
+}
+
+pub fn align(line: &mut BrokenLine, alignment: Alignment, available: f32) {
+    let slack = (available - line.content_width).max(0.0);
+    let shift = match alignment {
+        Alignment::Left | Alignment::Justify => 0.0,
+        Alignment::Center => slack / 2.0,
+        Alignment::Right => slack,
+    };
+    for segment in &mut line.segments {
+        segment.x += shift;
+    }
+}

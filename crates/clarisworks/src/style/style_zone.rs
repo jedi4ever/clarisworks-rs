@@ -24,6 +24,11 @@ impl<'a> StyleZone<'a> {
     pub fn list(&self, tag: [u8; 4]) -> Option<&RecordList<'a>> {
         self.lists.iter().find(|list| list.tag() == Some(tag))
     }
+
+    /// The first list of a given shape (lists without a tag, like gradients).
+    pub fn find(&self, shape: impl Fn(&RecordList<'a>) -> bool) -> Option<&RecordList<'a>> {
+        self.lists.iter().find(|list| shape(list))
+    }
 }
 
 /// Lists this short (size word included) have no room for a tag.

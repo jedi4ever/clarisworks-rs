@@ -39,6 +39,7 @@ const ZONE_MIN_SIZE: usize = 30;
 
 /// A spreadsheet or database `DSET` zone.
 struct TableZone {
+    start: usize,
     end: usize,
     kind: u8,
     zone_id: u16,
@@ -66,12 +67,9 @@ pub fn find_tables(reader: &ByteReader, generation_byte: u8) -> (Vec<Spreadsheet
         }
         let zone = &zones[index];
         if zone.kind == KIND_SPREADSHEET {
-            spreadsheets.push(Spreadsheet::from_cell_table(
-                reader,
-                &table,
-                zone.zone_id,
-                generation_byte,
-            ));
+            let mut sheet = Spreadsheet::from_cell_table(reader, &table, zone.zone_id, generation_byte);
+            sheet.column_widths = column_widths(reader, zone, generation_byte);
+            spreadsheets.push(sheet);
         } else if let Some(db) =
             Database::from_cell_table(reader, &table, zone.end, zone.zone_id, generation_byte)
         {
@@ -79,6 +77,21 @@ pub fn find_tables(reader: &ByteReader, generation_byte: u8) -> (Vec<Spreadsheet
         }
     }
     (spreadsheets, databases)
+}
+
+/// Columns a spreadsheet zone sizes.
+const COLUMNS: usize = 256;
+
+/// The spreadsheet zone's column widths: one byte per column (units of 2 points) at +72
+/// from the `DSET` tag in generations 1 and 6, +76 in 2–5; empty when the zone is shorter.
+/// Source: libmwaw `ClarisWksSpreadsheet::readSpreadsheetZone`; corpus: one width
+/// dominates every public spreadsheet at that offset.
+fn column_widths(reader: &ByteReader, zone: &TableZone, generation_byte: u8) -> Vec<u8> {
+    let at = zone.start + if matches!(generation_byte, 2..=5) { 76 } else { 72 };
+    if at + COLUMNS > zone.end {
+        return Vec::new();
+    }
+    reader.slice(at, COLUMNS).map(<[u8]>::to_vec).unwrap_or_default()
 }
 
 fn table_zone(reader: &ByteReader, tag: usize) -> Option<TableZone> {
@@ -93,6 +106,7 @@ fn table_zone(reader: &ByteReader, tag: usize) -> Option<TableZone> {
     let end = tag.checked_add(8)?.checked_add(size)?;
     reader.slice(tag, end - tag)?;
     Some(TableZone {
+        start: tag,
         end,
         kind,
         zone_id: reader.u16_at(tag + ZONE_ID_AT)?,

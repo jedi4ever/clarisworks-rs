@@ -1,14 +1,40 @@
-//! Raster images as `data:image/png;base64,...` URIs, so the page needs no other file.
+//! Raster images as `data:` URIs, so the page needs no other file. [`HtmlImages::Original`]
+//! (the default: `cwk html`, WASM, downloads) keeps every stored pixel and JPEG bytes as they
+//! are; [`HtmlImages::FitToFrame`] (the viewer's screen rendering) shrinks pictures to the
+//! size they are shown at (`image_scale`).
 
-use crate::model::RgbaImage;
+use super::image_scale::fit_to_frame;
+use crate::model::{Rect, RgbaImage};
 
-/// The image as a data URI: its JPEG bytes when it has them, else PNG.
+/// How pictures are encoded into the HTML.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum HtmlImages {
+    /// Full resolution: stored JPEG bytes as they are, else PNG of every decoded pixel.
+    #[default]
+    Original,
+    /// For display only: at most two pixels per frame point (much smaller pages).
+    FitToFrame,
+}
+
+/// The image shown in `frame` as a data URI. With [`HtmlImages::FitToFrame`]: its JPEG bytes
+/// when it has them (unless the picture shrunk to its frame is smaller even as raw RGB, the
+/// most a PNG of it takes), else PNG of the picture shrunk to its frame.
 #[must_use]
-pub fn data_uri(image: &RgbaImage) -> Option<String> {
-    match &image.jpeg {
-        Some(jpeg) => Some(format!("data:image/jpeg;base64,{}", base64(jpeg))),
-        None => png_data_uri(image),
+pub fn data_uri(image: &RgbaImage, frame: Rect, images: HtmlImages) -> Option<String> {
+    let smaller = match images {
+        HtmlImages::Original => None,
+        HtmlImages::FitToFrame => fit_to_frame(image, frame),
+    };
+    match (&image.jpeg, smaller) {
+        (Some(jpeg), Some(smaller)) if raw_rgb_size(&smaller) < jpeg.len() => png_data_uri(&smaller),
+        (Some(jpeg), _) => Some(format!("data:image/jpeg;base64,{}", base64(jpeg))),
+        (None, Some(smaller)) => png_data_uri(&smaller),
+        (None, None) => png_data_uri(image),
     }
+}
+
+fn raw_rgb_size(image: &RgbaImage) -> usize {
+    usize::try_from(u64::from(image.width) * u64::from(image.height) * 3).unwrap_or(usize::MAX)
 }
 
 /// The image as a PNG data URI; `None` when the pixel buffer does not match its size.
@@ -18,18 +44,34 @@ pub fn png_data_uri(image: &RgbaImage) -> Option<String> {
     Some(format!("data:image/png;base64,{}", base64(&png)))
 }
 
-/// Encodes RGBA pixels as an 8-bit RGBA PNG (`png` crate, already used by the CLI).
+/// Encodes the pixels as an 8-bit PNG (`png` crate, already used by the CLI): RGB when
+/// every pixel is opaque, else RGBA.
 fn encode_png(image: &RgbaImage) -> Option<Vec<u8>> {
     let expected = u64::from(image.width) * u64::from(image.height) * 4;
     if image.width == 0 || image.height == 0 || image.pixels.len() as u64 != expected {
         return None;
     }
+    let opaque = image.pixels.as_chunks::<4>().0.iter().all(|p| p[3] == 255);
     let mut out = Vec::new();
     let mut encoder = png::Encoder::new(&mut out, image.width, image.height);
-    encoder.set_color(png::ColorType::Rgba);
     encoder.set_depth(png::BitDepth::Eight);
-    let mut writer = encoder.write_header().ok()?;
-    writer.write_image_data(&image.pixels).ok()?;
+    let mut writer;
+    if opaque {
+        encoder.set_color(png::ColorType::Rgb);
+        writer = encoder.write_header().ok()?;
+        let rgb: Vec<u8> = image
+            .pixels
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .flat_map(|p| [p[0], p[1], p[2]])
+            .collect();
+        writer.write_image_data(&rgb).ok()?;
+    } else {
+        encoder.set_color(png::ColorType::Rgba);
+        writer = encoder.write_header().ok()?;
+        writer.write_image_data(&image.pixels).ok()?;
+    }
     writer.finish().ok()?;
     Some(out)
 }
@@ -55,53 +97,5 @@ pub fn base64(data: &[u8]) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn encodes_base64_like_rfc_4648() {
-        for (input, expected) in [
-            (&b""[..], ""),
-            (b"f", "Zg=="),
-            (b"fo", "Zm8="),
-            (b"foo", "Zm9v"),
-            (b"foob", "Zm9vYg=="),
-            (b"fooba", "Zm9vYmE="),
-            (b"foobar", "Zm9vYmFy"),
-            (&[0xff, 0xfe, 0xfd], "//79"),
-        ] {
-            assert_eq!(base64(input), expected);
-        }
-    }
-
-    #[test]
-    fn writes_a_png_data_uri() {
-        let image = RgbaImage {
-            width: 2,
-            height: 1,
-            pixels: vec![255, 0, 0, 255, 0, 0, 255, 128],
-            jpeg: None,
-        };
-        let uri = png_data_uri(&image).unwrap();
-        // "\x89PNG\r\n\x1a\n" in base64.
-        assert!(uri.starts_with("data:image/png;base64,iVBORw0KGgo"), "{uri}");
-    }
-
-    #[test]
-    fn refuses_mismatched_pixel_buffers() {
-        let image = RgbaImage {
-            width: 3,
-            height: 3,
-            pixels: vec![0; 8],
-            jpeg: None,
-        };
-        assert_eq!(png_data_uri(&image), None);
-        let empty = RgbaImage {
-            width: 0,
-            height: 5,
-            pixels: vec![],
-            jpeg: None,
-        };
-        assert_eq!(png_data_uri(&empty), None);
-    }
-}
+#[path = "image_test.rs"]
+mod tests;

@@ -4,12 +4,14 @@
 //! picture; the saved preview is never shown) and written once: at its inline token when a
 //! text shows it, otherwise after the text in file order. How it is written depends on
 //! [`MediaMode`]: a link to the file `cwk images` writes, a `data:` URI, or a placeholder
-//! `\[picture N\]` when there is no file.
+//! `\[picture N\]` when there is no file. Pictures are never shrunk (only the viewer's
+//! on-screen rendering does that): files and `data:` URIs hold the stored JPEG bytes or a
+//! PNG of every decoded pixel ([`HtmlImages::Original`]).
 
 use super::escape::escape_text;
 use crate::build::decode_picture;
-use crate::html_writer::image::{data_uri, png_data_uri};
-use crate::model::RgbaImage;
+use crate::html_writer::image::{data_uri, png_data_uri, HtmlImages};
+use crate::model::{Rect, RgbaImage};
 use clarisworks::{Document, ObjectKind, PictureKind};
 use std::collections::HashSet;
 
@@ -99,7 +101,10 @@ impl<'a> Media<'a> {
             MediaMode::Placeholders => placeholder(&label),
             MediaMode::Links(links) => link_or_placeholder(&label, links.pictures.get(index), true),
             MediaMode::Embed => {
-                if let Some(uri) = decode_picture(picture).as_ref().and_then(data_uri) {
+                if let Some(uri) = decode_picture(picture)
+                    .as_ref()
+                    .and_then(|image| data_uri(image, Rect::default(), HtmlImages::Original))
+                {
                     image(&label, &uri)
                 } else {
                     self.warnings

@@ -33,7 +33,15 @@ pub fn tab_body(view: &FileView, output: &StepOutput) -> String {
 
 fn document_tab(view: &FileView) -> String {
     let source = href("/html", &[("p", &view.path), ("enc", view.encoding)]);
-    format!("<iframe class=\"document\" sandbox src=\"{source}\" title=\"document\"></iframe>")
+    let download = href(
+        "/html",
+        &[("p", &view.path), ("enc", view.encoding), ("download", "1")],
+    );
+    format!(
+        "<p class=\"doc-links\">pictures shown at screen size \u{b7} \
+<a href=\"{download}\">download HTML</a> (full resolution)</p>\
+<iframe class=\"document\" sandbox src=\"{source}\" title=\"document\"></iframe>"
+    )
 }
 
 fn text_tab(view: &FileView, output: &StepOutput) -> String {

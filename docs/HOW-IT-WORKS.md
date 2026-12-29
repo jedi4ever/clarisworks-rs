@@ -159,8 +159,15 @@ Tagged releases are also built and tested natively on macOS by
 - PDF pages use the stored page setup, fonts, colours and rulers; frames, shapes and pictures
   are placed by `Document::layout()` (hooks 7–9). Inline graphics (graphic tokens) sit in
   their text line at the token's position, sized by their zone's object bounds
-  (`build/inline_objects.rs`); a body shown in linked frames flows line by line, so a
-  paragraph taller than its frame continues in the next. Table cells show unformatted
+  (`build/inline_objects.rs`, text boxes inside them included); gradient fills are real PDF
+  shadings and SVG gradients, lines get their arrow heads, spreadsheet cells their fills and
+  stored column widths. `cwk html`, WASM and downloads keep full-resolution pictures; only the
+  viewer's on-screen document tab shrinks them to 2 pixels per frame point (`HtmlImages`), and
+  each picture is decoded once per layout. A body shown in linked frames flows line by line, so a
+  paragraph taller than its frame continues in the next. Lines advance by QuickDraw's
+  whole-point font metrics (classic Mac families: measured Mac OS 9 values; other fonts:
+  Liberation's rounded), single-flow bodies fill their section columns, and text wraps around
+  page objects by their bounding boxes (ADR 0023). Table cells show unformatted
   numbers (no cell formats). CJK text is drawn as boxes (no CJK font bundled).
 - `cwk html` shows the same pages; it uses the browser's fonts (Liberation or the
   metric-compatible Times New Roman / Arial / Courier New), so widths can differ slightly

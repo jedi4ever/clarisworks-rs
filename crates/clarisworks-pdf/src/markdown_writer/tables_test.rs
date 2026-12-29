@@ -4,7 +4,7 @@ fn cell(text: &str, numeric: bool) -> GridCell {
     GridCell {
         text: text.into(),
         numeric,
-        bold: false,
+        ..GridCell::default()
     }
 }
 
@@ -15,6 +15,7 @@ fn grid(rows: &[&[(&str, bool)]], header_rows: usize) -> Grid {
             .map(|row| row.iter().map(|(t, n)| cell(t, *n)).collect())
             .collect(),
         header_rows,
+        ..Grid::default()
     }
 }
 
@@ -73,7 +74,11 @@ fn caps_long_and_wide_tables_with_a_note() {
         .collect();
     let mut rows = vec![wide];
     rows.extend((0..MAX_TABLE_ROWS + 4).map(|_| vec![cell("x", false)]));
-    let table = pipe_table(&Grid { rows, header_rows: 0 }).unwrap();
+    let table = pipe_table(&Grid {
+        rows,
+        ..Grid::default()
+    })
+    .unwrap();
     assert_eq!(table.markdown.lines().count(), MAX_TABLE_ROWS + 2);
     assert_eq!(
         table.truncated.as_deref(),

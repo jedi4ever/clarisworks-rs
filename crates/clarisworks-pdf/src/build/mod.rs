@@ -4,28 +4,34 @@
 //! (paragraphs, media, then notes); placed frames, tables and bitmaps from the hooks; header
 //! and footer on every page.
 
+mod arrows;
 mod bitmaps;
+mod frame_items;
 mod frames;
+mod gradient_fill;
 pub mod hooks;
 mod inline_objects;
 mod linked_frames;
 mod page_setup;
+mod picture_cache;
 mod pictures;
 mod reading_order;
 mod ruler_format;
+mod run_font;
+mod sections;
 mod shapes;
 mod table_cells;
-mod table_grid;
+pub mod table_grid;
 mod table_layout;
 mod text_runs;
 mod tokens;
+mod wrap_objects;
 
 pub use hooks::{PageGeometry, PageNumbers};
 pub use page_setup::geometry_from_setup;
 pub use pictures::{decode_pict, decode_picture, fitted_size, image_or_placeholder, picture_item};
 pub use reading_order::{reading_order, FlowBlock, FlowDoc, MediaBlock};
 pub use ruler_format::{format_from_ruler, ruler_at};
-pub use table_grid::{main_table_grid, Grid, GridCell};
 pub use text_runs::{frame_paragraphs, frame_paragraphs_on_page, run_style};
 
 use crate::layout::{flow_paragraphs, lay_out_block, PageCursor, TextMeasure};
@@ -42,15 +48,21 @@ pub struct PlacedItem {
     pub item: RenderItem,
 }
 
-/// Lays the document out on pages, measuring text with `measure`.
+/// Lays the document out on pages, measuring text with `measure`; each picture is
+/// decoded once however often it is placed.
 #[must_use]
 pub fn build_pages_with(doc: &Document, encoding: Encoding, measure: &dyn TextMeasure) -> Vec<RenderPage> {
+    picture_cache::with_picture_cache(|| lay_out_pages(doc, encoding, measure))
+}
+
+fn lay_out_pages(doc: &Document, encoding: Encoding, measure: &dyn TextMeasure) -> Vec<RenderPage> {
     let geometry = hooks::page_geometry(doc);
     // A spreadsheet or database document's table comes first; text that flows (frames no
     // layout places yet) continues after it.
     let tables = hooks::table_items(doc, encoding, &geometry, measure);
     let table_pages = tables.iter().map(|p| p.page + 1).max().unwrap_or(0);
     let mut cursor = PageCursor::new(geometry.content);
+    cursor.set_obstacles(wrap_objects::body_obstacles(doc));
     // Placed frames and shapes go first: page-anchored graphics sit behind the body text.
     let mut placed = hooks::placed_items(doc, encoding, &geometry, measure);
     let mut flowed = flow_blocks(reading_order(doc, encoding).blocks, measure, &mut cursor);
@@ -108,7 +120,7 @@ pub fn build_pages_with(doc: &Document, encoding: Encoding, measure: &dyn TextMe
                 .push(RenderItem::TextBlock(lay_out_block(rect, &paragraphs, measure)));
         }
     }
-    crate::inline_object::lift_inline_objects(&mut pages);
+    crate::inline_object::lift_inline_objects(&mut pages, measure);
     pages
 }
 

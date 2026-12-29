@@ -8,7 +8,7 @@
 //! [`MAX_TABLE_COLUMNS`] columns; a note under the table says what was left out.
 
 use super::escape::escape_cell;
-use crate::build::{main_table_grid, Grid, GridCell};
+use crate::build::table_grid::{main_table_grid, Grid, GridCell};
 use clarisworks::{column_name, Document, DocumentKind, Encoding, Spreadsheet};
 
 /// Most body rows written per table.
@@ -54,7 +54,10 @@ fn sheet_grid(sheet: &Spreadsheet, encoding: Encoding) -> Grid {
                 .collect()
         })
         .collect();
-    Grid { rows, header_rows: 0 }
+    Grid {
+        rows,
+        ..Grid::default()
+    }
 }
 
 /// The grid as a pipe table; `None` when it has no visible cell.

@@ -55,3 +55,12 @@ only draws them. The input documents are untrusted.
 - Copying text gives one line per segment (absolutely placed spans copy as blocks).
 - The model has no original Mac font name, so the font stack cannot start with it; adding
   one to `TextStyle` is a model change for the font-name hook's owner.
+
+## Addendum: picture resolution
+
+Shrinking pictures is a display optimisation, never a conversion choice: `cwk html`, the WASM
+`renderHtml` and the viewer's HTML download keep every stored pixel (JPEG bytes as stored,
+other pictures as full-size PNG). Only the viewer's on-screen document tab asks for
+`HtmlImages::FitToFrame` (at most 2 pixels per frame point), which made a 72 MB photo
+document's page 3 MB instead of 62 MB. The PDF writer and `cwk images` never shrink.
+

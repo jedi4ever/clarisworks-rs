@@ -105,7 +105,14 @@ impl App {
     }
 
     fn html(&self, params: &Params, path: &std::path::Path) -> Response {
-        let output = self.conversions.get(path, Step::Document(self.encoding(params)));
+        let download = params.contains_key("download");
+        let encoding = self.encoding(params);
+        let step = if download {
+            Step::DocumentFull(encoding)
+        } else {
+            Step::Document(encoding)
+        };
+        let output = self.conversions.get(path, step);
         let body = if output.failed {
             let detail = esc(&output.problems.join("\n"));
             page(
@@ -115,7 +122,14 @@ impl App {
         } else {
             output.text.clone()
         };
-        Response::html(body).with_header("Content-Security-Policy", "sandbox")
+        let sandboxed = Response::html(body).with_header("Content-Security-Policy", "sandbox");
+        if !download || output.failed {
+            return sandboxed;
+        }
+        let name = path
+            .file_stem()
+            .map_or("document".into(), |s| s.to_string_lossy());
+        sandboxed.with_header("Content-Disposition", &disposition(&format!("{name}.html"), true))
     }
 
     fn pdf(&self, params: &Params, path: &std::path::Path) -> Response {
@@ -175,6 +189,10 @@ mod tests;
 #[cfg(test)]
 #[path = "routes_nav_test.rs"]
 mod nav_tests;
+
+#[cfg(test)]
+#[path = "routes_html_test.rs"]
+mod html_tests;
 
 #[cfg(test)]
 #[path = "routes_markdown_test.rs"]

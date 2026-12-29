@@ -299,6 +299,54 @@ Approaches tried that did not work, with the evidence. Newest first.
 - **Why:** lone text boxes get a fifth more height (plus 4 points); chains fill whole
   paragraphs and let an oversized first paragraph overflow its frame.
 
+## A header-placement rule for private 0926 from structure alone (2026-12-29)
+
+- **Tried:** finding what sets the one title-page file whose header libmwaw prints at the end
+  apart, from the section list and break positions (`ClarisWksText::updatePageSpanList`,
+  `sendText`, `ClarisWksParser::newPage` read for the facts).
+- **Observed:** 8 of 504 title-page files open with a section break right before the first
+  page break and a section starting at it; 7 match libmwaw. 0926 differs from its closest
+  twin (0605) only in later sections that keep the title-page flag and carry `first_page`
+  values past the page count its breaks give. Reading libmwaw's page-span code predicts the
+  header at the break for both.
+- **Why not kept:** a rule fitting one file is a guess; the next step is the full-debug
+  libmwaw on a synthetic file with 0926's section layout (no private bytes).
+
+## Spreadsheet cell fills without the stored column widths (2026-12-29)
+
+- **Tried:** painting cell fills (`GRPH` styles) into the measured-width grid.
+- **Observed:** private visual score 1131 -> 1130: the fills appeared (0652-0655, 0696) but
+  in columns sized to their text, so the coloured areas did not line up with the previews;
+  one matching file (0657) turned into colour-extra.
+- **Why:** kept together with the stored column widths and 14 pt rows, which bring it to
+  1132 (0653 and 0654 match).
+
+## TrueType line heights other than each metric rounded (2026-12-29)
+
+- **Tried:** for fonts that are not classic Mac families (Arial, Times New Roman, … drawn
+  with Liberation), five line advances besides rounding ascent, descent and line gap each
+  to whole points (ADR 0023): the face's fractional metrics, without the line gap, rounded
+  without the line gap, each truncated without the gap, and the fractional ascent with the
+  sum rounded up.
+- **Observed:** private set, stored page count matched / visual match of 1,364 (all with
+  the classic Mac metrics and section columns): fractional 1,029 / 1,148; no gap 1,139 / -;
+  rounded without gap 1,176 / 1,179; truncated 1,177 / 1,159; sum rounded up 974 / -; each
+  rounded 1,173 / 1,199. By dominant font, truncation fits Arial 8–12 page counts best and
+  rounding without the gap Times New Roman 12, so no single rule fits all page counts.
+- **Why:** each-rounded scores best on the previews and is what QuickDraw's integer
+  `FontInfo` does; the page-count differences between the rounding rules are within 4 files.
+
+## Text boxes in their frame plus 2 points, after the Mac metrics (2026-12-29)
+
+- **Tried:** with lines advancing by the Mac metrics, laying a lone text box out in its
+  frame plus 2 points instead of 1.2 × height + 4.
+- **Observed:** private visual score unchanged (1,199 of 1,364), public 41 of 41, but the
+  public `Annual Report` loses its last line ("Chief Executive Officer"): the text wraps
+  around the skier's bounding box, not its outline, so it takes more lines than in
+  AppleWorks.
+- **Why:** reverted; the generous room only shows lines AppleWorks would also have shown
+  when our line breaks match.
+
 ## Markdown from `FlowDoc` and the PDF paragraphs (2026-12-29)
 
 - **Tried:** writing Markdown from the reading-order layer `FlowDoc` and its `Paragraph`s.
