@@ -8,7 +8,7 @@ use crate::serve::test_root::TestRoot;
 use std::sync::Arc;
 use std::time::Duration;
 
-fn letter(text: &[u8]) -> Vec<u8> {
+pub(super) fn letter(text: &[u8]) -> Vec<u8> {
     let mut chunk = text.to_vec();
     chunk.push(0);
     let mut bytes = document(6, &[text_frame(&TextFrameSpec::main(6, vec![&chunk]))]);
@@ -35,7 +35,7 @@ fn app(root: &TestRoot) -> App {
     }
 }
 
-fn fixture(name: &str) -> (TestRoot, App) {
+pub(super) fn fixture(name: &str) -> (TestRoot, App) {
     let root = TestRoot::new(name);
     root.file("Letters/Hello <you>.cwk", &letter(b"Hello <world> & friends"));
     root.file("Sheets/Budget", &sheet());
@@ -45,7 +45,7 @@ fn fixture(name: &str) -> (TestRoot, App) {
     (root, app)
 }
 
-fn get(app: &App, target: &str) -> (u16, String, Response) {
+pub(super) fn get(app: &App, target: &str) -> (u16, String, Response) {
     let (path, query) = target.split_once('?').unwrap_or((target, ""));
     let request = Request {
         method: Method::Get,
@@ -60,7 +60,7 @@ fn get(app: &App, target: &str) -> (u16, String, Response) {
     )
 }
 
-const LETTER: &str = "p=Letters%2FHello%20%3Cyou%3E.cwk";
+pub(super) const LETTER: &str = "p=Letters%2FHello%20%3Cyou%3E.cwk";
 
 #[test]
 fn index_lists_documents_with_and_without_extension() {
@@ -80,10 +80,10 @@ fn file_page_defaults_to_the_sandboxed_document_tab() {
     let (status, body, _) = get(&app, &format!("/file?{LETTER}"));
     assert_eq!(status, 200);
     assert!(body.contains(
-        "<a class=\"current\" href=\"/file?p=Letters%2FHello%20%3Cyou%3E.cwk&amp;tab=document\">document</a>"
+        "<a class=\"current\" data-tab=\"1\" href=\"/file?p=Letters%2FHello%20%3Cyou%3E.cwk&amp;tab=document\">document</a>"
     ));
     assert!(body.contains("<iframe class=\"document\" sandbox src=\"/html?p="));
-    assert!(body.contains("<h1>Letters/Hello &lt;you&gt;.cwk</h1>"));
+    assert!(body.contains("<span aria-current=\"page\">Hello &lt;you&gt;.cwk</span>"));
     assert!(body.contains("next \u{2192}</a>"), "the next document is linked");
     let (status, html, response) = get(&app, &format!("/html?{LETTER}"));
     assert_eq!(status, 200);

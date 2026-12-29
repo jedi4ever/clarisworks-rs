@@ -54,8 +54,10 @@
 | `convert` | `Step`, `StepOutput`, `convert`: parse with `Limits::default()`, render one tab in memory |
 | `conversions` | cache + running conversions: per-step threads, time budget, panic to failed step |
 | `cache` | `ByteLru`: least-recently-used cache capped by bytes |
-| `routes` | `App::handle`: `/`, `/file`, `/html`, `/pdf`, `/json`, `/asset` |
-| `index_page`, `file_page`, `tabs`, `csv_table`, `html` | HTML: tree and search, tabs, tables, escaping |
+| `routes` | `App::handle`: `/`, `/file`, `/html`, `/pdf`, `/json`, `/asset`, `/assets/app.js` |
+| `index_page`, `file_page`, `tabs`, `csv_table`, `html`, `style` | HTML: tree and search, tabs, tables, escaping, the style sheet |
+| `file_view`, `file_nav` | where a document sits (neighbours, folder, positions); sidebar, breadcrumbs, previous/next bar |
+| `viewer_frame`, `assets` | the viewer page frame (shortcut help, one `<script src>`) and the embedded `app.js` (ADR 0022) |
 | `document_html` | the document tab's HTML (`render_html` once merged) |
 
 ## Principles

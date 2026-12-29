@@ -95,7 +95,10 @@ as SVG; no script, no external files, and a Content-Security-Policy that blocks 
 `cwk serve` serves a folder to a browser: a searchable folder tree (files without an
 extension are recognised by their header), and per document the tabs document, info, text
 (with an encoding selector), tables, pictures, pdf and json. Conversions run in process with
-the untrusted-input limits and are cached in memory. It binds `127.0.0.1` by default and
+the untrusted-input limits and are cached in memory. File pages have a folder sidebar,
+breadcrumbs and previous/next links that keep the tab; keyboard shortcuts (`←`/`→`, `1`–`7`,
+`u`, `/`, `?`) come from one small embedded script and everything also works without
+JavaScript (ADR 0022). It binds `127.0.0.1` by default and
 refuses every interface without `--allow-any-host`; there is no login. Options, routes and the
 security rules: [docs/viewer.md](docs/viewer.md).
 

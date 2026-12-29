@@ -92,7 +92,8 @@ To look at many documents by eye, `cwk serve --root DIR` serves a folder and sho
 `cwk` output of each document in tabs, with the problems of each conversion (parse errors, PDF
 warnings, caught panics) above it (`docs/viewer.md`). Conversions run in process under
 `Limits::default()` and are cached in memory by (path, mtime, size, tab). It replaced the
-earlier Python viewer (removed, ADR 0019).
+earlier Python viewer (removed, ADR 0019). A folder sidebar, previous/next links that keep the
+tab and keyboard shortcuts make it quick to step through a large folder (ADR 0022).
 
 ## Data formats
 

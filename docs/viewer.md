@@ -31,7 +31,7 @@ queries, and so file names, are never logged.
 
 | URL | What |
 |---|---|
-| `/` | search box (`?q=`, every word must occur in the path) and folder tree with file counts and each document's generation and kind |
+| `/` | search box (`?q=`, every word must occur in the path) and folder tree with file counts and each document's generation and kind; `at=PATH` opens the folders down to a file or folder and marks it (`#current`), `tab=NAME` makes the file links open that tab |
 | `/file?p=PATH&tab=document` | the document in a sandboxed `<iframe>` of `/html?p=PATH` (the default tab) |
 | `/file?p=PATH&tab=info` | `cwk info` |
 | `/file?p=PATH&tab=text&enc=auto` | `cwk text` with an encoding selector |
@@ -41,6 +41,8 @@ queries, and so file names, are never logged.
 | `/file?p=PATH&tab=json` | `cwk json` (raw: `/json?p=PATH`) |
 | `/asset?p=PATH&step=STEP&name=NAME` | one picture (`STEP` = `pictures`) or CSV (`tables`) the conversion produced |
 
+| `/assets/app.js` | the one static script of the viewer pages (keyboard shortcuts, filter as you type; ADR 0022) |
+
 File pages have previous/next links in the order of the index, within the current search.
 Documents are files ending in `.cwk`, `.cws` or `.cwd` (any case) and any other file whose
 bytes 4 to 7 are `BOBO` (most Mac files have no extension); hidden files and folders and
@@ -49,6 +51,47 @@ without a document extension).
 
 The document tab shows the rendered document (`clarisworks_pdf::render_html`, the same pages
 as `cwk html` and `cwk pdf`) in a sandboxed frame with a strict Content-Security-Policy.
+
+## Navigation
+
+- **File page**: a sidebar lists the documents of the file's folder (within the search), the
+  current one highlighted; breadcrumbs link each folder to the index opened there; a sticky
+  bar holds the tabs, `↑ index`, previous/next and the positions `n / N in folder · i / M all`
+  (`found` instead of `all` within a search). Previous/next and the sidebar keep the tab and
+  the search (`tab=`, `q=`). Tabs with nothing to show for this document (no spreadsheet or
+  database: tables; no picture, bitmap or EPS: pictures) are dashed and not links; the counts
+  come from the parsed model, nothing is rendered for them.
+- **Back to the index** (`↑ index`, `u`) opens `/?at=PATH#current`: the folders down to the
+  file are open, the file is highlighted and scrolled to, and file links keep the tab.
+- **Index**: folders are collapsible (`<details>`, all open up to 50 documents or during a
+  search) with file counts. The search runs on the server (`?q=`, Enter); with JavaScript the
+  tree is also filtered as you type (folder counts show `n of N files`).
+
+### Keyboard shortcuts
+
+| Keys | Where | What |
+|---|---|---|
+| `←` `k` / `→` `j` | file page | previous / next document, same tab and search |
+| `1` … `7` | file page | document, info, text, tables, pictures, pdf, json (nothing on a dashed tab) |
+| `u` `Esc` `Backspace` | file page | back to the index at this file |
+| `↓` `j` / `↑` `k` | index | move the highlighted selection through the visible files |
+| `Enter` | index | open the selected file |
+| `/` | both | focus the search box (`Esc` leaves it, `↓` goes to the first file) |
+| `?` | both | show or hide the shortcut help (also the `? keys` link, which works without JavaScript) |
+
+Keys do nothing while the focus is in an input, a select or a text area, or with Ctrl, Alt or
+Cmd held. The shortcuts come from `/assets/app.js`, a static file compiled into the binary
+(ADR 0022). It only follows the page's own links (`rel=prev`, `rel=next`, `data-nav=up`,
+`data-tab`) and reads `data-path` for filtering; file names and document text are never in the
+script. Without JavaScript every page works the same through its links; only the shortcuts,
+the filter-as-you-type and the sidebar's scroll to the current file are missing.
+
+**The document frame and the keyboard.** The document tab shows `/html` in an `<iframe
+sandbox>` without scripts, and `/html` is sent with `Content-Security-Policy: sandbox` (an
+opaque origin), so the viewer cannot listen to keys inside it. After a click inside the
+document the frame has the keyboard and the shortcuts pause; a yellow hint says so until you
+click anywhere outside the frame (or press `Tab` until the focus leaves it). Scrolling the
+document with the mouse wheel does not take the focus.
 
 ## Conversions and cache
 
@@ -67,10 +110,12 @@ tab; the server keeps running.
   segments, absolute paths, backslashes and control characters are refused (also when
   percent-encoded), and the real path (symlinks resolved) must stay inside the root; anything
   else is 404. Assets are served only if the conversion of that document produced them.
-- Every name and text is HTML-escaped; pages contain no scripts. Responses carry
-  `Content-Security-Policy` (`default-src 'none'; img-src 'self' data:; style-src
-  'unsafe-inline'; frame-src 'self'; object-src 'self'; ...` on HTML pages, `default-src
-  'none'` on the rest; `/html` adds `sandbox`), `X-Content-Type-Options: nosniff`,
+- Every name and text is HTML-escaped. The index and file pages load one script,
+  `/assets/app.js` (static, ours, no inline code); `/html`, the untrusted document, has no
+  script. Responses carry `Content-Security-Policy`: on the index and file pages `default-src
+  'none'; script-src 'self'; img-src 'self' data:; style-src 'unsafe-inline'; frame-src
+  'self'; object-src 'self'; ...`; on other HTML (`/html`, which adds `sandbox`) the same
+  without `script-src`; `default-src 'none'` on the rest (the script included), `X-Content-Type-Options: nosniff`,
   `Referrer-Policy: no-referrer`, `X-Frame-Options: SAMEORIGIN` and `Cache-Control: no-store`.
 
 ## As a user service (systemd)

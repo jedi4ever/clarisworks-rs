@@ -2,6 +2,15 @@
 
 ## 0.1.0 (unreleased)
 
+- `cwk serve` navigation: a folder sidebar on the file page (current file highlighted), path
+  breadcrumbs, a sticky bar with tabs, previous/next (keeping the tab and search) and the
+  positions "n / N in folder" and in the whole list; tabs with nothing to show (no tables, no
+  pictures) are disabled; "back to the index" opens the file's folder and marks the file.
+  Keyboard shortcuts (`←`/`→`/`j`/`k`, `1`–`7`, `u`/`Esc`/`Backspace`, `/`, `↑`/`↓` + `Enter`
+  on the index, `?` help) and filter-as-you-type come from one static script,
+  `/assets/app.js`, embedded in the binary; only the index and file pages may load it
+  (`script-src 'self'`), `/html` stays script-free and sandboxed (ADR 0022).
+
 - `cwk serve` replaced the Python web viewer in deployment; `tools/viewer/` is removed
   (ADR 0019).
 - macOS builds from Linux: `make macos` cross-compiles a universal (arm64 + x86_64, macOS 11+)
