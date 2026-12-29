@@ -19,3 +19,4 @@
 | 0016 | [PDF rendering: krilla, bundled Liberation fonts (OFL 1.1 exception, 4.2 MB), our own layout model](0016-pdf-rendering.md) | accepted |
 | 0017 | [Resource limits, a Kaitai spec, optional supply-chain gates](0017-resource-limits-spec-and-supply-chain-gates.md) | accepted |
 | 0018 | [HTML as a second writer of the layout model](0018-html-as-a-second-writer.md) | accepted |
+| 0019 | [`cwk serve`: the web viewer in the CLI, on a small hand-written HTTP server; retire `tools/viewer` after deployment](0019-cwk-serve-web-viewer.md) | accepted |

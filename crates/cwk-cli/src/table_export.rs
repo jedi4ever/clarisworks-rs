@@ -2,21 +2,21 @@
 
 use crate::args::Command;
 use crate::image_export::file_stem;
-use clarisworks::{Document, DocumentKind};
+use clarisworks::{Document, DocumentKind, Encoding};
 use std::fmt::Write;
 use std::path::Path;
 
 /// One table's CSV and the file name it gets under `--out`.
-struct TableCsv {
-    file_name: String,
-    csv: String,
+pub struct TableCsv {
+    pub file_name: String,
+    pub csv: String,
 }
 
 /// Prints the document's own table (or the first one found), or with
 /// `--out` writes every table to `<stem>-sheet<zone>.csv` / `<stem>-db<zone>.csv`.
 pub fn tables(doc: &Document, command: &Command) -> Result<String, String> {
     let stem = file_stem(Path::new(&command.path));
-    let all = all_tables(doc, &stem, command);
+    let all = all_tables(doc, &stem, command.encoding.resolve(doc));
     if !command.out_dir_given {
         return main_table(doc, all).ok_or_else(|| "no spreadsheet or database found".into());
     }
@@ -34,8 +34,8 @@ pub fn tables(doc: &Document, command: &Command) -> Result<String, String> {
     Ok(out)
 }
 
-fn all_tables(doc: &Document, stem: &str, command: &Command) -> Vec<TableCsv> {
-    let encoding = command.encoding.resolve(doc);
+/// Every spreadsheet, then every database, as CSV.
+pub fn all_tables(doc: &Document, stem: &str, encoding: Encoding) -> Vec<TableCsv> {
     let sheets = doc.spreadsheets.iter().map(|sheet| TableCsv {
         file_name: format!("{stem}-sheet{}.csv", sheet.zone_id),
         csv: sheet.to_csv(encoding),

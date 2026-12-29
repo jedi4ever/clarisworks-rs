@@ -24,7 +24,8 @@ pub fn run(command: &Command) -> Result<String, String> {
     })
 }
 
-fn info(doc: &Document) -> String {
+/// The `cwk info` report.
+pub fn info(doc: &Document) -> String {
     let mut out = format!(
         "generation: {:?} (byte {})\nkind: {:?}\ntext frames: {}\n",
         doc.header.generation,
@@ -151,7 +152,8 @@ fn images(doc: &Document, command: &Command) -> Result<String, String> {
     Ok(out)
 }
 
-fn json(doc: &Document) -> Result<String, String> {
+/// The `cwk json` output.
+pub fn json(doc: &Document) -> Result<String, String> {
     serde_json::to_string_pretty(doc)
         .map(|s| s + "\n")
         .map_err(|e| e.to_string())

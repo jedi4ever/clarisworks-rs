@@ -2,7 +2,7 @@
 //! PNG, there is no original file format to keep) and embedded EPS (written
 //! byte for byte as `.eps`).
 
-use crate::image_export::WrittenPicture;
+use crate::image_export::{write_all, RenderedImage, WrittenPicture};
 use clarisworks::{Bitmap, PostScript};
 use std::path::Path;
 
@@ -15,29 +15,31 @@ pub fn export_bitmaps(
     out_dir: &Path,
 ) -> Result<Vec<WrittenPicture>, String> {
     std::fs::create_dir_all(out_dir).map_err(|e| format!("{}: {e}", out_dir.display()))?;
-    let mut written = Vec::new();
+    write_all(out_dir, render_bitmaps(bitmaps, postscript, stem)?)
+}
+
+/// The files [`export_bitmaps`] writes, in memory.
+pub fn render_bitmaps(
+    bitmaps: &[Bitmap],
+    postscript: &[PostScript],
+    stem: &str,
+) -> Result<Vec<RenderedImage>, String> {
+    let mut rendered = Vec::new();
     for (number, bitmap) in (1..).zip(bitmaps) {
-        let file_name = format!("{stem}-bitmap-{number}.png");
-        let png = rgba_png(bitmap.width, bitmap.height, &bitmap.to_rgba())?;
-        write(out_dir, &file_name, &png)?;
-        written.push(WrittenPicture {
-            file_name,
+        rendered.push(RenderedImage {
+            file_name: format!("{stem}-bitmap-{number}.png"),
             note: describe_bitmap(bitmap),
+            bytes: rgba_png(bitmap.width, bitmap.height, &bitmap.to_rgba())?,
         });
     }
     for (number, program) in (1..).zip(postscript) {
-        let file_name = format!("{stem}-eps-{number}.eps");
-        write(out_dir, &file_name, &program.data)?;
-        written.push(WrittenPicture {
-            file_name,
+        rendered.push(RenderedImage {
+            file_name: format!("{stem}-eps-{number}.eps"),
             note: describe_postscript(program),
+            bytes: program.data.clone(),
         });
     }
-    Ok(written)
-}
-
-fn write(out_dir: &Path, file_name: &str, bytes: &[u8]) -> Result<(), String> {
-    std::fs::write(out_dir.join(file_name), bytes).map_err(|e| format!("{file_name}: {e}"))
+    Ok(rendered)
 }
 
 pub fn describe_bitmap(bitmap: &Bitmap) -> String {
