@@ -29,11 +29,9 @@ Status: `draft` (evidence written down), `ready` (issue text written, sample fil
 | P1 | `FontName` opcode (`$002C`): data length read as including the length word (expects `5 + nameLength`); files store `3 + nameLength`, always `00 2c 00 0c 00 15 09 Helvetica` | 7 corpus pictures fail with `fontName nameLength 9 exceeds remaining 7 bytes`; patching 12 -> 14 makes all 7 decode | 7 pictures exported as `.pct` instead of PNG | ready: [oxideav-pict-bug.md](oxideav-pict-bug.md) |
 | P2 | `no PICT picture record at offset 0 or 512` | `ClarisWorks Stationery__One-Fold BW/PICT-2` | — | not a bug (the data is EPS, see L3) |
 
-## fmptools (github.com/evanmiller/fmptools, MIT) — found by the FileMaker project
+## fmptools (github.com/evanmiller/fmptools, MIT)
 
-| # | Finding | Evidence | Impact | Status |
-|---|---|---|---|---|
-| F1 | `fmp2json` fails with `Error code: 8` on 4 of 43 sample files | two fp3 `-unshuffled` files, `CAKUNITS-unshuffled.FP5`, `FAQ-Spinner Data` | files not readable | draft (check whether the files are valid first) |
-
-The FileMaker project keeps its own list in its repository; F-rows are copied here only while
-that repository is being set up.
+Tracked in the FileMaker project's own list (`docs/learnings/upstream-issues.md` in
+`filemaker-rs`): one unexplained `fmp2json` failure (`FAQ-Spinner Data`, a valid file) and four
+`HACKING` documentation errors, ready to file. The other three `Error code: 8` files turned out
+to be invalid test copies (not a bug).
