@@ -9,7 +9,9 @@
 
 use super::hooks::{self, PageNumbers};
 use super::inline_objects::inline_graphic;
-use crate::fonts::width_for_font_name;
+use super::run_font::run_font_name;
+use super::sections::section_start;
+use crate::fonts::{width_for_font_name, MacFont};
 use crate::inline_object::OBJECT_CHARACTER;
 use crate::style::{Paragraph, StyledText, TextStyle};
 use clarisworks::{CharRun, Document, Encoding, TextFrame};
@@ -137,6 +139,7 @@ fn paragraph(context: &Context, range: std::ops::Range<usize>, page_break_before
         page_break_before,
         column_break_before: false,
         empty_style: style_at(doc, frame, range.start),
+        section: section_start(&frame.sections, range.start),
     }
 }
 
@@ -166,11 +169,11 @@ pub fn run_style(doc: &Document, run: &CharRun) -> TextStyle {
         },
         color: hooks::run_color(doc, run),
         width: run_width(doc, run),
+        mac_font: run_font_name(doc, run).and_then(|name| MacFont::from_name(&name)),
     }
 }
 
 /// Horizontal glyph scale for the run's font name (narrow designs; 1 otherwise).
 fn run_width(doc: &Document, run: &CharRun) -> f32 {
-    doc.font_name(run.font_id)
-        .map_or(1.0, |name| width_for_font_name(&Encoding::MacRoman.decode(name)))
+    run_font_name(doc, run).map_or(1.0, |name| width_for_font_name(&name))
 }
