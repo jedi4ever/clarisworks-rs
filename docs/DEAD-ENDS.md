@@ -99,6 +99,16 @@ Approaches tried that did not work, with the evidence. Newest first.
   0xdf–0xff or an in-word `’` (0x92) and never an undefined byte; requiring that, and a
   Japanese font for Shift-JIS, gives 0 false detections (`docs/format/text-encoding.md`).
 
+## Dropping every inline picture from the after-body flow (2026-12-29)
+
+- **Tried:** in the PDF, drawing the pictures of inline graphic tokens at their paragraph and
+  removing all of them from the pictures that flow after the body.
+- **Observed:** private visual check: blank first pages went from 12 to 109 and the match count
+  fell from 894 to 864. In those documents the body is laid out through its column frames
+  (`Document::layout`), not by the reading order, so the inline pictures were drawn nowhere.
+- **Why:** only the frames the reading order flows place their inline pictures. Now just
+  those pictures leave the after-body flow (`reading_order::inline_picture_offsets`): 910.
+
 ## Requiring an exact COLM length (2026-12-29)
 
 - **Tried:** accepting a cell-table column zone only when its length is exactly
