@@ -64,6 +64,16 @@ fn v6_alignment_sits_one_bit_lower() {
 }
 
 #[test]
+fn every_length_unit_stores_points() {
+    // AppleWorks 6 saved "0.5 in" as 36 with unit 1 and "2 pi" as 24 with unit 6 (ADR 0057).
+    for (unit, points) in [(1u16, 36u16), (2, 20), (6, 24)] {
+        let bytes = record(Generation::AppleWorks6, (points << 3) | unit, [0; 3], &[]);
+        let ruler = parse_ruler(&bytes, Generation::AppleWorks6).unwrap();
+        assert_eq!(ruler.line_spacing, Some(LineSpacing::Points(f32::from(points))));
+    }
+}
+
+#[test]
 fn unknown_spacing_units_and_oversized_tab_counts_are_not_guessed() {
     let bytes = record(Generation::ClarisWorks2To3, 7, [0; 3], &[0, 0, 0, 0, 0xff, 0xff]);
     let ruler = parse_ruler(&bytes, Generation::ClarisWorks2To3).unwrap();
