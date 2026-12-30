@@ -7,7 +7,8 @@ Inputs per document folder OUT_DIR/<id>/ (made by print_docs.sh and compare.sh):
 Per page pair (up to the smaller page count): `layout` = tools/visual/score.py's
 layout_difference of the full pages' 32x32 darkness maps (0 same, 1 disjoint) after scaling
 ours to AppleWorks's pixel size; `words` = share of AppleWorks's words found in the same
-order on our page (difflib); `size_match` = same page size within 2 %.
+order on our page (difflib); `size_match` = same page size within 2 %, after turning a page LaserWriter printed
+turned (`turned`, see ``orientation``).
 Writes OUT_DIR/compare.jsonl (one line per document) and prints a summary.
 
 Usage: compare_pages.py OUT_DIR      (needs numpy, Pillow, pdftoppm, pdftotext: cwk-visual)
@@ -61,19 +62,34 @@ def our_words(folder: Path, page: int) -> list[str]:
     return result.stdout.split()
 
 
+def orientation(aw_size: tuple[int, int], our_size: tuple[int, int]) -> tuple[bool, bool]:
+    """(turned, size_match) for a page pair given as (width, height) in pixels.
+
+    LaserWriter 8 prints a landscape page as portrait media with the drawing turned by 90
+    degrees (A4 landscape becomes PageSize [595 842]); we write landscape pages. ``turned``
+    is true when one page is portrait and the other landscape: the AppleWorks page is then
+    compared turned back. ``size_match``: same size within 2 % after that turn (pixel sizes
+    differ by rounding, so an exact comparison never matched).
+    """
+    aw_w, aw_h = aw_size
+    our_w, our_h = our_size
+    turned = aw_w != aw_h and our_w != our_h and (aw_w > aw_h) != (our_w > our_h)
+    if turned:
+        aw_w, aw_h = aw_h, aw_w
+    size_match = abs(aw_w - our_w) <= 0.02 * aw_w and abs(aw_h - our_h) <= 0.02 * aw_h
+    return turned, size_match
+
+
 def compare_page(aw_png: Path, our_png: Path, aw_words: list[str], ours: list[str]) -> dict:
     """Scores for one page pair (pages over MAX_PIXELS are only flagged, not scored)."""
     aw, our = Image.open(aw_png), Image.open(our_png)
     if aw.width * aw.height > MAX_PIXELS or our.width * our.height > MAX_PIXELS:
         return {"skipped": f"page too large: {aw.size} / {our.size}"}
     aw, our = aw.convert("RGB"), our.convert("RGB")
-    # LaserWriter 8 prints a landscape page as portrait media with the drawing turned by
-    # 90 degrees; we write landscape pages. Compare such pages turned back (best direction).
-    turned = aw.size == our.size[::-1] and aw.size[0] != aw.size[1]
+    turned, size_match = orientation(aw.size, our.size)
     candidates = [aw.transpose(Image.Transpose.ROTATE_90), aw.transpose(Image.Transpose.ROTATE_270)]
-    size_match = turned or all(abs(a - b) <= 0.02 * a for a, b in zip(aw.size, our.size, strict=True))
     layouts = []
-    for candidate in candidates if turned else [aw]:
+    for candidate in candidates if turned else [aw]:  # turned: the better of both directions
         resized = our.resize(candidate.size, Image.Resampling.BOX)
         layouts.append(
             layout_difference(np.asarray(candidate, dtype=np.float64), np.asarray(resized, dtype=np.float64))
