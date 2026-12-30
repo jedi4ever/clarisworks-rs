@@ -9,6 +9,7 @@
 use super::escape::{escape, num};
 use super::links::HtmlLinks;
 use crate::model::{TextBlock, TextSegment};
+use crate::pdf_writer::text::{BAR_THICKNESS, UNDERLINE_OFFSET};
 use crate::style::{FontFamily, Rgb};
 use std::fmt::Write;
 
@@ -109,6 +110,17 @@ pub fn write_linked_segment(
     }
     if style.underline && style.double_underline {
         out.push_str(";text-decoration-style:double");
+    }
+    if style.underline || style.strike_through {
+        // The PDF's bars, not the font's: its thickness, its underline position.
+        let thickness = (size * BAR_THICKNESS).max(0.5);
+        let offset = size * UNDERLINE_OFFSET;
+        let _ = write!(
+            out,
+            ";text-decoration-thickness:{}pt;text-underline-offset:{}pt",
+            num(thickness),
+            num(offset)
+        );
     }
     let spacing = letter_spacing(segment);
     if spacing.abs() >= 0.005 && spacing.is_finite() {

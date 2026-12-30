@@ -60,6 +60,11 @@ fn writes_face_colour_and_decorations() {
     assert!(out.starts_with("<span class=\"t sans b i\""), "{out}");
     assert!(out.contains("top:82pt;font-size:18pt;color:#ff0010"), "{out}");
     assert!(out.contains("text-decoration:underline line-through"), "{out}");
+    // The PDF's bars: 0.05 em thick, the underline's top 0.12 em below the baseline.
+    assert!(
+        out.contains("text-decoration-thickness:0.9pt;text-underline-offset:2.16pt"),
+        "{out}"
+    );
 }
 
 #[test]

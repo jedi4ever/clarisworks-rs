@@ -187,7 +187,7 @@ the reference drawing and `make writer-parity` measures the others against it (A
 | Model | HTML |
 |---|---|
 | `RenderPage` | `<section class="page">`, `width`/`height` in `pt`, white, shadow, 16 pt gap; with a `clip`, the items sit in a full-page `<div class="pc">` cut by `clip-path: inset(…)`; Reduce or Enlarge: the section is the sheet and a `<div class="sc">` scales the page onto it |
-| `TextSegment` | `<span class="t serif\|sans\|mono [b] [i]">` at `left: x`, `top: baseline - size`, `font-size`, `color`, `text-decoration`, `letter-spacing` spreading the glyphs to the segment's width as the PDF does (no kerning, no ligatures); baseline exact through `line-height: 0` and a `1em` `::after` strut |
+| `TextSegment` | `<span class="t serif\|sans\|mono [b] [i]">` at `left: x`, `top: baseline - size`, `font-size`, `color`, `text-decoration` (the PDF's bar thickness and underline offset), `letter-spacing` spreading the glyphs to the segment's width as the PDF does (no kerning, no ligatures); baseline exact through `line-height: 0` and a `1em` `::after` strut |
 | `ImageItem` | `<img>` with a PNG `data:` URI, scaled into its rect |
 | `ShapeItem` | SVG `rect` (`rx` for round rects), `ellipse`, `line`, `polyline`, `polygon`; consecutive shapes share one page-sized `<svg>`; lines under 0.75 pt one CSS pixel wide at any zoom (`vector-effect: non-scaling-stroke`), as PDF viewers draw them |
 | `TableItem` | `<div class="tbl">`: SVG grid path, then one `<div class="cell">` of spans per cell |
