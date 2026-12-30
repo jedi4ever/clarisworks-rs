@@ -277,9 +277,9 @@ count 68, 119 pages scored, mean layout 0.158, words 0.911.
 | layout: header and footer in the margins instead of their master-page frames | 2 | `Function Lesson` 0.76 → 0.07 |
 | layout: rotated frames drawn upright | 13 | 30 frames |
 | layout: linked-text overflow printed on a new page over the canvas | 1 | `Newsletter 1` |
-| still open: embedded spreadsheet frames not drawn | 6 | 11 frames (`Business Plan`, `Annual Report`, `Car For Sale Sign`) |
+| still open: embedded spreadsheet frames not drawn | 6 | 11 frames (`Business Plan`, `Annual Report`, `Car For Sale Sign`; drawn since ADR 0045) |
 | still open: printed dates (AppleWorks's print day, `12/29/26`) | 24 | one word per slide page |
-| still open: charts (2), rotated pictures (2), page numbers starting at 0 (`Business Plan`), text metrics in linked newsletter columns | — | — |
+| still open: charts (2), rotated pictures (2), page numbers starting at 0 (`Business Plan`), text metrics in linked newsletter columns | — | — (pictures turn and charts print their frame and title since ADR 0045) |
 
 Each change, measured on all 95 drawings (`compare.sh` re-render, no reprint; 185 pages
 from the grid change on):
@@ -309,3 +309,39 @@ comparison already resized our pages), spreadsheets unchanged (35 same, 0.594, 0
 databases 0.690 → 0.691 (six documents +0.005: hairlines of their layouts are now drawn),
 painting unchanged. All: same page count 260 → 287, layout 0.271 → 0.258, words 0.789 → 0.791,
 pages of another size 364 → 11.
+
+## Embedded frames, charts, page edges and turned pictures (ADR 0045)
+
+Public, 341 documents, against the goldens' AppleWorks words as rebuilt by the current
+`words.py` (base: main 485d84e, scored the same day). Layout is the mean over scored pages;
+the word scores of the first step's run (mirrored before the goldens' words were rebuilt)
+are left out.
+
+| Render | Drawings: same pages, layout, words | Word processing | Spreadsheets | Databases |
+|---|---|---|---|---|
+| main 485d84e | 95, 0.083, 0.963 | 148, 0.139, 0.973 | 49, 0.211, 0.822 | 8, 0.691, 0.259 |
+| + spreadsheet frames (cells, fill before, border after; continued frames) | 95, 0.075, — | 148, 0.137, — | 49, 0.211, — | unchanged |
+| + turned and mirrored pictures, SVG text-frame turns | 95, 0.074, 0.980 | 148, 0.137, 0.976 | 49, 0.211, 0.822 | unchanged |
+| + chart frame and title, drawing pages cut to their cell, objects over an edge on both pages | 95, 0.063, 0.980 | 148, 0.136, 0.976 | 49, 0.210, 0.823 | 8, 0.691, 0.259 |
+
+Largest per-document gains (layout, words): `Car For Sale Sign` 0.657 → 0.042, 0.200 → 1.000;
+`Lab Report` 0.575 → 0.240, 0.315 → 0.638; `Annual Report` 0.456 → 0.227; `Olympic Project`
+0.702 → 0.498, 0.411 → 0.687; `Press Release` 0.370 → 0.195; `Business Plan` 0.112 → 0.061,
+0.690 → 0.909; `Job Application` 0.182 → 0.088, 0.602 → 0.841; slide templates whose
+background runs past the text area 0.07–0.20 → 0.01–0.03 (page clip); `Garage Sale Sign`
+0.143 → 0.047 and `One-Fold BW` 0.124 → 0.067 (pictures turned). Spreadsheet documents gain
+from the chart frames and titles (`Mortgage Analyzer` 0.398 → 0.369, `Event Budget`,
+`Investment Tracker`); their cells are unchanged. No document got worse on page count, layout
+or words. Rejected: none.
+
+Private set (800 word-processing documents, counts only): main 799 same page count, layout
+0.076, words 0.980; this branch identical, no document changed (it holds no drawing,
+spreadsheet frame, chart or turned picture that moves a score). After merging main
+(databases in their layout, ADR 0044) the public databases score as main's (44 of 44,
+layout 0.160, words 0.955) and the other kinds as above; all 341: same page count 337, layout
+0.144, words 0.952.
+
+What is left: chart plots (`docs/format/charts.md`, "What is missing"); `Business Plan`
+prints its pages numbered from 0 and no stored field for that was found (its `DocInfo`,
+`DocHeader`, section records and page-number token were compared with documents numbered
+from 1: `Function Lesson`, `Flash Card`, `Newsletter 3`).

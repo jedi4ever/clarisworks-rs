@@ -81,8 +81,14 @@ The renderer turns the whole shape (and its arrow heads) so (`ShapeItem.rotation
 or private file has a rotated shape. Frames and pictures store the same word (libmwaw ignores
 it): 30 text frames in 13 public drawings, 7 in a database and a spreadsheet, 2 pictures;
 `For Your Information` (270) prints its title upright along the left edge, `Newsletter 1`
-turns two pull quotes by 16. Text boxes turn with their frame (`TextBlock.rotation`; PDF
-and HTML, not the SVG writer); pictures are not turned yet.
+turns two pull quotes by 16. Text boxes turn with their frame (`TextBlock.rotation`) and
+pictures with theirs (`ImageItem.rotation`), in the PDF, HTML and SVG writers.
+
+A picture whose record byte 1 holds 2 in its fill bits (0x08; `FillKind::Unknown(2)`,
+`GraphicObject::is_mirrored`) is drawn mirrored left to right inside its box, before its turn.
+**Corpus:** the two public pictures that store it: AppleWorks 6 printed `Garage Sale Sign`'s
+left arrow as the same picture as its right arrow, mirrored, and `One-Fold BW`'s glasses
+(also turned 180) upside down, not turned round (`ImageItem.mirrored`).
 
 ### Gradients
 
@@ -127,6 +133,25 @@ fill and border are drawn behind what it shows (`build/frame_items.rs`, `frame_b
 Public `Job Application`: the blue bars are text frames with a solid blue fill (AppleWorks
 prints them as a fill under the white text); `Business Plan`: label frames with a white
 fill and a border that cover a bar behind them.
+
+A spreadsheet frame (a `Zone` object showing a spreadsheet zone other than a spreadsheet
+document's own zone 1) prints the cells it shows (`build/sheet_frame.rs`, ADR 0045): from A1,
+in the sheet's stored column widths and row heights, the columns and rows that start inside
+the frame, the last of each cut at the frame's edge; cell fills, fonts, number formats,
+borders, alignment and (when the sheet shows it) the grid as in a printed sheet (ADR 0042,
+text on the row's bottom); headings when the sheet's display flags show them. AppleWorks
+paints the frame's fill before the cells in every kind of document (public `Memo 1`, a word
+processing letter: a white frame over its black shadow rectangle) and strokes its border
+after them (`Car For Sale Sign`: `2 lw … rS` after the cells). When several frames show one
+sheet, each continues below the rows the frame before it (in drawing order) holds whole:
+public `Olympic Project`'s medal table is two frames of zone 15, the second starting at row
+29, the first row that does not fit the first frame. The frame records differ only in their
+bounds and the word at +4 of the type-specific part (0 for the first, 1 for the second; also
+1 in the zone-1 frames of spreadsheet documents and in painting frames), so no scroll
+position is stored there. Public corpus: 11 frames in 6 drawings, 9 in 8 word-processing
+documents, 3 empty ones in a spreadsheet.
+
+A chart object (type 9) prints its own rectangle and its title (`charts.md`).
 
 ## Data after the zone
 
@@ -181,3 +206,10 @@ Every cell prints, empty ones too, and an object goes to the cell holding its ce
 1 × 4 whose later pages show only the master page; `Newsletter 3`, 2 × 1, whose second page's
 objects start at x = 468, the text width). The header and footer print in their frames on the
 master page (zone-type 4), inside the text area (`Function Lesson`: footer line at 711 pt).
+Each page is cut to its cell (AppleWorks clips every page to the text area: `gS 22 24 540 720
+rC` in `Job Application`'s print), and an object reaching more than half a point into a
+neighbouring cell prints there too, moved by the cell's offset and cut at the edge
+(`build/page_edges.rs`, `RenderPage::clip`, ADR 0045). Text blocks are not copied (their box
+is the room they were laid out in). Public corpus: 15 drawings have an object more than a
+point past its cell (crop marks of business cards, a background bar past the page's foot in
+`Flyer 2`, frames past the edge in `Memo 4` and `Newsletter 4`).
