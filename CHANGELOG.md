@@ -2,6 +2,13 @@
 
 ## 0.1.0 (unreleased)
 
+- Emulator: AppleWorks gets a 320 MB memory partition, set offline on the ready image
+  (`tools/emulator/set_memory.sh`, `size_resource.py`); its 10 MB default made big documents
+  fail with "not enough memory" and take their batch down (322 of 1,122 private documents).
+  A sample of 40 of them now prints in full. `compare_pages.py` turns landscape pages that
+  LaserWriter printed turned (pixel sizes differ by rounding): pages with a different size
+  369 to 204, mean layout difference 0.145 to 0.111 on the private set. The desktop printer
+  has its own PPD with A4 as default paper (`CWK_EMU_PAPER`), `CWK_EMU_RAM` sets guest RAM.
 - Library API shape (ADR 0037): `clarisworks-render` has one call per format at its root:
   `render_markdown` / `render_markdown_with` (with `MarkdownOptions`, `MarkdownDocument`,
   `MediaMode`, `MediaLinks`, `FrontMatter`) next to `render_pdf` and `render_html`, and the

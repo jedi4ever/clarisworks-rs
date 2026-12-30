@@ -12,7 +12,7 @@ repo, checks SHA-256 (`SOURCES.md`) and only the emulator runs it.
 ## Requirements
 
 Linux x86-64 with Docker (no root needed, no KVM needed), about 2 GB of disk for the cache,
-2 CPU cores and 600 MB of RAM per emulator running at once.
+2 CPU cores and 600 MB of RAM per emulator running at once (more with `CWK_EMU_RAM`).
 
 ## Steps
 
@@ -26,8 +26,12 @@ tools/emulator/compare.sh path/to/cwk SRC_DIR OUT_DIR
 - `setup.sh`: builds the `cwk-emu` image, `fetch.sh` (downloads, checksums), prepares the
   disks (`prepare_system.sh`), then boots four times and replays `steps/*.txt` (install
   AppleWorks from its CD, compile the runner applet, create the desktop printer, set
-  LaserWriter's "Save as File" options). Result: `$CWK_EMU_HOME/cache/ready.img` and its
-  SHA-256. A checkpoint mismatch stops it and saves `setup/FAILED-<checkpoint>.png`.
+  LaserWriter's "Save as File" options), then gives AppleWorks a 320 MB memory partition
+  offline (`set_memory.sh`: its `SIZE` resource, `CWK_EMU_AW_MEMORY="320 64"`). The desktop
+  printer uses `guest/cwk.ppd` with A4 as default paper (`CWK_EMU_PAPER=Letter` for US
+  Letter). Result: `$CWK_EMU_HOME/cache/ready.img` and its SHA-256. A checkpoint mismatch
+  stops it and saves `setup/FAILED-<checkpoint>.png`. Guest RAM: `CWK_EMU_RAM` (MB, default
+  512; 1024 boots, 2047 does not).
 - `print_docs.sh SRC_DIR OUT_DIR`: every file under SRC_DIR, in batches
   (`CWK_EMU_BATCH`, default 20 per boot; `CWK_EMU_JOBS`, default 4 boots at a time), then
   a second pass, one file per boot, for whatever a hanging document kept from printing.
@@ -76,6 +80,9 @@ renders and text), report only counts.
 | `boot.sh` | one emulator in a container (`--network none`), QMP sockets |
 | `qmp.py`, `pointer.py`, `replay.py`, `steps/` | keys, closed-loop mouse, recorded GUI steps |
 | `setup.sh` | the whole unattended install, snapshot `ready.img` |
+| `set_memory.sh`, `size_resource.py` | AppleWorks's memory partition, edited on the image |
+| `guest/cwk.ppd` | printer description: default paper |
+| `guest/memory-probe.applescript` | logs free memory and partitions (`CWK_EMU_JOB`) |
 | `guest/` | AppleScript run in the guest (runner, print job, printer utility) |
 | `print_docs.sh`, `print_batch.sh`, `print_loop.py`, `signal_receive.py` | batch printing |
 | `manifest.py`, `rasterize.sh`, `words.py` | manifest, page PNGs, text boxes |

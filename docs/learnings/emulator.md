@@ -71,7 +71,7 @@ Docker, no root, no KVM for PowerPC.
 ## Comparison with `cwk pdf` (first results, public corpus)
 
 349 public files (`corpus/files`, copied to the emulator host): AppleWorks printed 341 (1,973
-pages), 8 gave no PostScript (not yet diagnosed). `compare.sh` with `cwk` built from this branch after merging main 572d5b3:
+pages), 8 gave no PostScript (see "Memory, landscape pages and paper"). `compare.sh` with `cwk` built from this branch after merging main 572d5b3:
 
 | Kind (`cwk info`) | Docs | Same page count | AppleWorks more | Ours more | Mean layout diff | Words found |
 |---|---|---|---|---|---|---|
@@ -111,3 +111,53 @@ AppleWorks's printed page 1 next to our `cwk pdf` page 1; ffmpeg (in the `cwk-em
 encodes H.264 yuv420p at 1024x768 and a poster JPEG (the print dialog). With the public
 "Annual Report" stationery: 44 s, 0.7 MB, about 4 min to make. Videos and frames show Apple's
 interface: they stay on the emulator host, never in git.
+
+## Memory, landscape pages and paper
+
+**Memory.** Classic Mac OS gives each application a fixed partition from its `SIZE`
+resource (Finder's Get Info > Memory). AppleWorks 6.0.4 asks for 5,000 K (minimum 3,500 K);
+with virtual memory off the PEF code is added, so it ran in 10 MB. In the first private run
+322 of 1,122 documents failed: one document hit "There is not enough memory to complete this
+operation" and every later document of its batch failed with it (AppleEvent timeouts).
+
+- Fix, offline and repeatable: `set_memory.sh` (last step of `setup.sh`) copies the
+  application out of the image as MacBinary (`hcopy -m`), `size_resource.py` rewrites the
+  10-byte `SIZE` resource in place (only ID -1 exists; the MacBinary II CRC is recomputed)
+  and copies it back. Default 320 MB preferred, 64 MB minimum (`CWK_EMU_AW_MEMORY`). It also
+  deletes "AppleWorks 6 copy", a duplicate the print-options step made (its Cmd-D "Don't
+  Save" reached the Finder): 7 MB back on the system disk.
+- Measured with `guest/memory-probe.applescript` (Finder's `largest free block` and each
+  process's partition): 512 MB guest, 450 MB free before AppleWorks; with 320 MB it gets
+  325 MB and 135 MB stay free. `-m 1024` boots (646 MB free with AppleWorks at 325 MB),
+  `-m 2047` hangs in OpenBIOS at "Trying hd:,\\:tbxi". `boot.sh` takes `CWK_EMU_RAM`
+  (default 512); not needed so far.
+- Gestalt (`system attribute`, `computer`) fails with -1708 in scripts compiled by
+  `run script`; the Finder's memory properties work.
+- Rebuilding the image from an empty cache with these steps took 514 s; twice the first
+  AppleWorks launch in `configure-print-to-file.txt` was lost (the double-click came right
+  after boot). The step now waits 20 s, selects the icon and opens it with Cmd-O.
+- Result: 40 randomly chosen private documents that had failed or never run (seed
+  20261229, ids only on the emulator host) all printed, one per boot, with the memory-only
+  image and again with the rebuilt ready image (267 pages both times, same page counts).
+- The 8 public files that never printed are not memory failures, and still fail: 2 are
+  password protected (the open asks for a password), 1 is not opened (error -208), 1
+  stationery fails at `name of front document` (-1700), 3 "Index" stationery files never write
+  their `.ps` within 5 minutes, 1 hangs after the print dialog.
+
+**Landscape.** LaserWriter 8 writes an A4 landscape page as `PageSize [595 842]` with the
+drawing turned. `compare_pages.py` only turned a page when the pixel sizes were exactly
+swapped, and ghostscript and pdftoppm round 842 pt differently, so no page was turned and
+all of them counted as "page size differs". It now turns when the orientations differ and
+compares sizes within 2 % (`orientation`, unit test). Private run (800 documents): pages
+with a different size 369 to 204 (172 pages of 153 documents turned), mean layout
+difference 0.145 to 0.111, words found 0.775 (unchanged).
+
+**Paper.** The desktop printer now uses our own PPD (`guest/cwk.ppd`, "cwk PostScript",
+picked in `steps/create-lpr-printer.txt`) whose default paper is A4 (`CWK_EMU_PAPER=Letter`
+for US Letter); Generic's default was Letter. It changes nothing for the documents seen so
+far: AppleWorks prints with the print record saved in the document. 64 private documents
+whose page we read as A4 printed on Letter; 10 of them reprinted with the A4 image still
+printed Letter (`%%BeginFeature: *PageSize Letter`, one with a foreign imageable area), and
+the 40-document sample printed the same paper (34 A4, 6 Letter) with both defaults. So
+their stored print record says Letter while the page size we read says A4: a parser
+question (which of the two the file's page size comes from), not a printer setting.
