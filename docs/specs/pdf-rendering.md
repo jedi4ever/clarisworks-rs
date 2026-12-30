@@ -35,7 +35,7 @@ Document ─> hooks::table_items ─> the document's own table, from page 0 (spr
 | `build/sheet_print_grid`, `table_headings`, `table_borders`, `sheet_objects` | a spreadsheet's saved print settings: range, headings, grid, borders, page breaks, drawn objects on their page (ADR 0042) |
 | `build/db_items`, `db_pages`, `db_field`, `db_widgets`, `db_clip` | a database printed in its current layout: parts per page and record, field values, checkboxes, pop-up menus, objects cut to their part's band (ADR 0044) |
 | `build/sheet_frame` | a spreadsheet frame in another document: the cells it shows from A1 (or below the frame before it), cut at its edges, its fill before and border after them (ADR 0045) |
-| `build/chart_items` | a chart's own rectangle and its title in its stored title box; the plot is not drawn (`docs/format/charts.md`) |
+| `build/chart` | a chart: its own rectangle, grid, bars (stacked, 3D, shadowed; pictograms as bars), lines, markers, pie wedges, axes and value/category labels in the charted cells' number format, title and legend boxes (`docs/format/charts.md`, ADR 0051) |
 | `build/bitmaps` | painting bitmaps as images |
 | `build/pictures` | PICT to RGBA (`oxideav-pict`), placeholder frame for undecodable pictures |
 | `build/hooks` | the extension points below |

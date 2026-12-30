@@ -123,7 +123,10 @@ steps = [{ at = "2026-12-30 11:14", state = "done" }]
 
 [[group.capability]]
 name = "Charts"
-steps = [{ at = "2026-12-30 11:14", state = "partial" }]
+steps = [
+  { at = "2026-12-30 11:14", state = "partial" },
+  { at = "2026-12-30 16:40", state = "done" },
+]
 
 [[group]]
 title = "Outputs & apps"

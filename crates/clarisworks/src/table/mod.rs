@@ -12,7 +12,7 @@ mod db_print;
 mod db_summary;
 mod db_value;
 mod expr;
-mod extended;
+pub(crate) mod extended;
 mod field;
 mod field_defaults;
 mod format_codes;

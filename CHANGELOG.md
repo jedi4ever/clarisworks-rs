@@ -16,6 +16,14 @@
   half a point of AppleWorks's 79.9 % → 89.9 % (6 points or more off 11.6 % → 4.5 %); public
   word processing 0.136 → 0.124, drawings 0.063 → 0.059, databases 0.160 → 0.154 (words equal
   or better per kind).
+- Charts are drawn (ADR 0051, `docs/format/charts.md`): bar, stacked bar, line, X-Y scatter
+  and pie plots (pictograms as bars) from the charted cells, with the stored axis scale or
+  AppleWorks's automatic one, value labels in the cells' number format, series colours and
+  patterns, 3D bars and tilted pies, bar and box shadows, grid lines, axis titles, title and
+  legend; the same items in PDF, HTML and SVG. The chart parser reads the block as a list
+  (836-byte header, 206-byte records) and exposes `ChartAxis`, `ChartSeries`, `ChartText`.
+  Spreadsheets with a saved print range leave out drawn objects right of it, as AppleWorks
+  does. Public chart documents: layout and words better in all 11, none worse.
 - History data moved out of the code into `docs/history/*.toml` (capabilities, captions,
   measurements); the README Status table is the timelapse's capability checklist, generated
   from it (`make history-readme`, checked by `make check`).
