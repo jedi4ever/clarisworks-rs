@@ -464,3 +464,13 @@ Approaches tried that did not work, with the evidence. Newest first.
   (`make_docs.sh` + `make_tables.py`); presentations with slide content need the same kind of
   GUI driving, not written yet. Typing Tab in a new table inserts a tab character in cell A1
   instead of moving to the next cell, so every sample's text sits in A1.
+
+## Error results aligned like numbers (2026-12-30)
+
+- **Tried:** printing `#DIV/0!` right-aligned in a general cell, as numbers are, after the text
+  fix from `#ERROR!` (left-aligned) to `#DIV/0!`.
+- **Observed:** `Financial Statement Analysis` page 14: AppleWorks prints it at x 237–270 in a
+  column from about 216 to 289; right-aligned ours ended at 287 (layout 0.116 → 0.117, words
+  0.967 → 1.0).
+- **Why:** AppleWorks centres error results in a general cell; centred ours sits at
+  236.5–269.6 (`table_cells.rs` `numeric_and_alignment`, test `table_error_test.rs`).

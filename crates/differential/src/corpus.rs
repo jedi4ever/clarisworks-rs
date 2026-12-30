@@ -1,6 +1,7 @@
 //! Walks `corpus/files/<source>/<file>` and its `corpus/oracle/` twin.
 
 use crate::compare::{agreement, verdict, Verdict};
+use crate::quirks::word_difference;
 use clarisworks::{parse, Encoding};
 use std::path::Path;
 
@@ -10,6 +11,10 @@ pub struct FileResult {
     pub kind: String,
     pub verdict: Verdict,
     pub agreement: f64,
+    /// Words only in our text and only in libmwaw's.
+    pub difference: (usize, usize),
+    /// The upstream issues when the difference is a reviewed libmwaw quirk.
+    pub quirk: Option<String>,
 }
 
 pub fn compare_all(root: &Path) -> Result<Vec<FileResult>, String> {
@@ -47,6 +52,8 @@ fn compare_file(path: &Path, name: &str, oracle: &str) -> FileResult {
         kind: parsed.map_or("-".into(), |doc| format!("{:?}", doc.header.kind)),
         verdict: verdict(ours.as_deref(), oracle),
         agreement: agreement(ours.as_deref().unwrap_or(""), oracle),
+        difference: word_difference(ours.as_deref().unwrap_or(""), oracle),
+        quirk: None,
     }
 }
 

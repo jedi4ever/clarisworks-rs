@@ -19,6 +19,8 @@ mod images;
 mod images_report;
 mod pages;
 mod pages_report;
+mod quirk_apply;
+mod quirks;
 mod report;
 mod tables;
 mod tables_report;
@@ -27,6 +29,8 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 const TEXT_BASELINE: &str = "reports/differential-baseline.txt";
+const ADJUSTED_TEXT_BASELINE: &str = "reports/differential-adjusted-baseline.txt";
+const QUIRKS: &str = "reports/libmwaw-quirks.tsv";
 const MISSED_PICTURES_BASELINE: &str = "reports/images-baseline.txt";
 const EXPECTED_ENCODINGS: &str = "reports/encodings-expected.txt";
 const TABLES_BASELINE: &str = "reports/tables-baseline.txt";
@@ -46,9 +50,14 @@ fn main() -> ExitCode {
 
 /// Writes both reports; `Ok(false)` means a baseline was not met.
 fn run(root: &Path) -> Result<bool, String> {
-    let text_results = corpus::compare_all(root)?;
+    let quirks = quirks::read(QUIRKS)?;
+    let mut text_results = corpus::compare_all(root)?;
+    let mut stale = quirk_apply::apply_text(&mut text_results, &quirks);
     let text = report::Summary::of(&text_results);
-    write_report("reports/differential.md", &report::markdown(&text, &text_results))?;
+    write_report(
+        "reports/differential.md",
+        &report::markdown(&text, &text_results, &stale),
+    )?;
     println!("{}", text.one_line());
 
     let names = corpus::file_names(root)?;
@@ -63,12 +72,14 @@ fn run(root: &Path) -> Result<bool, String> {
     let detected = encodings::detect_all(root, &names);
     write_report("reports/encodings.md", &encodings::markdown(&detected))?;
     println!("{}", encodings::one_line(&detected));
-    let table_results = tables::compare_all(root, &names);
+    let mut table_results = tables::compare_all(root, &names);
+    let table_stale = quirk_apply::apply_tables(&mut table_results, &quirks);
     let table_summary = tables_report::TableSummary::of(&table_results);
     write_report(
         "reports/tables.md",
-        &tables_report::markdown(&table_summary, &table_results),
+        &tables_report::markdown(&table_summary, &table_results, &table_stale),
     )?;
+    stale.extend(table_stale);
     println!("{}", table_summary.one_line());
 
     let mut ok = check_pages(root, &names)?;
@@ -81,6 +92,17 @@ fn run(root: &Path) -> Result<bool, String> {
             "regression: {} files match libmwaw's text, baseline is {min}",
             text.matching
         );
+        ok = false;
+    }
+    if let Some(min) = read_baseline(ADJUSTED_TEXT_BASELINE).filter(|min| text.adjusted() < *min) {
+        eprintln!(
+            "regression: {} files match libmwaw's text or differ by reviewed quirks, baseline is {min}",
+            text.adjusted()
+        );
+        ok = false;
+    }
+    for line in &stale {
+        eprintln!("stale entry in {QUIRKS}: {line}");
         ok = false;
     }
     if let Some(max) = read_baseline(MISSED_PICTURES_BASELINE).filter(|max| pictures.missed > *max) {

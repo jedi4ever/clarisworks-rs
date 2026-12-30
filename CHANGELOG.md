@@ -13,6 +13,17 @@
   their manager; cargo feature `self-update` (ureq + rustls/ring, system roots), on by default
   for the CLI only. `release.yml` adds build provenance attestations. Works from the first
   `v*` release on.
+- Spreadsheet and database text against libmwaw, judged by AppleWorks's prints
+  (`docs/learnings/table-parity.md`, ADR 0056): division-by-zero results show `#DIV/0!` as
+  AppleWorks prints them, centred in a general cell (was `#ERROR!`, left; in every writer); multimedia fields' picture ids are
+  no longer written as text, Markdown or CSV; plain text spells database checkboxes
+  `true`/`false` as libmwaw's text does. The other 36 differences are libmwaw's (zero formula
+  results dropped, flag-word values and empty-text results, L17/L18 new in
+  `upstream-issues.md`): `make differential` now reports raw and adjusted counts from a
+  reviewed allowlist with pinned differences (`reports/libmwaw-quirks.tsv`); text 298 → 306
+  raw, 342 adjusted of 346; CSV 90 raw, 92 adjusted of 92. The libmwaw parity table marks cell
+  borders, fills, arrows and gradients done (51 done, 4 ours better, 1 partial, 2 missing, 7
+  n/a).
 - Browser end-to-end tests (ADR 0053, `docs/testing.md`): `crates/e2e` drives headless
   Chrome through chromedriver (WebDriver, thirtyfour) against `web/dist` served over HTTPS
   under `/clarisworks-rs/` by the tests themselves: landing page, *try a sample*, all eight

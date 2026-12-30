@@ -15,7 +15,11 @@ Rules for anyone changing this repo, human or agent.
    from published notes, libmwaw's output and debug dumps, and corpus experiments, and cite
    each fact's source in `docs/format/` (ADR 0002).
 6. **Differential gate.** After a parser change run `make differential`. The matching count
-   may not drop below `reports/differential-baseline.txt`; raise the baseline when it grows.
+   may not drop below `reports/differential-baseline.txt` (raw) or
+   `reports/differential-adjusted-baseline.txt` (matches plus reviewed libmwaw quirks); raise
+   them when they grow. A file counts as a libmwaw quirk only through an entry in
+   `reports/libmwaw-quirks.tsv` with its exact difference and the reason (ADR 0056), after
+   checking AppleWorks's own print; a changed difference makes the entry stale and fails the run.
 7. **Record decisions and dead ends.** A new decision gets an ADR in `docs/adrs/`; a failed
    approach gets an entry in `docs/DEAD-ENDS.md` (tried / observed / why).
 8. **No third-party files in git.** The corpus is fetched by `make corpus` into `corpus/`.

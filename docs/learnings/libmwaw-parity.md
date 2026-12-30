@@ -16,24 +16,30 @@ it, or no file uses it). Effort: S (hours), M (a day), L (days).
 
 ## Status at a glance
 
-65 features: **47 done** (9 of them added by the parity work: document summary, cell number
+65 features: **51 done** (9 of them added by the parity work: document summary, cell number
 formats, cell alignment, cell fonts, column widths, row heights, list labels, plus date and
 time fields; then ADR 0027: superscript / subscript, tab leaders; page-number fields in flowing
 text and footnotes at the page bottom completed; ADR 0030 completed cell wrap, double
 underline and condensed / extended spacing, and added pattern tiles, rotation and PDF
 pictures; ADR 0052 completed character styles, sections, record order, `KSEN`, and added
-database pictures, Zapf Dingbats / Wingdings and AppleWorks 6 tables), **1 partial**
-(wallpapers as their mean colour, by decision), **2 missing** (presentations, outline
-collapse: reasons in their rows), **4 ours better** (charts since ADR 0051), **7 n/a** (libmwaw
-reads and drops them), 4 handled in the parallel graphics and layout work. Before ADR 0052:
-40 done, 5 partial, 5 missing, 8 n/a.
+database pictures, Zapf Dingbats / Wingdings and AppleWorks 6 tables; the graphics work's
+cell borders, cell fills, arrows and gradients, checked against the code and tests in the
+table-parity work), **1 partial** (wallpapers as their mean colour, by decision), **2
+missing** (presentations, outline collapse: reasons in their rows), **4 ours better** (saved
+preview, bookmarks and links, embedded drawings and sheets laid out in place, charts since ADR
+0051), **7 n/a** (libmwaw reads and drops them). No file uses the partial or missing
+features. Before ADR 0052: 40 done, 5 partial, 5 missing, 8 n/a.
+
+Spreadsheet and database text: every remaining difference from libmwaw's text is a libmwaw
+bug, reviewed file by file against AppleWorks's own prints
+([table-parity.md](table-parity.md)); `make differential` reports raw and adjusted counts.
 
 Measured with the parity work (public corpus; private set of 1367 AppleWorks 6 files):
 
 | Measure | Before | After |
 |---|---|---|
-| text matches libmwaw (`make differential`) | 287 / 346 | 298 / 346 |
-| tables match `mwaw2csv` (formats applied) | 90 / 92 | 90 / 92 |
+| text matches libmwaw (`make differential`) | 287 / 346 | 306 / 346 (342 with the 36 reviewed libmwaw quirks) |
+| tables match `mwaw2csv` (formats applied) | 90 / 92 | 90 / 92 (the other 2 are libmwaw quirks, L7) |
 | pictures found by both / pages matching | 143 / 341 | 143 / 341 |
 | files with a document summary (ours = libmwaw) | – | 281 / 132 |
 | files with list labels (ours = libmwaw) | – | 15 / 9 |
@@ -94,8 +100,8 @@ Measured with the parity work (public corpus; private set of 1367 AppleWorks 6 f
 | number formats: general, currency, percent, scientific, fixed, 5 date and 4 time formats; digits, thousands separator, negative in parentheses | `readCellStyles` (`CELL` list), cell style → style → cell format; v1–3 format nibble; `send` | emit currency 18 / 0, percent 20 / 0, date 44 / 0, time 7 / 0, decimals 23 / 0, grouping 9 / 0, boolean 9 / 0; read non-general cell styles: 56 / 0 | **done**: `Cell.format`; CSV, PDF, HTML show `$1,234.00`, `42.53%`, `01/19/98`; `cwk text` writes libmwaw's spelling (text matches 287 → 298) | – |
 | horizontal alignment per cell | `CellFormat.m_hAlign` | emit: 47 / 7 | **done**: `CellFormat.alignment`, used by the PDF/HTML table | – |
 | wrap, locked | `CellFormat` | wrap: 273 cells in 9 / 0 files | done (ADR 0030): wrapping cells break in their column, others stay on one line; cells clipped; unstored rows grow | – |
-| borders per cell | `CellFormat.m_borders` | emit: see graphics2 branch | graphics2 branch | – |
-| fill colour, cell font | style → graphic style / font | emit fill 11 / 7, bold 48 / 7 | graphics2 branch (fills); **fonts done**: `Cell.font` from the `CHAR` list, PDF/HTML | – |
+| borders per cell | `CellFormat.m_borders` | read: bordered cells in 43 / 0 spreadsheets (ours) | **done**: `CellFormat::borders` (`CELL` byte 13: left 1, top 2, right 4, bottom 8); 1-point lines on exactly those sides in PDF, HTML and SVG (`build/table_borders.rs`; test `right_aligned_text_runs_left_over_empty_cells_and_borders_are_drawn`), as the emulator prints `Break-Even Analysis`'s ruled rows | – |
+| fill colour, cell font | style → graphic style / font | emit fill 11 / 7, bold 48 / 7 | **done**: fills from the cell style's graphic style (`Document::cell_fill`, `build/table_fills.rs`, drawn under the grid, rows grown for fill-only cells; tests `cells_keep_their_style_and_resolve_its_fill`, `a_filled_cell_gets_a_rectangle_before_the_table`); fonts: `Cell.font` from the `CHAR` list; both in PDF, HTML and SVG | – |
 | column widths | `SpreadsheetCol` (256 bytes in the zone) | emit non-default widths: 92 / 7 | **done**: `Spreadsheet.column_widths` (equal to libmwaw in 50 / 50), PDF/HTML | – |
 | row heights | `readRowHeightZone` | emit non-default heights: 42 / 0 | **done**: `Spreadsheet.row_heights` (49 / 50 equal, 1 hidden-row difference), PDF/HTML, hidden rows left out | – |
 | `SpreadsheetZone1` (row/column pairs), `SpreadsheetZone2` | read, meaning unknown | read: 43 / 0, 65 / 7 | n/a | – |
@@ -119,10 +125,10 @@ Measured with the parity work (public corpus; private set of 1367 AppleWorks 6 f
 |---|---|---|---|---|
 | graphics groups, frames, z-order, page anchoring | `readGroupDef`, `readGroupData` | read: 349 / 1367 | done (ADR 0014) | – |
 | rectangles, ovals, round rectangles, arcs, lines, polygons, splines | `readShape`, `readPolygonData` | emit rect 45 / 806, polygon 43 / 740, ellipse 2 / 3; rotated 0 / 0 | done (SVG, PDF); rotation turns the shape about its centre (ADR 0030) | – |
-| arrows | line flags | emit: 0 / 636 | graphics2 branch | – |
+| arrows | line flags | emit: 0 / 636 | **done**: `GraphicStyle::arrows` (zone-type bits 0x40 start, 0x80 end); a filled head in the line colour that grows with the pen, turned with the shape, in PDF, HTML and SVG (`build/arrows.rs`; test `a_line_with_an_end_arrow_gets_a_filled_head_at_its_end`); libmwaw sends a generic plain arrow | – |
 | fill and line colours, patterns, line widths, shadows | `readGraphStyles`, `readPatternList` | emit pattern 1 / 9; two-colour fills 51 / 14 files, lines 22 / 0 | done (8×8 tiles in PDF and SVG, ADR 0030); file-defined patterns (ids 65+) not read | – |
 | wallpapers | `updateWallPaper`, default list of 20 textures | 0 / 0 | partial by decision (ADR 0030, ADR 0052): libmwaw's mean colour; the textures are the application's artwork, not stored in the file, and no file uses one | – |
-| gradients (`GradientList`) | `readGradientList`, `updateGradient` | emit 3 / 3; read list 17 / 0 | graphics2 branch | – |
+| gradients (`GradientList`) | `readGradientList`, `updateGradient` | emit 3 / 3; read list 17 / 0 | **done**: the 32 built-in gradients and the document's own list (`style/gradient.rs`, `gradient_defaults.rs`, `Document::gradient`); linear and radial fills as PDF shadings and SVG gradients, rectangular ones as radial (tests `gradient_test.rs`, `gradient_render_test.rs`, `gradient_fill_test.rs`); stops of focused linear gradients as the application previews them, where libmwaw mirrors them (L12) | – |
 | colour palette (`ColorList`) | `readColorList`, default lists | read: 0 / 0 (always the default) | done | – |
 | embedded PICT, QuickTime, PostScript, OLE | `readPICT`, `readQTimeData`, `readPS`, `readOLE` | emit pict 71 / 282; read QTIM 0 / 16 (`'PDF '` 0 / 2), PostScript 2 / 0, OLE 0 / 0 | done (OLE: no file; `'PDF '` pictures as vector pages in the PDF, ADR 0030, drawn by hayro elsewhere, ADR 0047) | – |
 | bitmaps (painting frames) | `readBitmapColorMap`, `readBitmapData` | read: 75 / 0 | done | – |

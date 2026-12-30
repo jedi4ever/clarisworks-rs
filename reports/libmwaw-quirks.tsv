@@ -1,0 +1,42 @@
+# Reviewed libmwaw quirks: files whose difference from libmwaw is only libmwaw being wrong.
+# Checked by crates/differential (quirks.rs); a changed difference makes the entry stale.
+# Why per file: docs/learnings/table-parity.md; issues: docs/learnings/upstream-issues.md.
+# check	file	difference (text: +words only ours -words only libmwaw; csv: differing cells)	issues	reason
+text	dexvert/MEASURE.KITCHEN	+1 -0	L17	a formula whose saved result is 0 (=INT(...)) is sent without its value
+text	dexvert/Name & Address-Standard	+4 -0	L17	calculation fields Birthday sort1/sort2 (=DAYOFYEAR, =MONTH; saved 63, 3 and 67, 3, right for 03/04/1961 and 03/07/1956) are sent without their values
+text	dexvert/Sales Report	+3 -0	L6 L17	two Invoice Date values with flag word 0xDF00 left empty; a Total of 0 (=Qty*Price on a blank record) sent without value
+text	infinite-mac/ClarisWorks Stationery__3 Year Financial Comparison	+7 -0	L17	formula results of 0 sent without their value; AppleWorks prints every one of them
+text	infinite-mac/ClarisWorks Stationery__Accounts Payable Aging	+2 -0	L17	formula results of 0 sent without their value; AppleWorks prints every one of them
+text	infinite-mac/ClarisWorks Stationery__Asset Management	+23 -0	L2	libmwaw rejects the column zone of field 10 and loses fields 10-16 (7 of 17)
+text	infinite-mac/ClarisWorks Stationery__Break-Even Analysis	+4 -0	L17	formula results of 0 sent without their value; AppleWorks prints every one of them
+text	infinite-mac/ClarisWorks Stationery__Calendar	+1 -0	L17	a formula whose saved result is FALSE (leap-year test) is sent without its value
+text	infinite-mac/ClarisWorks Stationery__Cash Receipts	+26 -0	L6	Amount and Category values with flag word 0xC07E/0xC610 left empty in 11 records
+text	infinite-mac/ClarisWorks Stationery__Cashflow Statement	+16 -0	L17	formula results of 0 sent without their value; AppleWorks prints every one of them
+text	infinite-mac/ClarisWorks Stationery__Checkbook Balancer	+7 -0	L17	formula results of 0 sent without their value; AppleWorks prints every one of them
+text	infinite-mac/ClarisWorks Stationery__Checkbook and Ledger	+6 -0	L17	Running Total Cleared (=IF(Cleared,...,0)) results of 0 sent without value
+text	infinite-mac/ClarisWorks Stationery__Credit Evaluation Table	+30 -0	L17	formula results of 0 sent without their value; AppleWorks prints every one of them
+text	infinite-mac/ClarisWorks Stationery__Direct Mail Analysis	+9 -1	L13 L17	8 zero results dropped; =NOW() 34156.953 written as the next day
+text	infinite-mac/ClarisWorks Stationery__Employee Leave Forms	+10 -0	L17	weekly totals (sums of empty days) of 0 sent without value
+text	infinite-mac/ClarisWorks Stationery__Event Schedule Database	+13 -0	L6	start/stop dates and times with flag word 0xC162 left empty
+text	infinite-mac/ClarisWorks Stationery__Expense Report	+0 -7	L7	formulas whose saved result is empty text written as 01/01/00; AppleWorks prints those date cells empty (f0104)
+text	infinite-mac/ClarisWorks Stationery__Family Medical Records	+1 -0	L17	Patient Amount (=Treatment-Insurance) of 0 sent without value
+text	infinite-mac/ClarisWorks Stationery__Family and Friends List	+1 -0	L6	one Birthdate with flag word 0xC461 left empty
+text	infinite-mac/ClarisWorks Stationery__Financial Statement Analysis	+20 -3	L13 L17 L18	17 zero results dropped; =NOW() 34156.953 written as the next day; two division-by-zero results written as nan (AppleWorks prints #DIV/0!, f0114 page 14)
+text	infinite-mac/ClarisWorks Stationery__Gradebook	+3 -0	L17	formula results of 0 sent without their value; AppleWorks prints every one of them
+text	infinite-mac/ClarisWorks Stationery__Home Budget	+8 -0	L17	formula results of 0 sent without their value; AppleWorks prints every one of them
+text	infinite-mac/ClarisWorks Stationery__Home Inventory CWK	+30 -0	L17	formula results of 0 sent without their value; AppleWorks prints every one of them
+text	infinite-mac/ClarisWorks Stationery__Investment Tracker	+120 -0	L17	formula results of 0 sent without their value; AppleWorks prints every one of them
+text	infinite-mac/ClarisWorks Stationery__JIAN Income Statement	+10 -0	L17	formula results of 0 sent without their value; AppleWorks prints every one of them
+text	infinite-mac/ClarisWorks Stationery__Launch Schedule and Budget	+183 -0	L17	formula results of 0 sent without their value; AppleWorks prints every one of them
+text	infinite-mac/ClarisWorks Stationery__Loan Calculator	+61 -0	L17	formula results of 0 sent without their value; AppleWorks prints every one of them
+text	infinite-mac/ClarisWorks Stationery__Operating Budget-Company 	+26 -0	L17	formula results of 0 sent without their value; AppleWorks prints every one of them
+text	infinite-mac/ClarisWorks Stationery__Party & Wedding Planning	+7 -0	L17	Number Awaiting RSVP results of 0 sent without value
+text	infinite-mac/ClarisWorks Stationery__Personal Finance Statement	+2 -0	L17	formula results of 0 sent without their value; AppleWorks prints every one of them
+text	infinite-mac/ClarisWorks Stationery__Retail Merchandising Budget	+53 -0	L17	formula results of 0 sent without their value; AppleWorks prints every one of them
+text	infinite-mac/ClarisWorks Stationery__Sales Rep Tracking Report	+2 -0	L17	formula results of 0 sent without their value; AppleWorks prints every one of them
+text	infinite-mac/ClarisWorks Stationery__Sales and Marketing Budget	+202 -0	L17	formula results of 0 sent without their value; AppleWorks prints every one of them
+text	infinite-mac/ClarisWorks Stationery__Time and Service Billings	+2 -0	L17	Amount (=ROUND(Hours*Rate,2)) of 0 sent without value
+text	infinite-mac/ClarisWorks Stationery__Timecards	+14 -0	L17	Work Hours 3-7 results of 0 sent without value
+text	infinite-mac/ClarisWorks Stationery__Timesheet	+9 -21	L7 L17	Daily Totals formulas with an empty-text result written as 00:00:00 (AppleWorks prints them empty, f0256); 9 zero sums dropped
+csv	infinite-mac/ClarisWorks Stationery__Expense Report	7	L7	formulas with an empty-text result written as 01/01/00; AppleWorks prints them empty (f0104)
+csv	infinite-mac/ClarisWorks Stationery__Timesheet	21	L7	formulas with an empty-text result written as 00:00:00; AppleWorks prints the Daily Totals empty (f0256)
