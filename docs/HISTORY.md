@@ -12,6 +12,14 @@ Two sets of documents keep coming back:
 - the **private set**: about 1,368 of the maintainer's own AppleWorks 6 documents, which never
   leave the test machine. Only counts are ever reported about them.
 
+## The progress chart
+
+![Four measurements over the 25 hours: text like libmwaw's climbs from 46 % to 86 % in the first four hours; page 1 like AppleWorks's saved preview from 27 % to 90 % by the evening; after the emulator arrives, words in place in AppleWorks's own print jump from 78 % to 98 % overnight, and the share of public files with AppleWorks's page count from 76 % to 99 % the next morning. Dashed lines mark the milestones.](media/progress.svg)
+
+Each line is one ruler, in the order they were invented; a line starts when its ruler
+existed and steps up at the merge that moved it. Regenerate with `make history-chart`
+(the data is in `tools/history/progress_chart.py`).
+
 ## The timeline
 
 Every row is a merge into `main` (or the first commit), with the measurement of that moment.
