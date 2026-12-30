@@ -89,6 +89,30 @@ module is fetched and compiled once per page load.
 - **URL parameters**: `?src=<https URL>`, `view=`, `page=`, `embed=1`
   ([embedding.md](embedding.md)). A file opened from `src` gets a *share / embed* button with
   the link, an iframe snippet and the custom element.
+- **Pages** (ADR 0060): the document and pdf tabs have a pager (*◀ page [N] of M ▶*, keys
+  `n` / `p`). The current page is in the address as `?page=N` (page 1 drops it; `src`, `view`
+  and `embed` stay), written with `history.replaceState`, so paging never adds history entries
+  and *Back* leaves the viewer as before. Loading an address with `page=N` opens page N in the
+  document view (the frame's `#page-N`: every page of the HTML is `<section id="page-N">`) or
+  the PDF (`#page=N`); a page past the end shows the last page and a notice saying so. The
+  document frame runs no script, so scrolling inside it does not change the page number; the
+  pager, the grid, the pane and the keys do.
+- **Page grid** (*pages grid* button, key `g`): every page as a thumbnail with its number
+  under it, over the tab's content (presentations: one cell per slide). Click or `Enter`
+  opens that page in the document view (in the PDF when that is the tab); arrows, `Home`,
+  `End`, `PageUp`, `PageDown` move the focus; `Esc` or `g` goes back. Thumbnails are the
+  worker's per-page SVG (`pageSvg`, pictures shrunk to their frames) in `<img>` from `blob:`
+  URLs, drawn only when their cell scrolls into view (IntersectionObserver), one at a time,
+  so a long document costs only the pages looked at; at most 2000 cells are listed.
+- **Info pane** (*info pane* button, key `i`, `Esc` or × closes it): beside the document,
+  its kind, the product that saved it, pages or slides, page size (with the paper's name) and
+  margins, the text encoding, words and characters, the font table's fonts, pictures, tables,
+  charts and movies, the stored summary fields (title, author, …), file size and the file's
+  date (the format stores no creation or change date); **Media**: a thumbnail of every
+  picture the pictures tab offers (PNG and JPEG shown, other formats as a label; click: full
+  size in a new tab, *download*); **Pages**: small page thumbnails (the grid's, shared) that
+  jump to their page. Closed when the viewer opens (also in embed mode); on screens narrower
+  than 900 px it lies over the page instead of narrowing it.
 - **Open**: drop files or folders anywhere on the page, or use *open files…* / *open
   folder…*. From a folder, files ending in `.cwk`, `.cws` or `.cwd` (any case) and files
   whose bytes 4 to 7 are `BOBO` (Mac files without extension) are listed; hidden files and
@@ -119,6 +143,9 @@ Downloads are `blob:` URLs made in the page; they are revoked when another file 
 |---|---|
 | `j` `→` / `k` `←` | next / previous file in the (filtered) list, same tab |
 | `1` … `8` | document, info, text, tables, pictures, pdf, json, markdown |
+| `g` | page grid (arrows move, `Enter` opens a page, `Esc` or `g` goes back) |
+| `i` | info pane (`Esc` closes it) |
+| `n` / `p` | next / previous page (document and pdf tabs; the address follows) |
 | `d` | download what the tab shows (full resolution) |
 | `o` | open files |
 | `/` | focus the filter (`Esc` leaves it) |
@@ -182,7 +209,8 @@ The documents are untrusted; the page treats every byte of them as data.
   engine contract (`engine.js`), the desktop adapter (`native.js`, on and off), URL
   parameters (`params.js`: `http:`/`javascript:` refused, size caps), the remote fetch
   (`remote.js`: no credentials, caps, the CORS message), the postMessage shapes
-  (`messages.js`) and the embed script's URLs and snippets (`embed.js`, `share.js`).
+  (`messages.js`) and the embed script's URLs and snippets (`embed.js`, `share.js`); the page
+  in the address, clamping, grid keys and the info pane's facts (`page-url.js`, `facts.js`).
 - `make lint-web` (in `make check`): `node --check` on every script.
 - `cargo test -p clarisworks-wasm`: `ViewerDocument`'s Rust side (`viewer/`), including the
   markdown preview policy and a corpus spreadsheet and drawing when the corpus is present.
@@ -190,7 +218,8 @@ The documents are untrusted; the page treats every byte of them as data.
 - `make e2e` (not in `make check`, it needs Chrome and chromedriver): the page itself in
   headless Chrome, written in Rust (`crates/e2e`, WebDriver; ADR 0053): landing, sample,
   every tab, the help overlay, file input, `?src=`, `embed=1`, the custom element and
-  postMessage, downloads, `cwk serve`, no console errors; and the wasm exports in Chrome
+  postMessage, downloads, `cwk serve`, the page grid, the info pane, `?page=` and the narrow
+  layout, no console errors; and the wasm exports in Chrome
   (wasm-bindgen-test). Runs in CI before each Pages deploy. See [testing.md](testing.md).
 - By hand (not in `make check`, it needs a browser): `make web`, serve `web/dist` on
   127.0.0.1, open corpus files. Checked in headless Chromium: a letter, a spreadsheet, two

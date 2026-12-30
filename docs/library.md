@@ -286,6 +286,7 @@ bytes ─ parse_with(bytes, &Limits::default()) ─▶ Document
           Document ─ render_pdf[_with] / render_html[_with] / render_markdown[_with] ─▶ PDF, HTML, Markdown
           Document ─ render_svg[_with] ─▶ one SVG per laid-out page
           Document ─ build_pages[_with_options] ─▶ Vec<RenderPage> ─ write_pdf[_with_info] / write_html* / write_svg ─▶ PDF, HTML, SVG
+          RenderPage ─ write_svg_page(page, print scale, HtmlImages) ─▶ one page as SVG (thumbnails: FitToFrame)
 ```
 
 ```rust,no_run
