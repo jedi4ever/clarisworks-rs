@@ -122,3 +122,43 @@ fn picture_files_have_names_extensions_and_mime_types() {
     assert!(has_decoder(&doc.pictures[0]) && has_decoder(&doc.pictures[1]));
     assert_eq!(open(hello()).unwrap().picture_files("hello").len(), 0);
 }
+
+#[test]
+fn the_converter_takes_all_render_options_at_once_and_gives_the_plain_text() {
+    let doc = open(hello()).unwrap();
+    let options = RenderOptions::default().now(NOW).images(HtmlImages::FitToFrame);
+    let converter = doc.convert().render_options(options);
+    assert_eq!(
+        converter.html().unwrap(),
+        render_html_with(&doc, doc.encoding(), &options).unwrap()
+    );
+    assert_eq!(converter.text(), doc.plain_text(doc.encoding()));
+    assert!(converter.text().starts_with("Hello from ClarisWorks."));
+}
+
+#[test]
+fn render_errors_say_which_stage_failed() {
+    use clarisworks_render::RenderError;
+    assert_eq!(RenderError::Fonts.to_string(), "a bundled font could not be read");
+    assert_eq!(
+        RenderError::Pdf("bad page".into()).to_string(),
+        "PDF writer: bad page"
+    );
+    assert_eq!(
+        RenderError::UndecodablePicture.to_string(),
+        "the picture could not be decoded"
+    );
+    assert_eq!(RenderError::Png("short".into()).to_string(), "PNG encoder: short");
+}
+
+#[test]
+fn print_scales_are_equal_bit_for_bit() {
+    use clarisworks_render::PrintScale;
+    assert_eq!(PrintScale(0.5), PrintScale(0.5));
+    assert_ne!(PrintScale(0.5), PrintScale(0.75));
+    assert_ne!(
+        PrintScale(0.0),
+        PrintScale(-0.0),
+        "unlike f32, -0 is another scale"
+    );
+}

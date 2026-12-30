@@ -1,0 +1,51 @@
+# Rust code coverage (ADR 0054, docs/testing.md "Code coverage"): `make code-coverage` with
+# the public corpus, checked against reports/code-coverage-baseline.txt so line and region
+# coverage per crate cannot drop unnoticed.
+#
+# Runs only on a push to main (that is, after a merge) that touches the Rust code or the gate
+# itself, or by hand; never on branch pushes or pull requests (maintainer's rule). The
+# instrumented build and test run take several minutes, which is why `make check` leaves it
+# out.
+name: coverage
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "crates/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "Makefile"
+      - "scripts/code_coverage.py"
+      - "reports/code-coverage-baseline.txt"
+      - "tools/corpus/**"
+      - ".github/workflows/coverage.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coverage
+  cancel-in-progress: true
+
+jobs:
+  code-coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          rustup toolchain install stable --profile minimal --component llvm-tools-preview
+          cargo install --locked cargo-llvm-cov --version 0.9.4
+      - name: Public corpus
+        run: make corpus
+      - name: Coverage against the baseline
+        run: make code-coverage PYTHON=python3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: code-coverage
+          path: target/code-coverage.json
+          if-no-files-found: ignore

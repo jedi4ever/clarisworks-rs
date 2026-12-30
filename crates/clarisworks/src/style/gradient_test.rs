@@ -49,3 +49,11 @@ fn truncated_records_are_skipped() {
         assert!(parse_gradient(&full[..len]).is_none());
     }
 }
+
+#[test]
+fn shape_one_is_radial() {
+    assert_eq!(
+        parse_gradient(&record(2, 1)).unwrap().shape,
+        GradientShape::Radial
+    );
+}

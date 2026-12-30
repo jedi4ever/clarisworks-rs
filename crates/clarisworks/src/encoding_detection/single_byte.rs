@@ -186,6 +186,14 @@ mod tests {
     }
 
     #[test]
+    fn windows_no_break_spaces_join_words_and_symbols_are_neutral() {
+        // Windows-1252 0xa0 (no-break space) between words, 0xb0 (degree sign) after a
+        // digit: neither speaks for an encoding, the accents decide.
+        let samples: [&[u8]; 2] = [b"caf\xe9\xa0cr\xe8me", b"20\xb0 d\xe9j\xe0"];
+        assert!(prefers_windows_1252(&samples));
+    }
+
+    #[test]
     fn ascii_is_a_tie() {
         assert!(!prefers_windows_1252(&[b"plain text"]));
     }

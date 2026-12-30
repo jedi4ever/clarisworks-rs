@@ -107,3 +107,18 @@ pub fn extended_number(raw: &[u8]) -> Option<CellValue> {
         raw: raw.to_vec(),
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{integer_number, CellValue};
+
+    #[test]
+    fn integers_are_one_two_or_four_signed_bytes() {
+        let value = |raw: &[u8]| integer_number(raw).and_then(|v| v.number());
+        assert_eq!(value(&[0xff]), Some(-1.0));
+        assert_eq!(value(&[0x80, 0]), Some(-32_768.0));
+        assert_eq!(value(&[0, 1, 0, 0]), Some(65_536.0));
+        assert_eq!(integer_number(&[0, 0, 1]), None);
+        assert!(matches!(integer_number(&[7]), Some(CellValue::Number { raw, .. }) if raw == [7]));
+    }
+}

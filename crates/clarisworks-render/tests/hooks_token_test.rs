@@ -8,6 +8,7 @@ use clarisworks_render::build_pages;
 use clarisworks_render::internals::build::hooks::{token_text, PageNumbers};
 use clarisworks_render::internals::build::FlowBlock;
 use clarisworks_render::model::{RenderItem, RenderPage};
+use support::styles::{document_start, PageSpec};
 use support::{document, text_frame, TextFrameSpec};
 
 fn frame(zone_id: u16, text_type: u8, text: &[u8]) -> Vec<u8> {
@@ -134,4 +135,29 @@ fn footers_number_their_pages() {
     assert!(texts(&pages[1]).contains(&"Page 2 of 2".to_string()));
     let body = "See[1] and[2].2 \u{ab}Name\u{bb}".to_string();
     assert!(texts(&pages[1]).contains(&body), "the body field shows its page");
+}
+
+#[test]
+fn a_section_number_counts_the_sections_up_to_it() {
+    let mut doc = doc();
+    doc.text_frames[0].tokens.push(token(1, TokenKind::SectionNumber));
+    let pages = Some(PageNumbers { page: 1, count: 1 });
+    let body = &doc.text_frames[0];
+    assert_eq!(
+        token_text(&doc, body, 1, 6, Encoding::MacRoman, pages).as_deref(),
+        Some("1")
+    );
+}
+
+#[test]
+fn page_fields_flow_with_a_stored_page_setup_too() {
+    let mut doc = doc();
+    doc.page = parse(&document_start(&PageSpec::letter(6))).unwrap().page;
+    assert!(doc.page.is_some());
+    let pages = build_pages(&doc, Encoding::MacRoman).unwrap();
+    assert!(
+        texts(&pages[0]).contains(&"Page 1 of 1".to_string()),
+        "{:?}",
+        texts(&pages[0])
+    );
 }

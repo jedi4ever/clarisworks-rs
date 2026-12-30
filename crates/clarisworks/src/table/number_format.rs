@@ -83,6 +83,8 @@ mod tests {
         assert_eq!(general_number(0.000_012), "1.2e-05");
         assert_eq!(general_number(-2.5), "-2.5");
         assert_eq!(general_number(999_999.7), "1e+06");
+        assert_eq!(general_number(f64::INFINITY), "inf");
+        assert_eq!(general_number(f64::NAN), "NaN");
     }
 
     #[test]

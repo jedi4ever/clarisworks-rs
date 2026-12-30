@@ -2,6 +2,16 @@
 
 Approaches tried that did not work, with the evidence. Newest first.
 
+## fantoccini as the e2e WebDriver client (2026-12-30)
+
+- **Tried:** driving chromedriver from the browser tests (`crates/e2e`, ADR 0053) with
+  `fantoccini` 0.22.2 without default features (plain HTTP, no TLS).
+- **Observed:** every test passed, but `make deny` rejected the tree: fantoccini depends on
+  Mozilla's `webdriver` crate (0.54), licensed MPL-2.0.
+- **Why:** only permissive licences may enter the tree, test crates included. thirtyfour
+  (plain `reqwest` feature) speaks the same protocol with an all-permissive tree and has the
+  browser log, actions and frames built in.
+
 ## Bookmarks on their own character range (2026-12-29)
 
 - **Tried:** giving a bookmark's style only to its stored range (one character) and using

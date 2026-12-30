@@ -54,3 +54,53 @@ fn unknown(word: u16, value: &[u8]) -> CellValue {
         raw: value.to_vec(),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{parse_db_value, ByteReader, CellSlot, CellValue};
+
+    fn value(bytes: &[u8], generation: u8) -> Option<CellValue> {
+        let slot = CellSlot {
+            column: 0,
+            row: 0,
+            offset: 0,
+            limit: bytes.len(),
+        };
+        parse_db_value(&ByteReader::new(bytes), &slot, generation)
+    }
+
+    #[test]
+    fn styled_text_is_text_and_other_kinds_keep_their_bytes() {
+        // Size 5, styled text (kind 2) of length 3.
+        assert_eq!(
+            value(b"\0\x05\x20\x03abc", 5),
+            Some(CellValue::Text(b"abc".to_vec()))
+        );
+        // Kind 3 is not a known value kind.
+        assert_eq!(
+            value(b"\0\x05\x30\x03abc", 5),
+            Some(CellValue::Unknown {
+                kind: 3,
+                raw: b"\x30\x03abc".to_vec()
+            })
+        );
+        // A plain text whose size word leaves more than two padding bytes.
+        let padded = value(b"\0\x08\0\x01a\0\0\0\0\0", 5);
+        assert!(
+            matches!(padded, Some(CellValue::Unknown { kind: 0, .. })),
+            "{padded:?}"
+        );
+    }
+
+    #[test]
+    fn a_number_of_the_wrong_size_is_unknown() {
+        let bytes = b"\0\x04\x80\0\x40\x00";
+        assert!(matches!(
+            value(bytes, 5),
+            Some(CellValue::Unknown { kind: 8, .. })
+        ));
+        // Generations 1-3 have no size word: the flag word comes first.
+        assert_eq!(value(b"\0\x02hi", 2), Some(CellValue::Text(b"hi".to_vec())));
+        assert_eq!(value(b"\0", 5), None);
+    }
+}

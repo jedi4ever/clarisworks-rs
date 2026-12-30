@@ -42,3 +42,40 @@ fn common_format(code: u8) -> NumberFormat {
         other => NumberFormat::Other(other),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{number_format_v1, number_format_v4, DateFormat, NumberFormat, TimeFormat};
+
+    #[test]
+    fn v4_and_v1_share_codes_up_to_nine_and_order_times_differently() {
+        for code in 0..10 {
+            assert_eq!(number_format_v4(code), number_format_v1(code));
+        }
+        assert_eq!(number_format_v4(5), NumberFormat::Date(DateFormat::Numeric));
+        assert_eq!(number_format_v4(9), NumberFormat::Date(DateFormat::Weekday));
+        let v4: Vec<_> = (12..16).map(number_format_v4).collect();
+        let v1: Vec<_> = (10..14).map(number_format_v1).collect();
+        let time = NumberFormat::Time;
+        assert_eq!(
+            v4,
+            [
+                time(TimeFormat::HourMinute24),
+                time(TimeFormat::HourMinuteSecond24),
+                time(TimeFormat::HourMinute12),
+                time(TimeFormat::HourMinuteSecond12),
+            ]
+        );
+        assert_eq!(
+            v1,
+            [
+                time(TimeFormat::HourMinute12),
+                time(TimeFormat::HourMinuteSecond12),
+                time(TimeFormat::HourMinute24),
+                time(TimeFormat::HourMinuteSecond24),
+            ]
+        );
+        assert_eq!(number_format_v4(10), NumberFormat::Other(10));
+        assert_eq!(number_format_v1(14), NumberFormat::Other(14));
+    }
+}

@@ -24,6 +24,22 @@
   raw, 342 adjusted of 346; CSV 90 raw, 92 adjusted of 92. The libmwaw parity table marks cell
   borders, fills, arrows and gradients done (51 done, 4 ours better, 1 partial, 2 missing, 7
   n/a).
+- Browser end-to-end tests (ADR 0053, `docs/testing.md`): `crates/e2e` drives headless
+  Chrome through chromedriver (WebDriver, thirtyfour) against `web/dist` served over HTTPS
+  under `/clarisworks-rs/` by the tests themselves: landing page, *try a sample*, all eight
+  tabs, the keyboard help (each way to close it), the file input, `?src=` (CORS, no CORS,
+  `http:` refused), `embed=1`, `<clarisworks-viewer>` with postMessage, downloads, `cwk serve`,
+  no console errors; the wasm exports run in Chrome with wasm-bindgen-test. `make e2e`
+  (needs `CHROME`/`CHROMEDRIVER`, opt-in with `CWK_E2E=1`, so `make check` needs no
+  browser); in CI the Pages deploy waits for them. `scripts/build-web.sh` honours
+  `CARGO_TARGET_DIR`.
+- Code coverage (ADR 0054, `docs/testing.md`): `make code-coverage` measures lines and regions
+  per crate with cargo-llvm-cov and fails when a crate drops below
+  `reports/code-coverage-baseline.txt`; CI runs it after a merge to main. New tests raise line
+  coverage of `clarisworks` from 95.6 % to 98.9 % and of `clarisworks-render` from 93.4 % to
+  98.3 % (PDF tables, images and text faces checked as drawn pixels, picture files, Markdown
+  media, chart variants, AppleWorks 6 tables, formulas, damaged cell tables, encodings). The
+  unused `build::frame_block` is gone.
 - Web viewer: the keyboard help closes again (close link, Esc, `?`, backdrop); it was
   opened with a `#help` link whose `:target` style stayed on after closing.
 - Mac font metrics measured in the emulator (ADR 0046, `docs/format/text-measure.md`):

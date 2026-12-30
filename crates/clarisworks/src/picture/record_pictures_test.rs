@@ -64,3 +64,50 @@ fn older_generations_and_truncated_files_have_none() {
         assert!(found.iter().flatten().count() <= 1);
     }
 }
+
+fn found(bytes: &[u8]) -> Vec<Option<Picture>> {
+    find_record_pictures(&ByteReader::new(bytes), bytes.len(), Generation::ClarisWorks5)
+}
+
+/// Offset of entry `i`'s first field (the data size) in a [`file`].
+fn entry(i: usize) -> usize {
+    0x200 + 48 + i * ENTRY
+}
+
+#[test]
+fn a_zone_without_entries_is_no_zone() {
+    assert_eq!(found(&file(&[])), vec![]);
+}
+
+#[test]
+fn entries_that_do_not_hold_their_picture_are_none() {
+    let mut no_block = file(&[pict_v1(0)]);
+    no_block[entry(0) + 20..entry(0) + 24].copy_from_slice(&[0, 0, 0, 0]);
+    assert_eq!(found(&no_block), vec![None], "block 0 is the zone itself");
+    let mut short = file(&[pict_v1(6)]);
+    short[entry(0)..entry(0) + 4].copy_from_slice(&[0, 0, 0, 4]);
+    assert_eq!(found(&short), vec![None], "the entry is shorter than the picture");
+    let mut tiny = pict_v1(6);
+    tiny[1] = 12;
+    assert_eq!(
+        found(&file(&[tiny])),
+        vec![None],
+        "a size word below the smallest picture"
+    );
+    let mut flat = pict_v1(6);
+    flat[7] = 0;
+    assert_eq!(found(&file(&[flat])), vec![None], "an empty frame");
+}
+
+#[test]
+fn an_entry_may_hold_a_qtim_record() {
+    let mut bytes = file(&[vec![0; 40]]);
+    let record = b"QTIM\0\x01\0\x01raw \0\0\0\x04abcd";
+    bytes[0x400..0x400 + record.len()].copy_from_slice(record);
+    let pictures = found(&bytes);
+    let picture = pictures[0].as_ref().expect("the record");
+    assert_eq!(
+        (picture.format, picture.offset),
+        (PictureFormat::QuickTimeRecord, 0x400)
+    );
+}

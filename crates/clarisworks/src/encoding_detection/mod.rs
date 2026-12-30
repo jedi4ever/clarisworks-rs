@@ -106,6 +106,15 @@ mod tests {
     }
 
     #[test]
+    fn windows_letters_choose_windows_1252() {
+        assert_eq!(
+            choose_encoding(&[b"caf\xe9 cr\xe8me"], false),
+            Encoding::Windows1252
+        );
+        assert_eq!(choose_encoding(&[b"caf\x8e"], false), Encoding::MacRoman);
+    }
+
+    #[test]
     fn parses_auto_and_fixed_choices() {
         assert_eq!(EncodingChoice::from_name("AUTO"), Some(EncodingChoice::Auto));
         assert_eq!(

@@ -94,7 +94,27 @@ fn pascal_strings(body: &[u8]) -> Option<Vec<Vec<u8>>> {
 
 #[cfg(test)]
 mod tests {
-    use super::pascal_strings;
+    use super::{pascal_strings, read_field_defaults};
+    use crate::byte_reader::ByteReader;
+    use crate::table::field::{DatabaseField, FieldKind};
+
+    #[test]
+    fn a_field_of_unknown_kind_ends_the_blocks() {
+        let field = |kind| DatabaseField {
+            name: b"f".to_vec(),
+            kind,
+            result_kind: 0,
+            default_kind: 0,
+            formula_tokens: Vec::new(),
+            formula: None,
+            formula_text: None,
+            choices: Vec::new(),
+        };
+        let mut fields = vec![field(FieldKind::Unknown(99)), field(FieldKind::PopupMenu)];
+        let blocks = b"\0\0\0\x04\x03Red\0\0\0\x04\x03Red";
+        read_field_defaults(&ByteReader::new(blocks), 0, &mut fields, 5);
+        assert!(fields[1].choices.is_empty(), "the blocks after it are not read");
+    }
 
     #[test]
     fn splits_choices_and_rejects_an_overlong_string() {

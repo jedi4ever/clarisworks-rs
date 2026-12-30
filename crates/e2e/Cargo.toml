@@ -1,0 +1,23 @@
+[package]
+name = "e2e"
+description = "Browser end-to-end tests of the web viewer, embedding and cwk serve (WebDriver)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+repository.workspace = true
+rust-version.workspace = true
+
+# ADR 0053: WebDriver (W3C) through chromedriver, driven by thirtyfour; the site is served by
+# an in-process HTTPS server (rustls + a certificate rcgen makes per run). The tests run only
+# with CWK_E2E=1 (`make e2e`); otherwise each one prints why it skipped and passes.
+[dependencies]
+rcgen = { version = "=0.14.12", default-features = false, features = ["crypto", "ring"] }
+rustls = { version = "=0.23.49", default-features = false, features = ["ring", "std", "tls12"] }
+serde_json.workspace = true
+# Plain WebDriver over HTTP to the local chromedriver: no driver manager, no TLS client.
+thirtyfour = { version = "=0.38.4", default-features = false, features = ["reqwest"] }
+tokio = { version = "=1.55.1", features = ["macros", "rt-multi-thread", "time"] }
+
+[lints]
+workspace = true

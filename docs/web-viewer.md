@@ -187,6 +187,11 @@ The documents are untrusted; the page treats every byte of them as data.
 - `cargo test -p clarisworks-wasm`: `ViewerDocument`'s Rust side (`viewer/`), including the
   markdown preview policy and a corpus spreadsheet and drawing when the corpus is present.
 - `make wasm-smoke`: the Node build of the module, including `ViewerDocument`.
+- `make e2e` (not in `make check`, it needs Chrome and chromedriver): the page itself in
+  headless Chrome, written in Rust (`crates/e2e`, WebDriver; ADR 0053): landing, sample,
+  every tab, the help overlay, file input, `?src=`, `embed=1`, the custom element and
+  postMessage, downloads, `cwk serve`, no console errors; and the wasm exports in Chrome
+  (wasm-bindgen-test). Runs in CI before each Pages deploy. See [testing.md](testing.md).
 - By hand (not in `make check`, it needs a browser): `make web`, serve `web/dist` on
   127.0.0.1, open corpus files. Checked in headless Chromium: a letter, a spreadsheet, two
   databases, a drawing, a painting, both Japanese files (Shift JIS detected), the web page

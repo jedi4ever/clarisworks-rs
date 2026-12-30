@@ -164,3 +164,7 @@ fn move_block(block: &mut TextBlock, dx: f32, dy: f32) {
 #[cfg(test)]
 #[path = "inline_object_test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "inline_object_moves_test.rs"]
+mod moves_tests;

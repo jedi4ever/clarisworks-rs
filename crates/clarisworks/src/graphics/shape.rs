@@ -45,10 +45,11 @@ mod tests {
     #[test]
     fn swaps_the_vertical_ends_of_a_line() {
         let corners = [Point { x: 0.0, y: 1.0 }, Point { x: 4.0, y: 3.0 }];
-        let ObjectKind::Line { start, end } = line(corners, true) else {
-            panic!("line expected")
+        let swapped = ObjectKind::Line {
+            start: Point { x: 0.0, y: 3.0 },
+            end: Point { x: 4.0, y: 1.0 },
         };
-        assert_eq!((start, end), (Point { x: 0.0, y: 3.0 }, Point { x: 4.0, y: 1.0 }));
+        assert_eq!(line(corners, true), swapped);
     }
 
     #[test]

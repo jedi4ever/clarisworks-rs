@@ -156,6 +156,19 @@ mod tests {
     }
 
     #[test]
+    fn the_v2_palette_holds_each_colour_once_and_reads_as_hex() {
+        // Built again at run time: the 16 named colours, the 206 cube colours not among
+        // them, the three 9-step ramps and 7 greys fill all 256 slots.
+        let built = build_v2_palette();
+        assert_eq!(built, PALETTE_V2);
+        let distinct: std::collections::HashSet<u32> = built[..222].iter().copied().collect();
+        assert_eq!(distinct.len(), 222);
+        assert!(is_named(0x00_dd_00_00) && !is_named(0x00_ff_cc_00));
+        let c = palette_color(Generation::ClarisWorks5, 6).unwrap();
+        assert_eq!(c.hex(), "#dd0000");
+    }
+
+    #[test]
     fn the_v1_palette_has_81_colours() {
         let g = Generation::ClarisWorks1;
         assert_eq!((hex(g, 1), hex(g, 38), hex(g, 80)), (0, 0xffff00, 0xffccff));

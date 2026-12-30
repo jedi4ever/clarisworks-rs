@@ -93,6 +93,7 @@ make differential ─> reports/differential.md          (verdict per file, per k
 make page-oracle  ─> corpus/oracle-pages/             (libmwaw's first page span, points)
                   ─> reports/pages.md                 (page size and margins, when the page oracle exists)
 make coverage     ─> reports/coverage.md              (what libmwaw itself explains)
+make code-coverage ─> reports/code-coverage-baseline.txt (Rust lines/regions run by the tests; docs/testing.md)
 ```
 
 `make coverage` needs the full-debug libmwaw (`scripts/build-libmwaw-debug.sh`). Its `mwaw2raw`

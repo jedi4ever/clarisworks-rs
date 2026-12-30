@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 
 out=web/dist
 profile="wasm-web"
-wasm=target/wasm32-unknown-unknown/$profile/clarisworks_wasm.wasm
+wasm=${CARGO_TARGET_DIR:-target}/wasm32-unknown-unknown/$profile/clarisworks_wasm.wasm
 wasm_opt=${WASM_OPT:-wasm-opt}
 
 want=$(sed -n '/^name = "wasm-bindgen"$/{n;s/^version = "\(.*\)"$/\1/p;}' Cargo.lock)

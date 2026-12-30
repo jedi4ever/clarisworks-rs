@@ -90,3 +90,48 @@ fn read_anchor(zone: &ByteReader, at: usize) -> Option<(MarkAnchor, usize)> {
         _ => None,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{read_list, ByteReader, MarkAnchor, LIST_HEADER, RECORD};
+
+    /// A list of one mark named `name`, no kind data, anchor kind `anchor`.
+    fn list(kind: [u8; 4], name: &[u8], anchor: u16) -> Vec<u8> {
+        let mut out = b"MARK\0\x02\0\x01".to_vec();
+        out.extend_from_slice(&kind);
+        out.resize(LIST_HEADER, 0);
+        let mut record = vec![0u8; RECORD];
+        record[16] = 7;
+        record[22] = u8::try_from(name.len()).unwrap();
+        record[23..23 + name.len().min(31)].copy_from_slice(&name[..name.len().min(31)]);
+        out.extend_from_slice(&record);
+        out.extend_from_slice(&[0, 0, 0, 0]);
+        out.extend_from_slice(&anchor.to_be_bytes());
+        out.extend_from_slice(&[0; 6]);
+        out
+    }
+
+    fn read(bytes: &[u8]) -> Option<Vec<MarkAnchor>> {
+        let mut marks = Vec::new();
+        read_list(&ByteReader::new(bytes), 0, 0, &mut marks)?;
+        Some(marks.into_iter().map(|m| m.anchor).collect())
+    }
+
+    #[test]
+    fn reads_an_unplaced_bookmark() {
+        assert_eq!(
+            read(&list(*b"Book", b"Intro", 0)),
+            Some(vec![MarkAnchor::Unplaced])
+        );
+    }
+
+    #[test]
+    fn refuses_other_tags_kinds_long_names_and_anchor_kinds() {
+        let mut bytes = list(*b"Book", b"Intro", 0);
+        bytes[0] = b'W';
+        assert_eq!(read(&bytes), None);
+        assert_eq!(read(&list(*b"Note", b"Intro", 0)), None);
+        assert_eq!(read(&list(*b"Book", &[b'n'; 32], 0)), None);
+        assert_eq!(read(&list(*b"Book", b"Intro", 5)), None);
+    }
+}

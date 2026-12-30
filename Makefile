@@ -1,7 +1,7 @@
 # One entry point for every gate. `make check` is what the hooks run.
 PYTHON ?= /usr/bin/python3
 
-.PHONY: check fmt lint lint-md lint-python lint-shell lint-web test-web doc web image-oracle oracle test test-python file-size wasm wasm-smoke corpus differential coverage fuzz pdf-smoke page-oracle cli-docs history-chart history-timelapse writer-parity
+.PHONY: check fmt lint lint-md lint-python lint-shell lint-web test-web doc web image-oracle oracle test test-python file-size wasm wasm-smoke corpus differential coverage fuzz pdf-smoke page-oracle cli-docs history-chart history-timelapse writer-parity code-coverage code-coverage-bless
 
 check: fmt lint lint-md lint-python lint-shell lint-web file-size doc test test-python test-web
 
@@ -35,7 +35,7 @@ test:
 	cargo test --workspace --quiet
 
 test-python:
-	cd scripts && $(PYTHON) -m unittest -q test_check_file_size test_install_sh
+	cd scripts && $(PYTHON) -m unittest -q test_check_file_size test_install_sh test_code_coverage
 	cd tools/coverage && $(PYTHON) -m unittest -q test_ascii_dump
 	cd tools/visual && $(PYTHON) -m unittest -q test_report test_score
 	cd tools/parity && $(PYTHON) -m unittest -q test_metrics test_report
@@ -58,6 +58,15 @@ test-web:
 
 web:
 	scripts/build-web.sh
+
+# Browser end-to-end tests in headless Chrome (ADR 0053, docs/testing.md): crates/e2e
+# (WebDriver via chromedriver) and the wasm exports (wasm-bindgen-test). Not in `make check`:
+# needs Chrome and a matching chromedriver (CHROME, CHROMEDRIVER). `e2e-run` skips the build.
+.PHONY: e2e e2e-run
+e2e: web e2e-run
+
+e2e-run:
+	scripts/e2e.sh
 
 # Needs wasm-bindgen-cli at the version in Cargo.lock, and Node.
 wasm-smoke: wasm
@@ -91,6 +100,28 @@ cli-docs:
 
 coverage:
 	$(PYTHON) tools/coverage/coverage_report.py
+
+# Rust line and region coverage per crate (cargo-llvm-cov; ADR 0054, docs/testing.md),
+# checked against reports/code-coverage-baseline.txt. `make coverage` above is the other
+# kind: which features of the format the corpus uses. An instrumented build of the whole
+# test suite takes minutes, so it is not part of `make check`; CI runs it after a merge.
+# Left out: unit-test files and test support, the wasm-bindgen glue (exercised by
+# `make wasm-smoke` under Node) and the differential tool (run by `make differential`).
+CODE_COVERAGE_JSON ?= target/code-coverage.json
+CODE_COVERAGE_IGNORE := (_test\.rs|/tests/|/test_support\.rs|clarisworks-wasm/src/(lib|viewer_bindings)\.rs)$$
+CODE_COVERAGE_RUN = mkdir -p $(dir $(CODE_COVERAGE_JSON)) && cargo llvm-cov --workspace --exclude differential \
+	--json --output-path $(CODE_COVERAGE_JSON) --ignore-filename-regex '$(CODE_COVERAGE_IGNORE)'
+
+code-coverage:
+	@test -d corpus/files || { echo "code-coverage: fetch the corpus first (make corpus): the baseline counts its tests"; exit 2; }
+	$(CODE_COVERAGE_RUN)
+	$(PYTHON) scripts/code_coverage.py $(CODE_COVERAGE_JSON) --baseline reports/code-coverage-baseline.txt
+
+# After adding tests: store the new numbers as the baseline (commit the file).
+code-coverage-bless:
+	@test -d corpus/files || { echo "code-coverage-bless: fetch the corpus first (make corpus)"; exit 2; }
+	$(CODE_COVERAGE_RUN)
+	$(PYTHON) scripts/code_coverage.py $(CODE_COVERAGE_JSON) --write-baseline reports/code-coverage-baseline.txt
 
 # Optional gates that need extra tools (ADR 0017); not part of `make check`.
 MSRV := $(shell sed -n 's/^rust-version = "\(.*\)"/\1/p' Cargo.toml)

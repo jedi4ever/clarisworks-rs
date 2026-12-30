@@ -113,5 +113,23 @@ mod tests {
     fn quotes_yaml_strings() {
         assert_eq!(yaml_string("A \"b\" \\ c\n"), "\"A \\\"b\\\" \\\\ c\\n\"");
         assert_eq!(yaml_string("Brief: 1"), "\"Brief: 1\"");
+        assert_eq!(yaml_string("a\tb\u{7}"), "\"a\\tb\\u0007\"");
+    }
+
+    #[test]
+    fn names_every_kind_and_generation() {
+        let kinds = [
+            (DocumentKind::Spreadsheet, "spreadsheet"),
+            (DocumentKind::Database, "database"),
+            (DocumentKind::Painting, "painting"),
+            (DocumentKind::Presentation, "presentation"),
+            (DocumentKind::Unknown(9), "unknown-9"),
+        ];
+        for (kind, name) in kinds {
+            assert_eq!(kind_name(kind), name);
+        }
+        assert_eq!(generation_name(Generation::ClarisWorks1), "ClarisWorks 1");
+        assert_eq!(generation_name(Generation::ClarisWorks2To3), "ClarisWorks 2-3");
+        assert_eq!(generation_name(Generation::ClarisWorks4), "ClarisWorks 4");
     }
 }

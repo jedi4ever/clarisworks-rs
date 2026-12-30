@@ -167,6 +167,7 @@ it; the last frames put its printed page next to ours ([MP4](docs/media/emulator
 | Spreadsheet/database CSV equal to libmwaw's | 90 of 92 tables; the other 2 differ where libmwaw is wrong ([reports/tables.md](reports/tables.md)) |
 | Page size and margins equal to libmwaw's | 341 of 345 |
 | A private set of 1,367 real AppleWorks 6 documents (kept off the repo) | text matches libmwaw in 1,366; page 1 matches AppleWorks' own saved thumbnail in 1,226 of 1,364; page count equals the stored count in 1,355 of 1,360 |
+| Code coverage of the test suite | lines: clarisworks 98.9 %, clarisworks-render 98.3 %, cwk-cli 91.5 % (`make code-coverage`, gated against [a baseline](reports/code-coverage-baseline.txt); [docs/testing.md](docs/testing.md#code-coverage)) |
 | Fuzzing and limits | cargo-fuzz target, mutation tests, every read bounded ([docs/fuzzing.md](docs/fuzzing.md)) |
 | Reference renders from AppleWorks itself | AppleWorks 6 in an emulator (Mac OS 9 in QEMU) printed 341 of 349 public files (1,973 pages); page counts equal ours for 148 of 151 word-processing documents ([tools/emulator](tools/emulator/README.md), [docs/learnings/emulator.md](docs/learnings/emulator.md), ADR 0031) |
 
@@ -200,10 +201,11 @@ make differential   # compare with libmwaw: reports/*.md
 make fuzz           # cargo-fuzz (nightly); docs/fuzzing.md
 make deny           # dependency licences and advisories (cargo-deny)
 make web            # static browser viewer into web/dist/
+make e2e            # browser end-to-end tests in headless Chrome (CHROME, CHROMEDRIVER)
 ```
 
 Enable the hooks with `git config core.hooksPath .githooks`. Conventions for people and
-agents: [AGENTS.md](AGENTS.md). Rust is linted with `clippy` pedantic (warnings are errors,
+agents: [AGENTS.md](AGENTS.md). The test layers and how to run them: [docs/testing.md](docs/testing.md). Rust is linted with `clippy` pedantic (warnings are errors,
 `unsafe` forbidden), Python with `ruff`, shell with `shellcheck`, Markdown with `pymarkdown`.
 
 Testing on private documents: `tools/survey/survey.py` and `tools/visual/` print totals only;
@@ -216,6 +218,7 @@ Testing on private documents: `tools/survey/survey.py` and `tools/visual/` print
 | `crates/cwk-cli` | the `cwk` command and `cwk serve` |
 | `crates/clarisworks-wasm`, `web/` | WebAssembly bindings and the browser-only viewer |
 | `crates/differential` | the comparison with libmwaw over the corpus |
+| `crates/e2e` | browser end-to-end tests (WebDriver, headless Chrome; [docs/testing.md](docs/testing.md)) |
 | `tools/` | corpus fetching, visual checks, surveys, privacy audit, research helpers |
 | `docs/` | how it works, format notes, ADRs, specs, learnings |
 
