@@ -1,9 +1,10 @@
 // Embedding, the viewer's side (ADR 0050, docs/embedding.md): ?src= opens a remote file,
 // embed=1 switches to the minimal chrome, and inside an iframe the page listens for files
-// the host page posts. Out to the host go only clarisworks:ready, and for a file the host
-// sent or the URL named, {kind, pages} or a bare clarisworks:failed.
+// the host page posts, and pages it asks for (clarisworks:goto, ADR 0060). Out to the host go
+// only clarisworks:ready, and for a file the host sent or the URL named, {kind, pages} or a
+// bare clarisworks:failed.
 import { viewerUrl } from "../embed.js";
-import { failedMessage, openedMessage, openRequest, readyMessage } from "./messages.js";
+import { failedMessage, gotoRequest, openRequest, openedMessage, readyMessage } from "./messages.js";
 import { fetchRemote } from "./remote.js";
 import { showShare } from "./share.js";
 
@@ -20,7 +21,7 @@ function link(doc, id, href, download) {
 
 /**
  * Wires the URL parameters and the message listener. `viewer`: {addFiles(entries, open)
- * resolving the summary or null, showError(text), status(text), documentPages()}.
+ * resolving the summary or null, showError(text), status(text), documentPages(), goto(page)}.
  */
 export function installEmbedding(params, viewer, doc = document, win = window, fetchFile = fetchRemote) {
   const base = new URL("./", doc.baseURI).href;
@@ -72,6 +73,11 @@ export function installEmbedding(params, viewer, doc = document, win = window, f
   }
   win.addEventListener("message", async (event) => {
     if (event.source !== win.parent) {
+      return;
+    }
+    const page = gotoRequest(event.data);
+    if (page) {
+      viewer.goto(page);
       return;
     }
     const request = openRequest(event.data);

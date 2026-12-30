@@ -103,4 +103,9 @@ export class WorkerClient {
   tab(tab, encoding, onProgress) {
     return this.send({ op: "tab", tab, encoding }, onProgress);
   }
+
+  /** Page `page` (from 1) of the open document as a screen SVG: {svg}. */
+  page(page, encoding) {
+    return this.send({ op: "page", page, encoding });
+  }
 }

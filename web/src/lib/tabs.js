@@ -27,8 +27,13 @@ export function emptyTabs(summary) {
   return empty;
 }
 
+/** Worker results that are not tabs, all laid out in an encoding: the full-resolution
+ * HTML download, the page count and the info pane's facts (ADR 0060). */
+const ENCODED_RESULTS = new Set(["document-full", "pages", "facts"]);
+
 /** The cache key of one tab's result: file, tab, and encoding when the tab uses it. */
 export function cacheKey(fileIndex, tab, encoding) {
   const spec = TABS.find((t) => t.id === tab);
-  return `${fileIndex}|${tab}|${spec && spec.encoded ? encoding : ""}`;
+  const encoded = spec ? spec.encoded : ENCODED_RESULTS.has(tab);
+  return `${fileIndex}|${tab}|${encoded ? encoding : ""}`;
 }

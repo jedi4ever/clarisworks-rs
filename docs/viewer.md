@@ -37,6 +37,7 @@ queries, and so file names, are never logged.
 | `/` | search box (`?q=`, every word must occur in the path) and folder tree with file counts and each document's generation and kind; `at=PATH` opens the folders down to a file or folder and marks it (`#current`), `tab=NAME` makes the file links open that tab |
 | `/file?p=PATH&tab=document` | the document in a sandboxed `<iframe>` of `/html?p=PATH` (the default tab): pictures shrunk to screen size (2 px per point) |
 | `/html?p=PATH&download=1` | the same document as a download with full-resolution pictures (what `cwk html` writes) |
+| `/html?p=PATH#page-N` | the document scrolled to page N: every page is `<section id="page-N">` (ADR 0060). The static viewer's page grid, info pane and `?page=` are not ported to `cwk serve` |
 | `/file?p=PATH&tab=info` | `cwk info` |
 | `/file?p=PATH&tab=text&enc=auto` | `cwk text` with an encoding selector |
 | `/file?p=PATH&tab=tables` | every spreadsheet and database as an HTML table (first 1000 rows) plus CSV downloads |

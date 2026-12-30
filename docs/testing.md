@@ -22,7 +22,8 @@ the `thirtyfour` crate). Each test serves `web/dist` itself from an in-process H
 under `/clarisworks-rs/` (as GitHub Pages does; a certificate made per run), opens a fresh
 browser session and fails on any console error. `crates/clarisworks-wasm/tests/browser_test.rs`
 runs the wasm exports (`parseToJson`, `plainText`, `renderPdf`, `renderHtml`, `renderSvg`,
-`renderMarkdown`) in Chrome with wasm-bindgen-test.
+`renderMarkdown`, and `ViewerDocument`'s `pageCount`, `pageSvg`, `documentInfo`) in Chrome with
+wasm-bindgen-test.
 
 | Test file | Covers |
 |---|---|
@@ -31,6 +32,10 @@ runs the wasm exports (`parseToJson`, `plainText`, `renderPdf`, `renderHtml`, `r
 | `help_test.rs` | the keyboard help: opened by the `? keys` link, closed by its close link, `Esc`, `?` and a click on the backdrop (regression of 2ab4992); `?` opens and closes it |
 | `open_test.rs` | the file input; `?src=` on a CORS host (`view=text`, share button); a host without CORS (the message); `src=http://…` refused |
 | `embed_test.rs` | `embed=1` (no sidebar, *open in full viewer*, *download*); `<clarisworks-viewer>` on a host page of another origin, by `src` and by `open()` over postMessage, answered `{kind, pages}` |
+| `pages_test.rs` | the page grid: one cell per page of a multi-page synthetic letter, a click opens that page (the frame scrolled to `#page-N`, `?page=N`, `src` kept); `?page=N`, a page past the end (clamped, notice), the PDF at `#page=N` |
+| `grid_keys_test.rs` | keys `g`, arrows, `Enter`, `n`, `p`, `Esc`; one cell for the sample, a sheet and a painting, one per slide of a presentation fixture |
+| `info_pane_test.rs` | the info pane (`i`, `Esc`): kind, pages, version, the bitmap's thumbnail and download, page thumbnails that jump; embedded: closed at first, the element's `page` attribute and `clarisworks:goto` |
+| `narrow_test.rs` | the pane lies over the page at phone width, the grid fits; with `CWK_E2E_SHOTS=<dir>` saves screenshots of the grid, the pane and the narrow layout (synthetic and public corpus files) |
 | `downloads_test.rs` | the PDF link saves a complete PDF; the text and Markdown links save the text |
 | `serve_test.rs` | `cwk serve` on a temp folder: the index lists exactly the documents, the document tab renders, the text tab |
 | `harness_test.rs` | the console check catches an error; the site is a secure `https:` origin |
@@ -65,9 +70,10 @@ make e2e-run      # the tests only, on the web/dist already built
 | `E2E_THREADS` | 4 | browser tests at once (each has its own chromedriver and Chrome) |
 | `CWK_BIN` | `cwk` in the target directory | the binary `serve_test` starts |
 | `CWK_E2E` | unset | `1` runs the browser tests (`scripts/e2e.sh` sets it) |
+| `CWK_E2E_SHOTS` | unset | a folder: `narrow_test` saves its screenshots there (`cwk-viewer-grid*.png`, `cwk-viewer-info*.png`) |
 
 One test: `CWK_E2E=1 cargo test -p e2e --test help_test`. The whole run takes about two
-minutes on the dev box with the cargo builds (20 page tests and 4 wasm tests in Chrome, 11
+minutes on the dev box with the cargo builds (28 page tests and 5 wasm tests in Chrome, 11
 harness unit tests).
 
 ### In CI

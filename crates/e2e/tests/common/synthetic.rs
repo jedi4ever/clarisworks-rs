@@ -5,6 +5,7 @@
 
 use crate::support::bitmap::{bitmap, painting, BitmapSpec};
 use crate::support::table::{extended, pascal, sheet_cell_v5, spreadsheet_document, stored};
+use crate::support::{document, text_frame, TextFrameSpec};
 use std::path::{Path, PathBuf};
 
 /// A generation-5 spreadsheet: a text header and three numbers (the tables tab has a CSV).
@@ -26,6 +27,25 @@ pub fn painting_document() -> Vec<u8> {
         pixels: (0..12u8).map(|v| v * 20).collect(),
     };
     painting(&[bitmap(&spec)])
+}
+
+/// A generation-6 word-processing letter of 160 paragraphs: several pages (the page grid).
+pub fn long_letter() -> Vec<u8> {
+    let mut text = "Paragraph of a long synthetic letter with enough words to fill pages.\r".repeat(160);
+    text.push('\0');
+    document(6, &[text_frame(&TextFrameSpec::main(6, vec![text.as_bytes()]))])
+}
+
+/// Writes `files` (name, bytes) into `dir`; returns their paths.
+pub fn write_files(dir: &Path, files: Vec<(&str, Vec<u8>)>) -> Vec<PathBuf> {
+    files
+        .into_iter()
+        .map(|(name, bytes)| {
+            let path = dir.join(name);
+            std::fs::write(&path, bytes).expect("write a synthetic document");
+            path
+        })
+        .collect()
 }
 
 /// Writes `sample.cwk` (the committed fixture), `sheet.cwk` and `paint.cwk` into `dir`.

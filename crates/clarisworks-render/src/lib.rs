@@ -102,7 +102,7 @@ pub use pict::decode_picture;
 pub use picture_files::{has_decoder, picture_files, OutputFile};
 pub use png_export::{bitmap_png, encode_png, picture_png};
 pub use render_options::RenderOptions;
-pub use svg_writer::{render_svg, render_svg_with, write_svg};
+pub use svg_writer::{render_svg, render_svg_with, write_svg, write_svg_page};
 
 /// The examples of `docs/library.md`, compiled by `cargo test --doc` (ADR 0036).
 #[cfg(doctest)]

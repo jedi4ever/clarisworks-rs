@@ -57,6 +57,8 @@ fn writes_a_self_contained_document_with_one_box_per_page() {
     assert!(html.contains(HTML_CONTENT_SECURITY_POLICY));
     assert_eq!(html.matches("<section class=\"page\"").count(), 2);
     assert!(html.contains("aria-label=\"Page 2\" style=\"width:612pt;height:792pt\""));
+    // Each page is a fragment target (`#page-2`): the viewer's page links scroll to it.
+    assert!(html.contains("<section class=\"page\" id=\"page-2\" aria-label=\"Page 2\""));
     for forbidden in ["<script", "<link", "http:", "https:", "@import", "url("] {
         assert!(!html.contains(forbidden), "{forbidden}");
     }

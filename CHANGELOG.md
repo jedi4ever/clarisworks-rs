@@ -2,6 +2,21 @@
 
 ## 0.1.0 (unreleased)
 
+- Web viewer: page grid, info pane and the page in the address (ADR 0060). Key `g` / *pages
+  grid* shows every page (every slide of a presentation) as a thumbnail with its number; click
+  or `Enter` opens it, arrows move, `Esc` or `g` goes back. Key `i` / *info pane* opens a side
+  pane with the document's facts (kind, product, pages or slides, page size and margins,
+  encoding, words, characters, fonts, pictures, tables, charts, movies, summary fields, file
+  size), thumbnails of its pictures (open full size, download) and of its pages (jump). The
+  document and PDF tabs get a pager (`n` / `p`); the current page is `?page=N` in the address
+  (`history.replaceState`, so no history flood), a link with `page=N` opens that page,
+  past the end it clamps with a notice. Embedding: the element's `page` attribute moves an open
+  viewer, new `clarisworks:goto {page}` message and `element.goto(page)`. Thumbnails are drawn
+  lazily from new `ViewerDocument` exports `pageCount`, `pageSvg` (one page as SVG, pictures
+  shrunk to their frames) and `documentInfo`, which share one kept layout with the document
+  tab; the HTML writer gives every page `id="page-N"` and `clarisworks_render::write_svg_page`
+  writes one page with a picture mode. The desktop app gets it too (same `web/dist`);
+  `cwk serve` only gets the page anchors.
 - History brought up to the 30 Dec 20:51 merge: `docs/HISTORY.md` gains the second afternoon
   and evening in its timeline, an "Act 6: parity, then shipping" and current scores; the
   checklist grows to 56 capabilities (Mac font metrics, line spacing, install & packages,

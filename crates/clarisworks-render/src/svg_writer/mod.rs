@@ -20,6 +20,7 @@ mod items;
 mod text;
 
 use crate::html_writer::escape::num;
+use crate::html_writer::image::HtmlImages;
 use crate::html_writer::svg::{grid_element, shape_element};
 use crate::model::{RenderItem, RenderPage};
 use crate::{build_pages_with_options, RenderOptions};
@@ -40,19 +41,28 @@ pub fn render_svg_with(doc: &Document, encoding: Encoding, options: &RenderOptio
     let scale = crate::metadata::print_scale(doc).map_or(1.0, |s| s.0);
     build_pages_with_options(doc, encoding, options).map_or_else(
         |_| Vec::new(),
-        |pages| pages.iter().map(|page| page_svg(page, scale)).collect(),
+        |pages| {
+            (pages.iter())
+                .map(|page| write_svg_page(page, scale, HtmlImages::Original))
+                .collect()
+        },
     )
 }
 
 /// Writes laid-out pages as SVG documents, one per page, at their own size.
 #[must_use]
 pub fn write_svg(pages: &[RenderPage]) -> Vec<String> {
-    pages.iter().map(|page| page_svg(page, 1.0)).collect()
+    (pages.iter())
+        .map(|page| write_svg_page(page, 1.0, HtmlImages::Original))
+        .collect()
 }
 
-/// One page as an SVG document (units: points), `scale` times its size on the sheet
-/// (Reduce or Enlarge, as the PDF prints it).
-fn page_svg(page: &RenderPage, scale: f32) -> String {
+/// One laid-out page as an SVG document (units: points), `scale` times its size on the
+/// sheet (Reduce or Enlarge, as the PDF prints it, from [`crate::DocumentInfo`]'s
+/// `print_scale`), pictures encoded as `images` says: [`HtmlImages::FitToFrame`] for
+/// on-screen thumbnails only (the web viewer's page grid, ADR 0060).
+#[must_use]
+pub fn write_svg_page(page: &RenderPage, scale: f32, images: HtmlImages) -> String {
     let (w, h) = (num(page.size.width), num(page.size.height));
     let (sheet_w, sheet_h) = (num(page.size.width * scale), num(page.size.height * scale));
     let mut out = format!(
@@ -69,7 +79,7 @@ fn page_svg(page: &RenderPage, scale: f32) -> String {
         match item {
             RenderItem::Shape(shape) => out.extend(shape_element(shape)),
             RenderItem::TextBlock(block) => text::write_block(&mut out, block),
-            RenderItem::Image(image) => items::write_image(&mut out, image),
+            RenderItem::Image(image) => items::write_image(&mut out, image, images),
             RenderItem::Table(table) => {
                 out.extend(grid_element(table));
                 for (index, cell) in table.cells.iter().enumerate() {
