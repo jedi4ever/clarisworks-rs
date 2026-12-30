@@ -9,6 +9,7 @@
 //! the absolute one, 394 sit at the origin). Headers, footers and a
 //! drawing's master page are drawn on every page.
 
+use crate::layout::drawing_grid::DrawingGrid;
 use crate::layout::pages::{page_count, page_height_for, page_of, page_setup};
 use crate::layout::picture_rules::MAX_NESTING;
 use crate::layout::zone_graph::ZoneGraph;
@@ -47,6 +48,8 @@ struct Placer<'g, 'a> {
     graph: &'g ZoneGraph<'a>,
     origin: (f32, f32),
     page_height: f32,
+    /// A drawing's page grid: objects go to the cell holding their centre.
+    grid: Option<DrawingGrid>,
     /// (page, object) pairs; page 0 means "on every page".
     placed: Vec<(u16, PlacedObject)>,
     active: HashSet<u16>,
@@ -81,10 +84,17 @@ impl Placer<'_, '_> {
         depth: usize,
     ) {
         let strip = object.bounds.translated(offset.0, offset.1);
-        let Some((page, shift)) = page_of(strip, self.page_height) else {
-            return;
+        let (page, shift) = match self.grid {
+            Some(grid) if !every_page => grid.page_of(strip),
+            _ => match page_of(strip, self.page_height) {
+                Some((page, shift)) => (page, (0.0, shift)),
+                None => return,
+            },
         };
-        let moved = (offset.0 + self.origin.0, offset.1 + self.origin.1 + shift);
+        let moved = (
+            offset.0 + self.origin.0 + shift.0,
+            offset.1 + self.origin.1 + shift.1,
+        );
         let placed = PlacedObject {
             bounds: object.bounds.translated(moved.0, moved.1),
             offset: moved,
@@ -108,6 +118,7 @@ pub fn layout_pages(doc: &Document) -> Vec<PageLayout> {
         graph: &graph,
         origin: (setup.margins.left, setup.margins.top),
         page_height: 0.0,
+        grid: DrawingGrid::of(&graph),
         placed: vec![],
         active: HashSet::new(),
     };
@@ -122,7 +133,10 @@ pub fn layout_pages(doc: &Document) -> Vec<PageLayout> {
         }
     }
     let last = placer.placed.iter().map(|(page, _)| *page).max().unwrap_or(1);
-    let count = page_count(&graph).max(last).max(1);
+    let count = match placer.grid {
+        Some(grid) => grid.page_count(),
+        None => page_count(&graph).max(last).max(1),
+    };
     let (width, height) = setup.paper_size();
     let mut pages: Vec<PageLayout> = (1..=count)
         .map(|number| PageLayout {

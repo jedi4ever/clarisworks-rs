@@ -6,6 +6,7 @@
 
 mod arrows;
 mod bitmaps;
+mod drawing_running;
 pub mod field_clock;
 mod flow_blocks;
 mod frame_breaks;
@@ -47,7 +48,7 @@ pub use text_runs::{frame_paragraphs, frame_paragraphs_for_layout, frame_paragra
 
 use crate::layout::{lay_out_block, PageCursor, PageNotes, TextMeasure};
 use crate::model::{Rect, RenderItem, RenderPage, TextBlock};
-use clarisworks::{Document, Encoding, TextFrame};
+use clarisworks::{Document, DocumentKind, Encoding, TextFrame};
 use flow_blocks::flow_blocks;
 
 /// An item and the page (0-based) it goes on.
@@ -104,10 +105,19 @@ fn lay_out_pages(doc: &Document, encoding: Encoding, measure: &dyn TextMeasure) 
     placed.extend(tables);
     placed.extend(hooks::bitmap_items(doc, &geometry));
 
+    // A drawing prints every page of its grid, empty ones too, and nothing past it: text
+    // that overflows its last frame is not printed (ADR 0041).
+    let with_grid = doc.header.kind == DocumentKind::Drawing
+        && doc.page.as_ref().is_some_and(|p| p.pages_across.is_some());
+    let grid_pages = if with_grid { doc.layout().len() } else { 0 };
+    if with_grid {
+        placed.retain(|p| p.page < grid_pages);
+        flowed_pages = flowed_pages.min(grid_pages);
+    }
     let page_count = placed
         .iter()
         .map(|p| p.page + 1)
-        .fold(flowed_pages.max(1), usize::max);
+        .fold(flowed_pages.max(grid_pages).max(1), usize::max);
     let mut pages: Vec<RenderPage> = (0..page_count)
         .map(|_| RenderPage {
             size: geometry.paper,

@@ -66,7 +66,11 @@ pub fn lay_out_block_around(
         }
         y += paragraph.format.space_after;
     }
-    TextBlock { rect, lines }
+    TextBlock {
+        rect,
+        lines,
+        rotation: None,
+    }
 }
 
 #[cfg(test)]

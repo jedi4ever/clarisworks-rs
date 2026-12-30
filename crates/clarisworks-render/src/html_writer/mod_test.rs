@@ -27,6 +27,7 @@ fn block(text: &str, baseline: f32) -> TextBlock {
                 field: None,
             }],
         }],
+        rotation: None,
     }
 }
 

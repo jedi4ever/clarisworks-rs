@@ -177,7 +177,11 @@ impl LineFlow<'_, '_> {
             };
             items.push(PlacedItem {
                 page,
-                item: RenderItem::TextBlock(TextBlock { rect: room, lines }),
+                item: RenderItem::TextBlock(TextBlock {
+                    rect: room,
+                    lines,
+                    rotation: None,
+                }),
             });
         }
     }

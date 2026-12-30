@@ -3,13 +3,13 @@
 //! the text of linked frame chains (`linked_frames`), on top. Backs hooks 7–9.
 
 use super::arrows::arrow_items;
-use super::frame_items::{render_item, ItemContext};
+use super::frame_items::{frame_backdrop, render_item, ItemContext};
 use super::linked_frames::{flow_through_frames, flow_through_frames_with_notes, pages_with_text};
 use super::shapes::bounds_rect;
 use super::{frame_paragraphs_for_layout, notes_items, page_notes, PageNumbers, PlacedItem};
 use crate::layout::{PageNotes, TextMeasure};
 use crate::model::Rect;
-use clarisworks::{Document, Encoding, FramePosition, ObjectKind, TextFrame};
+use clarisworks::{Document, DocumentKind, Encoding, FramePosition, ObjectKind, TextFrame};
 use std::collections::{BTreeMap, HashSet};
 
 /// Frames of one text zone: (link index, page, rectangle).
@@ -44,6 +44,7 @@ pub fn layout_items(
                 measure,
                 in_front,
             };
+            items.extend(frame_backdrop(doc, placed).map(|item| PlacedItem { page: index, item }));
             if let Some(item) = render_item(doc, placed, &item_context) {
                 items.push(PlacedItem { page: index, item });
             }
@@ -73,7 +74,14 @@ fn flow_chain(
     let rects: Vec<(usize, Rect)> = chain.iter().map(|&(_, page, rect)| (page, rect)).collect();
     let paragraphs = frame_paragraphs_for_layout(doc, frame, encoding);
     if frame.position != FramePosition::Main {
-        return flow_through_frames(&paragraphs, &rects, content, measure);
+        let mut items = flow_through_frames(&paragraphs, &rects, content, measure);
+        // A drawing prints only its canvas: what the chain cannot hold is not printed (ADR
+        // 0041), where a word-processing document continues it on new pages.
+        if doc.header.kind == DocumentKind::Drawing {
+            let last = rects.iter().map(|&(page, _)| page).max().unwrap_or(0);
+            items.retain(|item| item.page <= last);
+        }
+        return items;
     }
     let mut notes = PageNotes::new(page_notes(doc, encoding), content, measure);
     let mut items = flow_through_frames_with_notes(&paragraphs, &rects, content, measure, Some(&mut notes));

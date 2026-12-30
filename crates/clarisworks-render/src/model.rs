@@ -73,6 +73,8 @@ pub struct TextBlock {
     pub rect: Rect,
     /// The lines, top to bottom.
     pub lines: Vec<TextLine>,
+    /// A turn of the whole block about a point (a rotated text frame), `None` upright.
+    pub rotation: Option<Rotation>,
 }
 
 /// One line: a baseline and the styled segments on it.

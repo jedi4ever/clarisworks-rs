@@ -2,7 +2,7 @@
 //! around the wrap objects in front of it), a picture, a painting frame or a shape.
 
 use super::frames::{flowing_frame, shown_text, Chain};
-use super::shapes::{bounds_rect, shape_item};
+use super::shapes::{bounds_rect, object_rotation, shape_item};
 use super::wrap_objects::obstacles_in_front;
 use super::{frame_paragraphs_on_page, picture_item, PageNumbers};
 use crate::layout::{lay_out_block_around, TextMeasure};
@@ -38,12 +38,9 @@ pub fn render_item(doc: &Document, placed: &PlacedObject, context: &ItemContext)
             let frame = shown_text(doc, zone_id)?;
             let paragraphs = frame_paragraphs_on_page(doc, frame, encoding, Some(numbers));
             let obstacles = obstacles_in_front(doc, in_front);
-            Some(RenderItem::TextBlock(lay_out_block_around(
-                text_room(rect),
-                &paragraphs,
-                measure,
-                &obstacles,
-            )))
+            let mut block = lay_out_block_around(text_room(rect), &paragraphs, measure, &obstacles);
+            block.rotation = object_rotation(placed);
+            Some(RenderItem::TextBlock(block))
         }
         ObjectKind::Picture { data_offset } | ObjectKind::QuickTime { data_offset } => {
             let picture = doc.pictures.iter().find(|p| Some(p.offset) == data_offset)?;
@@ -68,6 +65,25 @@ pub fn render_item(doc: &Document, placed: &PlacedObject, context: &ItemContext)
         }
         _ => shape_item(doc, placed),
     }
+}
+
+/// A frame's own rectangle (its fill and border, as stored in its record), drawn behind
+/// the text box or zone it shows, in drawing documents; `None` for other objects and frames
+/// that paint nothing. Other kinds keep frames unpainted: their body, header and database
+/// frames store opaque white fills that AppleWorks does not print over the page (public
+/// database layouts and a letterhead vanished under them).
+pub fn frame_backdrop(doc: &Document, placed: &PlacedObject) -> Option<RenderItem> {
+    if doc.header.kind != DocumentKind::Drawing
+        || !matches!(
+            placed.object.kind,
+            ObjectKind::TextFrame { .. } | ObjectKind::Zone { .. }
+        )
+    {
+        return None;
+    }
+    let mut rectangle = placed.clone();
+    rectangle.object.kind = ObjectKind::Rectangle;
+    shape_item(doc, &rectangle)
 }
 
 /// The box a lone text box's text is laid out in: the frame, a fifth taller (plus 4

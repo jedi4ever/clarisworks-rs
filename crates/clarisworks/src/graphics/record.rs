@@ -91,7 +91,7 @@ pub fn parse_record(
     let raw = StyleBytes {
         flags: rec.u8_at(1)?,
         zone_type,
-        line_width: rec.i8_at(20)?,
+        line_width: rec.i16_at(20)?,
         line_color: rec.u8_at(22)?,
         fill_color: rec.u8_at(23)?,
         line_pattern: rec.u8_at(line_pattern)?,
@@ -156,11 +156,14 @@ fn decode_kind(
     })
 }
 
-/// Shapes of generations 4–6 end with a rotation word (v6: six bytes before the end).
+/// Shapes, frames and pictures of generations 4–6 end with a rotation word (v6: six bytes
+/// before the end; frames: public `For Your Information`, `Newsletter 1`).
 fn rotation(rec: &ByteReader, size: usize, generation: Generation, record_type: RecordType) -> Option<i16> {
     let is_shape = matches!(
         record_type,
-        RecordType::Line
+        RecordType::Zone
+            | RecordType::Picture
+            | RecordType::Line
             | RecordType::Rectangle
             | RecordType::RoundRect
             | RecordType::Oval
