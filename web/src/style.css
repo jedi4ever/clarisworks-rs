@@ -66,6 +66,12 @@ article.md-preview table{border-collapse:collapse}
 article.md-preview td,article.md-preview th{border:1px solid #ddd;padding:2px 6px}
 details.warnings summary{color:#8a6d00;cursor:pointer}
 @media (max-width:760px){.layout{display:block}nav.sidebar{position:static;height:auto;max-height:35vh;border-right:0;border-bottom:1px solid #ccc}}
+.repo-ribbon{position:fixed;top:2.6em;right:-4.4em;z-index:5;width:16em;padding:.4em 0;transform:rotate(45deg);background:#24292f;color:#fff;font:600 .8em/1.1 system-ui,sans-serif;white-space:nowrap;text-align:center;text-decoration:none;box-shadow:0 1px 4px rgba(0,0,0,.35);border-top:1px dashed rgba(255,255,255,.45);border-bottom:1px dashed rgba(255,255,255,.45)}
+.repo-ribbon:hover,.repo-ribbon:focus-visible{background:#0969da;color:#fff}
+.topbar{padding-right:5.5em}
+body.embed .repo-ribbon{font-size:.65em}
+@media (max-width:760px){.repo-ribbon{font-size:.65em}.topbar{padding-right:4.5em}nav.sidebar{padding-right:4.5em}}
+@media print{.repo-ribbon{display:none}}
 @media (prefers-color-scheme:dark){
 body{background:#16181c;color:#e6e6e6}a{color:#8ab4f8}
 nav.tabs button,.button,button{background:#23262b;border-color:#555;color:#8ab4f8}
@@ -79,4 +85,5 @@ pre,kbd,.share{background:#23262b;color:#e6e6e6;border-color:#444}pre.error,p.er
 .dropzone{background:#1d2128;border-color:#777}.privacy{background:#1c2a1d}
 .status,.hint{background:#3a3214;border-color:#8a7420}#help .box{background:#23262b}
 input,select,textarea{background:#23262b;color:#e6e6e6;border:1px solid #555}
+.repo-ribbon{background:#e6e6e6;color:#111;border-color:rgba(0,0,0,.3)}.repo-ribbon:hover,.repo-ribbon:focus-visible{background:#8ab4f8;color:#111}
 }

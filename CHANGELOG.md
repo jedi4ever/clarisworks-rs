@@ -2,6 +2,8 @@
 
 ## 0.1.0 (unreleased)
 
+- Web viewer: a "View on GitHub" corner ribbon links back to the repository (smaller in
+  `embed=1` mode and on narrow screens, hidden when printing).
 - HTML and SVG draw the PDF's pages (ADR 0049): glyphs spread to the laid-out width,
   Reduce or Enlarge as the scaled sheet, one-pixel hairlines, the PDF's underline metrics;
   `cwk svg` / `render_svg` / WASM `renderSvg` write the laid-out pages (text, tables, headers,
