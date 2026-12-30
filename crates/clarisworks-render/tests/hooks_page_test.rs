@@ -104,6 +104,30 @@ fn margins_never_leave_the_printable_area() {
 }
 
 #[test]
+fn a4_document_with_a_letter_print_record_prints_on_letter() {
+    // AppleWorks prints on the print record's paper; the text area stays the DocHeader's.
+    let mut page = setup(595.0, 842.0, [54.0, 72.0, 72.0, 72.0]);
+    let frame = |top, left, bottom, right| Frame {
+        top,
+        left,
+        bottom,
+        right,
+    };
+    page.print = Some(PrintRecord {
+        vertical_dpi: 72,
+        horizontal_dpi: 72,
+        page: frame(0, 0, 770, 576),
+        paper: frame(-8, -18, 784, 594),
+    });
+    let doc = doc_with_page(Some(page));
+    let geometry = page_geometry(&doc);
+    let c = geometry.content;
+    assert_eq!((c.x, c.y, c.width, c.height), (72.0, 54.0, 451.0, 716.0));
+    let pages = build_pages(&doc, Encoding::MacRoman).unwrap();
+    assert_eq!((pages[0].size.width, pages[0].size.height), (612.0, 792.0));
+}
+
+#[test]
 fn header_and_footer_frames_come_from_the_doc_info_zone_ids() {
     let frame = |zone: u16, text_type: u8, text: &[u8]| {
         let mut chunk = text.to_vec();

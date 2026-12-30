@@ -1,8 +1,9 @@
-"""Tests for compare_pages.orientation (landscape pages LaserWriter 8 prints turned)."""
+"""Tests for compare_pages: orientation (landscape pages LaserWriter 8 prints turned), word order."""
 
 import unittest
+from pathlib import Path
 
-from compare_pages import orientation
+from compare_pages import orientation, pdftotext_command
 
 A4_PORTRAIT = (1240, 1754)  # 595 x 842 pt at 150 dpi
 A4_LANDSCAPE = (1754, 1240)
@@ -28,6 +29,13 @@ class OrientationTest(unittest.TestCase):
 
     def test_square_page_is_never_turned(self) -> None:
         self.assertEqual(orientation((1000, 1000), (1000, 1000)), (False, True))
+
+
+class OurWordsTest(unittest.TestCase):
+    def test_our_words_come_in_drawing_order_like_txtwrite(self) -> None:
+        command = pdftotext_command(Path("ours.pdf"), 3)
+        self.assertIn("-raw", command)
+        self.assertEqual(command[-4:], ["-l", "3", "ours.pdf", "-"])
 
 
 if __name__ == "__main__":

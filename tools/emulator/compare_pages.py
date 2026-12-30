@@ -7,7 +7,8 @@ Inputs per document folder OUT_DIR/<id>/ (made by print_docs.sh and compare.sh):
 Per page pair (up to the smaller page count): `layout` = tools/visual/score.py's
 layout_difference of the full pages' 32x32 darkness maps (0 same, 1 disjoint) after scaling
 ours to AppleWorks's pixel size; `words` = share of AppleWorks's words found in the same
-order on our page (difflib); `size_match` = same page size within 2 %, after turning a page LaserWriter printed
+order on our page (difflib; both sides in drawing order: txtwrite and pdftotext -raw);
+`size_match` = same page size within 2 %, after turning a page LaserWriter printed
 turned (`turned`, see ``orientation``).
 Writes OUT_DIR/compare.jsonl (one line per document) and prints a summary.
 
@@ -51,10 +52,21 @@ def our_pages(folder: Path) -> list[Path]:
     return pages
 
 
+def pdftotext_command(pdf: Path, page: int) -> list[str]:
+    """pdftotext for one page of ours, words in drawing order (``-raw``).
+
+    ghostscript's txtwrite gives AppleWorks's words in the order the PostScript draws them;
+    pdftotext's default reading-order analysis regroups ours into blocks and columns instead,
+    which on the private set lost 18 % of the words found (0.957 with -raw, 0.775 without,
+    the words being at the same place on both pages; docs/learnings/print-comparison.md).
+    """
+    return ["pdftotext", "-raw", "-f", str(page), "-l", str(page), str(pdf), "-"]
+
+
 def our_words(folder: Path, page: int) -> list[str]:
-    """Words of our page (pdftotext)."""
+    """Words of our page, in drawing order."""
     result = subprocess.run(
-        ["pdftotext", "-f", str(page), "-l", str(page), str(folder / "ours.pdf"), "-"],
+        pdftotext_command(folder / "ours.pdf", page),
         check=False,
         capture_output=True,
         text=True,

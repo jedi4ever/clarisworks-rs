@@ -37,10 +37,28 @@ def words_of_span(font: str, size: float, body: str) -> list[tuple]:
 
 
 def page_words(text: str) -> list[tuple]:
-    """All words of one txtwrite page, in output order."""
-    words = []
+    """All words of one txtwrite page, in output order.
+
+    A span that starts with a glyph touching the previous span's last glyph on the same
+    baseline (gap under a tenth of the font size) continues its word: AppleWorks starts a new
+    `show` at each style change, so a comma in another face became a word of its own (8,069
+    such tokens on the private set, emulator.md / print-comparison.md).
+    """
+    words: list[tuple] = []
+    ended_in_space = True
     for _bbox, font, size, body in SPAN.findall(text):
-        words.extend(words_of_span(font, float(size), body))
+        found = words_of_span(font, float(size), body)
+        chars = CHAR.findall(body)
+        starts_with_glyph = bool(chars) and not html.unescape(chars[0][1]).isspace()
+        if found and words and not ended_in_space and starts_with_glyph:
+            prev, first = words[-1], found[0]
+            gap = first[1] - prev[3]
+            if abs(first[2] - prev[2]) < 0.5 and -0.2 * first[5] < gap < 0.1 * first[5]:
+                words[-1] = (prev[0] + first[0], prev[1], prev[2], first[3], prev[4], prev[5])
+                found = found[1:]
+        words.extend(found)
+        if chars:
+            ended_in_space = html.unescape(chars[-1][1]).isspace()
     return words
 
 

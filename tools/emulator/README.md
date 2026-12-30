@@ -44,7 +44,8 @@ tools/emulator/compare.sh path/to/cwk SRC_DIR OUT_DIR
 - `compare.sh CWK SRC_DIR OUT_DIR`: renders each printed document with `cwk pdf`, then
   `compare_pages.py` writes `compare.jsonl`: page counts (AppleWorks, ours, stored in the
   file) and per page `layout` (tools/visual darkness-map difference of the full pages,
-  0 = same), `words` (share of AppleWorks's words found in order on our page), `size_match`
+  0 = same), `words` (share of AppleWorks's words found in order on our page, both sides in
+  drawing order: txtwrite and `pdftotext -raw`), `size_match`
   and `turned` (landscape: LaserWriter prints it as turned portrait media).
 
 `record.sh CWK DOCUMENT [OUT_DIR]` records one print run as `demo.mp4` (20 to 45 s) and
@@ -87,4 +88,5 @@ renders and text), report only counts.
 | `print_docs.sh`, `print_batch.sh`, `print_loop.py`, `signal_receive.py` | batch printing |
 | `manifest.py`, `rasterize.sh`, `words.py` | manifest, page PNGs, text boxes |
 | `compare.sh`, `compare_pages.py`, `compare_report.py` | page-by-page comparison with `cwk pdf`, summary |
+| `word_misses.py` | why AppleWorks's words are missed on our pages: counts by cause (`docs/learnings/print-comparison.md`) |
 | `record.sh`, `capture.py`, `video.py` | demo video of one print run (kept off git) |

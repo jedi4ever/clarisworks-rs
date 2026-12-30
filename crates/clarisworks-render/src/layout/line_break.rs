@@ -1,8 +1,9 @@
 //! Greedy line breaking of one paragraph into lines of a given width.
 //!
-//! Lines break after a space (spaces hang past the right edge), at a soft line break
-//! (`\n`), or inside a word that is wider than the whole line. Tabs jump to the next stop
-//! (left, right, centre or decimal aligned, `tabs`); justified lines stretch (`justify`).
+//! Lines break after a space (spaces hang past the right edge), after a hyphen inside a word,
+//! at a soft line break (`\n`), or inside a word that is wider than the whole line. Tabs jump
+//! to the next stop (left, right, centre or decimal aligned, `tabs`); justified lines stretch
+//! (`justify`).
 
 use super::justify::justify;
 use super::line_build::{align, build_line};
@@ -146,11 +147,20 @@ fn find_break(
             return (at, at);
         }
         x += advance;
-        if c == ' ' || object {
+        if c == ' ' || object || hyphen_inside_word(chars, i) {
             last_break = Some(i + 1);
         }
     }
     (chars.len(), chars.len())
+}
+
+/// A hyphen with a non-space before and a letter or digit after: AppleWorks may break the line
+/// after it (emulator prints, `docs/learnings/print-comparison.md`).
+fn hyphen_inside_word(chars: &[(char, usize)], i: usize) -> bool {
+    chars[i].0 == '-'
+        && i > 0
+        && !chars[i - 1].0.is_whitespace()
+        && chars.get(i + 1).is_some_and(|(c, _)| c.is_alphanumeric())
 }
 
 #[cfg(test)]

@@ -112,6 +112,13 @@ fn page_and_styles(doc: &Document) -> String {
                 count(page.pages_across),
                 count(page.pages_down)
             );
+            let (paper_width, paper_height) = page.paper_size();
+            if (paper_width - page.width_pt).abs() > 0.5 || (paper_height - page.height_pt).abs() > 0.5 {
+                let _ = writeln!(
+                    out,
+                    "  printed on: {paper_width} x {paper_height} pt (print record)"
+                );
+            }
         }
         None => out.push_str("page: unknown\n"),
     }

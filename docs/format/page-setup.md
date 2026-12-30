@@ -51,6 +51,28 @@ the 348 files where libmwaw finds a print record.
 
 Model: `PageSetup.print` (`PrintRecord`: dpi and both rectangles, in printer dots).
 
+### Which size AppleWorks prints on
+
+AppleWorks 6 prints on the print record's paper (`rPaper` scaled to points by the record's
+resolutions), not on the `DocHeader` size, when the two differ; the `DocHeader` still gives
+the margins and the text area, measured from the paper's top-left corner. Evidence (emulator
+prints, ADR 0039): 64 of 800 private AppleWorks 6 documents store a `DocHeader` size other
+than their record's paper, and 63 of them printed on the record's paper (59 A4 → Letter,
+3 landscape, 1 reduced record at 80 dpi printed on A4); the page clip AppleWorks writes equals
+the record's page rectangle in 797 of 800, and its text area starts at the `DocHeader` margins
+minus the paper offset in 795. Public: the three teacurran `*_5.0v1_win-6.2.9_osx.cwk` files
+store a portrait `DocHeader` and a landscape record and print landscape
+(`paper_corpus_test.rs`). libmwaw uses the `DocHeader` size (portrait for those three; a
+public Letter file with the `DocHeader` patched to A4 gives an A4 page span).
+`PageSetup::paper_size()` returns it (`style/printed_paper.rs`).
+
+Further `TPrint` fields seen in the corpus (Inside Macintosh, `TPrStl`, right after `rPaper`):
+`wDev` (0x0367 in LaserWriter 8 records, other values from other drivers, whose records
+LaserWriter 8 replaces by its defaults when printing), then the paper height and width in
+1/120 inch. For LaserWriter 8 records these give the physical sheet also when the record is
+reduced or enlarged (13 public teacurran `alice_N%` files: `rPaper` 680 × 880 to 6120 × 7920,
+`prStl` Letter, printed on Letter); not read yet.
+
 ## DocInfo
 
 | Generation | Size |

@@ -123,11 +123,12 @@ pub fn layout_pages(doc: &Document) -> Vec<PageLayout> {
     }
     let last = placer.placed.iter().map(|(page, _)| *page).max().unwrap_or(1);
     let count = page_count(&graph).max(last).max(1);
+    let (width, height) = setup.paper_size();
     let mut pages: Vec<PageLayout> = (1..=count)
         .map(|number| PageLayout {
             number,
-            width: setup.width_pt,
-            height: setup.height_pt,
+            width,
+            height,
             objects: vec![],
         })
         .collect();

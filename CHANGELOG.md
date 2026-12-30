@@ -2,6 +2,21 @@
 
 ## 0.1.0 (unreleased)
 
+- Paper from the print record (ADR 0039): PDF, HTML and SVG pages take the size of the print
+  record's paper (`PageSetup::paper_size()`, new), which AppleWorks prints on, when it differs
+  from the `DocHeader` page size; margins, text area and pagination keep the `DocHeader` page.
+  `cwk info` adds `printed on: W x H pt (print record)` in that case. AppleWorks's own prints:
+  private pages of another size than AppleWorks's 204 → 5, mean layout difference 0.111 →
+  0.090; public: three teacurran files with a portrait `DocHeader` and a landscape record now
+  print landscape like AppleWorks (layout 1.000 → 0.034 and 0.232 → 0.080; the third is blank).
+- Line breaking: a line may break after a hyphen inside a word (`self-` / `contained`), as
+  AppleWorks does (2,860 such line ends in 194 private documents). Private words found 0.974 →
+  0.978, layout 0.090 → 0.087.
+- Emulator comparison (`tools/emulator`): our words are read in drawing order
+  (`pdftotext -raw`), like txtwrite gives AppleWorks's, and `words.py` continues a word across
+  a touching style change; new `word_misses.py` classifies the missed words by cause. Private
+  words found 0.775 → 0.974 with main's render (the misses were reading order and word split,
+  not text we drew differently; `docs/learnings/print-comparison.md`).
 - A natural flow for library users (ADR 0038). `clarisworks::open(path)`, `open_bytes(bytes)`
   and `open_with(path, &limits)` open a file in one call under the default safety limits, with
   one error type `clarisworks::Error` (`Io`, `Parse`, `Limit`). New `Document` methods:

@@ -4,6 +4,8 @@
 //! text outside the printer's imageable area from the print record: ClarisWorks never prints
 //! there. Several corpus files store zero margins (landscape and reduced pages, e.g.
 //! teacurran `alice_landscape`, `alice_50%`) while their print record keeps 18–40 pt clear.
+//! The output page is the print record's paper (`PageSetup::paper_size`, ADR 0039): the
+//! layout keeps the `DocHeader` size and margins and sits at the paper's top-left corner.
 
 use super::hooks::PageGeometry;
 use crate::model::{PageSize, Rect};
@@ -51,8 +53,13 @@ pub fn geometry_from_setup(setup: &PageSetup) -> Option<PageGeometry> {
         width: width - m.left - m.right,
         height: height - m.top - m.bottom,
     };
+    let (paper_width, paper_height) = setup.paper_size();
     (content.width >= MIN_CONTENT && content.height >= MIN_CONTENT).then_some(PageGeometry {
         size: PageSize { width, height },
+        paper: PageSize {
+            width: paper_width,
+            height: paper_height,
+        },
         content,
     })
 }

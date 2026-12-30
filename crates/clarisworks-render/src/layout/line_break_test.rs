@@ -48,6 +48,20 @@ fn breaks_a_word_longer_than_the_line() {
 }
 
 #[test]
+fn breaks_after_a_hyphen_inside_a_word() {
+    // AppleWorks breaks "self-contained" after the hyphen (emulator prints, 2,860 line ends
+    // in 194 private documents); 45 pt = 9 characters per line.
+    let lines = break_paragraph(&paragraph("a self-contained"), 45.0, &HalfEm);
+    assert_eq!(texts(&lines), ["a self-", "contained"]);
+    let lines = break_paragraph(&paragraph("a - b -c"), 15.0, &HalfEm);
+    assert_eq!(
+        texts(&lines),
+        ["a - ", "b ", "-c"],
+        "a lone or leading hyphen is no break"
+    );
+}
+
+#[test]
 fn a_line_too_narrow_for_one_character_still_progresses() {
     let lines = break_paragraph(&paragraph("abc"), 1.0, &HalfEm);
     assert_eq!(texts(&lines), ["a", "b", "c"]);

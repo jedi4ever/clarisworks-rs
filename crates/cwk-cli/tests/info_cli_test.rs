@@ -6,9 +6,15 @@ use std::process::Command;
 /// A ClarisWorks 5 file: header, `DocHeader` (Letter, margins 72/54/36/18),
 /// a print record, its three blocks, the `DocInfo` and a `DSET` tag.
 fn document_with_page_setup() -> Vec<u8> {
+    document_with_page(792, 612)
+}
+
+/// As [`document_with_page_setup`], with another `DocHeader` page size (the print record
+/// stays US Letter).
+fn document_with_page(height: u16, width: u16) -> Vec<u8> {
     let mut bytes = vec![5, 7, 0xe1, 0, b'B', b'O', b'B', b'O'];
     bytes.resize(20, 0);
-    for word in [1u16, 0, 0, 0, 0, 792, 612, 72, 54, 36, 18] {
+    for word in [1u16, 0, 0, 0, 0, height, width, 72, 54, 36, 18] {
         bytes.extend_from_slice(&word.to_be_bytes());
     }
     bytes.resize(0x200, 0);
@@ -51,6 +57,17 @@ fn prints_page_size_margins_fonts_and_rulers() {
         "{out}"
     );
     assert!(out.contains("fonts: 0\n") && out.contains("rulers: 0\n"), "{out}");
+    assert!(!out.contains("printed on"), "same paper: {out}");
+}
+
+#[test]
+fn names_the_print_record_paper_when_the_doc_header_differs() {
+    let out = info("a4", &document_with_page(842, 595));
+    assert!(out.contains("page: 595 x 842 pt, margins"), "{out}");
+    assert!(
+        out.contains("  printed on: 612 x 792 pt (print record)\n"),
+        "{out}"
+    );
 }
 
 #[test]
