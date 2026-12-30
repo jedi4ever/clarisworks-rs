@@ -166,3 +166,7 @@ fn plot(chart: &Chart, kind: Kind, area: Rect, data: &ChartData) -> Plot {
 #[cfg(test)]
 #[path = "mod_test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "variants_test.rs"]
+mod variants_tests;
