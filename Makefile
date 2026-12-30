@@ -1,7 +1,7 @@
 # One entry point for every gate. `make check` is what the hooks run.
 PYTHON ?= /usr/bin/python3
 
-.PHONY: check fmt lint lint-md lint-python lint-shell lint-web test-web doc web image-oracle oracle test test-python file-size wasm wasm-smoke corpus differential coverage fuzz pdf-smoke page-oracle cli-docs history-chart
+.PHONY: check fmt lint lint-md lint-python lint-shell lint-web test-web doc web image-oracle oracle test test-python file-size wasm wasm-smoke corpus differential coverage fuzz pdf-smoke page-oracle cli-docs history-chart history-timelapse
 
 check: fmt lint lint-md lint-python lint-shell lint-web file-size doc test test-python test-web
 
@@ -155,3 +155,7 @@ desktop-docker:
 # docs/media/progress.svg, the chart in docs/HISTORY.md (matplotlib via uv, not a project dependency).
 history-chart:
 	uv run -q --with matplotlib tools/history/progress_chart.py docs/media/progress.svg
+
+# docs/media/timelapse.{mp4,gif,png}: the capability checklist over the git history (needs ffmpeg).
+history-timelapse:
+	uv run -q --with matplotlib tools/history/timelapse.py docs/media

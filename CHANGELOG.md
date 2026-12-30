@@ -6,6 +6,12 @@
   (`[profile.release]`): the Linux `cwk` binary goes from 22.0 MB to 15.9 MB with conversions
   no slower.
 
+- `docs/HISTORY.md` opens with a timelapse (`docs/media/timelapse.gif`, MP4 and poster PNG):
+  50 capabilities going from grey to amber to green at the merge that landed them, the
+  libmwaw parity table's 65 rows at each of its commits, and the four rulers' numbers, from
+  29 Dec 09:30 to 30 Dec 11:25. `make history-timelapse` renders it
+  (`tools/history/timelapse.py`, matplotlib + ffmpeg); the measurement series moved to
+  `tools/history/data.py`, shared with the progress chart.
 - QuickTime `'PDF '` pictures are drawn as pixels outside the PDF (ADR 0047): page 1 of the
   stored PDF rendered with `hayro` 0.10 (pure Rust, MIT OR Apache-2.0), honouring `/Rotate`
   and the crop box, in HTML (300 dpi, or two pixels per frame point in the viewer's screen

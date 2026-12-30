@@ -12,13 +12,24 @@ Two sets of documents keep coming back:
 - the **private set**: about 1,368 of the maintainer's own AppleWorks 6 documents, which never
   leave the test machine. Only counts are ever reported about them.
 
+## The timelapse
+
+![A timelapse of 25 hours: 50 capability tiles in five columns (read the file, pictures, layout and print, outputs and apps, proof) turn from grey to amber to green at the merge that landed them, next to the libmwaw parity table's 65 rows and four bars for the rulers; it ends with 47 of 50 green.](media/timelapse.gif)
+
+The whole project as a 37-second film ([MP4](media/timelapse.mp4), [last frame](media/timelapse.png)):
+each tile turns amber when part of it landed and green when it was done, at the time of the
+merge into `main`; the small squares are the rows of the libmwaw parity table
+([learnings/libmwaw-parity.md](learnings/libmwaw-parity.md)) at each of its commits. The night
+without merges is skipped. Regenerate with `make history-timelapse` (the checklist and
+captions are in `tools/history/capabilities.py`).
+
 ## The progress chart
 
 ![Four measurements over the 25 hours: text like libmwaw's climbs from 46 % to 86 % in the first four hours; page 1 like AppleWorks's saved preview from 27 % to 90 % by the evening; after the emulator arrives, words in place in AppleWorks's own print jump from 78 % to 98 % overnight, and the share of public files with AppleWorks's page count from 76 % to 99 % the next morning. Dashed lines mark the milestones.](media/progress.svg)
 
 Each line is one ruler, in the order they were invented; a line starts when its ruler
 existed and steps up at the merge that moved it. Regenerate with `make history-chart`
-(the data is in `tools/history/progress_chart.py`).
+(the data is in `tools/history/data.py`).
 
 ## The timeline
 
