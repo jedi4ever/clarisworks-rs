@@ -2,6 +2,8 @@
 
 ## 0.1.0 (unreleased)
 
+- Web viewer: the keyboard help closes again (close link, Esc, `?`, backdrop); it was
+  opened with a `#help` link whose `:target` style stayed on after closing.
 - Mac font metrics measured in the emulator (ADR 0046, `docs/format/text-measure.md`):
   AppleWorks itself makes synthetic documents (every Mac Roman character per font, size and
   style; `tools/emulator/metrics_specs.py`, `guest/metrics-documents.applescript`) and prints

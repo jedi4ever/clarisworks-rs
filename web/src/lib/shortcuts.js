@@ -9,13 +9,25 @@ function isTyping(target) {
 /** `actions`: {move(step), tab(id), search(), open(), download()}. */
 export function installShortcuts(actions) {
   const help = document.getElementById("help");
-  const helpOpen = () => help.classList.contains("open") || window.location.hash === "#help";
+  // The overlay is opened by class only: `:target` (the old `#help` link) is not cleared by
+  // history.replaceState, so the overlay stayed on screen after "close".
+  const helpOpen = () => help.classList.contains("open");
   const showHelp = (open) => {
     help.classList.toggle("open", open);
-    if (!open && window.location.hash === "#help") {
+    if (window.location.hash === "#help") {
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
     }
   };
+  const helpLink = document.getElementById("help-link");
+  if (helpLink) {
+    helpLink.addEventListener("click", (event) => {
+      event.preventDefault();
+      showHelp(true);
+    });
+  }
+  if (window.location.hash === "#help") {
+    showHelp(true);
+  }
   document.addEventListener("keydown", (event) => {
     if (event.defaultPrevented) {
       return;
