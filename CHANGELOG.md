@@ -2,6 +2,10 @@
 
 ## 0.1.0 (unreleased)
 
+- Release builds use whole-program LTO, one codegen unit and stripped symbols
+  (`[profile.release]`): the Linux `cwk` binary goes from 22.0 MB to 15.9 MB with conversions
+  no slower.
+
 - QuickTime `'PDF '` pictures are drawn as pixels outside the PDF (ADR 0047): page 1 of the
   stored PDF rendered with `hayro` 0.10 (pure Rust, MIT OR Apache-2.0), honouring `/Rotate`
   and the crop box, in HTML (300 dpi, or two pixels per frame point in the viewer's screen
