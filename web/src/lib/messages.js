@@ -1,5 +1,6 @@
 // The postMessage protocol between a host page and the viewer in its iframe (ADR 0050,
-// docs/embedding.md). Data flows in: the host sends a file's bytes. Out go only the
+// docs/embedding.md). Data flows in: the host sends a file's bytes, or a page to go to
+// (clarisworks:goto, ADR 0060). Out go only the
 // readiness note and, for a file the host sent or the URL named, its kind and page count:
 // never text, names or bytes of a document. Shapes are checked exactly; anything else is
 // ignored. Nothing in a message is ever run or put into the page as HTML.
@@ -59,6 +60,22 @@ export function openRequest(data, cap = MAX_FILE_BYTES) {
     return null;
   }
   return { name, bytes };
+}
+
+/**
+ * The page in a `clarisworks:goto` message, or null: exactly the keys type and page, page a
+ * whole number from 1 to 100000 (past the document's end it is clamped, with a notice).
+ */
+export function gotoRequest(data) {
+  if (!plainObject(data) || data.type !== "clarisworks:goto") {
+    return null;
+  }
+  const keys = Object.keys(data).sort();
+  if (keys.length !== 2 || keys[0] !== "page" || keys[1] !== "type") {
+    return null;
+  }
+  const { page } = data;
+  return Number.isInteger(page) && page >= 1 && page <= 100000 ? page : null;
 }
 
 /** Whether a message is a viewer message at all (type starting clarisworks:), for hosts. */

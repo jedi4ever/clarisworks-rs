@@ -93,7 +93,12 @@ function defineElement(registry, Base) {
       this.render();
     }
 
-    attributeChangedCallback() {
+    attributeChangedCallback(name, before, after) {
+      // A new page goes to the open frame as a message: reloading would lose a posted file.
+      if (name === "page" && this.frame && this.loaded) {
+        this.goto(after);
+        return;
+      }
       if (this.isConnected) {
         this.render();
       }
@@ -121,6 +126,7 @@ function defineElement(registry, Base) {
       root.replaceChildren(note, frame);
       this.frame = frame;
       this.origin = new URL(base).origin;
+      this.loaded = false;
       this.ready = new Promise((resolve) => {
         this.markReady = resolve;
       });
@@ -137,9 +143,19 @@ function defineElement(registry, Base) {
       const data = event.data;
       if (data && typeof data.type === "string" && data.type.startsWith("clarisworks:")) {
         if (data.type === "clarisworks:ready") {
+          this.loaded = true;
           this.markReady();
         }
         this.dispatchEvent(new CustomEvent(data.type.replace(":", "-"), { detail: data }));
+      }
+    }
+
+    /** Shows page `page` (from 1; past the end the viewer clamps it) in the frame. */
+    async goto(page) {
+      const number = Number(page);
+      if (Number.isInteger(number) && number >= 1 && number <= 100000) {
+        await this.ready;
+        this.frame.contentWindow.postMessage({ type: "clarisworks:goto", page: number }, this.origin);
       }
     }
 

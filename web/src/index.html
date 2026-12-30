@@ -36,12 +36,15 @@
 <option value="windows-1252">Windows-1252</option>
 <option value="shift-jis">Shift JIS</option>
 </select></label>
+<button type="button" id="grid-button" title="all pages as a grid (g)" disabled>pages grid <kbd>g</kbd></button>
+<button type="button" id="info-button" title="document info, media and pages (i)" aria-controls="info-pane" aria-expanded="false" disabled>info pane <kbd>i</kbd></button>
 <a href="#help" id="help-link">? keys</a>
 <button type="button" id="share" aria-controls="share-panel" aria-expanded="false" hidden>share / embed</button>
 <span id="embed-bar" class="embed-bar" hidden><a id="embed-full" target="_blank" rel="noopener" hidden>open in full viewer ↗</a>
 <a id="embed-download" hidden>download</a></span>
 </div>
 <section id="share-panel" class="share" aria-label="share or embed this file" hidden></section>
+<p id="page-note" class="page-note" role="status" hidden></p>
 <div id="status" class="status" hidden><span id="status-text"></span> <button type="button" id="cancel">cancel</button></div>
 </div>
 <div id="content">
@@ -68,7 +71,9 @@ The sample is a synthetic file made by the project's test builder.</p>
 <noscript><p class="error">This viewer needs JavaScript and WebAssembly (module workers).</p></noscript>
 </section>
 </div>
+<section id="grid" class="page-grid" aria-label="all pages" hidden></section>
 </main>
+<aside id="info-pane" class="info-pane" aria-label="document info" hidden></aside>
 </div>
 <div id="help" role="dialog" aria-label="keyboard shortcuts">
 <div class="box">
@@ -76,6 +81,9 @@ The sample is a synthetic file made by the project's test builder.</p>
 <table>
 <tr><td><kbd>j</kbd> <kbd>→</kbd> / <kbd>k</kbd> <kbd>←</kbd></td><td>next / previous file (same tab)</td></tr>
 <tr><td><kbd>1</kbd> … <kbd>8</kbd></td><td>document, info, text, tables, pictures, pdf, json, markdown</td></tr>
+<tr><td><kbd>g</kbd></td><td>all pages as a grid: arrows move, <kbd>Enter</kbd> opens a page, <kbd>Esc</kbd> or <kbd>g</kbd> goes back</td></tr>
+<tr><td><kbd>i</kbd></td><td>info pane: facts, pictures and pages of the document (<kbd>Esc</kbd> closes it)</td></tr>
+<tr><td><kbd>n</kbd> / <kbd>p</kbd></td><td>next / previous page (document and pdf; the address keeps <code>?page=</code>)</td></tr>
 <tr><td><kbd>d</kbd></td><td>download what the tab shows (full resolution)</td></tr>
 <tr><td><kbd>o</kbd></td><td>open files</td></tr>
 <tr><td><kbd>/</kbd></td><td>filter the file list (<kbd>Esc</kbd> leaves it)</td></tr>

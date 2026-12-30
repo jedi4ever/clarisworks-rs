@@ -1,6 +1,7 @@
 // The viewer's Web Worker (ADR 0032): holds the wasm module and one parsed document, so a
 // large file never blocks the page. Messages in: {id, op: "open", file, now} or
-// {id, op: "tab", tab, encoding}; out: {id, progress} while working, then {id, result} or
+// {id, op: "tab", tab, encoding} or {id, op: "page", page, encoding} (one page as a screen
+// SVG for the page grid, ADR 0060); out: {id, progress} while working, then {id, result} or
 // {id, error, fatal}. `fatal` means the wasm instance trapped (a panic): the page then
 // replaces this worker. The first message is {op: "init", module}: the compiled module.
 import init, { ViewerDocument } from "./pkg/clarisworks_wasm.js";
@@ -42,6 +43,10 @@ function tab(id, name, encoding) {
   switch (name) {
     case "document":
       return { html: current.html(encoding, true), warnings: current.pdfWarnings(encoding) };
+    case "pages":
+      return { count: current.pageCount(encoding) };
+    case "facts":
+      return { info: JSON.parse(current.documentInfo(encoding)) };
     case "document-full":
       return { html: current.html(encoding, false) };
     case "text":
@@ -61,6 +66,14 @@ function tab(id, name, encoding) {
   }
 }
 
+/** One page as SVG, quietly (no progress: thumbnails load in the background). */
+function page(number, encoding) {
+  if (!current) {
+    throw new Error("no document is open");
+  }
+  return { svg: current.pageSvg(encoding, number) };
+}
+
 function transferables(result) {
   const buffers = [];
   if (result && result.bytes) {
@@ -78,9 +91,14 @@ self.onmessage = async (event) => {
   }
   try {
     await ready;
-    const result = op === "open"
-      ? await open(id, event.data.file, event.data.now)
-      : tab(id, event.data.tab, event.data.encoding);
+    let result;
+    if (op === "open") {
+      result = await open(id, event.data.file, event.data.now);
+    } else if (op === "page") {
+      result = page(event.data.page, event.data.encoding);
+    } else {
+      result = tab(id, event.data.tab, event.data.encoding);
+    }
     self.postMessage({ id, result }, transferables(result));
   } catch (error) {
     const fatal = error instanceof WebAssembly.RuntimeError;

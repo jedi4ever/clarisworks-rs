@@ -4,15 +4,26 @@ import { parseCsv } from "./csv.js";
 
 const MAX_TABLE_ROWS = 1000;
 
-/** The document HTML in a frame that runs no script (sandbox without allow-scripts). */
+/**
+ * The document HTML in a frame that runs no script (sandbox without allow-scripts), at the
+ * current page: each page is `<section id="page-N">`, so the frame's URL ends `#page-N`
+ * (a fragment change scrolls the frame without reloading it). The page cannot see the
+ * frame scroll, so the current page follows the pager, the grid and the keys, not scrolling.
+ */
 export function documentView(result, ctx) {
   const url = ctx.urls.make(result.html, "text/html;charset=utf-8");
+  const at = (page) => `${url}#page-${page}`;
   const full = el("button", { type: "button", "data-action": "download-full" }, "download HTML (full-resolution pictures)");
   full.addEventListener("click", () => ctx.downloadFullHtml());
   const hint = el("p", { id: "frame-hint", class: "hint" },
     "The document frame has the keyboard: click outside it (or press Tab) for the shortcuts.");
-  const frame = el("iframe", { class: "document", sandbox: "", src: url, title: "document", referrerpolicy: "no-referrer" });
-  return [el("div", { class: "bar" }, full, el("span", { class: "meta" }, "pictures on screen are shrunk to their frames")),
+  const frame = el("iframe", { class: "document", sandbox: "", src: at(ctx.pages.page), title: "document", referrerpolicy: "no-referrer" });
+  ctx.pages.attach({ go: (page) => {
+    if (frame.getAttribute("src") !== at(page)) {
+      frame.setAttribute("src", at(page));
+    }
+  } });
+  return [el("div", { class: "bar" }, ctx.pages.pager(), full, el("span", { class: "meta" }, "pictures on screen are shrunk to their frames")),
     warningsBox(result.warnings), hint, frame];
 }
 
@@ -51,15 +62,25 @@ export function picturesView(result, ctx) {
   return [el("div", { class: "grid" }, figures)];
 }
 
-/** The PDF in the browser's viewer (at page `ctx.page` when the URL asked), with links. */
+/** The PDF in the browser's viewer at the current page (`#page=N`), with links. */
 export function pdfView(result, ctx) {
   const blob = ctx.urls.make(result.bytes, "application/pdf");
-  const url = ctx.page ? `${blob}#page=${ctx.page}` : blob;
+  const at = (page) => (page > 1 ? `${blob}#page=${page}` : blob);
   const name = `${ctx.stem}.pdf`;
-  return [el("div", { class: "bar" },
-    el("a", { href: url, target: "_blank", rel: "noopener", class: "button" }, "open in a new tab"),
+  const fallback = () => el("p", null, "This browser shows no PDF inline; use the links above.");
+  const tab = el("a", { href: at(ctx.pages.page), target: "_blank", rel: "noopener", class: "button" }, "open in a new tab");
+  let object = el("object", { class: "pdf", type: "application/pdf", data: at(ctx.pages.page) }, fallback());
+  // The browser's PDF viewer reads #page= only when it loads, so another page is a new object.
+  ctx.pages.attach({ go: (page) => {
+    tab.setAttribute("href", at(page));
+    if (object.getAttribute("data") !== at(page)) {
+      const next = el("object", { class: "pdf", type: "application/pdf", data: at(page) }, fallback());
+      object.replaceWith(next);
+      object = next;
+    }
+  } });
+  return [el("div", { class: "bar" }, ctx.pages.pager(), tab,
     el("a", { href: blob, download: name, class: "button" }, `download ${name}`),
     el("span", { class: "meta" }, `${result.bytes.length} bytes`)),
-  warningsBox(result.warnings),
-  el("object", { class: "pdf", type: "application/pdf", data: url }, el("p", null, "This browser shows no PDF inline; use the links above."))];
+  warningsBox(result.warnings), object];
 }

@@ -6,7 +6,10 @@ function isTyping(target) {
   return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || Boolean(target && target.isContentEditable);
 }
 
-/** `actions`: {move(step), tab(id), search(), open(), download()}. */
+/**
+ * `actions`: {move(step), tab(id), search(), open(), download(), grid(), pane(), page(step),
+ * panels() ({gridOpen, paneOpen})}.
+ */
 export function installShortcuts(actions) {
   const help = document.getElementById("help");
   // The overlay is opened by class only: `:target` (the old `#help` link) is not cleared by
@@ -36,6 +39,7 @@ export function installShortcuts(actions) {
       typing: isTyping(event.target),
       modifier: event.ctrlKey || event.metaKey || event.altKey,
       helpOpen: helpOpen(),
+      ...(actions.panels ? actions.panels() : {}),
     });
     if (!action) {
       return;
@@ -47,8 +51,8 @@ export function installShortcuts(actions) {
       showHelp(!helpOpen());
     } else if (action.type === "close-help") {
       showHelp(false);
-    } else if (action.type === "move") {
-      actions.move(action.step);
+    } else if (action.type === "move" || action.type === "page") {
+      actions[action.type](action.step);
     } else {
       actions[action.type](action.tab);
     }

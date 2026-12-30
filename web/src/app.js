@@ -1,18 +1,19 @@
 // The static ClarisWorks viewer (docs/web-viewer.md, ADR 0032): files come from pickers or
 // drops, the worker parses them with the wasm module, the tabs show what cwk shows.
 // Nothing is uploaded; the page makes no network requests after loading.
-import { BlobUrls, el, errorBox, saveNow } from "./lib/dom.js";
+import { BlobUrls, errorBox, saveNow } from "./lib/dom.js";
 import { saveTab } from "./lib/downloads.js";
 import { entriesFromInput, installDrop } from "./lib/pick.js";
 import { fileStem } from "./lib/files.js";
 import { installEmbedding } from "./lib/embedding.js";
 import { installLanding } from "./lib/landing.js";
-import { pageCount } from "./lib/messages.js";
+import { PageNavigator } from "./lib/page-nav.js";
 import { viewerParams } from "./lib/params.js";
 import { installShortcuts } from "./lib/shortcuts.js";
 import { StatusBar } from "./lib/status.js";
 import { Sidebar } from "./lib/sidebar.js";
-import { TABS, cacheKey, emptyTabs } from "./lib/tabs.js";
+import { renderTabBar } from "./lib/tab-bar.js";
+import { cacheKey, emptyTabs } from "./lib/tabs.js";
 import { wasmEngine } from "./lib/engine.js";
 import { desktopApi, installDesktop } from "./lib/native.js";
 import { documentView, pdfView, picturesView, tablesView } from "./lib/views-files.js";
@@ -30,19 +31,17 @@ const VIEWS = { document: documentView, tables: tablesView, pictures: picturesVi
 const bar = new StatusBar($("status"), $("status-text"));
 const status = (text) => bar.show(text);
 
-function renderTabs() {
-  $("tabs").replaceChildren(...TABS.map((tab, i) => {
-    const empty = state.empty.includes(tab.id);
-    const button = el("button", { type: "button", "data-tab": tab.id, class: tab.id === state.tab ? "current" : null,
-      disabled: state.index < 0 || state.failed || empty, title: empty ? `no ${tab.id} in this document` : `key ${i + 1}` },
-    tab.label, " ", el("kbd", null, String(i + 1)));
-    button.addEventListener("click", () => showTab(tab.id));
-    return button;
-  }));
-}
-
+const renderTabs = () => renderTabBar($("tabs"), { current: state.tab, closed: state.index < 0 || state.failed, empty: state.empty }, showTab);
 const encoding = () => $("enc").value;
 const entry = () => sidebar.entries[state.index];
+// The current page, the page grid and the info pane (ADR 0060).
+const pages = new PageNavigator({ initial: params.page, urls, result: (tab) => result(tab),
+  current: () => (state.summary && !state.failed ? { summary: state.summary, entry: entry(), tab: state.tab } : null),
+  drawPage: async (n) => {
+    await engine.open(state.index, entry().file);
+    return (await engine.page(n, encoding())).svg;
+  },
+  showTab: (tab) => showTab(tab) });
 
 /** Opens entry `index`; resolves its summary, or null when it did not open. */
 async function select(index) {
@@ -52,6 +51,7 @@ async function select(index) {
   const token = ++state.token;
   urls.revokeAll();
   state.cache.clear();
+  pages.reset(state.index < 0);
   state.index = index;
   state.summary = null;
   state.empty = [];
@@ -83,6 +83,7 @@ async function select(index) {
     return null;
   }
   state.empty = emptyTabs(state.summary);
+  pages.opened();
   showTab(state.empty.includes(state.tab) ? "document" : state.tab);
   return state.summary;
 }
@@ -104,7 +105,7 @@ async function showTab(tab) {
   state.tab = tab;
   renderTabs();
   bar.reset();
-  const ctx = { urls, stem: fileStem(entry().path), entry: entry(), downloadFullHtml, page: params.page };
+  const ctx = { urls, stem: fileStem(entry().path), entry: entry(), downloadFullHtml, pages };
   try {
     const value = await result(tab, (p) => token === state.token && status(p));
     if (token === state.token) {
@@ -165,7 +166,11 @@ for (const id of ["pick-files", "pick-folder"]) {
     event.target.value = "";
   });
 }
-$("enc").addEventListener("change", () => showTab(state.tab));
+$("enc").addEventListener("change", () => {
+  pages.reset(true);
+  pages.opened();
+  showTab(state.tab);
+});
 $("cancel").addEventListener("click", () => {
   engine.cancel("cancelled");
   status(null);
@@ -177,6 +182,10 @@ installShortcuts({
   search: () => $("q").focus(),
   open: () => $("pick-files").click(),
   download: saveCurrent,
+  grid: () => pages.toggleGrid(),
+  pane: () => pages.togglePane(),
+  page: (step) => pages.step(step),
+  panels: () => ({ gridOpen: pages.grid.isOpen, paneOpen: pages.pane.isOpen }),
 });
 renderTabs();
 engine.ready.catch((error) => $("content").prepend(errorBox(`the WebAssembly module did not load: ${error.message}`)));
@@ -186,6 +195,6 @@ if (desktop) {
 }
 const showError = (text) => $("content").prepend(errorBox(text));
 installLanding(document, (entries) => addFiles(entries, true), showError);
-installEmbedding(params, { addFiles, showError, status, documentPages: () => result("document").then((r) => pageCount(r.html)) });
+installEmbedding(params, { addFiles, showError, status, documentPages: () => pages.pageCount(), goto: (n) => pages.goto(n) });
 // For tests and scripting: window.cwkViewer.addFiles([{path, file, fromFolder}]).
 window.cwkViewer = { addFiles };
