@@ -5,6 +5,7 @@ use crate::table::cell_table::CellTable;
 use crate::table::render::{csv_cell, csv_line, text_cell};
 use crate::table::sheet_cell::parse_sheet_cell;
 use crate::table::sheet_geometry::{DEFAULT_COLUMN_WIDTH, DEFAULT_ROW_HEIGHT};
+use crate::table::sheet_print::SheetPrint;
 use crate::table::value::Cell;
 use crate::Encoding;
 use serde::Serialize;
@@ -26,6 +27,10 @@ pub struct Spreadsheet {
     pub column_widths: Vec<u16>,
     /// (row, height in points) for rows that are not 14 points high.
     pub row_heights: Vec<(u32, u16)>,
+    /// Print range, display options and heading sizes (generations 4–5); `None` when not read.
+    pub print: Option<SheetPrint>,
+    /// Rows a manual page break comes before (generations 4–5; empty when none).
+    pub row_breaks: Vec<u16>,
 }
 
 impl Spreadsheet {
@@ -49,6 +54,8 @@ impl Spreadsheet {
             cells,
             column_widths: Vec::new(),
             row_heights: Vec::new(),
+            print: None,
+            row_breaks: Vec::new(),
         }
     }
 

@@ -1,8 +1,9 @@
 //! Writes cell values as CSV fields and as plain text.
 
-use crate::table::cell_display::{libmwaw_text_number, shown_general, shown_number};
+use crate::table::cell_display::{libmwaw_text_number, shown_general_in, shown_number};
 use crate::table::field::{DatabaseField, FieldKind};
 use crate::table::number_format::{date_from_days, exact_number, general_number};
+use crate::table::printed_date::printed_number;
 use crate::table::value::{Cell, CellValue};
 use crate::Encoding;
 
@@ -65,12 +66,13 @@ fn formatted(cell: &Cell, write: fn(f64, crate::table::CellFormat) -> Option<Str
 }
 
 impl Cell {
-    /// The text the cell shows: its number in its format (general numbers in full, see
-    /// `shown_general`), text, `TRUE` / `FALSE`, `#ERROR!`.
+    /// The text the cell shows and prints: its number in its format (dates as AppleWorks
+    /// spells them, general numbers in full, see `shown_general_in`), text, `TRUE` / `FALSE`,
+    /// `#ERROR!`.
     #[must_use]
     pub fn shown_text(&self, encoding: Encoding) -> String {
-        formatted(self, shown_number)
-            .or_else(|| formatted(self, |value, _| Some(shown_general(value))))
+        formatted(self, printed_number)
+            .or_else(|| formatted(self, |value, format| Some(shown_general_in(value, format))))
             .unwrap_or_else(|| text_value(&self.value, encoding))
     }
 }
