@@ -1,7 +1,7 @@
 # One entry point for every gate. `make check` is what the hooks run.
 PYTHON ?= /usr/bin/python3
 
-.PHONY: check fmt lint lint-md lint-python lint-shell lint-web test-web doc web image-oracle oracle test test-python file-size wasm wasm-smoke corpus differential coverage fuzz pdf-smoke page-oracle cli-docs history-chart writer-parity
+.PHONY: check fmt lint lint-md lint-python lint-shell lint-web test-web doc web image-oracle oracle test test-python file-size wasm wasm-smoke corpus differential coverage fuzz pdf-smoke page-oracle cli-docs history-chart history-timelapse writer-parity
 
 check: fmt lint lint-md lint-python lint-shell lint-web file-size doc test test-python test-web
 
@@ -44,7 +44,7 @@ file-size:
 	$(PYTHON) scripts/check_file_size.py
 
 wasm:
-	cargo build -p clarisworks-wasm --target wasm32-unknown-unknown --release
+	CARGO_PROFILE_RELEASE_STRIP=none cargo build -p clarisworks-wasm --target wasm32-unknown-unknown --release
 
 # The static web viewer (docs/web-viewer.md, ADR 0032). `make check` runs only the cheap
 # parts (syntax check and unit tests of the page's JavaScript, Node 18+); `make web` builds
@@ -156,6 +156,10 @@ desktop-docker:
 # docs/media/progress.svg, the chart in docs/HISTORY.md (matplotlib via uv, not a project dependency).
 history-chart:
 	uv run -q --with matplotlib tools/history/progress_chart.py docs/media/progress.svg
+
+# docs/media/timelapse.{mp4,gif,png}: the capability checklist over the git history (needs ffmpeg).
+history-timelapse:
+	uv run -q --with matplotlib tools/history/timelapse.py docs/media
 
 # Writer parity (docs/learnings/writer-parity.md): our HTML and SVG pages against our PDF
 # pages, rendered by headless Chromium and poppler in the cwk-parity image (needs Docker;

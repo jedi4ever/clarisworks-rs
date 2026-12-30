@@ -119,7 +119,9 @@ pub struct RgbaImage {
     /// and HTML writers embed it as it is instead of the pixels.
     pub jpeg: Option<std::sync::Arc<Vec<u8>>>,
     /// The PDF document the picture is (QuickTime `'PDF '` pictures): the PDF writer embeds
-    /// its first page as vectors; `pixels` then only hold a light grey stand-in (ADR 0030).
+    /// its first page as vectors (ADR 0030), the HTML writer draws it as pixels at its image
+    /// mode's resolution (ADR 0047); `pixels` then only hold a light grey stand-in for when
+    /// the page does not draw.
     pub pdf: Option<std::sync::Arc<Vec<u8>>>,
 }
 

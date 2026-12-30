@@ -122,7 +122,7 @@ Measured with the parity work (public corpus; private set of 1367 AppleWorks 6 f
 | wallpapers | `updateWallPaper`, default list of 20 textures | 0 / 0 | partial: libmwaw's mean colour; textures not copied (ADR 0030) | – |
 | gradients (`GradientList`) | `readGradientList`, `updateGradient` | emit 3 / 3; read list 17 / 0 | graphics2 branch | – |
 | colour palette (`ColorList`) | `readColorList`, default lists | read: 0 / 0 (always the default) | done | – |
-| embedded PICT, QuickTime, PostScript, OLE | `readPICT`, `readQTimeData`, `readPS`, `readOLE` | emit pict 71 / 282; read QTIM 0 / 16 (`'PDF '` 0 / 2), PostScript 2 / 0, OLE 0 / 0 | done (OLE: no file; `'PDF '` pictures as vector pages in the PDF, a stand-in in HTML, ADR 0030) | – |
+| embedded PICT, QuickTime, PostScript, OLE | `readPICT`, `readQTimeData`, `readPS`, `readOLE` | emit pict 71 / 282; read QTIM 0 / 16 (`'PDF '` 0 / 2), PostScript 2 / 0, OLE 0 / 0 | done (OLE: no file; `'PDF '` pictures as vector pages in the PDF, ADR 0030, drawn by hayro elsewhere, ADR 0047) | – |
 | bitmaps (painting frames) | `readBitmapColorMap`, `readBitmapData` | read: 75 / 0 | done | – |
 | drawing documents, master page, page tiling | `sendPageGraphics`, `findMasterPage` | read: 99 public drawings | done (pages by position) | – |
 | embedded drawings / spreadsheets sent as pictures | `canSendGroupAsGraphic`; emit `image/mwaw-odg`, `image/mwaw-ods` | emit: 108 / 1, 14 / 0 | ours better (laid out in place) | – |

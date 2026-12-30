@@ -24,6 +24,17 @@ unsafe_code = "forbid"
 all = { level = "warn", priority = -1 }
 pedantic = { level = "warn", priority = -1 }
 
+# Release binaries (`cwk`, the GitHub Release archives): whole-program LTO, one codegen unit
+# and stripped symbols. Measured on the Linux binary: 22.0 MB -> 15.9 MB and no slower
+# (opt-level "s" gave 13.6 MB but ~20 % slower conversions, so speed stays at level 3).
+# Panics still unwind: PDF-picture rasterizing relies on catch_unwind (ADR 0047).
+# wasm builds turn stripping off (`make wasm`, the wasm-web profile): wasm-bindgen needs the
+# module's `target_features` section.
+[profile.release]
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
+
 # The static web viewer's wasm (`make web`, ADR 0032): release, plus whole-program LTO and
 # one codegen unit for a smaller module. Only scripts/build-web.sh uses it.
 [profile.wasm-web]
@@ -31,3 +42,6 @@ inherits = "release"
 lto = true
 codegen-units = 1
 opt-level = "s"
+# Keep the symbol sections: wasm-bindgen needs `target_features` (it strips the rest, and
+# wasm-opt --strip-debug runs after it).
+strip = "none"

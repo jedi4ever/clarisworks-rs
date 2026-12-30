@@ -47,7 +47,7 @@ fn defaults_are_unchanged() {
     assert_eq!((command.out_dir.as_str(), command.out_dir_given), (".", false));
     assert_eq!(
         (command.image_format, command.include_preview),
-        (ImageFormat::Png, true)
+        (ImageFormat::Auto, true)
     );
     assert_eq!(command.out_file, None);
     assert_eq!(command.md, crate::md_args::MdFlags::default());

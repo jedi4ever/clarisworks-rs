@@ -45,8 +45,11 @@ def shipped_packages(meta: dict, roots: set[str] = ROOTS) -> list[dict]:
 
 
 def licence_files(package: dict) -> list[Path]:
+    """Licence files at the crate root, and those of data it bundles in `assets/` (hayro-font's
+    Foxit fonts, for example), whose notices must travel with the binary too."""
     root = Path(package["manifest_path"]).parent
-    return sorted(f for f in root.iterdir() if f.is_file() and FILE.match(f.name))
+    folders = [root, root / "assets"]
+    return sorted(f for d in folders if d.is_dir() for f in d.iterdir() if f.is_file() and FILE.match(f.name))
 
 
 def main() -> None:

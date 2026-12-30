@@ -270,7 +270,7 @@ Arguments:
 
 Options:
       --out DIR          Folder for the files, created if needed (default: current folder)
-      --format png|pict  png decodes pictures (default); pict keeps the original .pct
+      --format png|pict  png also draws PDF pictures as PNG (default: PDF kept); pict keeps .pct
       --no-preview       Skip the saved thumbnail (<stem>-preview.png)
   -h, --help             Print this help
 

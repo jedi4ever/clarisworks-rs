@@ -155,7 +155,7 @@ fn tables(doc: &Document, stem: &str, encoding: &str) -> StepOutput {
 }
 
 fn pictures(doc: &Document, stem: &str) -> Result<StepOutput, String> {
-    let mut images = render_pictures(&doc.pictures, stem, ImageFormat::Png, true);
+    let mut images = render_pictures(&doc.pictures, stem, ImageFormat::Auto, true);
     images.extend(render_bitmaps(&doc.bitmaps, &doc.postscript, stem)?);
     let assets = images
         .into_iter()
