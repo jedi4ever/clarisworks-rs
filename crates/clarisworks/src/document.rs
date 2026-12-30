@@ -146,6 +146,13 @@ impl Document {
         layout_pages(self)
     }
 
+    /// The page grid a drawing prints (pages across and down, each a cell of the canvas,
+    /// ADR 0041); `None` for other documents or when the `DocInfo` did not validate.
+    #[must_use]
+    pub fn drawing_grid(&self) -> Option<crate::layout::DrawingGrid> {
+        crate::layout::drawing_grid(self)
+    }
+
     /// The document's own table (zone 1) as text, for spreadsheet and database documents.
     fn main_table_text(&self, encoding: Encoding) -> Option<String> {
         match self.header.kind {

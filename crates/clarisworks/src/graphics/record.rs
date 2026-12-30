@@ -148,7 +148,7 @@ fn decode_kind(
             smooth: false,
         },
         RecordType::Picture => ObjectKind::Picture { data_offset: None },
-        RecordType::Chart => ObjectKind::Chart,
+        RecordType::Chart => ObjectKind::Chart(None),
         RecordType::DatabaseField => ObjectKind::DatabaseField,
         RecordType::Movie => ObjectKind::Movie,
         RecordType::QuickTime => ObjectKind::QuickTime { data_offset: None },

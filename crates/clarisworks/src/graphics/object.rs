@@ -1,8 +1,10 @@
 //! The objects of a graphics zone: shapes, pictures and frames that show
 //! another zone (text box, group, spreadsheet, painting …).
 
+use crate::graphics::chart::Chart;
 use crate::graphics::geometry::{Point, Rect};
 use crate::graphics::style::GraphicStyle;
+use crate::graphics::wrap_and_fill::FillKind;
 use serde::Serialize;
 
 /// The kind byte of the zone a frame shows (`DSET` byte 20).
@@ -123,8 +125,9 @@ pub enum ObjectKind {
         /// File offset of the PICT data, when found.
         data_offset: Option<usize>,
     },
-    /// A chart.
-    Chart,
+    /// A chart, with what its data blocks decode to (`None` when they were not found or
+    /// do not validate; generations 4–5 only).
+    Chart(Option<Box<Chart>>),
     /// A database field placed on a layout.
     DatabaseField,
     /// A movie.
@@ -173,6 +176,15 @@ impl GraphicObject {
             | ObjectKind::Zone { zone_id, .. } => Some(zone_id),
             _ => None,
         }
+    }
+
+    /// A picture drawn mirrored left to right: record byte 1 holds 2 in its fill bits
+    /// (0x08). Corpus: the two public pictures that store it print mirrored (AppleWorks 6
+    /// in the emulator: `Garage Sale Sign`'s left arrow is its right arrow turned round;
+    /// `One-Fold BW`'s glasses, also turned 180, print upside down). libmwaw ignores it.
+    #[must_use]
+    pub fn is_mirrored(&self) -> bool {
+        matches!(self.kind, ObjectKind::Picture { .. }) && self.style.fill_kind == FillKind::Unknown(2)
     }
 
     /// True for the master-page placeholder record (zone type 0xa).

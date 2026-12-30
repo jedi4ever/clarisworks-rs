@@ -86,11 +86,11 @@ pub use encoding_detection::EncodingChoice;
 pub use error::ParseError;
 pub use frame_position::FramePosition;
 pub use graphics::{
-    is_two_colour_pattern, pattern_rows, wallpaper_colour, FillKind, GraphicObject, GraphicStyle,
+    is_two_colour_pattern, pattern_rows, wallpaper_colour, Chart, FillKind, GraphicObject, GraphicStyle,
     GraphicsZone, ObjectKind, Point, PolygonPoint, Rect, Wrap, ZoneKind,
 };
 pub use header::{parse_header, DocumentKind, Generation, Header};
-pub use layout::{body_reading_order, text_reading_order, PageLayout, PlacedObject, TextPiece};
+pub use layout::{body_reading_order, text_reading_order, DrawingGrid, PageLayout, PlacedObject, TextPiece};
 pub use limits::{LimitExceeded, LimitKind, Limits};
 pub use marks::{Mark, MarkAnchor, MarkKind};
 pub use open::{open, open_bytes, open_with, Error};
