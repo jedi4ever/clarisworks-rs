@@ -7,6 +7,11 @@
 mod arrows;
 mod bitmaps;
 mod chart_items;
+mod db_clip;
+mod db_field;
+mod db_items;
+mod db_pages;
+mod db_widgets;
 mod drawing_running;
 pub mod field_clock;
 mod flow_blocks;

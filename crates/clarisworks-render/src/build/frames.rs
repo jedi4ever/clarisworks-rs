@@ -27,6 +27,9 @@ pub fn layout_items(
     content: Rect,
     measure: &dyn TextMeasure,
 ) -> Vec<PlacedItem> {
+    if super::db_items::printed_layout(doc).is_some() {
+        return Vec::new(); // a database prints its layout's objects per part (`db_items`)
+    }
     let pages = doc.layout();
     let count = pages.len();
     let chains = chains(doc);

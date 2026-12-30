@@ -43,3 +43,4 @@
 | 0041 | [A drawing prints its page grid, each page a cell of the canvas](0041-drawing-page-grid.md) | accepted |
 | 0042 | [Print a spreadsheet the way its saved print settings say](0042-print-spreadsheets-with-their-saved-settings.md) | accepted |
 | 0043 | [Desktop app: Tauri around the static viewer](0043-desktop-app-tauri-around-the-static-viewer.md) | accepted |
+| 0044 | [Print databases in their current layout](0044-print-databases-in-their-current-layout.md) | accepted |

@@ -6,6 +6,10 @@ mod cell_display;
 mod cell_format;
 mod cell_table;
 mod database;
+mod db_layout;
+mod db_part;
+mod db_print;
+mod db_summary;
 mod db_value;
 mod expr;
 mod extended;
@@ -15,6 +19,7 @@ mod format_codes;
 mod formula;
 mod formula_text;
 mod function_names;
+mod layout_field;
 mod list_zone;
 mod number_format;
 mod printed_date;
@@ -30,10 +35,13 @@ pub use cell_format::{
     BORDER_RIGHT, BORDER_TOP,
 };
 pub use database::Database;
+pub use db_layout::DatabaseLayout;
+pub use db_part::{LayoutPart, PartKind};
 pub use field::{DatabaseField, FieldKind};
 pub use formula::{BinaryOp, CellRef, Expr, UnaryOp};
 pub use formula_text::column_name;
 pub use function_names::function_name;
+pub use layout_field::{read_layout_fields, resolve_layout_fields, LayoutField};
 pub use sheet_print::{CellRange, SheetPrint};
 pub use spreadsheet::Spreadsheet;
 pub use value::{Cell, CellValue};
@@ -89,9 +97,15 @@ pub fn find_tables(reader: &ByteReader, generation_byte: u8) -> (Vec<Spreadsheet
                 sheet.row_breaks = sheet_geometry::read_row_breaks(reader, table.end);
             }
             spreadsheets.push(sheet);
-        } else if let Some(db) =
+        } else if let Some(mut db) =
             Database::from_cell_table(reader, &table, zone.end, zone.zone_id, generation_byte)
         {
+            let lists = db_layout::read_layouts(reader, table.end);
+            db.current_layout = db_layout::read_current_layout(reader, zone.tag)
+                .map(usize::from)
+                .filter(|&i| i < lists.layouts.len());
+            db.layouts = lists.layouts;
+            db.record_order = lists.record_rows;
             databases.push(db);
         }
     }
