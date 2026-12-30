@@ -17,6 +17,9 @@ pub fn server_config() -> Arc<ServerConfig> {
     let certified = rcgen::generate_simple_self_signed(names).expect("self-signed certificate");
     let cert = CertificateDer::from(certified.cert.der().to_vec());
     let key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(certified.signing_key.serialize_der()));
+    // ring is deprecated in rustls 0.23.49 (no post-quantum key exchange); a test-only
+    // localhost server does not need it, and it matches cwk-cli's provider (ADR 0055).
+    #[allow(deprecated)]
     let provider = Arc::new(rustls::crypto::ring::default_provider());
     let config = ServerConfig::builder_with_provider(provider)
         .with_safe_default_protocol_versions()

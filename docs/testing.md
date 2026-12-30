@@ -161,4 +161,3 @@ No `coverage(off)` attributes are used.
 - `cwk-cli` is not a target: `serve` (a local web server), `md_export` and `table_export`
   are tested through the binary in `tests/`, and parts of them only with files the public
   corpus does not have.
-

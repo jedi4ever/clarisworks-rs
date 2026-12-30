@@ -13,7 +13,7 @@ rust-version.workspace = true
 # with CWK_E2E=1 (`make e2e`); otherwise each one prints why it skipped and passes.
 [dependencies]
 rcgen = { version = "=0.14.12", default-features = false, features = ["crypto", "ring"] }
-rustls = { version = "=0.23.46", default-features = false, features = ["ring", "std", "tls12"] }
+rustls = { version = "=0.23.49", default-features = false, features = ["ring", "std", "tls12"] }
 serde_json.workspace = true
 # Plain WebDriver over HTTP to the local chromedriver: no driver manager, no TLS client.
 thirtyfour = { version = "=0.38.4", default-features = false, features = ["reqwest"] }
