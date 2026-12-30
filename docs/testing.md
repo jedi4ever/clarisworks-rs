@@ -73,7 +73,7 @@ make e2e-run      # the tests only, on the web/dist already built
 | `CWK_E2E_SHOTS` | unset | a folder: `narrow_test` saves its screenshots there (`cwk-viewer-grid*.png`, `cwk-viewer-info*.png`) |
 
 One test: `CWK_E2E=1 cargo test -p e2e --test help_test`. The whole run takes about two
-minutes on the dev box with the cargo builds (27 page tests and 5 wasm tests in Chrome, 11
+minutes on the dev box with the cargo builds (28 page tests and 5 wasm tests in Chrome, 11
 harness unit tests).
 
 ### In CI
