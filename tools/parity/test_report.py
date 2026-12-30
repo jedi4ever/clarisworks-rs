@@ -2,7 +2,7 @@
 
 import unittest
 
-from report import noise, quantile, worst, writer_summary
+from report import changes, noise, quantile, worst, writer_summary
 
 
 def doc(doc_id: str, fines: list[float], census: dict) -> dict:
@@ -17,8 +17,9 @@ class ReportTest(unittest.TestCase):
         docs = [
             doc("f0001", [0.1, 0.2], {"segments": 3}),
             doc("f0002", [0.9], {"segments": 3, "hairlines": 2}),
+            doc("f0003", [0.0, 0.3], {"segments": 3, "underline": 1}),
         ]
-        self.assertEqual(noise(docs, "html"), [0.1, 0.2])
+        self.assertEqual(noise(docs, "html"), [0.1, 0.2, 0.3])
         self.assertEqual(quantile([0.3, 0.1, 0.2], 0.5), 0.2)
         self.assertEqual(worst(docs[1], "html"), 0.9)
 
@@ -29,6 +30,13 @@ class ReportTest(unittest.TestCase):
         self.assertIn("hairlines             1 /    1", text)
         self.assertIn("0.900 f0002 [hairlines]", text)
         self.assertNotIn("source", text)
+
+    def test_before_and_after_list_documents_that_got_worse(self):
+        before = [doc("f0001", [0.5], {}), doc("f0002", [0.1], {})]
+        after = [doc("f0001", [0.1], {}), doc("f0002", [0.3], {})]
+        text = "\n".join(changes(after, before, "html"))
+        self.assertIn("1 better, 1 worse", text)
+        self.assertIn("worse +0.200 f0002", text)
 
 
 if __name__ == "__main__":

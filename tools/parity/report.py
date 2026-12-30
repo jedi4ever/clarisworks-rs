@@ -2,8 +2,8 @@
 """Summary of a writer-parity run (parity.jsonl from compare.py), per writer.
 
 Counts documents and pages, page-count and page-size mismatches, mean/median layout and fine
-differences, the noise floor (fine of the pages of text-only documents: no picture, shape,
-table or text effect, where the writers can only differ by rasteriser), pages over the floor
+differences, the noise floor (fine of the non-blank pages of text-only documents: no picture,
+shape, table or text effect but underlines, where the writers can only differ by rasteriser), pages over the floor
 (--floor, else that p99), pages drawing less ink (ink < 0.9) or less colour; then, for the
 documents over the floor, how often each census feature occurs among them versus among all
 documents (the likely causes), and the worst documents.
@@ -45,8 +45,10 @@ CAUSES = (
 )
 
 
-# Census keys whose presence makes a document more than plain text.
-NOT_PLAIN = (*CAUSES, "images", "shapes", "tables")
+# Census keys whose presence makes a document more than plain text (plain text may be
+# underlined, hold page fields and be spread to its laid-out width).
+TEXT_ONLY = ("spread_over_3pt", "underline", "fields")
+NOT_PLAIN = (*(c for c in CAUSES if c not in TEXT_ONLY), "images", "shapes", "tables")
 
 
 def quantile(values: list[float], share: float) -> float:
@@ -55,9 +57,9 @@ def quantile(values: list[float], share: float) -> float:
 
 
 def noise(docs: list[dict], writer: str) -> list[float]:
-    """Fine differences of the pages of text-only documents."""
+    """Fine differences of the non-blank pages of text-only documents."""
     plain = [d for d in docs if d.get("census") and not any(d["census"].get(k) for k in NOT_PLAIN)]
-    return [p["fine"] for d in plain for p in d.get(writer) or []]
+    return [p["fine"] for d in plain for p in d.get(writer) or [] if p["fine"] > 0]
 
 
 def load(path: Path) -> list[dict]:
@@ -115,7 +117,7 @@ def changes(docs: list[dict], before: list[dict], writer: str) -> list[str]:
         new, was = worst(doc, writer), old.get(doc["id"])
         if new is not None and was is not None and abs(new - was) > 0.005:
             moved.append((new - was, doc))
-    better = sorted(m for m in moved if m[0] < 0)
+    better = sorted((m for m in moved if m[0] < 0), key=lambda m: m[0])
     worse = sorted((m for m in moved if m[0] > 0), key=lambda m: -m[0])
     lines = [f"{writer} vs before: {len(better)} better, {len(worse)} worse (worst page fine)"]
     for delta, doc in worse[:10]:
