@@ -130,7 +130,7 @@ the WebAssembly module: building, loading in a browser, worker or Node, every ex
 ## Status
 
 <!-- capabilities:start -->
-49 of 50 capabilities done (✅ done, 🟡 partial; the same list as the [timelapse](docs/HISTORY.md), from [docs/history/capabilities.toml](docs/history/capabilities.toml)).
+50 of 51 capabilities done (✅ done, 🟡 partial; the same list as the [timelapse](docs/HISTORY.md), from [docs/history/capabilities.toml](docs/history/capabilities.toml)).
 
 | Read the file | Pictures | Layout & print | Outputs & apps | Proof |
 |---|---|---|---|---|
@@ -144,11 +144,12 @@ the WebAssembly module: building, loading in a browser, worker or Node, every ex
 | ✅ Links, bookmarks | ✅ Turned & mirrored | ✅ Sheet print setup | ✅ SVG | ✅ SDK docs |
 |  |  | ✅ Drawing page grid | ✅ Markdown | ✅ AppleWorks oracle |
 |  |  | ✅ Database layouts | ✅ Static web viewer | ✅ MIT licence |
-|  |  | ✅ Sheets in drawings | ✅ Desktop app |  |
-|  |  | ✅ Charts | ✅ Windows |  |
+|  |  | ✅ Presentations | ✅ Desktop app |  |
+|  |  | ✅ Sheets in drawings | ✅ Windows |  |
+|  |  | ✅ Charts |  |  |
 <!-- capabilities:end -->
 
-Not yet: AppleWorks 6 presentations; pictograms print as plain bars.
+Not yet: pictograms print as plain bars.
 Feature-by-feature comparison with libmwaw (65 features, with usage counts): [docs/learnings/libmwaw-parity.md](docs/learnings/libmwaw-parity.md).
 Plans: [docs/specs/roadmap.md](docs/specs/roadmap.md).
 

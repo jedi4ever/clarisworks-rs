@@ -55,3 +55,4 @@
 | 0053 | [Browser end-to-end tests in Rust over WebDriver](0053-browser-e2e-tests-over-webdriver.md) | accepted |
 | 0054 | [Code coverage measured per crate and gated against a baseline](0054-code-coverage-gate.md) | accepted |
 | 0055 | [Install script and self-update](0055-install-script-and-self-update.md) | accepted |
+| 0059 | [Presentations: one page per slide, the master underneath](0059-presentations.md) | accepted |

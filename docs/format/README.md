@@ -24,6 +24,7 @@ Every fact names its source: **libmwaw** (function in `src/lib/ClarisWks*.cxx`),
 | [character-styles.md](character-styles.md) | style inheritance, `CHAR` character styles, run style references, `HASH`, `KSEN`, dingbat fonts | `style/char_style.rs`, `style_chain.rs`, `ksen.rs`, `dingbats.rs` |
 | [text-measure.md](text-measure.md) | how AppleWorks positions lines and glyphs on its prints: line advance, whole-point advances, pages | `fonts/advance.rs`, `build/trailing_pages.rs` (renderer) |
 | [marks.md](marks.md) | `MARK` zone: bookmarks, URL links, document links | `marks/` |
+| [presentations.md](presentations.md) | AppleWorks 6 presentations: presentation zone, slide lists, slides, master, notes pages, how they print | `presentation.rs`, `layout/slides.rs`, `layout/slide_text.rs` |
 
 All integers are big-endian unless noted.
 

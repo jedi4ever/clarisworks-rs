@@ -2,6 +2,19 @@
 
 ## 0.1.0 (unreleased)
 
+- AppleWorks 6 presentations (ADR 0059, `docs/format/presentations.md`): `Document::presentation`
+  reads the presentation zone and its slide lists (background and master zones, master slides,
+  slides in show order with their names, notes pages); `Document::layout()` and every writer
+  give one page per slide with the background underneath, clipped to the slide as AppleWorks
+  prints it (its six templates: 15 pages for 15 slides); `RenderOptions::slide_notes` /
+  `cwk pdf|html|svg --slide-notes` add each slide's notes page; `cwk text` writes slide by slide
+  each slide's text boxes then its notes, word for word as libmwaw's `mwaw2text`; Markdown
+  writes `## Slide N: name` per slide. Before, every frame of every slide, master slide and
+  notes page landed on one page. No corpus file is a presentation: the evidence is
+  AppleWorks's own templates (decoded on the emulator host, not committed) and synthetic
+  documents AppleWorks 6 made in the emulator, driven by keys and mouse gestures over QMP
+  (`tools/emulator/guest/make-slides.applescript`, `make_slides.py`, `slide_gui.py`;
+  `make_docs.sh` gains `CWK_EMU_INPUT` for files the job reads).
 - Install and update (ADR 0055, `docs/install.md`): `scripts/install.sh` installs the latest
   (or a pinned, `--version`) release for macOS or Linux x86_64 into `~/.local/bin` with
   `curl -fsSL https://raw.githubusercontent.com/jedi4ever/clarisworks-rs/main/scripts/install.sh | sh`,

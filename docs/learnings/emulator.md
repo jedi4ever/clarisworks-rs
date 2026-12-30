@@ -226,3 +226,30 @@ that differ in one thing (ADR 0052). Learned on the way:
 - Four table documents (2 × 3, 3 × 2, 1 × 1 with text, 2 × 3 empty) took one boot of about
   5 minutes; the documents are 8–9 KB.
 
+## Synthetic presentations (ADR 0059)
+
+AppleScript makes an empty presentation but cannot add slides, text, notes or shapes, so
+`guest/make-slides.applescript` signals the steps for each document and `make_slides.py`
+performs them with keys and mouse gestures (`make_docs.sh JOB OUT make_slides.py`, with
+`CWK_EMU_INPUT` holding `picture.pict` for the clipboard). Learned on the way:
+
+- The pointer is found only while it is an arrow; over a document with a drawing tool chosen
+  it is a cross-hair. `slide_gui.py` steers to where a gesture starts with the pointer tool,
+  steers to the tool while recording the relative moves, clicks it and replays the moves
+  backwards: the pointer comes back within about 100 pixels (good enough for a frame), then
+  drags. A drag moves about half the asked distance.
+- Steering onto a highlighted (dark) palette cell can hang `goto`: aim elsewhere, and time
+  out every QMP helper (`timeout 140`).
+- `set the clipboard to` from the job fails with -619 ("does not work in the background")
+  once AppleWorks is in front: read the file in the job, set the clipboard inside `tell
+  application "…AppleWorks 6"`. ⌘V then pastes a picture in the middle of the slide.
+- `delay seconds` waits one second: `seconds` is an AppleScript constant (60 is `minutes`).
+  Name the variable something else.
+- Positions (1024 × 768, palettes as they open on the ready image): text tool 37,203; second
+  tool tab 52,432 (rectangle 52,126; back 18,432); Controls "+" 891,182; transition pop-up
+  930,324 (items 16 pixels apart: None, Box, Circle, …); Masters / Slides tabs 905,414 /
+  935,414; Notes View ⇧⌘P (notes box 330,450); Options 262,9 > Edit Background 300,59.
+- A master slide is a template: its objects are copied into slides made from it and are not
+  printed under existing slides; the "master" every slide links is the background (Options >
+  Edit Background). AppleWorks prints one page per slide and no notes.
+

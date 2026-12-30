@@ -118,6 +118,11 @@ name = "Database layouts"
 steps = [{ at = "2026-12-30 10:04", state = "done" }]
 
 [[group.capability]]
+name = "Presentations"
+# TODO lead: merge time (feat/presentations, ADR 0059)
+steps = [{ at = "2026-12-30 21:00", state = "done" }]
+
+[[group.capability]]
 name = "Sheets in drawings"
 steps = [{ at = "2026-12-30 11:14", state = "done" }]
 

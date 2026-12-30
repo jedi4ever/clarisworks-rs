@@ -326,7 +326,8 @@ are not breaking).
 | `pictures: Vec<Picture>` | `kind` (`Embedded` or the saved `Preview`), `format` (PICT or a QuickTime `QTIM` record), `frame`, `data`, `quicktime` (codec and size) |
 | `bitmaps`, `postscript` | painting bitmaps (`Bitmap::to_rgba`) and embedded EPS programs |
 | `graphics: Vec<GraphicsZone>` | drawing objects: `GraphicObject { bounds, kind: ObjectKind, style, z_order, rotation, .. }` |
-| `layout()` | `Vec<PageLayout>`: the graphics placed on pages (`PlacedObject`), the input of the page layout |
+| `layout()` | `Vec<PageLayout>`: the graphics placed on pages (`PlacedObject`), the input of the page layout (a presentation: one page per slide) |
+| `presentation: Option<Presentation>` | AppleWorks 6 presentations: `slides` in show order (`entry.name`, `entry.zone_id`, `notes_zone`), `masters`, `background_zone`, `master_zone`; `slide_text_zones(zone)` lists a slide's text boxes. Notes pages print with `RenderOptions::default().slide_notes(true)` |
 | `page: Option<PageSetup>` | paper size, margins, header/footer zones, print record |
 | `marks: Vec<Mark>` | bookmarks and links (`MarkKind::Bookmark`, `Url`, `DocumentLink`) and where they sit |
 | `summary: Option<DocumentSummary>` | title, author, description, keywords, category, version (raw bytes); `title()` / `author()` decoded |
