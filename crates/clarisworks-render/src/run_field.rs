@@ -111,6 +111,13 @@ mod tests {
     }
 
     #[test]
+    fn note_anchors_are_not_page_fields() {
+        assert!(RunField::PageNumber.is_page_field());
+        assert!(RunField::SectionPage { first_page: 1 }.is_page_field());
+        assert!(!RunField::NoteAnchor { number: 1 }.is_page_field());
+    }
+
+    #[test]
     fn placeholders_are_as_wide_as_the_stored_count() {
         assert_eq!(placeholder(0), "0");
         assert_eq!(placeholder(9), "0");

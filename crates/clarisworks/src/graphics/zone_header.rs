@@ -91,4 +91,12 @@ mod tests {
         let bytes = zone(1, 46, 72);
         assert!(parse_zone_header(&ByteReader::new(&bytes[..bytes.len() - 1]), 0).is_none());
     }
+
+    #[test]
+    fn needs_the_dset_tag_and_a_four_byte_header() {
+        let mut bytes = zone(1, 46, 72);
+        bytes[0] = b'X';
+        assert!(parse_zone_header(&ByteReader::new(&bytes), 0).is_none());
+        assert!(parse_zone_header(&ByteReader::new(&zone(1, 46, 2)), 0).is_none());
+    }
 }

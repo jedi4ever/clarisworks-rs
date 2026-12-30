@@ -127,5 +127,28 @@ mod tests {
         assert_eq!(classic_font_name(3), Some("Geneva"));
         assert_eq!(classic_font_name(16), Some("Palatino"));
         assert_eq!(classic_font_name(999), None);
+        let names: Vec<&str> = [0, 2, 5, 6, 7, 8, 9, 11, 12, 21, 22, 23, 24]
+            .into_iter()
+            .filter_map(classic_font_name)
+            .collect();
+        assert_eq!(
+            names,
+            [
+                "Chicago",
+                "New York",
+                "Venice",
+                "London",
+                "Athens",
+                "San Francisco",
+                "Toronto",
+                "Cairo",
+                "Los Angeles",
+                "Helvetica",
+                "Courier",
+                "Symbol",
+                "Mobile"
+            ]
+        );
+        assert_eq!(classic_font_name(10), None);
     }
 }

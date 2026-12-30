@@ -138,3 +138,7 @@ fn parse_field(reader: &ByteReader, at: usize, generation_byte: u8) -> Option<Da
         choices: Vec::new(),
     })
 }
+
+#[cfg(test)]
+#[path = "field_test.rs"]
+mod tests;

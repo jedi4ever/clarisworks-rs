@@ -86,5 +86,7 @@ mod tests {
         assert_eq!(record((842, 595), Some((1320, 1020))).print_scale(), None);
         // `alice_10%`: outside the driver's 25-400 % range.
         assert_eq!(record((7920, 6120), Some((1320, 1020))).print_scale(), None);
+        // A stored sheet without area.
+        assert_eq!(record((1584, 1224), Some((0, 1020))).print_scale(), None);
     }
 }

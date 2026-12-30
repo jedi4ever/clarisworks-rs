@@ -66,8 +66,8 @@ pub use section_running::{running_by_page, running_rect, Running};
 pub use text_runs::{frame_paragraphs, frame_paragraphs_for_layout, frame_paragraphs_on_page};
 
 use crate::layout::{lay_out_block, PageCursor, PageNotes, TextMeasure};
-use crate::model::{Rect, RenderItem, RenderPage, TextBlock};
-use clarisworks::{Document, DocumentKind, Encoding, TextFrame};
+use crate::model::{Rect, RenderItem, RenderPage};
+use clarisworks::{Document, DocumentKind, Encoding};
 use flow_blocks::flow_blocks;
 
 /// An item and the page (0-based) it goes on.
@@ -182,16 +182,4 @@ pub(crate) fn notes_items(notes: &PageNotes, content: Rect) -> Vec<PlacedItem> {
         .into_iter()
         .map(|(page, item)| PlacedItem { page, item })
         .collect()
-}
-
-/// One text frame laid out inside `rect` (text boxes, headers, footers, cells).
-#[must_use]
-pub fn frame_block(
-    doc: &Document,
-    frame: &TextFrame,
-    rect: Rect,
-    encoding: Encoding,
-    measure: &dyn TextMeasure,
-) -> TextBlock {
-    lay_out_block(rect, &frame_paragraphs(doc, frame, encoding), measure)
 }

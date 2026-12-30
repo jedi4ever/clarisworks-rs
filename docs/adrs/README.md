@@ -53,4 +53,5 @@
 | 0051 | [Charts drawn from their charted cells as AppleWorks prints them](0051-charts-drawn-from-their-cells.md) | accepted |
 | 0052 | [Character styles, style inheritance, record pictures, AppleWorks 6 tables and section headers](0052-character-styles-and-record-pictures.md) | accepted |
 | 0053 | [Browser end-to-end tests in Rust over WebDriver](0053-browser-e2e-tests-over-webdriver.md) | accepted |
+| 0054 | [Code coverage measured per crate and gated against a baseline](0054-code-coverage-gate.md) | accepted |
 | 0055 | [Install script and self-update](0055-install-script-and-self-update.md) | accepted |

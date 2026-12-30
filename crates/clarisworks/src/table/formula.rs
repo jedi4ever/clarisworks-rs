@@ -145,3 +145,55 @@ fn binary_op(token: u8) -> BinaryOp {
         Power,
     ][usize::from(token)]
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{parse_formula, CellRef, Expr, FormulaContext};
+
+    const AT_B2: FormulaContext = FormulaContext {
+        row: 1,
+        column: 1,
+        wide_references: false,
+    };
+
+    #[test]
+    fn reads_long_and_byte_integers() {
+        assert_eq!(
+            parse_formula(&[0x11, 0, 1, 0, 0], AT_B2),
+            Some(Expr::Integer(65_536))
+        );
+        assert_eq!(parse_formula(&[0x18, 0xff, 0x1f], AT_B2), Some(Expr::Integer(-1)));
+    }
+
+    #[test]
+    fn appleworks_6_references_carry_two_more_bytes() {
+        let wide = FormulaContext {
+            wide_references: true,
+            ..AT_B2
+        };
+        let a1 = Expr::Cell(CellRef {
+            row: 0,
+            column: 0,
+            row_relative: false,
+            column_relative: false,
+        });
+        assert_eq!(parse_formula(&[0x13, 0, 0, 0, 0, 9, 9], wide), Some(a1.clone()));
+        assert_eq!(
+            parse_formula(&[0x13, 0, 0, 0, 0, 9, 9], AT_B2),
+            None,
+            "two bytes left over"
+        );
+        assert_eq!(parse_formula(&[0x13, 0, 0, 0, 0], AT_B2), Some(a1));
+    }
+
+    #[test]
+    fn refuses_bad_arguments_and_nesting_past_the_depth_limit() {
+        // A function of two arguments whose second is an unknown token.
+        assert_eq!(parse_formula(&[0x16, 0x49, 2, 0x18, 1, 0xee], AT_B2), None);
+        // 64 nested negations.
+        let mut deep = vec![0x0d; 64];
+        deep.extend_from_slice(&[0x18, 1]);
+        assert_eq!(parse_formula(&deep, AT_B2), None);
+        assert!(parse_formula(&deep[1..], AT_B2).is_some(), "63 levels are fine");
+    }
+}

@@ -161,3 +161,27 @@ fn parse_names(list: &RecordList) -> Option<Vec<StyleName>> {
         })
         .collect()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{parse_names, parse_styles, RecordList};
+
+    #[test]
+    fn a_style_record_too_short_drops_the_list_and_short_names_are_empty() {
+        let short = [0u8; 10];
+        let list = RecordList {
+            header: &[],
+            records: vec![&short[..]],
+        };
+        assert!(parse_styles(&list).is_none());
+        let bare = [0u8, 7, 0, 0];
+        let boxed = [0u8, 8, 3, b'B', b'o', b'x'];
+        let names = parse_names(&RecordList {
+            header: &[],
+            records: vec![&bare[..], &boxed[..]],
+        })
+        .unwrap();
+        assert_eq!((names[0].lookup_id, names[0].name.as_slice()), (7, &b""[..]));
+        assert_eq!((names[1].lookup_id, names[1].name.as_slice()), (8, &b"Box"[..]));
+    }
+}

@@ -139,6 +139,8 @@ mod tests {
         assert_eq!(text(&sum, 9, 9).as_deref(), Some("=SUM($A$1..$A$5)"));
         let neg = [0x0e, 0x0d, 0x0c, 0x19, 2];
         assert_eq!(text(&neg, 0, 0).as_deref(), Some("=(-'f2'%)"));
+        // A function id with no known name keeps its number.
+        assert_eq!(text(&[0x16, 0xfe, 0], 0, 0).as_deref(), Some("=FUNCTION_FE()"));
     }
 
     #[test]

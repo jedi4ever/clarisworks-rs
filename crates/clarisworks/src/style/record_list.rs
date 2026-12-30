@@ -125,6 +125,10 @@ mod tests {
     fn rejects_counts_that_do_not_fit_and_truncation() {
         let bytes = list(9, 3, b"", b"abc", 0);
         assert!(read_record_list(&ByteReader::new(&bytes), 0, false).is_none());
+        // A size shorter than the fixed fields, and records larger than any real list.
+        assert!(read_record_list(&ByteReader::new(&[0, 0, 0, 4, 0, 1, 0, 0]), 0, false).is_none());
+        let huge = list(1, 10_001, b"", &[0; 10_001], 0);
+        assert!(read_record_list(&ByteReader::new(&huge), 0, false).is_none());
         let good = list(1, 3, b"RULR", b"abc", 0);
         for len in 0..good.len() {
             assert!(read_record_list(&ByteReader::new(&good[..len]), 0, false).is_none());

@@ -143,3 +143,7 @@ fn skip_group_header(reader: &ByteReader, start: usize) -> Option<usize> {
 fn is_int_list(block: &Block) -> bool {
     ByteReader::new(block.body).u16_at(6) == Some(2)
 }
+
+#[cfg(test)]
+#[path = "group_data_test.rs"]
+mod tests;

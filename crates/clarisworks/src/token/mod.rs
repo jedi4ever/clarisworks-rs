@@ -133,3 +133,30 @@ fn kind_of(entry: &ByteReader, start: usize) -> Option<TokenKind> {
         other => TokenKind::Unknown(other),
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{kind_of, ByteReader, TokenKind};
+
+    fn entry(kind: u16, variant: u16, zone: u16) -> Vec<u8> {
+        let mut out = vec![0u8; 32];
+        out[4..6].copy_from_slice(&kind.to_be_bytes());
+        out[6..8].copy_from_slice(&variant.to_be_bytes());
+        out[8..10].copy_from_slice(&zone.to_be_bytes());
+        out
+    }
+
+    #[test]
+    fn page_number_variants_and_other_types() {
+        let kind = |k, v, z| kind_of(&ByteReader::new(&entry(k, v, z)), 0).unwrap();
+        assert_eq!(kind(0, 0, 7), TokenKind::Footnote { zone_id: 7 });
+        assert_eq!(kind(1, 0, 9), TokenKind::Graphic { zone_id: 9 });
+        assert_eq!(kind(2, 0, 0), TokenKind::PageNumber);
+        assert_eq!(kind(2, 1, 0), TokenKind::SectionNumber);
+        assert_eq!(kind(2, 2, 0), TokenKind::SectionPageNumber);
+        assert_eq!(kind(2, 3, 0), TokenKind::PageCount);
+        assert_eq!(kind(2, 4, 0), TokenKind::Unknown(2));
+        assert_eq!(kind(5, 0, 0), TokenKind::Unknown(5));
+        assert!(kind_of(&ByteReader::new(&[0u8; 9]), 0).is_none());
+    }
+}

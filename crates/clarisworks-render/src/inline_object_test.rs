@@ -2,7 +2,7 @@ use super::*;
 use crate::model::{PageSize, ShapeItem, TextLine, TextSegment};
 use crate::style::TextStyle;
 
-fn square(size: f32) -> RenderItem {
+pub(super) fn square(size: f32) -> RenderItem {
     RenderItem::Shape(ShapeItem {
         geometry: ShapeGeometry::Rectangle(Rect {
             x: 0.0,
@@ -20,7 +20,7 @@ fn square(size: f32) -> RenderItem {
     })
 }
 
-fn segment(x: f32, text: &str, inline: Option<InlineRef>) -> TextSegment {
+pub(super) fn segment(x: f32, text: &str, inline: Option<InlineRef>) -> TextSegment {
     TextSegment {
         x,
         width: 10.0,
@@ -31,7 +31,7 @@ fn segment(x: f32, text: &str, inline: Option<InlineRef>) -> TextSegment {
     }
 }
 
-fn page_with(segments: Vec<TextSegment>) -> RenderPage {
+pub(super) fn page_with(segments: Vec<TextSegment>) -> RenderPage {
     RenderPage {
         size: PageSize {
             width: 100.0,

@@ -66,3 +66,65 @@ fn sums_a_field_over_the_group_and_does_arithmetic_on_sums() {
     assert_eq!(db.summary_value(3, &[0, 1, 2]), Some(12.5));
     assert_eq!(db.summary_value(0, &[0]), None);
 }
+
+fn id_of(name: &str) -> u8 {
+    (0..=u8::MAX)
+        .find(|&id| crate::table::function_names::function_name(id) == Some(name))
+        .unwrap()
+}
+
+/// The database with field 2's formula replaced by `formula`.
+fn with_formula(formula: Expr) -> Database {
+    let mut db = database();
+    db.fields[2].formula = Some(formula);
+    db
+}
+
+#[test]
+fn counts_averages_and_takes_the_extremes_of_a_field() {
+    let over = |name: &str, field: u8| {
+        let call = Expr::Function {
+            id: id_of(name),
+            args: vec![Expr::Field(field)],
+        };
+        with_formula(call).summary_value(2, &[0, 1, 2])
+    };
+    assert_eq!(over("COUNT", 0), Some(2.0));
+    assert_eq!(over("AVERAGE", 0), Some(7.75));
+    assert_eq!(over("MIN", 1), Some(1.0));
+    assert_eq!(over("MAX", 1), Some(2.0));
+    // Other functions, and an empty group's average, have no value.
+    assert_eq!(over("ABS", 0), None);
+    let average = Expr::Function {
+        id: id_of("AVERAGE"),
+        args: vec![Expr::Field(0)],
+    };
+    assert_eq!(with_formula(average).summary_value(2, &[2]), None);
+}
+
+#[test]
+fn evaluates_literals_and_operators_around_sums() {
+    use crate::table::expr::UnaryOp;
+    let value = |e: Expr| with_formula(e).summary_value(2, &[0, 1, 2]);
+    let b = Box::new;
+    assert_eq!(value(Expr::Integer(3)), Some(3.0));
+    assert_eq!(value(Expr::Unary(UnaryOp::Negate, b(sum(0)))), Some(-15.5));
+    assert_eq!(value(Expr::Unary(UnaryOp::Group, b(sum(1)))), Some(3.0));
+    assert_eq!(
+        value(Expr::Unary(UnaryOp::Percent, b(Expr::Number(50.0)))),
+        Some(0.5)
+    );
+    let binary = |op, l: Expr, r: Expr| value(Expr::Binary(op, b(l), b(r)));
+    assert_eq!(binary(BinaryOp::Add, sum(0), sum(1)), Some(18.5));
+    assert_eq!(binary(BinaryOp::Multiply, sum(1), Expr::Integer(2)), Some(6.0));
+    assert_eq!(binary(BinaryOp::Divide, sum(1), Expr::Integer(2)), Some(1.5));
+    assert_eq!(binary(BinaryOp::Divide, sum(1), Expr::Integer(0)), None);
+    assert_eq!(binary(BinaryOp::Power, sum(1), Expr::Integer(2)), None);
+    // A function over more than one field, and text, have no value.
+    let two = Expr::Function {
+        id: SUM,
+        args: vec![Expr::Field(0), Expr::Field(1)],
+    };
+    assert_eq!(value(two), None);
+    assert_eq!(value(Expr::Text(b"x".to_vec())), None);
+}
