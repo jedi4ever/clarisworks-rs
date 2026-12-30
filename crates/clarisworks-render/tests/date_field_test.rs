@@ -45,13 +45,13 @@ fn plain_text_leaves_the_fields_empty() {
 #[test]
 fn pdf_pages_show_the_given_conversion_date_and_time() {
     let pages = build_pages_with_options(&doc(), Encoding::MacRoman, &fixed()).unwrap();
-    assert_eq!(page_text(&pages), "Printed 3-7-2026 at 09:05.");
+    assert_eq!(page_text(&pages), "Printed 7/3/26 at 09:05.");
 }
 
 #[test]
 fn html_shows_them_too() {
     let html = render_html_with(&doc(), Encoding::MacRoman, &fixed()).unwrap();
-    assert!(html.contains("3-7-2026") && html.contains("09:05"), "{html}");
+    assert!(html.contains("7/3/26") && html.contains("09:05"), "{html}");
 }
 
 #[test]

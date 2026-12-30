@@ -20,6 +20,19 @@
   (1.1–1.5x native `cwk pdf` on the largest public files, 1.9x on 100 MB).
 - `tools/licenses/third_party.py --desktop`: the licences of the desktop app's crates.
 
+- Text measured as AppleWorks prints it (ADR 0040, `docs/format/text-measure.md`): every
+  glyph advances by its width rounded to a whole point (QuickDraw), so lines break where
+  AppleWorks broke them more often; the PDF spreads each run to that width. A word-processing
+  document has no textless pages past its stored page count (shapes below the last page
+  AppleWorks printed). Date fields print `m/d/yy`. AppleWorks's own prints: private same page
+  count 797 → 799 of 800, mean layout difference 0.087 → 0.076, words 0.978 → 0.980; public
+  word processing layout 0.150 → 0.139.
+- Emulator comparison: ours is rendered at the moment AppleWorks printed (`print_time.py`,
+  `CWK_NOW` from `%%CreationDate`), since its date fields print that moment; `word_misses.py`
+  no longer counts a word found inside an unrelated word as split; new `line_offsets.py`,
+  `line_stats.py` (baseline and line-start offsets per line) and `run_widths.py` (the widths
+  AppleWorks laid runs out with, from its PostScript); `compare.sh` limits the scoring
+  container to `CWK_EMU_JOBS` CPUs (default 6).
 - Paper from the print record (ADR 0039): PDF, HTML and SVG pages take the size of the print
   record's paper (`PageSetup::paper_size()`, new), which AppleWorks prints on, when it differs
   from the `DocHeader` page size; margins, text area and pagination keep the `DocHeader` page.

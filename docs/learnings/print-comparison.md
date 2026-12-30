@@ -108,3 +108,70 @@ What is left on the private set after these fixes (words, share per page):
 Rejected: none of the measured changes made a set worse; sorting both sides by position
 (line, then x) instead of drawing order scored lower (private 0.842, public word processing
 0.916) and was not kept.
+
+## Word layout: positions per line (ADR 0040)
+
+Our lines against AppleWorks's, per printed line (`line_offsets.py`, `line_stats.py`,
+`run_widths.py`; the measured model is in `docs/format/text-measure.md`). Private set, 123,606
+matched lines in 638 documents with pages of the same size:
+
+| Measure | main b2ce4e2 | this branch (ADR 0040) |
+|---|---|---|
+| baseline within half a point of AppleWorks's | 73.5 % | 79.9 % |
+| baseline 6 points or more off | 18.8 % | 11.6 % |
+| first word of the line at AppleWorks's line start (within 3 points) | 85.0 % | 89.1 % |
+| line advance equal to AppleWorks's (consecutive line pairs) | 96.0 % | 97.1 % |
+| first line of a page on AppleWorks's baseline | 96.5 % of pages | 96.5 % |
+
+The line heights were right; the lines broke elsewhere, because AppleWorks lays text out with
+whole-point glyph advances (QuickDraw, fractional widths off; LaserWriter stretches each run
+to that width with `ashow`). Where rounded Liberation widths give AppleWorks's run widths
+exactly (Arial 9 and 10), a whole-line jump follows 0.3 to 0.5 % of the lines; Times New
+Roman 11 and 12, whose Mac hinted widths differ by a point for some glyphs, still 5 %.
+
+Kept and rejected, each measured on both sets:
+
+| Change | Private: same pages, layout, words | Public word processing | Public all | Kept |
+|---|---|---|---|---|
+| main b2ce4e2 | 797, 0.087, 0.978 | 148, 0.150, 0.973 | 260, 0.271, 0.792 | |
+| whole-point glyph advances | 797, 0.076, 0.980 | 148, 0.139, 0.973 | 260, 0.264, 0.792 (drawings 0.916 → 0.919 words) | yes |
+| lines of a saved column stay in it past the bottom | unchanged | unchanged | unchanged | no (DEAD-ENDS) |
+| no textless pages past the stored count; dates `m/d/yy`; ours rendered at the print moment | 799, 0.076, 0.980 | 148, 0.139, 0.973 | 260, 0.264, 0.793 (drawings 0.928 words) | yes |
+
+Page counts: the two private documents fixed carried shapes one and two pages below the page
+count AppleWorks stored and printed. The one left (f0040) runs five words into a second frame
+of its chain where AppleWorks's last line still fit; AppleWorks printed one page although the
+stored grid says two.
+
+### Remaining word misses
+
+`word_misses.py` used to call a word "split differently" when its letters appeared anywhere
+inside a word of ours: two thirds of the "other" splits were one or two characters found
+inside an unrelated word. A split now has to start or end a longer word of ours (two
+characters or more) or join two of ours; words found only inside another get their own cause.
+Private, 730,878 AppleWorks words, main b2ce4e2 → this branch:
+
+| Cause | Old classification | New classification |
+|---|---|---|
+| split differently | 8,189 → 6,926 | 6,097 → 4,861 |
+| inside a longer word of ours | – | 2,973 → 2,908 |
+| elsewhere in our document | 1,229 → 1,201 | 1,064 → 1,060 |
+| missing from our document | 845 → 769 | 845 → 769 |
+| on our neighbour page | 1,368 → 1,354 | 652 → 652 |
+| punctuation only | 344 → 330 | 344 → 330 |
+
+What the splits are (`split_kinds` analysis on the emulator host, this branch, counts only):
+
+- **Measurement artifacts, not renderer issues:** 2,157 AppleWorks words whose neighbour on the
+  line is under a quarter em away (txtwrite starts a new span at a style change or a glyph-box
+  gap; most in Arial and in two documents set in a decorative script font, whose fragments
+  also make up the "inside a longer word" count of f0908 and f1221, BertramLET). These cannot
+  be told from real spaces (a Times New Roman space is a quarter em), so `words.py` keeps them
+  apart.
+- **Line breaks at hyphens:** 1,257 where ours holds `self-contained` and AppleWorks broke
+  after the hyphen, 362 the other way round: the line was a few points longer or shorter in
+  ours (the hinted widths above), not a missing break rule.
+- **Numbers and labels:** 877 (612 single digits) that start or end a longer word of ours;
+  not split further (footnote or list numbers next to text, or chance matches of digits).
+- **Missing from our document:** 769, most in one long document (f0409, 104) and its printed
+  page ranges; the printed dates no longer count.

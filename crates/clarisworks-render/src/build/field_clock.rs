@@ -51,13 +51,19 @@ pub fn with_clock<T>(now: Option<ConversionTime>, build: impl FnOnce() -> T) -> 
 }
 
 /// The text a date or time field byte shows in the current build; `None` for other bytes
-/// or without a clock. The file stores no field format (libmwaw sends a date field without
-/// one and a time as `%H:%M`), so the date is written `d-m-yyyy` and the time `HH:MM`.
+/// or without a clock. The file stores no field format we can decode, so the date is written
+/// as AppleWorks prints it on a US system by default, `m/d/yy` (ADR 0040: 56 of 79 private and
+/// 31 of 47 public prints with a date field), and the time `HH:MM` (libmwaw's pattern).
 #[must_use]
 pub fn field_text(byte: u8) -> Option<String> {
     let now = NOW.with(Cell::get)?;
     match byte {
-        DATE_FIELD => Some(format!("{}-{}-{:04}", now.day, now.month, now.year)),
+        DATE_FIELD => Some(format!(
+            "{}/{}/{:02}",
+            now.month,
+            now.day,
+            now.year.rem_euclid(100)
+        )),
         TIME_FIELD => Some(format!("{:02}:{:02}", now.hour, now.minute)),
         _ => None,
     }
@@ -80,7 +86,7 @@ mod tests {
     fn fields_show_the_clock_only_inside_a_build() {
         assert_eq!(field_text(4), None);
         let inside = with_clock(Some(NEW_YEAR), || (field_text(4), field_text(5), field_text(6)));
-        assert_eq!(inside, (Some("1-1-2027".into()), Some("00:30".into()), None));
+        assert_eq!(inside, (Some("1/1/27".into()), Some("00:30".into()), None));
         assert_eq!(field_text(5), None);
     }
 

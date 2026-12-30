@@ -2,7 +2,7 @@
 //! bars, letter spacing, and hollow (outline) or shadowed letters.
 
 use super::KrillaFonts;
-use crate::fonts::{FontSet, NOTDEF};
+use crate::fonts::{FontFace, FontSet, NOTDEF};
 use crate::model::{TextBlock, TextSegment};
 use crate::style::Rgb;
 use krilla::geom::{PathBuilder, Point, Rect, Transform};
@@ -49,24 +49,7 @@ fn draw_segment(
         return;
     };
     let face = fonts.face(style);
-    // Letter spacing in ems of the drawn (possibly squeezed) glyphs.
-    let spacing = style.letter_spacing / (style.size * style.width).max(f32::EPSILON);
-    let glyphs: Vec<KrillaGlyph> = segment
-        .text
-        .char_indices()
-        .map(|(at, ch)| {
-            let glyph = face.glyph(ch).unwrap_or(NOTDEF);
-            KrillaGlyph::new(
-                GlyphId::new(u32::from(glyph)),
-                face.advance(glyph) + spacing,
-                0.0,
-                0.0,
-                0.0,
-                at..at + ch.len_utf8(),
-                None,
-            )
-        })
-        .collect();
+    let glyphs = run_glyphs(segment, face);
     // Narrow fonts: squeeze the glyphs horizontally around the segment's start.
     let squeezed = (style.width - 1.0).abs() > f32::EPSILON;
     if squeezed {
@@ -117,6 +100,45 @@ fn draw_segment(
     if style.strike_through {
         bar(surface, segment, baseline - style.size * STRIKE_HEIGHT, thickness);
     }
+}
+
+/// The segment's glyphs, spread evenly to the width layout gave it (whole-point QuickDraw
+/// advances, ADR 0040), as the printer driver's `ashow` spreads AppleWorks's runs: each glyph keeps
+/// its own outline width plus an equal share of the difference.
+fn run_glyphs(segment: &TextSegment, face: &FontFace) -> Vec<KrillaGlyph> {
+    let style = &segment.style;
+    let em = (style.size * style.width).max(f32::EPSILON);
+    // Letter spacing in ems of the drawn (possibly squeezed) glyphs.
+    let spacing = style.letter_spacing / em;
+    let ids: Vec<u16> = segment
+        .text
+        .chars()
+        .map(|ch| face.glyph(ch).unwrap_or(NOTDEF))
+        .collect();
+    let natural: f32 = ids.iter().map(|&g| face.advance(g) + spacing).sum();
+    #[allow(clippy::cast_precision_loss)] // a segment holds far fewer than 2^24 glyphs
+    let count = ids.len().max(1) as f32;
+    let extra = if segment.width > 0.0 {
+        (segment.width / em - natural) / count
+    } else {
+        0.0
+    };
+    segment
+        .text
+        .char_indices()
+        .zip(ids)
+        .map(|((at, ch), glyph)| {
+            KrillaGlyph::new(
+                GlyphId::new(u32::from(glyph)),
+                face.advance(glyph) + spacing + extra,
+                0.0,
+                0.0,
+                0.0,
+                at..at + ch.len_utf8(),
+                None,
+            )
+        })
+        .collect()
 }
 
 /// The pen of hollow (outline, shadow) letters: a hairline that grows with the size.

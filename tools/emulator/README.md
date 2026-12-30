@@ -89,4 +89,7 @@ renders and text), report only counts.
 | `manifest.py`, `rasterize.sh`, `words.py` | manifest, page PNGs, text boxes |
 | `compare.sh`, `compare_pages.py`, `compare_report.py` | page-by-page comparison with `cwk pdf`, summary |
 | `word_misses.py` | why AppleWorks's words are missed on our pages: counts by cause (`docs/learnings/print-comparison.md`) |
+| `print_time.py` | the print moment from the PostScript (`CWK_NOW` for `compare.sh`: date fields print it) |
+| `line_offsets.py`, `line_stats.py` | per printed line, our baseline and line start against AppleWorks's; aggregates and jumps (PyMuPDF, `docs/format/text-measure.md`) |
+| `run_widths.py` | the widths AppleWorks laid text runs out with, from its PostScript, against width models (fontTools) |
 | `record.sh`, `capture.py`, `video.py` | demo video of one print run (kept off git) |
