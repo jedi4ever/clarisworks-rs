@@ -1,6 +1,7 @@
 //! One broken line's segments, height and alignment.
 
 use super::line_break::BrokenLine;
+use super::line_spacing::spaced_line;
 use super::run_measure::{run_advance, run_metrics};
 use super::tabs::{next_tab, tab_x};
 use super::{LineMetrics, TextMeasure};
@@ -68,11 +69,7 @@ pub fn build_line(
     metrics.extend(mark.map(|style| measure.metrics(style)));
     let ascent = metrics.iter().map(|m| m.ascent).fold(0.0, f32::max);
     let below = metrics.iter().map(|m| m.descent + m.leading).fold(0.0, f32::max);
-    let spacing = paragraph.format.line_spacing.max(0.1);
-    let below = match paragraph.format.line_height {
-        Some(height) if height > 0.0 => height - ascent,
-        _ => (ascent + below).mul_add(spacing, -ascent),
-    };
+    let (ascent, below) = spaced_line(ascent, below, &paragraph.format);
     BrokenLine {
         segments,
         content_width: content_right - indent,

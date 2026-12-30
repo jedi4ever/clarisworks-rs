@@ -27,6 +27,16 @@
   caveats); skipped with a notice without the `HOMEBREW_TAP_TOKEN` secret. Releases gain a
   static Linux aarch64 archive (`ubuntu-24.04-arm` runner; `make dist-linux` builds both
   with zigbuild), and every archive carries `hello.cwk` to try.
+- Line spacing as AppleWorks prints it (ADR 0057, `docs/format/text-measure.md`): measured
+  with 69 synthetic documents AppleWorks made through AppleScript (`spacing_specs.py`,
+  `guest/spacing-documents.applescript`, raw `pSpa`/`pSpB`/`pSpA` records) and printed in the
+  emulator; 3,618 printed line steps, all on the rule (`spacing_lines.py`, `spacing_fit.py`).
+  A line `n` lines apart gets `floor((n − 1) × ascent)` more below its baseline (Arial 12 at
+  1.5 lines: 19 pt, was 21); a fixed spacing is exact, three quarters above the baseline.
+  Line spacing stored in inches (unit 1) is read as points, as the other length units.
+  Baselines within half a point: synthetic documents 20.7 % → 96.9 %, public 55.7 % →
+  56.0 %, private 89.9 % → 90.0 %; public drawings 0.059 → 0.056 layout.
+  `print_batch.sh` keeps the documents a guest job saved with `CWK_EMU_KEEP_SAVED=1`.
 
 - Install and update (ADR 0055, `docs/install.md`): `scripts/install.sh` installs the latest
   (or a pinned, `--version`) release for macOS or Linux x86_64 into `~/.local/bin` with

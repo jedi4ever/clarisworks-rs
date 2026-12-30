@@ -130,6 +130,29 @@ itself, from AppleScript, and prints them with the normal print loop:
   Symbol in LaserWriter's PostScript) is printed as a second copy one point higher:
   `glyph_advances.py` merges baselines within 1.5 pt into one line.
 
+## Synthetic line-spacing documents (ADR 0057)
+
+- AppleWorks 6's dictionary has no terms for paragraph spacing, but `properties of paragraph`
+  shows them as raw codes: `«class pSpa»` (line spacing), `pSpB`, `pSpA` (space before,
+  after), each a measurement record `{class:«class cMes», «class vlue»:v, «class
+  pMUn»:«constant ****Line»}` (units `Line`, ` Pt `, `Inch`, `Pica`; ` In `, ` mm `, ` cm `
+  and ` Pi ` are refused with -1700). Setting the whole record works; setting `vlue` alone
+  does not (-1731). Read back: 1.5 lines → 1, 2 → 2, 2.5 → 3, 3 → 4 (half lines above
+  single, 1.25 → 0); 13.5 pt → 14; 0.5 in → 36 (unit Inch); space after 1 line → 16 pt.
+- `spacing_specs.py` + `guest/spacing-documents.applescript` (as the metrics job: one spec per
+  document, print loop): each paragraph's font, size, one word's size and the three spacing
+  records are set by a `run script` text per paragraph, the raw codes built from ASCII 199/200
+  at run time so the job file stays ASCII. `spacing_lines.py` → `spacing_fit.py` check every
+  step. 69 documents (243 pages) took 21 minutes with 3 emulators.
+- AppleScript pitfalls that cost a boot each (the runner only logs `-1753 Script error.` for a
+  job that does not compile): `prop` is short for `property`, so it cannot name a variable;
+  inside a `tell` AppleWorks block a variable may not share a name with a dictionary class
+  (`fields`).
+- `CWK_EMU_KEEP_SAVED=1` makes `print_batch.sh` also copy what the job saved into `Work:out:`
+  (the AppleWorks documents themselves) to `OUT/saved/`: our render of them against the
+  print is the end-to-end check, and four of them are test fixtures
+  (`crates/clarisworks-render/tests/fixtures/line-spacing/`).
+
 ## Demo video
 
 `record.sh CWK DOCUMENT [OUT_DIR]` prints one document while `capture.py` takes a QMP

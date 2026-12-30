@@ -61,6 +61,17 @@ tools/emulator/metrics_table.py crates/clarisworks-render/src/fonts/mac_metrics/
 `metrics_table.py` takes every measured TSV at once (the table is rebuilt whole);
 `--dump TABLE` lists its entries.
 
+Measuring line spacing (ADR 0057, `docs/format/text-measure.md`):
+
+```sh
+tools/emulator/spacing_specs.py specs "Times,Arial" 9-12,14,18,24,36,48
+tools/emulator/spacing_specs.py specs "Helvetica" 12 --space
+CWK_EMU_JOB=$PWD/tools/emulator/guest/spacing-documents.applescript CWK_EMU_KEEP_SAVED=1 \
+  tools/emulator/print_docs.sh specs prints
+tools/emulator/spacing_lines.py prints specs > lines.tsv
+tools/emulator/spacing_fit.py lines.tsv
+```
+
 `record.sh CWK DOCUMENT [OUT_DIR]` records one print run as `demo.mp4` (20 to 45 s) and
 `demo.jpg`; public documents only.
 
@@ -107,6 +118,9 @@ renders and text), report only counts.
 | `run_widths.py` | the widths AppleWorks laid text runs out with, from its PostScript, against width models (fontTools) |
 | `metrics_specs.py`, `guest/metrics-documents.applescript` | synthetic documents made by AppleWorks itself, one per font, size and style, every Mac Roman character on its own line (ADR 0046) |
 | `glyph_advances.py`, `metrics_table.py` | the printed advances and line heights of those documents; packed into the renderer's `fonts/mac_metrics/measured.bin` |
+| `spacing_specs.py`, `guest/spacing-documents.applescript` | synthetic documents made by AppleWorks itself, one per font and size, each paragraph with its own line spacing, space before/after and an outsized word (ADR 0057) |
+| `spacing_lines.py`, `spacing_fit.py` | the printed baselines of those documents per paragraph; every step checked against the line-spacing rule |
+| `guest/probe-spacing*.applescript` | which AppleScript terms set paragraph spacing (raw `pSpa`/`pSpB`/`pSpA` measurement records) |
 | `record.sh`, `capture.py`, `video.py` | demo video of one print run (kept off git) |
 | `make_docs.sh` | one boot that runs a guest job making synthetic documents into `Work:out:` and copies them out, with an optional host driver for dialogs |
 | `guest/make-tables.applescript`, `make_tables.py` | synthetic AppleWorks 6 tables (Insert Table dialog answered by the host; `docs/format/aw6-tables.md`) |

@@ -146,7 +146,8 @@ pub fn parse_ruler(record: &[u8], generation: Generation) -> Option<Ruler> {
 }
 
 /// v1: low byte = value, bit 0x2000 = points. v2+: low three bits = unit
-/// (0 proportional in half lines, 2–6 points), the rest the value.
+/// (0 proportional in half lines; 1–6 a length unit such as inch, point or pica, the value
+/// always in points: AppleWorks 6 saves "0.5 in" as 36, ADR 0057), the rest the value.
 fn line_spacing(word: u16, v1: bool, v6: bool) -> Option<LineSpacing> {
     let (value, in_points) = if v1 {
         (word & 0xff, word & 0x2000 != 0)
@@ -154,7 +155,7 @@ fn line_spacing(word: u16, v1: bool, v6: bool) -> Option<LineSpacing> {
         let bits = word & if v6 { 0x9fff } else { 0x3fff };
         match bits & 7 {
             0 if bits >> 3 <= 18 => (bits >> 3, false),
-            2..=6 if bits >> 3 <= 512 => (bits >> 3, true),
+            1..=6 if bits >> 3 <= 512 => (bits >> 3, true),
             _ => return None,
         }
     };

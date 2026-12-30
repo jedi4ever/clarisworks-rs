@@ -474,3 +474,7 @@ Approaches tried that did not work, with the evidence. Newest first.
   0.967 → 1.0).
 - **Why:** AppleWorks centres error results in a general cell; centred ours sits at
   236.5–269.6 (`table_cells.rs` `numeric_and_alignment`, test `table_error_test.rs`).
+  GUI driving, not written yet. Typing Tab in a new table inserts a tab character in cell A1
+  instead of moving to the next cell, so every sample's text sits in A1. Paragraph spacing
+  has no dictionary terms either, but its raw codes (`«class pSpa»`, `pSpB`, `pSpA`) work
+  (ADR 0057, `docs/learnings/emulator.md`).
