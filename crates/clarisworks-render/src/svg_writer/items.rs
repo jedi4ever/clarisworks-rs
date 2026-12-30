@@ -29,10 +29,11 @@ impl ClipIds {
     }
 }
 
-/// A picture scaled into its rectangle at full resolution (the stored JPEG bytes, else PNG),
-/// turned and mirrored as the PDF writer draws it; nothing when the pixels do not encode.
-pub fn write_image(out: &mut String, item: &ImageItem) {
-    let Some(uri) = data_uri(&item.image, item.rect, HtmlImages::Original) else {
+/// A picture scaled into its rectangle, encoded as `images` says (full resolution: the
+/// stored JPEG bytes, else PNG), turned and mirrored as the PDF writer draws it; nothing when
+/// the pixels do not encode.
+pub fn write_image(out: &mut String, item: &ImageItem, images: HtmlImages) {
+    let Some(uri) = data_uri(&item.image, item.rect, images) else {
         return;
     };
     let r = item.rect;

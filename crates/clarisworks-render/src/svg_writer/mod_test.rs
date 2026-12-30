@@ -50,7 +50,7 @@ fn a_page_is_a_white_sheet_of_its_size_in_points() {
 
 #[test]
 fn a_reduced_page_is_its_sheet_with_the_page_drawn_onto_it() {
-    let svg = page_svg(&page(vec![]), 0.5);
+    let svg = write_svg_page(&page(vec![]), 0.5, HtmlImages::Original);
     assert!(
         svg.contains("width=\"306pt\" height=\"396pt\" viewBox=\"0 0 612 792\""),
         "{svg}"
@@ -160,4 +160,32 @@ fn shapes_tables_and_pictures_are_drawn_and_cut_pages_clipped() {
         svg.contains("transform=\"translate(410 0) scale(-1 1)\" href=\"data:image/png;base64,"),
         "{svg}"
     );
+}
+
+#[test]
+fn one_page_for_the_screen_shrinks_its_pictures_and_keeps_the_print_scale() {
+    let pixels = (0..=250u8)
+        .cycle()
+        .take(64 * 64)
+        .flat_map(|v| [v, 0, 0, 255])
+        .collect();
+    let image = RgbaImage {
+        width: 64,
+        height: 64,
+        pixels,
+        jpeg: None,
+        pdf: None,
+    };
+    let item = RenderItem::Image(ImageItem {
+        rect: rect(10.0, 10.0, 8.0, 8.0),
+        image,
+        rotation: None,
+        mirrored: false,
+    });
+    let one = page(vec![item]);
+    let full = write_svg_page(&one, 1.0, HtmlImages::Original);
+    let screen = write_svg_page(&one, 0.5, HtmlImages::FitToFrame);
+    assert_eq!(full, write_svg(&[one])[0]);
+    assert!(screen.len() < full.len(), "{} >= {}", screen.len(), full.len());
+    assert!(screen.contains("width=\"306pt\" height=\"396pt\" viewBox=\"0 0 612 792\""));
 }

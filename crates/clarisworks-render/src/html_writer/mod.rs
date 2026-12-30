@@ -118,7 +118,7 @@ fn write_page(
 ) {
     let _ = write!(
         out,
-        "<section class=\"page\" aria-label=\"Page {number}\" style=\"width:{}pt;height:{}pt\">",
+        "<section class=\"page\" id=\"page-{number}\" aria-label=\"Page {number}\" style=\"width:{}pt;height:{}pt\">",
         num(page.size.width * scale),
         num(page.size.height * scale)
     );
