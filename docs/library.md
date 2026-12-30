@@ -284,8 +284,8 @@ bytes ─ parse_with(bytes, &Limits::default()) ─▶ Document
           Document ─ spreadsheets / databases ─ to_csv(encoding) ─▶ CSV
           Document ─ pictures ─ data / quicktime_payload() / decode_picture() / picture_png() ─▶ files, pixels, PNG
           Document ─ render_pdf[_with] / render_html[_with] / render_markdown[_with] ─▶ PDF, HTML, Markdown
-          Document ─ render_svg ─▶ one SVG per page
-          Document ─ build_pages[_with_options] ─▶ Vec<RenderPage> ─ write_pdf[_with_info] / write_html* ─▶ PDF, HTML
+          Document ─ render_svg[_with] ─▶ one SVG per laid-out page
+          Document ─ build_pages[_with_options] ─▶ Vec<RenderPage> ─ write_pdf[_with_info] / write_html* / write_svg ─▶ PDF, HTML, SVG
 ```
 
 ```rust,no_run
@@ -326,7 +326,7 @@ are not breaking).
 | `pictures: Vec<Picture>` | `kind` (`Embedded` or the saved `Preview`), `format` (PICT or a QuickTime `QTIM` record), `frame`, `data`, `quicktime` (codec and size) |
 | `bitmaps`, `postscript` | painting bitmaps (`Bitmap::to_rgba`) and embedded EPS programs |
 | `graphics: Vec<GraphicsZone>` | drawing objects: `GraphicObject { bounds, kind: ObjectKind, style, z_order, rotation, .. }` |
-| `layout()` | `Vec<PageLayout>`: the graphics placed on pages (`PlacedObject`), as `render_svg` / `cwk svg` draw them |
+| `layout()` | `Vec<PageLayout>`: the graphics placed on pages (`PlacedObject`), the input of the page layout |
 | `page: Option<PageSetup>` | paper size, margins, header/footer zones, print record |
 | `marks: Vec<Mark>` | bookmarks and links (`MarkKind::Bookmark`, `Url`, `DocumentLink`) and where they sit |
 | `summary: Option<DocumentSummary>` | title, author, description, keywords, category, version (raw bytes); `title()` / `author()` decoded |
