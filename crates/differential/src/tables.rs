@@ -21,6 +21,8 @@ pub struct TableResult {
     pub missing: bool,
     /// The first differing cell: zero-based row, column, ours, libmwaw's.
     pub first_difference: Option<(usize, usize, String, String)>,
+    /// The upstream issues when the differing cells are a reviewed libmwaw quirk.
+    pub quirk: Option<String>,
 }
 
 impl TableResult {
@@ -70,6 +72,7 @@ fn compare_file(name: &str, doc: Option<&Document>, oracle: &str) -> TableResult
         extra: 0,
         missing: ours.is_none(),
         first_difference: None,
+        quirk: None,
     };
     let ours = ours.unwrap_or_default();
     let empty = Vec::new();

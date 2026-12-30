@@ -24,8 +24,8 @@ pub fn normalise(cell: &str) -> Normal {
     if cell.is_empty() {
         return Normal::Empty;
     }
-    // libmwaw writes an error result as a NaN.
-    if cell == "nan" || cell == "#ERROR!" {
+    // libmwaw writes an error result as a NaN; ours as AppleWorks shows it (`#DIV/0!`).
+    if cell == "nan" || (cell.starts_with('#') && cell.ends_with('!')) {
         return Normal::Text("#ERROR!".into());
     }
     if cell.eq_ignore_ascii_case("true") || cell.eq_ignore_ascii_case("false") {
@@ -125,6 +125,7 @@ mod tests {
         assert!(!same("Ann ", "Ann"));
         assert!(!same("", "0"));
         assert!(same("TRUE", "true"));
+        assert!(same("#DIV/0!", "nan"));
         assert!(same("a\nb", "ab"));
         assert!(same("0.6875", "16:30:00"));
         assert!(same("0.625", "3:00 PM"));
