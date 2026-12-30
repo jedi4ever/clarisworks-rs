@@ -141,19 +141,25 @@ Kept and rejected, each measured on both sets:
 | + the paragraph mark's style counts for the last line's height | 799, 0.060, 0.981 | 148, 0.127, 0.974 | equal or better | yes |
 | + Palatino, Courier, Courier New, Geneva, New York, Georgia, Verdana, Trebuchet MS, Comic Sans MS | 799, 0.059, 0.980 | 148, 0.126, 0.974 | spreadsheets 0.822 → 0.818 words (Geneva) | without Geneva |
 | + the same without Geneva (shipped) | 799, 0.060, 0.980 | 148, 0.126, 0.974 | spreadsheets 0.210, 0.822; drawings 0.081, 0.963 | yes |
+| main 182f435 (embeds, PDF pictures merged) | 799, 0.076, 0.980 | 148, 0.136, 0.976 | drawings 0.063/0.980, spreadsheets 0.210/0.823, databases 0.160/0.955 | |
+| ADR 0046 merged with it | 799, 0.060, 0.980 | 148, 0.124, 0.976 | drawings 0.060/0.980, spreadsheets 0.209/0.823, databases 0.154/0.956 | yes |
+| + a lone text box saved as one line per paragraph widens to hold it (ADR 0046, 5) | unchanged | unchanged | drawings 0.059/0.981 | yes |
 
 The ADR 0046 rows were scored on the current golden words (regenerated 09:06, 2026-12-30),
 main 485d84e re-scored the same way: private 799, 0.076, 0.980; public word processing 148,
 0.139, 0.973; drawings 0.083/0.963, spreadsheets 0.211/0.822, databases 0.691/0.259. Per line
 (private, `line_stats.py`): within half a point 79.9 % → 89.9 %, 6 points or more off 11.6 %
 → 4.5 %, whole-line jumps 1,372 → 403, "1 pt less" jumps 1,152 → 765
-(`docs/format/text-measure.md`). Documents better / worse (layout 0.02 or words 0.01): public 49 / 13, private
-101 / 3. Worse: four public word-processing files by layout only (words unchanged; one of
-them, f0012, has every line closer to AppleWorks's baseline), nine public "Index" stationery
-drawings that lose a title word (their stored frame, 195.5 pt, is narrower than the measured
-title, 200 pt, which AppleWorks still prints on one line), and three private files: two lose
-1.5 points of words, one (f0911) whose spread words `pdftotext` splits while its layout
-difference fell from 0.30 to 0.07.
+(`docs/format/text-measure.md`). Documents better / worse (layout 0.02 or words 0.01)
+against main 182f435: public 56 / 11, private 101 / 3; each of the 14 in ADR 0046
+(Consequences). Ten are `pdftotext` taking our tighter (now AppleWorks's) word gaps or spread
+letters differently while the layout difference falls: seven public stationery drawings
+(`2. Click` read as `2.Click`) and three private files. Four public word-processing files
+score worse by layout only, from errors of ours that the corrected breaks uncover: 1.5-line
+spacing (AppleWorks 19 pt for Arial 12, ours 21; two files), a page that starts 24 pt low
+(as in main) and one file whose baselines all moved nearer AppleWorks's. Before ADR 0046's
+decision 5, five public "Index" stationery drawings also lost a title word that AppleWorks
+prints over its box's edge (200 pt of title in 195.5).
 
 Page counts: the two private documents fixed carried shapes one and two pages below the page
 count AppleWorks stored and printed. The one left (f0040) runs five words into a second frame

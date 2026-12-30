@@ -109,6 +109,16 @@ return that ends it needs (a return in a larger size makes the last line taller)
 `Paragraph::mark_style` the private "1 pt less" jumps fell from 1,159 to 770 (main: 1,152;
 with the table and the mark: 765). The rest is not explained yet.
 
+Open: proportional line spacing. A paragraph at 1.5 lines of Arial 12 (single line 14 pt)
+prints 19 pt apart; we multiply the line height (21). Other public files at 1.5 and 2 lines
+disagree in both directions; a synthetic print run per spacing, as for the advances above,
+would give the rule.
+
+Lone text boxes: AppleWorks saves each text box's line count with its column
+(`stored_columns`); a box saved with one line per paragraph is laid out wide enough for its
+lines, up to a tenth wider than the box (ADR 0046, decision 5), except a single word wider
+than the box, which AppleWorks's print breaks inside the word.
+
 Result on the private set (638 documents with pages of the same size, 124,555 lines; main
 485d84e → ADR 0046):
 

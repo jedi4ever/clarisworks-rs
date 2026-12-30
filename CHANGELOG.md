@@ -10,9 +10,12 @@
   font data) for Times New Roman, Arial, Times, Helvetica (6–36 pt) and eight more families
   (9–24 pt). Line breaking, alignment and the drawn glyph spacing use it; other fonts and sizes
   keep the rounded Liberation widths. A paragraph's last line is as tall as the style of its
-  return needs. AppleWorks's prints: private layout difference 0.076 → 0.060, lines within
+  return needs. A lone text box that AppleWorks saved with one line per paragraph widens a
+  little to keep them so (titles a few points wider than their box). AppleWorks's prints,
+  against main 182f435: private layout difference 0.076 → 0.060 (words 0.980), lines within
   half a point of AppleWorks's 79.9 % → 89.9 % (6 points or more off 11.6 % → 4.5 %); public
-  word processing 0.139 → 0.126, words 0.973 → 0.974.
+  word processing 0.136 → 0.124, drawings 0.063 → 0.059, databases 0.160 → 0.154 (words equal
+  or better per kind).
 
 - Release builds use whole-program LTO, one codegen unit and stripped symbols
   (`[profile.release]`): the Linux `cwk` binary goes from 22.0 MB to 15.9 MB with conversions

@@ -49,6 +49,14 @@ Roman 12: 16 instead of 15).
    has its own style; AppleWorks makes the paragraph's last line as tall as that style needs
    too (`Paragraph::mark_style`, `layout::line_build`). This explains a third of the
    one-point-taller lines.
+5. **A lone text box saved with one line per paragraph keeps each on one line.** With the
+   measured widths some titles come out a few points wider than their box (public "Index"
+   stationery: 200 pt in 195.5), and AppleWorks still prints them on one line, as its saved
+   column (`TextFrame::stored_columns`, line count) says. When that count equals the box's
+   paragraphs, the box widens by what the widest line needs, up to a tenth of its width,
+   growing away from the alignment edge (`build::stored_lines`). A single word wider than
+   its box still breaks: AppleWorks's print breaks it inside the word although the saved
+   count says one line (public "Social Studies" stationery).
 
 Measured: Times New Roman, Arial, Times and Helvetica at 6–18, 20, 24 and 36 points;
 Palatino, Courier, Courier New, Geneva, New York, Georgia, Verdana, Trebuchet MS and Comic Sans
@@ -81,12 +89,41 @@ found in order; `docs/learnings/print-comparison.md`):
 Public drawings 0.083 → 0.081 layout (words 0.963), spreadsheets 0.211 → 0.210 (0.822),
 databases 0.691 → 0.690 (0.259 → 0.260). Private lines within half a point of AppleWorks's
 baseline 79.9 % → 89.9 %, 6 points or more off 11.6 % → 4.5 %, whole-line jumps 1,372 → 403;
-the "1 pt less" jumps 1,152 → 765, so a third of the taller lines is explained. The private
-words mean drops 0.0005 from the third to the fourth column: one document whose layout
-distance fell from 0.30 to 0.07 while `pdftotext` split its spread
-words. A few public stationery drawings (an "Index" family) lose a title word: their stored
-text frame (195.5 pt) is narrower than the measured title (200 pt) that AppleWorks still
-prints on one line. The table adds 117 KB to the library and the WASM build. Fonts, sizes and
+the "1 pt less" jumps 1,152 → 765, so a third of the taller lines is explained.
+
+Against main 182f435 (embeds, PDF pictures, MIT licence merged in), with decision 5:
+
+| Set | main 182f435 | this ADR |
+|---|---|---|
+| private (800) | 799, 0.076, 0.980 | 799, 0.060, 0.980 |
+| public word processing (151) | 148, 0.136, 0.976 | 148, 0.124, 0.976 |
+| public drawings (95) | 95, 0.063, 0.980 | 95, 0.059, 0.981 |
+| public spreadsheets (50) | 49, 0.210, 0.823 | 49, 0.209, 0.823 |
+| public databases (44) | 44, 0.160, 0.955 | 44, 0.154, 0.956 |
+
+Documents better / worse (layout 0.02 or words 0.01 either way): public 56 / 11, private
+101 / 3 (before decision 5: public 53 / 13). None of the 14 is a wrong line break of ours:
+
+- Seven public stationery drawings lose 0.01 to 0.06 of their words while their layout
+  difference falls (0.126 → 0.102 the most): `2. Click` comes out of our PDF as `2.Click`.
+  Our run widths are AppleWorks's now, but spread with `ashow`'s equal share a glyph box of
+  the 18 pt `2.` reaches 2.6 pt short of the next word, under `pdftotext`'s word gap (main:
+  3.1 pt). It is our side of the measurement; `Click` starts 0.8 pt from AppleWorks's
+  (main: 1.8).
+- Three private files, the same on our side: two lose 1.4 and 1.8 points of words (Arial
+  words split differently by `pdftotext`) while their layout gets better, and one (f0911,
+  12 words of a spread bold title) whose letters `pdftotext` takes apart while its layout
+  difference fell from 0.30 to 0.07.
+- Four public word-processing files by layout only (words unchanged), each an error of
+  ours that the new breaks uncover rather than cause: in two copies of one letter (f0023,
+  f0024) every line now breaks where AppleWorks's does, which shows that AppleWorks spaces
+  their 1.5-line paragraphs 19 pt apart where we use 1.5 × 14 = 21 (main broke one line
+  fewer there, which hid the drift; open, `docs/format/text-measure.md`); in f0252 the lines fixed on page 1 show
+  page 2 starting 24 pt lower than AppleWorks's, as in main; f0012 (a document without a
+  font table, printed at 10.4 pt) breaks as in main and has every baseline nearer
+  AppleWorks's (6 → 4 pt off at the top, 40 → 26 at the bottom), but scores 0.47 → 0.61.
+
+The table adds 110 KB to the library and the WASM build. Fonts, sizes and
 styles not measured keep ADR 0040's rounded widths; superscript and subscript runs at
 whole sizes use the table at their reduced size. Measuring another font is one spec line and a
 print run (`tools/emulator/README.md`). The ADR 0040 row "Hinted widths of the real Times
