@@ -57,7 +57,7 @@ def main() -> None:
     command = ["cargo", "metadata", "--format-version", "1", "--locked"]
     if args.desktop:
         command += ["--manifest-path", "desktop/Cargo.toml"]
-    meta = json.loads(subprocess.run(command, capture_output=True, text=True, check=True).stdout)
+    meta = json.loads(subprocess.run(command, capture_output=True, text=True, encoding="utf-8", check=True).stdout)
     packages = shipped_packages(meta, DESKTOP_ROOTS if args.desktop else ROOTS)
     what = "the desktop app `cwk-desktop`" if args.desktop else "`cwk` and the WebAssembly module"
     texts: dict[str, str] = {}
@@ -71,7 +71,7 @@ def main() -> None:
         if not files:
             missing.append(f"- {label}: licence `{p.get('license')}`, no licence file in the published crate")
         for f in files:
-            text = f.read_text(errors="replace").strip()
+            text = f.read_text(encoding="utf-8", errors="replace").strip()
             key = hashlib.sha256(text.encode()).hexdigest()
             texts[key] = text
             users[key].append(f"{label} ({f.name})")
@@ -92,7 +92,7 @@ def main() -> None:
     out += ["## Licence texts", ""]
     for key, text in texts.items():
         out += ["Used by: " + ", ".join(users[key]), "", "```text", text, "```", ""]
-    Path(args.out).write_text("\n".join(out))
+    Path(args.out).write_text("\n".join(out), encoding="utf-8")
     print(f"{args.out}: {len(packages)} crates, {len(texts)} distinct licence texts, {len(missing)} without a file")
 
 
