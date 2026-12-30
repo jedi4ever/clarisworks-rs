@@ -12,10 +12,10 @@ use clarisworks_render::{
 use support::pict::{embedded, pict_v2, preview};
 use support::quicktime::{qtim_record, quicktime_pict, tiny_jpeg};
 
-const HELLO: &str = concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../clarisworks/tests/fixtures/hello.cwk"
-);
+fn hello() -> std::path::PathBuf {
+    std::path::PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").expect("tests run under cargo"))
+        .join("../clarisworks/tests/fixtures/hello.cwk")
+}
 
 const NOW: ConversionTime = ConversionTime {
     year: 2026,
@@ -28,7 +28,7 @@ const NOW: ConversionTime = ConversionTime {
 
 #[test]
 fn every_format_is_one_call_on_the_opened_document() {
-    let doc = open(HELLO).unwrap();
+    let doc = open(hello()).unwrap();
     let encoding = doc.encoding();
     assert_eq!(
         doc.to_pdf().unwrap(),
@@ -45,7 +45,7 @@ fn every_format_is_one_call_on_the_opened_document() {
 
 #[test]
 fn the_converter_takes_encoding_clock_and_html_image_mode() {
-    let doc = open(HELLO).unwrap();
+    let doc = open(hello()).unwrap();
     let converter = doc.convert().encoding(Encoding::Windows1252).now(NOW);
     let options = RenderOptions::default().now(NOW);
     assert_eq!(
@@ -76,7 +76,7 @@ fn the_converter_takes_encoding_clock_and_html_image_mode() {
 
 #[test]
 fn the_converter_takes_markdown_options() {
-    let doc = open(HELLO).unwrap();
+    let doc = open(hello()).unwrap();
     let options = MarkdownOptions::default().headers(true).media(MediaMode::Embed);
     let markdown = doc.convert().markdown_options(options).markdown_document();
     assert!(markdown.text.starts_with("Hello from ClarisWorks."));
@@ -120,5 +120,5 @@ fn picture_files_have_names_extensions_and_mime_types() {
     );
     assert!(files[2].note.ends_with("could not decode"), "{}", files[2].note);
     assert!(has_decoder(&doc.pictures[0]) && has_decoder(&doc.pictures[1]));
-    assert_eq!(open(HELLO).unwrap().picture_files("hello").len(), 0);
+    assert_eq!(open(hello()).unwrap().picture_files("hello").len(), 0);
 }

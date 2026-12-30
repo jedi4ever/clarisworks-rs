@@ -4,10 +4,11 @@
 
 use clarisworks::{parse, Document, Encoding, MarkAnchor, MarkKind};
 use clarisworks_render::internals::markdown_writer::{render_markdown_with, MarkdownOptions};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 fn corpus() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus/files")
+    std::path::PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").expect("tests run under cargo"))
+        .join("../../corpus/files")
 }
 
 fn stationery(name: &str) -> Option<Document> {

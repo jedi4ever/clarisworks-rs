@@ -7,7 +7,12 @@ mod support;
 use clarisworks::{parse, DocumentKind, Encoding, Generation};
 use support::{document, text_frame, Run, TextFrameSpec};
 
-const FIXTURE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/hello.cwk");
+/// Resolved at run time: a compile-time `env!` path goes stale when the same build is
+/// reused from another checkout (the pre-push hook builds in a temporary worktree).
+fn fixture() -> std::path::PathBuf {
+    std::path::PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").expect("tests run under cargo"))
+        .join("tests/fixtures/hello.cwk")
+}
 
 fn hello() -> Vec<u8> {
     let chunk = b"Hello from ClarisWorks.\rA second paragraph.\0".to_vec();
@@ -27,9 +32,9 @@ fn hello() -> Vec<u8> {
 fn the_committed_fixture_matches_the_builder() {
     let built = hello();
     if std::env::var_os("CWK_BLESS_FIXTURES").is_some() {
-        std::fs::write(FIXTURE, &built).unwrap();
+        std::fs::write(fixture(), &built).unwrap();
     }
-    let committed = std::fs::read(FIXTURE).expect("tests/fixtures/hello.cwk (bless it)");
+    let committed = std::fs::read(fixture()).expect("tests/fixtures/hello.cwk (bless it)");
     assert_eq!(committed, built, "stale fixture: run with CWK_BLESS_FIXTURES=1");
 }
 

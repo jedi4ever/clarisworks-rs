@@ -133,7 +133,9 @@ fn mutated_synthetic_documents_never_panic() {
 
 #[test]
 fn mutated_corpus_files_never_panic() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus/files");
+    let root =
+        std::path::PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").expect("tests run under cargo"))
+            .join("../../corpus/files");
     for (seed, name) in (1u64..).zip(CORPUS_FILES) {
         if let Ok(bytes) = std::fs::read(root.join(name)) {
             run_mutations(seed, &bytes, 8);

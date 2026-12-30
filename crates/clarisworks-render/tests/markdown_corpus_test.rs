@@ -56,7 +56,9 @@ fn stored_text(doc: &Document, encoding: Encoding) -> String {
 
 #[test]
 fn every_corpus_file_converts_to_parseable_markdown_without_markup_leaks() {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../corpus/files");
+    let root =
+        std::path::PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").expect("tests run under cargo"))
+            .join("../../corpus/files");
     let mut paths = Vec::new();
     files(&root, &mut paths);
     if paths.is_empty() {

@@ -4,7 +4,6 @@
 
 use clarisworks::{parse, Encoding};
 use clarisworks_render::render_pdf;
-use std::path::PathBuf;
 
 fn media_box(pdf: &[u8]) -> Vec<f32> {
     let doc = lopdf::Document::load_mem(pdf).expect("PDF parses");
@@ -18,9 +17,10 @@ fn media_box(pdf: &[u8]) -> Vec<f32> {
 fn a_reduced_page_prints_on_the_physical_sheet() {
     // One file: each is about 30 pages of text (slow in debug builds).
     for (name, sheet) in [("alice_50%_6.2.9_osx.cwk", [612.0, 792.0])] {
-        let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../corpus/files/teacurran")
-            .join(name);
+        let path =
+            std::path::PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").expect("tests run under cargo"))
+                .join("../../corpus/files/teacurran")
+                .join(name);
         let Ok(bytes) = std::fs::read(&path) else {
             eprintln!("skipped: {} not found (run make corpus)", path.display());
             continue;

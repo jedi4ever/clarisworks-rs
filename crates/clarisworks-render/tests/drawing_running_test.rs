@@ -5,12 +5,12 @@
 use clarisworks::{parse, Encoding};
 use clarisworks_render::build_pages;
 use clarisworks_render::model::RenderItem;
-use std::path::PathBuf;
 
 #[test]
 fn the_footer_of_a_drawing_sits_in_its_stored_frame() {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../corpus/files/infinite-mac/ClarisWorks Stationery__Function Lesson");
+    let path =
+        std::path::PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").expect("tests run under cargo"))
+            .join("../../corpus/files/infinite-mac/ClarisWorks Stationery__Function Lesson");
     let Ok(bytes) = std::fs::read(&path) else {
         eprintln!("skipped: {} not found (run make corpus)", path.display());
         return;

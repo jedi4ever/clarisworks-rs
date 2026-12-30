@@ -7,7 +7,6 @@ mod support;
 use clarisworks::{parse, Encoding};
 use clarisworks_render::build_pages;
 use clarisworks_render::model::RenderItem;
-use std::path::PathBuf;
 use support::graphics::{graphics_zone, record, RecordSpec};
 use support::kind_offset;
 use support::layout::{text_zone, FRAME};
@@ -64,9 +63,10 @@ fn public_drawings_print_as_many_pages_as_appleworks() {
         ("ClarisWorks Stationery__Flyer 4", 1),
     ];
     for (name, expected) in cases {
-        let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../corpus/files/infinite-mac")
-            .join(name);
+        let path =
+            std::path::PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").expect("tests run under cargo"))
+                .join("../../corpus/files/infinite-mac")
+                .join(name);
         let Ok(bytes) = std::fs::read(&path) else {
             eprintln!("skipped: {} not found (run make corpus)", path.display());
             continue;

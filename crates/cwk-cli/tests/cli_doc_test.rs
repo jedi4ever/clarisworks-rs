@@ -2,7 +2,6 @@
 //! Regenerate with `make cli-docs` (`CWK_BLESS_CLI_DOCS=1 cargo test -p cwk-cli --test cli_doc_test`).
 
 use std::fmt::Write;
-use std::path::Path;
 use std::process::Command;
 
 const COMMANDS: [&str; 10] = [
@@ -40,7 +39,9 @@ Exit codes: 0 success (and help), 1 the conversion failed, 2 a usage error.\n\n\
 
 #[test]
 fn docs_cli_md_matches_the_help_text() {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/cli.md");
+    let path =
+        std::path::PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").expect("tests run under cargo"))
+            .join("../../docs/cli.md");
     let expected = reference();
     if std::env::var_os("CWK_BLESS_CLI_DOCS").is_some() {
         std::fs::write(&path, &expected).unwrap();

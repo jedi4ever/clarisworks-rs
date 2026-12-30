@@ -2,7 +2,6 @@
 #![cfg(feature = "pdf")]
 
 use clarisworks_wasm::viewer::{markdown_preview, OpenedDocument};
-use std::path::PathBuf;
 
 fn minimal_header() -> Vec<u8> {
     let mut bytes = vec![0u8; 300];
@@ -87,7 +86,9 @@ fn the_markdown_preview_escapes_raw_html_and_keeps_only_safe_links() {
 }
 
 fn corpus_file(path: &str) -> Option<Vec<u8>> {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../corpus/files");
+    let root =
+        std::path::PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").expect("tests run under cargo"))
+            .join("../../corpus/files");
     std::fs::read(root.join(path)).ok()
 }
 
