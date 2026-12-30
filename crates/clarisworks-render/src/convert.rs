@@ -3,8 +3,9 @@
 //! defaults, then ask for a format.
 
 use crate::{
-    build, build_pages_with_options, render_html_with, render_markdown_with, render_pdf_with, render_svg,
-    ConversionTime, HtmlImages, MarkdownDocument, MarkdownOptions, RenderError, RenderOptions, RenderPage,
+    build, build_pages_with_options, render_html_with, render_markdown_with, render_pdf_with,
+    render_svg_with, ConversionTime, HtmlImages, MarkdownDocument, MarkdownOptions, RenderError,
+    RenderOptions, RenderPage,
 };
 use clarisworks::{Document, Encoding};
 
@@ -109,10 +110,11 @@ impl<'a> Converter<'a> {
         render_markdown_with(self.doc, self.chosen_encoding(), &self.markdown)
     }
 
-    /// One SVG document per page of the drawing layout ([`crate::render_svg`]).
+    /// One SVG document per laid-out page, with the date and time fields' moment
+    /// ([`crate::render_svg_with`]).
     #[must_use]
     pub fn svg(&self) -> Vec<String> {
-        render_svg(self.doc, self.chosen_encoding())
+        render_svg_with(self.doc, self.chosen_encoding(), &self.options)
     }
 
     /// The laid-out pages, as the PDF and HTML draw them ([`crate::build_pages`]).

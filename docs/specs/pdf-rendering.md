@@ -174,9 +174,11 @@ flows (text boxes the graphics layout does not place yet) follows on the next pa
   formats, borders and grid, cut at the frame's edges; its fill is painted before the cells
   in every kind, its border after them (`build/sheet_frame`, ADR 0045).
 
-## HTML writer
+## HTML and SVG writers
 
-Both writers read only `Vec<RenderPage>`, so a wired hook shows up in both. Entry points:
+All three writers read only `Vec<RenderPage>`, so a wired hook shows up in each; the PDF is
+the reference drawing and `make writer-parity` measures the others against it (ADR 0049,
+`docs/learnings/writer-parity.md`). Entry points:
 `write_html(&[RenderPage]) -> String`, `write_html_titled(&[RenderPage], &str)`,
 `render_html(&Document, Encoding) -> Result<String, RenderError>` and
 `HTML_CONTENT_SECURITY_POLICY`. Used by `cwk html`, WASM `renderHtml` and the document tab of
@@ -184,10 +186,10 @@ Both writers read only `Vec<RenderPage>`, so a wired hook shows up in both. Entr
 
 | Model | HTML |
 |---|---|
-| `RenderPage` | `<section class="page">`, `width`/`height` in `pt`, white, shadow, 16 pt gap; with a `clip`, the items sit in a full-page `<div class="pc">` cut by `clip-path: inset(…)` |
-| `TextSegment` | `<span class="t serif\|sans\|mono [b] [i]">` at `left: x`, `top: baseline - size`, `font-size`, `color`, `text-decoration`; baseline exact through `line-height: 0` and a `1em` `::after` strut |
+| `RenderPage` | `<section class="page">`, `width`/`height` in `pt`, white, shadow, 16 pt gap; with a `clip`, the items sit in a full-page `<div class="pc">` cut by `clip-path: inset(…)`; Reduce or Enlarge: the section is the sheet and a `<div class="sc">` scales the page onto it |
+| `TextSegment` | `<span class="t serif\|sans\|mono [b] [i]">` at `left: x`, `top: baseline - size`, `font-size`, `color`, `text-decoration` (the PDF's bar thickness and underline offset), `letter-spacing` spreading the glyphs to the segment's width as the PDF does (no kerning, no ligatures); baseline exact through `line-height: 0` and a `1em` `::after` strut |
 | `ImageItem` | `<img>` with a PNG `data:` URI, scaled into its rect |
-| `ShapeItem` | SVG `rect` (`rx` for round rects), `ellipse`, `line`, `polyline`, `polygon`; consecutive shapes share one page-sized `<svg>` |
+| `ShapeItem` | SVG `rect` (`rx` for round rects), `ellipse`, `line`, `polyline`, `polygon`; consecutive shapes share one page-sized `<svg>`; lines under 0.75 pt one CSS pixel wide at any zoom (`vector-effect: non-scaling-stroke`), as PDF viewers draw them |
 | `TableItem` | `<div class="tbl">`: SVG grid path, then one `<div class="cell">` of spans per cell |
 
 Font stacks: `"Liberation Serif", "Times New Roman", Tinos, Times, serif` (sans: Arial,
@@ -195,6 +197,13 @@ Arimo, Helvetica; mono: Courier New, Cousine, Courier); Liberation is metric-com
 the second name, so widths match the PDF where either is installed. Text, title and numbers
 are escaped or formatted by the writer; the page has no script and no external URL, and its
 `<meta http-equiv="Content-Security-Policy">` allows only `data:` images and inline styles.
+
+The SVG writer (`render_svg[_with]`, `write_svg`; `cwk svg`, WASM `renderSvg`) writes one
+SVG document per page: the HTML writer's shape and grid elements, one `<text>` per segment at
+its baseline (same font stacks and `letter-spacing`, narrow fonts squeezed by a `matrix`,
+hollow and shadowed letters, the PDF's underline and strike-through bars as rectangles),
+pictures as `<image>` `data:` URIs at full resolution, a `<clipPath>` per clipped cell and
+cut page; Reduce or Enlarge sets the sheet as `width`/`height` over the page's `viewBox`.
 
 ## Fonts
 
@@ -210,8 +219,9 @@ number (Inside Macintosh: Text, Font Manager: 0 Chicago, 2 New York, 3 Geneva, 4
 16, 20 and 21, and libmwaw's `mwaw2raw` names Geneva, Palatino, Times and Helvetica in the
 same files.
 
-Bold and italic select the matching file; underline and strike-through are drawn as bars;
-outline, shadow, condense and extend are not drawn. Characters missing from the fonts draw
+Bold and italic select the matching file; underline (single or double) and strike-through
+are drawn as bars; outline and shadow as hollow letters (over a filled shadow), condense and
+extend as letter spacing. Characters missing from the fonts draw
 the `.notdef` box and are not searchable in the PDF (ADR 0016). Symbol-font runs are decoded
 as Mac Roman (the per-run `font_encoding_hint` is not used yet).
 
@@ -219,8 +229,8 @@ as Mac Roman (the per-run `font_encoding_hint` is not used yet).
 
 - Reduced or enlarged pages (Page Setup scale, e.g. teacurran `alice_50%`) are stored as a
   larger page (1224 × 1584 pt for 50 %); the PDF page is the physical sheet with the page
-  drawn scaled onto it, as AppleWorks prints it (ADR 0039 addendum); HTML keeps the stored
-  page.
+  drawn scaled onto it, as AppleWorks prints it (ADR 0039 addendum); HTML and SVG do the
+  same (ADR 0049).
 
 ## Verification
 

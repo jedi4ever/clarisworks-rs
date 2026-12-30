@@ -31,7 +31,7 @@ from timelapse_draw import frame, state_at  # noqa: E402
 FPS, STEP = 20, timedelta(minutes=2)
 START, END = t("12-29 09:30"), t("12-30 11:42")
 NIGHT = (t("12-30 02:10"), t("12-30 07:20"))
-NIGHT_S, HOLD_S, TITLE_S = 2.0, 1.0, 3.0
+NIGHT_S, HOLD_S, TITLE_S = 2.0, 1.0, 5.0
 FFMPEG = shutil.which("ffmpeg") or "/usr/bin/ffmpeg"
 
 
@@ -41,7 +41,7 @@ def moments():
     while now <= NIGHT[0]:
         yield now, None, 1
         now += STEP
-    night = ("Night: 02:10 → 07:20", "five hours without a merge, fast-forwarded")
+    night = ("card", "Night: 02:10 → 07:20", "five hours without a merge, fast-forwarded")
     yield NIGHT[0], night, int(NIGHT_S * FPS)
     now = NIGHT[1]
     while now <= END:
@@ -50,7 +50,7 @@ def moments():
     yield END, None, int(HOLD_S * FPS)
     tiles = [state_at(steps, END)[0] for _, items in COLUMNS for _, steps in items]
     sub = f"29 Dec 09:36 → 30 Dec 11:25 UTC · {tiles.count(DONE)} of {len(tiles)} capabilities green"
-    yield END, ("clarisworks-rs: 25 hours", sub), int(TITLE_S * FPS)
+    yield END, ("banner", "clarisworks-rs: 25 hours", sub), int(TITLE_S * FPS)
 
 
 def render(frames: Path) -> int:

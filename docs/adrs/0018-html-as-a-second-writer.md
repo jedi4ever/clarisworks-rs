@@ -64,3 +64,10 @@ other pictures as full-size PNG). Only the viewer's on-screen document tab asks 
 `HtmlImages::FitToFrame` (at most 2 pixels per frame point), which made a 72 MB photo
 document's page 3 MB instead of 62 MB. The PDF writer and `cwk images` never shrink.
 
+
+## Addendum: parity with the PDF
+
+ADR 0049 makes the PDF the reference drawing and measures HTML against it: segments carry a
+`letter-spacing` that spreads the glyphs to their laid-out width (no kerning or ligatures),
+Reduce or Enlarge scales the page onto its sheet, and lines under one CSS pixel are drawn one
+pixel wide.

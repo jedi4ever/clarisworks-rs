@@ -21,7 +21,8 @@ each tile turns amber when part of it landed and green when it was done, at the 
 merge into `main`; the small squares are the rows of the libmwaw parity table
 ([learnings/libmwaw-parity.md](learnings/libmwaw-parity.md)) at each of its commits. The night
 without merges is skipped. Regenerate with `make history-timelapse` (the checklist and
-captions are in `tools/history/capabilities.py`).
+captions are in [history/capabilities.toml](history/capabilities.toml) and
+[history/captions.toml](history/captions.toml)).
 
 ## The progress chart
 
@@ -29,7 +30,7 @@ captions are in `tools/history/capabilities.py`).
 
 Each line is one ruler, in the order they were invented; a line starts when its ruler
 existed and steps up at the merge that moved it. Regenerate with `make history-chart`
-(the data is in `tools/history/data.py`).
+(the data is in [history/measurements.toml](history/measurements.toml)).
 
 ## The timeline
 

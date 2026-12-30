@@ -5,7 +5,8 @@ use crate::style::TextStyle;
 fn segment(text: &str, style: TextStyle) -> TextSegment {
     TextSegment {
         x: 72.0,
-        width: 40.0,
+        // No laid-out width: no spread, so the strings below show only what they test.
+        width: 0.0,
         text: text.into(),
         style,
         inline: None,
@@ -59,6 +60,11 @@ fn writes_face_colour_and_decorations() {
     assert!(out.starts_with("<span class=\"t sans b i\""), "{out}");
     assert!(out.contains("top:82pt;font-size:18pt;color:#ff0010"), "{out}");
     assert!(out.contains("text-decoration:underline line-through"), "{out}");
+    // The PDF's bars: 0.05 em thick, the underline's top 0.12 em below the baseline.
+    assert!(
+        out.contains("text-decoration-thickness:0.9pt;text-underline-offset:2.16pt"),
+        "{out}"
+    );
 }
 
 #[test]
@@ -132,4 +138,23 @@ fn writes_double_underlines_letter_spacing_and_hollow_letters() {
         "{out}"
     );
     assert!(out.contains(";text-shadow:1pt 1pt #000000"), "{out}");
+}
+
+#[test]
+fn letter_spacing_spreads_the_glyphs_to_the_laid_out_width_as_in_the_pdf() {
+    let fonts = crate::text_spread::shared_fonts().expect("fonts");
+    let style = TextStyle {
+        width: 0.5,
+        ..TextStyle::default()
+    };
+    let natural: f32 = "ab"
+        .chars()
+        .map(|c| fonts.face(&style).char_advance(c) * 6.0)
+        .sum();
+    let mut wide = segment("ab", style);
+    // Two points more than the squeezed glyphs: one per glyph as drawn, two before the squeeze.
+    wide.width = natural + 2.0;
+    let mut out = String::new();
+    write_segment(&mut out, &wide, 100.0);
+    assert!(out.contains(";letter-spacing:2pt"), "{out}");
 }

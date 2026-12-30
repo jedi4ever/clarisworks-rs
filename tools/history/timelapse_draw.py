@@ -153,13 +153,22 @@ def header(ax, now, start, end, night):
 
 
 def card(ax, title, sub):
+    """A full-frame card that hides the board (the night)."""
     ax.add_patch(Rectangle((0, 0), 1280, 720, facecolor=BG, alpha=0.9, edgecolor="none", zorder=10))
     text(ax, 640, 330, title, 46, ha="center", fontweight="bold", zorder=11)
     text(ax, 640, 400, sub, 20, ha="center", color="#495057", zorder=11)
 
 
+def banner(ax, title, sub):
+    """The end title in place of the header, so the final board stays visible below it."""
+    ax.add_patch(Rectangle((0, 0), 1280, 110, facecolor=BG, edgecolor="none", zorder=10))
+    text(ax, 640, 48, title, 34, ha="center", fontweight="bold", zorder=11)
+    text(ax, 640, 88, sub, 17, ha="center", color="#495057", zorder=11)
+
+
 def frame(fig, now, parity_table, timeline, overlay=None):
-    """Clear `fig` and draw the state at `now`; `overlay` = (title, subtitle) for a card."""
+    """Clear `fig` and draw the state at `now`; `overlay` = (style, title, subtitle), where
+    style "card" covers the frame and "banner" replaces only the header."""
     fig.clear()
     ax = fig.add_axes((0, 0, 1, 1))
     ax.set_xlim(0, 1280)
@@ -171,4 +180,5 @@ def frame(fig, now, parity_table, timeline, overlay=None):
     parity(ax, parity_table)
     gauges(ax, now)
     if overlay:
-        card(ax, *overlay)
+        style, title, sub = overlay
+        (banner if style == "banner" else card)(ax, title, sub)

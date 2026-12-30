@@ -15,6 +15,26 @@ const GRID_GREY: Rgb = Rgb {
     blue: 128,
 };
 
+/// Width of the table grid, as in the PDF writer.
+const GRID_WIDTH: f32 = 0.5;
+
+/// Lines thinner than this many points (one CSS pixel) are drawn one pixel wide.
+pub const THINNEST_LINE: f32 = 0.75;
+
+/// ` stroke-width="…"` for a line `width` points wide. PDF viewers draw every line at least
+/// one device pixel wide, so a QuickDraw hairline (1/64 point) or a half-point grid shows
+/// as a crisp pixel line there; a browser draws it to scale, faint or invisible. A line
+/// thinner than one CSS pixel is therefore drawn one CSS pixel wide at any zoom
+/// (`vector-effect: non-scaling-stroke`, ADR 0049); patterned lines keep their width.
+#[must_use]
+pub fn stroke_width(width: f32) -> String {
+    if width < THINNEST_LINE || !width.is_finite() {
+        " stroke-width=\"1\" vector-effect=\"non-scaling-stroke\"".to_string()
+    } else {
+        format!(" stroke-width=\"{}\"", num(width))
+    }
+}
+
 /// One shape as an SVG element; `None` for a polyline without points.
 #[must_use]
 pub fn shape_element(shape: &ShapeItem) -> Option<String> {
@@ -69,11 +89,13 @@ pub fn shape_element(shape: &ShapeItem) -> Option<String> {
             }
             None => hex_color(stroke),
         };
-        let _ = write!(
-            out,
-            " stroke=\"{paint}\" stroke-width=\"{}\"",
-            num(shape.stroke_width.max(0.0))
-        );
+        // A patterned line keeps its width: its tile is in page units, so a one-pixel line
+        // would sample it far darker than the PDF draws it (measured, ADR 0049).
+        let width = match &shape.stroke_pattern {
+            Some(_) => format!(" stroke-width=\"{}\"", num(shape.stroke_width.max(0.0))),
+            None => stroke_width(shape.stroke_width),
+        };
+        let _ = write!(out, " stroke=\"{paint}\"{width}");
     }
     out.push_str(&rotation_attribute(shape.rotation.as_ref()));
     out.push_str("/>");
@@ -118,8 +140,9 @@ pub fn grid_element(table: &TableItem) -> Option<String> {
         let _ = write!(path, "M{} {}H{}", num(rect.x), num(y), num(rect.x + total_width));
     }
     Some(format!(
-        "<path d=\"{path}\" fill=\"none\" stroke=\"{}\" stroke-width=\"0.5\"/>",
-        hex_color(GRID_GREY)
+        "<path d=\"{path}\" fill=\"none\" stroke=\"{}\"{}/>",
+        hex_color(GRID_GREY),
+        stroke_width(GRID_WIDTH)
     ))
 }
 

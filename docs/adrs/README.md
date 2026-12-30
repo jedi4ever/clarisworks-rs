@@ -48,3 +48,5 @@
 | 0046 | [Mac font metrics measured in the emulator](0046-mac-font-metrics-measured-in-the-emulator.md) | accepted |
 | 0047 | [QuickTime 'PDF ' pictures drawn as pixels with hayro outside the PDF](0047-pdf-pictures-rasterized-with-hayro.md) | accepted |
 | 0048 | [MIT licence only](0048-mit-licence-only.md) | accepted |
+| 0049 | [One drawing for every page writer: PDF as the reference, HTML and SVG measured against it](0049-one-drawing-for-every-page-writer.md) | accepted |
+| 0050 | [GitHub Pages viewer and embedding](0050-github-pages-viewer-and-embedding.md) | accepted |

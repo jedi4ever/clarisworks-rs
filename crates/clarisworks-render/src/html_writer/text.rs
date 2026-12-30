@@ -9,6 +9,7 @@
 use super::escape::{escape, num};
 use super::links::HtmlLinks;
 use crate::model::{TextBlock, TextSegment};
+use crate::pdf_writer::text::{BAR_THICKNESS, UNDERLINE_OFFSET};
 use crate::style::{FontFamily, Rgb};
 use std::fmt::Write;
 
@@ -110,8 +111,20 @@ pub fn write_linked_segment(
     if style.underline && style.double_underline {
         out.push_str(";text-decoration-style:double");
     }
-    if style.letter_spacing != 0.0 && style.letter_spacing.is_finite() {
-        let _ = write!(out, ";letter-spacing:{}pt", num(style.letter_spacing));
+    if style.underline || style.strike_through {
+        // The PDF's bars, not the font's: its thickness, its underline position.
+        let thickness = (size * BAR_THICKNESS).max(0.5);
+        let offset = size * UNDERLINE_OFFSET;
+        let _ = write!(
+            out,
+            ";text-decoration-thickness:{}pt;text-underline-offset:{}pt",
+            num(thickness),
+            num(offset)
+        );
+    }
+    let spacing = letter_spacing(segment);
+    if spacing.abs() >= 0.005 && spacing.is_finite() {
+        let _ = write!(out, ";letter-spacing:{}pt", num(spacing));
     }
     if style.outline || style.shadow {
         // Hollow letters: a thin outline in the text colour, the inside see-through
@@ -137,6 +150,22 @@ pub fn write_linked_segment(
     if href.is_some() {
         out.push_str("</a>");
     }
+}
+
+/// The `letter-spacing` (points, before the `scaleX` squeeze) that makes the browser's
+/// glyphs in the bundled faces, or metric-compatible ones, end where the PDF's end: the
+/// shared spread of [`crate::text_spread`] (ADR 0049).
+fn letter_spacing(segment: &TextSegment) -> f32 {
+    let squeeze = segment.style.width;
+    let squeeze = if squeeze.is_finite() && squeeze > 0.0 {
+        squeeze
+    } else {
+        1.0
+    };
+    let share = crate::text_spread::shared_fonts().map_or(segment.style.letter_spacing, |fonts| {
+        crate::text_spread::spread_per_glyph(segment, fonts)
+    });
+    share / squeeze
 }
 
 /// The CSS class holding the font stack of a family (see `STYLE` in `mod.rs`).

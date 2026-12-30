@@ -1,6 +1,7 @@
 # 0032. A static, client-side web viewer: one page, a module worker, the wasm module
 
-Status: accepted (2026-12-29)
+Status: accepted (2026-12-29). Hosting and `connect-src` amended by
+[ADR 0050](0050-github-pages-viewer-and-embedding.md) (GitHub Pages, `?src=`, embedding).
 
 ## Context
 

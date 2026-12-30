@@ -4,6 +4,10 @@ Open old **ClarisWorks and AppleWorks** documents (`.cwk`, `.cws`, or no extensi
 AppleWorks, LibreOffice or a Mac: read them as text, JSON, CSV, pictures, PDF, HTML or
 Markdown, from the command line, a browser, or Rust and JavaScript code.
 
+**Try it in your browser:** <https://jedi4ever.github.io/clarisworks-rs/>: drop a file on the
+page; it is read right there and never uploaded. Pages can also link to or embed a file
+([docs/embedding.md](docs/embedding.md)).
+
 > [!CAUTION]
 > **This project was written by AI agents** (Claude, directed and reviewed by a human), code,
 > tests and docs alike. It is tested heavily (see [How we know it works](#how-we-know-it-works)),
@@ -53,7 +57,7 @@ for f in old-docs/*; do target/release/cwk pdf --out "pdf/$(basename "$f").pdf" 
 |---|---|---|
 | **CLI** `cwk` | ten commands, [below](#commands); `cwk help <command>` for options | [docs/cli.md](docs/cli.md) |
 | **Local web viewer** `cwk serve` | searchable folder tree; per document: page view, info, text, tables, pictures, PDF, JSON, Markdown; keyboard shortcuts (`←`/`→`, `1`–`8`, `/`, `?`) | [docs/viewer.md](docs/viewer.md) |
-| **Browser only, no server** | `make web` → `web/dist/`; drop files on the page; everything runs in the tab, nothing is uploaded | [docs/web-viewer.md](docs/web-viewer.md) |
+| **Browser only, no server** | [jedi4ever.github.io/clarisworks-rs](https://jedi4ever.github.io/clarisworks-rs/) (or `make web` → `web/dist/`); drop files on the page; everything runs in the tab, nothing is uploaded; `?src=` links and an embeddable `<clarisworks-viewer>` | [docs/web-viewer.md](docs/web-viewer.md), [docs/embedding.md](docs/embedding.md) |
 | **Desktop app** (macOS, Linux, Windows) | the browser viewer in a Tauri window: double-click `.cwk` files, File > Open, Save As through the native panel; `make desktop` | [docs/desktop.md](docs/desktop.md) |
 | **Rust library** | `clarisworks-render` (`open`, then `to_pdf` / `to_html` / `to_markdown` / `to_svg`; re-exports the parser) or `clarisworks` alone (text, tables, model) as git dependencies | [docs/library.md](docs/library.md) |
 | **WebAssembly / JavaScript** | `make web` (ES module) or `make wasm-smoke` (Node); `parseToJson`, `plainText`, `ViewerDocument` (parse once, every output), one-shot `parseToJson`, `plainText`, `renderPdf`, `renderHtml`, `renderMarkdown`, `renderSvg` | [docs/javascript.md](docs/javascript.md) |
@@ -111,17 +115,26 @@ the WebAssembly module: building, loading in a browser, worker or Node, every ex
 
 ## Status
 
-| Area | State |
-|---|---|
-| All generations: ClarisWorks 1–5, AppleWorks 5–6, Mac and Windows | done |
-| Word processing: text, styles, rulers, tabs, lists, columns, sections, headers/footers, footnotes, fields, links | done |
-| Pictures: PICT (incl. high-resolution), QuickTime JPEG/TIFF, paintings, EPS, thumbnails | done |
-| Drawings and page layouts: shapes, text boxes, groups, patterns, gradients, arrows, wrap | done |
-| Spreadsheets and databases: cells, formulas and results, number/date formats, fields, records | done |
-| Document summary (title, author, keywords), page setup | done |
-| Charts | partial (frames and shapes; no chart drawing) |
-| Database form layouts and reports; AppleWorks 6 presentations | not yet |
+<!-- capabilities:start -->
+47 of 50 capabilities done (✅ done, 🟡 partial; the same list as the [timelapse](docs/HISTORY.md), from [docs/history/capabilities.toml](docs/history/capabilities.toml)).
 
+| Read the file | Pictures | Layout & print | Outputs & apps | Proof |
+|---|---|---|---|---|
+| ✅ Header & kind | ✅ PICT pictures | ✅ Shapes & lines | ✅ Command line | ✅ libmwaw diff |
+| ✅ Text frames & runs | ✅ Saved preview | ✅ Groups & frames | ✅ WebAssembly | ✅ Fuzzing, limits |
+| ✅ Footnotes, fields | ✅ Painting bitmaps | ✅ Gradients, patterns | ✅ Tables as CSV | ✅ Thumbnail check |
+| ✅ Fonts & encodings | ✅ Embedded EPS | ✅ Rotation | ✅ PDF | 🟡 libmwaw parity |
+| ✅ Rulers & styles | ✅ QuickTime pictures | ✅ Columns & wrap | ✅ HTML | ✅ Privacy audit |
+| 🟡 Character styles | ✅ Picture placement | ✅ Page fields | ✅ cwk serve viewer | ✅ CLI help |
+| ✅ Cell formats | ✅ PDF pictures | ✅ Print-record paper | ✅ macOS + Linux | ✅ Release CI |
+| ✅ Links, bookmarks | ✅ Turned & mirrored | ✅ Sheet print setup | ✅ SVG | ✅ SDK docs |
+|  |  | ✅ Drawing page grid | ✅ Markdown | ✅ AppleWorks oracle |
+|  |  | ✅ Database layouts | ✅ Static web viewer | ✅ MIT licence |
+|  |  | ✅ Sheets in drawings | ✅ Desktop app |  |
+|  |  | 🟡 Charts | ✅ Windows |  |
+<!-- capabilities:end -->
+
+Not yet: AppleWorks 6 presentations; chart plots (bars, lines, wedges) are being decoded.
 Feature-by-feature comparison with libmwaw (65 features, with usage counts): [docs/learnings/libmwaw-parity.md](docs/learnings/libmwaw-parity.md).
 Plans: [docs/specs/roadmap.md](docs/specs/roadmap.md).
 
