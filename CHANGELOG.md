@@ -2,6 +2,12 @@
 
 ## 0.1.0 (unreleased)
 
+- History brought up to the 30 Dec 20:51 merge: `docs/HISTORY.md` gains the second afternoon
+  and evening in its timeline, an "Act 6: parity, then shipping" and current scores; the
+  checklist grows to 56 capabilities (Mac font metrics, line spacing, install & packages,
+  browser tests, code coverage; presentations moved under "Read the file"), all green; the
+  timelapse (54 s, tiles a little shorter so 13 fit a column) and the progress chart (its
+  time span and hour count now follow the data) are re-rendered.
 - AppleWorks 6 presentations (ADR 0059, `docs/format/presentations.md`): `Document::presentation`
   reads the presentation zone and its slide lists (background and master zones, master slides,
   slides in show order with their names, notes pages); `Document::layout()` and every writer

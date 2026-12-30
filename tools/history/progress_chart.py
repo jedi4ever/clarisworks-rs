@@ -8,7 +8,7 @@ The numbers live in tools/history/data.py (shared with the timelapse).
 """
 
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import matplotlib as mpl
 from data import DAY_ONE, MILESTONES, PRINT, t  # tools/history/data.py
@@ -21,7 +21,12 @@ mpl.rcParams["svg.fonttype"] = "none"  # keep text as text in the SVG
 mpl.rcParams["font.size"] = 9
 
 
-START, LAST, END = t("12-29 09:00"), t("12-30 10:30"), t("12-30 10:40")
+FIRST = t("12-29 09:36")  # the first commit
+# The chart ends just after the last measurement or milestone in docs/history.
+LAST = max(t(at) for _, _, points in PRINT for at, _ in points)
+LAST = max(LAST, *(t(at) for at, _ in MILESTONES)) + timedelta(minutes=20)
+START, END = t("12-29 09:00"), LAST + timedelta(minutes=10)
+HOURS = round((LAST - FIRST).total_seconds() / 3600)
 
 
 def spread(values: list[float], gap: float, low: float) -> list[float]:
@@ -77,7 +82,7 @@ def main(out: str) -> None:
     for stamp, label in MILESTONES:
         strip.text(t(stamp), 0.03, label, rotation=90, ha="center", va="bottom", fontsize=8.5, color="#444444")
     fig.suptitle(
-        "clarisworks-rs in 25 hours: three rulers, each stricter than the last", fontsize=12, x=0.06, ha="left"
+        f"clarisworks-rs in {HOURS} hours: three rulers, each stricter than the last", fontsize=12, x=0.06, ha="left"
     )
 
     draw(top, DAY_ONE, until=t("12-29 18:30"))

@@ -134,21 +134,45 @@ at = "2026-12-30 11:25"
 text = "PDF pictures drawn everywhere"
 
 [[caption]]
-at = "2026-12-30 16:40"
+at = "2026-12-30 14:17"
+text = "PDF and HTML agree; the viewer on GitHub Pages"
+
+[[caption]]
+at = "2026-12-30 15:58"
+text = "Mac font widths measured in AppleWorks"
+
+[[caption]]
+at = "2026-12-30 16:41"
 text = "Charts: bars, lines, pies drawn as printed"
 
 [[caption]]
-at = "2026-12-30 16:55"
+at = "2026-12-30 16:45"
 text = "Character styles, sections, AppleWorks 6 tables"
+
+[[caption]]
+at = "2026-12-30 17:36"
+text = "Install with curl | sh; cwk self-update"
+
+[[caption]]
+at = "2026-12-30 18:18"
+text = "Browser tests in Rust gate every deploy"
+
+[[caption]]
+at = "2026-12-30 18:19"
+text = "Coverage gated: 98.9 % of the parser's lines"
 
 [[caption]]
 at = "2026-12-30 19:26"
 text = "Tables: 306 match libmwaw, 342 with its bugs allowed"
 
 [[caption]]
-at = "2026-12-30 20:45"
+at = "2026-12-30 20:47"
 text = "Presentations: slides, master, notes"
 
 [[caption]]
-at = "2026-12-30 20:55"
+at = "2026-12-30 20:48"
+text = "Docker image and Homebrew tap, ready to release"
+
+[[caption]]
+at = "2026-12-30 20:51"
 text = "Line spacing measured: 69 AppleWorks documents"

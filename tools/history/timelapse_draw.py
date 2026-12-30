@@ -19,7 +19,7 @@ TEXT = {None: "#5c636a", PARTIAL: "#2b1d00", DONE: "#ffffff"}
 GLYPH = {None: "○", PARTIAL: "◐", DONE: "✓"}
 SQUARE = {"done": "#009e73", "partial": "#e69f00", "missing": "#d55e00", "na": "#ced4da", None: "#f1f3f5"}
 FLASH = timedelta(minutes=16)
-COL_X, COL_W, COL_GAP, TILE_Y, TILE_H, TILE_PITCH = 24, 182, 6, 148, 39, 45
+COL_X, COL_W, COL_GAP, TILE_Y, TILE_H, TILE_PITCH = 24, 182, 6, 146, 36, 41
 PANEL_X, PANEL_W = 972, 284
 GAUGES = [
     ("Text like libmwaw's", "346 public files", DAY_ONE[0][2]),

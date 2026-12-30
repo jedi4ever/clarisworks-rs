@@ -29,7 +29,7 @@ steps = [{ at = "2026-12-29 10:53", state = "done" }]
 
 [[group.capability]]
 name = "Character styles"
-steps = [{ at = "2026-12-29 14:36", state = "partial" }, { at = "2026-12-30 16:55", state = "done" }]
+steps = [{ at = "2026-12-29 14:36", state = "partial" }, { at = "2026-12-30 16:45", state = "done" }]
 
 [[group.capability]]
 name = "Cell formats"
@@ -38,6 +38,18 @@ steps = [{ at = "2026-12-29 14:36", state = "done" }]
 [[group.capability]]
 name = "Links, bookmarks"
 steps = [{ at = "2026-12-29 16:20", state = "done" }]
+
+[[group.capability]]
+name = "Mac font metrics"
+steps = [{ at = "2026-12-30 15:58", state = "done" }]
+
+[[group.capability]]
+name = "Line spacing"
+steps = [{ at = "2026-12-30 20:51", state = "done" }]
+
+[[group.capability]]
+name = "Presentations"
+steps = [{ at = "2026-12-30 20:47", state = "done" }]
 
 [[group]]
 title = "Pictures"
@@ -118,10 +130,6 @@ name = "Database layouts"
 steps = [{ at = "2026-12-30 10:04", state = "done" }]
 
 [[group.capability]]
-name = "Presentations"
-steps = [{ at = "2026-12-30 20:45", state = "done" }]
-
-[[group.capability]]
 name = "Sheets in drawings"
 steps = [{ at = "2026-12-30 11:14", state = "done" }]
 
@@ -129,7 +137,7 @@ steps = [{ at = "2026-12-30 11:14", state = "done" }]
 name = "Charts"
 steps = [
   { at = "2026-12-30 11:14", state = "partial" },
-  { at = "2026-12-30 16:40", state = "done" },
+  { at = "2026-12-30 16:41", state = "done" },
 ]
 
 [[group]]
@@ -183,6 +191,10 @@ steps = [{ at = "2026-12-30 07:23", state = "done" }]
 name = "Windows"
 steps = [{ at = "2026-12-30 07:23", state = "done" }]
 
+[[group.capability]]
+name = "Install & packages"
+steps = [{ at = "2026-12-30 17:36", state = "partial" }, { at = "2026-12-30 20:48", state = "done" }]
+
 [[group]]
 title = "Proof"
 
@@ -225,3 +237,11 @@ steps = [{ at = "2026-12-29 21:50", state = "partial" }, { at = "2026-12-30 00:4
 [[group.capability]]
 name = "MIT licence"
 steps = [{ at = "2026-12-29 20:15", state = "partial" }, { at = "2026-12-30 11:07", state = "done" }]
+
+[[group.capability]]
+name = "Browser tests"
+steps = [{ at = "2026-12-30 18:18", state = "done" }]
+
+[[group.capability]]
+name = "Code coverage"
+steps = [{ at = "2026-12-30 18:19", state = "done" }]

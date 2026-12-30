@@ -34,6 +34,7 @@ points = [
   { at = "2026-12-30 00:15", percent = 77.5 },
   { at = "2026-12-30 02:06", percent = 97.8 },
   { at = "2026-12-30 08:10", percent = 98.0 },
+  { at = "2026-12-30 16:45", percent = 98.7 },
 ]
 
 [[print]]
@@ -42,6 +43,9 @@ colour = "#1c7ed6"
 points = [
   { at = "2026-12-29 21:50", percent = 97.0 },
   { at = "2026-12-30 02:06", percent = 97.3 },
+  { at = "2026-12-30 11:14", percent = 97.6 },
+  { at = "2026-12-30 16:45", percent = 97.8 },
+  { at = "2026-12-30 20:51", percent = 97.9 },
 ]
 
 [[print]]
@@ -52,6 +56,8 @@ points = [
   { at = "2026-12-30 02:06", percent = 91.6 },
   { at = "2026-12-30 08:10", percent = 92.8 },
   { at = "2026-12-30 08:24", percent = 96.3 },
+  { at = "2026-12-30 11:14", percent = 98.0 },
+  { at = "2026-12-30 20:51", percent = 98.2 },
 ]
 
 [[print]]
@@ -70,6 +76,7 @@ points = [
   { at = "2026-12-29 21:50", percent = 22.0 },
   { at = "2026-12-30 02:06", percent = 25.7 },
   { at = "2026-12-30 08:20", percent = 82.2 },
+  { at = "2026-12-30 16:41", percent = 82.7 },
 ]
 
 # Public files with AppleWorks's own page count (340 scored: 151 + 95 + 50 + 44).
@@ -133,3 +140,11 @@ label = "sheets + drawings"
 [[milestone]]
 at = "2026-12-30 10:04"
 label = "databases"
+
+[[milestone]]
+at = "2026-12-30 16:45"
+label = "charts + styles"
+
+[[milestone]]
+at = "2026-12-30 20:47"
+label = "presentations"
