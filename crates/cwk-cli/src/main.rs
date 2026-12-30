@@ -2,6 +2,9 @@
 
 mod args;
 mod bitmap_export;
+mod build_info;
+#[cfg(test)]
+mod civil_date;
 mod cli;
 mod clock;
 mod commands;
@@ -15,6 +18,11 @@ mod serve;
 mod summary_info;
 mod svg_export;
 mod table_export;
+#[cfg(feature = "self-update")]
+mod update;
+#[cfg(not(feature = "self-update"))]
+#[path = "update_off.rs"]
+mod update;
 
 use std::io::Write;
 use std::process::ExitCode;

@@ -13,24 +13,29 @@ PDF, HTML or Markdown, or browse a folder of them.
 
 Usage: cwk <command> [options] <file>
        cwk serve [options]
+       cwk version | self-update
 
 Inspect:
-  info    Show what a document holds: kind, version, page, fonts, pictures
-  text    Print the plain text in reading order
-  json    Print the parsed document model as JSON
+  info         Show what a document holds: kind, version, page, fonts, pictures
+  text         Print the plain text in reading order
+  json         Print the parsed document model as JSON
 
 Convert:
-  pdf     Render the pages to PDF
-  html    Render the pages to one self-contained HTML file
-  md      Convert to Markdown (CommonMark + GFM) in reading order
-  svg     Write one SVG per page
+  pdf          Render the pages to PDF
+  html         Render the pages to one self-contained HTML file
+  md           Convert to Markdown (CommonMark + GFM) in reading order
+  svg          Write one SVG per page
 
 Extract:
-  images  Save every picture, painting and EPS at full resolution
-  table   Spreadsheets and databases as CSV
+  images       Save every picture, painting and EPS at full resolution
+  table        Spreadsheets and databases as CSV
 
 Browse:
-  serve   Browse a folder of documents in a web browser
+  serve        Browse a folder of documents in a web browser
+
+Program:
+  version      Print the version, commit, build date, target and features
+  self-update  Replace this cwk with the latest release
 
 Options:
   -h, --help     Print this help
@@ -42,6 +47,7 @@ Examples:
   cwk md --out export/ letter.cwk    Write export/letter.md and its pictures
   cwk table budget.cws > budget.csv  A spreadsheet as CSV
   cwk serve --root old-docs          Browse a folder at http://127.0.0.1:8640/
+  cwk self-update                    Install the latest release
 
 Run 'cwk help <command>' (or 'cwk <command> --help') for its options.
 Exit codes: 0 success, 1 the conversion failed, 2 a usage error.
@@ -345,4 +351,53 @@ Examples:
   cwk serve --root old-docs                http://127.0.0.1:8640/
   cwk serve --root old-docs --port 0       Any free port
   cwk serve --host 100.64.0.1 --root docs  A private (e.g. VPN) address
+```
+
+## `cwk version`
+
+```text
+cwk version: Print the version, commit, build date, target and features
+
+Says exactly which cwk this is: the version, the git commit and date it was built
+from (SOURCE_DATE_EPOCH or the commit's date, so builds stay reproducible), the target it
+was built for and the cargo features compiled in. 'cwk --version' prints the short form.
+
+Usage: cwk version [--json]
+
+Options:
+      --json  One JSON object instead of text
+  -h, --help  Print this help
+
+Output:
+  Text (or JSON) on standard output.
+
+Examples:
+  cwk version                         Version, commit, date, target, features
+  cwk version --json | jq -r .commit  Just the commit
+```
+
+## `cwk self-update`
+
+```text
+cwk self-update: Replace this cwk with the latest release
+
+Asks GitHub for the latest release of jedi4ever/clarisworks-rs, and when it is newer
+downloads this platform's archive over HTTPS, checks it against the release's SHA256SUMS
+(a mismatch changes nothing) and swaps the running binary for the new one. Copies owned
+by a package manager (Homebrew, /usr/bin, cargo install) are left to it. See docs/install.md.
+
+Usage: cwk self-update [--check]
+Also: cwk update
+
+Options:
+      --check  Only report whether a newer release exists
+  -h, --help   Print this help
+
+Output:
+  What it found and did on standard output; download progress on standard error.
+  Exit code 1 when no release exists yet, the download fails or the checksum differs.
+
+Examples:
+  cwk self-update --check  Is there a newer release?
+  cwk self-update          Install it
 ```

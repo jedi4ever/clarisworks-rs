@@ -51,6 +51,10 @@ pub fn dispatch(raw: &[String]) -> Result<String, Failure> {
         name => match help::find(name) {
             None => Err(usage(&format!("unknown command '{name}'"), None)),
             Some(command) if wants_help => Ok(help::render(command)),
+            Some(command) if command.name == "version" => {
+                crate::build_info::command(rest).map_err(|m| usage(&m, Some("version")))
+            }
+            Some(command) if command.name == "self-update" => crate::update::command(rest),
             Some(command) if command.name == "serve" => {
                 let options = crate::serve::options(rest).map_err(|m| usage(&m, Some("serve")))?;
                 crate::serve::run(&options).map_err(Failure::Runtime)
