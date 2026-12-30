@@ -48,6 +48,19 @@ tools/emulator/compare.sh path/to/cwk SRC_DIR OUT_DIR
   drawing order: txtwrite and `pdftotext -raw`), `size_match`
   and `turned` (landscape: LaserWriter prints it as turned portrait media).
 
+Measuring Mac font metrics (ADR 0046, `docs/format/text-measure.md`):
+
+```sh
+tools/emulator/metrics_specs.py specs "Times New Roman,Arial" 6-18,20,24,36 plain,bold,italic,bolditalic
+CWK_EMU_JOB=$PWD/tools/emulator/guest/metrics-documents.applescript CWK_EMU_BATCH=16 \
+  tools/emulator/print_docs.sh specs prints
+tools/emulator/glyph_advances.py prints > metrics.tsv
+tools/emulator/metrics_table.py crates/clarisworks-render/src/fonts/mac_metrics/measured.bin metrics.tsv ...
+```
+
+`metrics_table.py` takes every measured TSV at once (the table is rebuilt whole);
+`--dump TABLE` lists its entries.
+
 `record.sh CWK DOCUMENT [OUT_DIR]` records one print run as `demo.mp4` (20 to 45 s) and
 `demo.jpg`; public documents only.
 
@@ -92,4 +105,6 @@ renders and text), report only counts.
 | `print_time.py` | the print moment from the PostScript (`CWK_NOW` for `compare.sh`: date fields print it) |
 | `line_offsets.py`, `line_stats.py` | per printed line, our baseline and line start against AppleWorks's; aggregates and jumps (PyMuPDF, `docs/format/text-measure.md`) |
 | `run_widths.py` | the widths AppleWorks laid text runs out with, from its PostScript, against width models (fontTools) |
+| `metrics_specs.py`, `guest/metrics-documents.applescript` | synthetic documents made by AppleWorks itself, one per font, size and style, every Mac Roman character on its own line (ADR 0046) |
+| `glyph_advances.py`, `metrics_table.py` | the printed advances and line heights of those documents; packed into the renderer's `fonts/mac_metrics/measured.bin` |
 | `record.sh`, `capture.py`, `video.py` | demo video of one print run (kept off git) |

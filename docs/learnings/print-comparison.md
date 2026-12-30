@@ -137,6 +137,23 @@ Kept and rejected, each measured on both sets:
 | whole-point glyph advances | 797, 0.076, 0.980 | 148, 0.139, 0.973 | 260, 0.264, 0.792 (drawings 0.916 → 0.919 words) | yes |
 | lines of a saved column stay in it past the bottom | unchanged | unchanged | unchanged | no (DEAD-ENDS) |
 | no textless pages past the stored count; dates `m/d/yy`; ours rendered at the print moment | 799, 0.076, 0.980 | 148, 0.139, 0.973 | 260, 0.264, 0.793 (drawings 0.928 words) | yes |
+| Mac font advances and line heights measured in the emulator (ADR 0046), Times New Roman, Arial, Times, Helvetica | 799, 0.062, 0.981 | 148, 0.127, 0.974 | all kinds equal or better | yes |
+| + the paragraph mark's style counts for the last line's height | 799, 0.060, 0.981 | 148, 0.127, 0.974 | equal or better | yes |
+| + Palatino, Courier, Courier New, Geneva, New York, Georgia, Verdana, Trebuchet MS, Comic Sans MS | 799, 0.059, 0.980 | 148, 0.126, 0.974 | spreadsheets 0.822 → 0.818 words (Geneva) | without Geneva |
+| + the same without Geneva (shipped) | 799, 0.060, 0.980 | 148, 0.126, 0.974 | spreadsheets 0.210, 0.822; drawings 0.081, 0.963 | yes |
+
+The ADR 0046 rows were scored on the current golden words (regenerated 09:06, 2026-12-30),
+main 485d84e re-scored the same way: private 799, 0.076, 0.980; public word processing 148,
+0.139, 0.973; drawings 0.083/0.963, spreadsheets 0.211/0.822, databases 0.691/0.259. Per line
+(private, `line_stats.py`): within half a point 79.9 % → 89.9 %, 6 points or more off 11.6 %
+→ 4.5 %, whole-line jumps 1,372 → 403, "1 pt less" jumps 1,152 → 765
+(`docs/format/text-measure.md`). Documents better / worse (layout 0.02 or words 0.01): public 49 / 13, private
+101 / 3. Worse: four public word-processing files by layout only (words unchanged; one of
+them, f0012, has every line closer to AppleWorks's baseline), nine public "Index" stationery
+drawings that lose a title word (their stored frame, 195.5 pt, is narrower than the measured
+title, 200 pt, which AppleWorks still prints on one line), and three private files: two lose
+1.5 points of words, one (f0911) whose spread words `pdftotext` splits while its layout
+difference fell from 0.30 to 0.07.
 
 Page counts: the two private documents fixed carried shapes one and two pages below the page
 count AppleWorks stored and printed. The one left (f0040) runs five words into a second frame

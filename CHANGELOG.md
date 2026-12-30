@@ -2,6 +2,18 @@
 
 ## 0.1.0 (unreleased)
 
+- Mac font metrics measured in the emulator (ADR 0046, `docs/format/text-measure.md`):
+  AppleWorks itself makes synthetic documents (every Mac Roman character per font, size and
+  style; `tools/emulator/metrics_specs.py`, `guest/metrics-documents.applescript`) and prints
+  them; `glyph_advances.py` and `metrics_table.py` turn the prints into a 110 KB table of
+  whole-point advances and line heights (`fonts/mac_metrics/measured.bin`: numbers only, no
+  font data) for Times New Roman, Arial, Times, Helvetica (6–36 pt) and eight more families
+  (9–24 pt). Line breaking, alignment and the drawn glyph spacing use it; other fonts and sizes
+  keep the rounded Liberation widths. A paragraph's last line is as tall as the style of its
+  return needs. AppleWorks's prints: private layout difference 0.076 → 0.060, lines within
+  half a point of AppleWorks's 79.9 % → 89.9 % (6 points or more off 11.6 % → 4.5 %); public
+  word processing 0.139 → 0.126, words 0.973 → 0.974.
+
 - Desktop app (ADR 0043, `docs/desktop.md`): `desktop/` (crate `cwk-desktop`, its own cargo
   workspace, Tauri 2.13.1) wraps the static web viewer unchanged, still parsing with the wasm
   module in the web view. File associations (`.cwk`/`.cws`/`.cwd`; on macOS also the type
