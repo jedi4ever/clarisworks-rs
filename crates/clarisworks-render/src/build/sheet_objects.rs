@@ -73,9 +73,9 @@ pub fn objects_extent(items: &[PlacedItem], origin: (f32, f32)) -> Option<(f32, 
 
 /// The first page's objects moved onto the page whose part of the sheet holds their top-left
 /// corner. Objects on later pages stay where they are, and so do objects outside every page.
-/// With a saved print range `range_width` points wide, objects starting right of it are left
-/// out, as AppleWorks does (public `Home Budget`: its two pies right of the range A–E never
-/// print, though the page's text area reaches over them).
+/// With a saved print range `range_width` points wide, objects whose centre lies right of it
+/// are left out, as AppleWorks does (public `Home Budget`: its two pies, starting in column E
+/// of the range A–E and reaching far past it, never print).
 #[must_use]
 pub fn place_on_pages(
     items: Vec<PlacedItem>,
@@ -86,13 +86,17 @@ pub fn place_on_pages(
     items
         .into_iter()
         .filter_map(|placed| {
-            let Some(rect) = item_box(&placed.item).filter(|_| placed.page == 0) else {
+            let Some(rect) = item_box(&placed.item) else {
                 return Some(placed);
             };
-            let (x, y) = ((rect.x - origin.0).max(0.0), (rect.y - origin.1).max(0.0));
-            if range_width.is_some_and(|width| x >= width) {
+            let x = (rect.x - origin.0).max(0.0);
+            if range_width.is_some_and(|width| x + rect.width / 2.0 >= width) {
                 return None;
             }
+            if placed.page != 0 {
+                return Some(placed);
+            }
+            let y = (rect.y - origin.1).max(0.0);
             let inside = |page: &&SheetPage| {
                 let s = page.sheet;
                 x >= s.x && x < s.right().max(s.x + 0.01) && y >= s.y && y < s.bottom().max(s.y + 0.01)

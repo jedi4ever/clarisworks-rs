@@ -53,9 +53,12 @@ fn an_object_right_of_the_first_band_goes_on_the_next_page_at_its_offset() {
 
 #[test]
 fn an_object_outside_a_saved_print_range_is_left_out() {
-    // The page's part of the sheet is 500 points wide, the saved range only 480.
+    // The page's part of the sheet is 500 points wide, the saved range only 480: the
+    // object starts inside it, its centre past it.
     let pages = [page(0, 0.0, 0.0, (36.0, 36.0))];
-    let past_range = || vec![image_at(36.0 + 490.0, 36.0 + 10.0)];
+    let past_range = || vec![image_at(36.0 + 470.0, 36.0 + 10.0)];
+    let inside = vec![image_at(36.0 + 400.0, 36.0 + 10.0)];
+    assert_eq!(place_on_pages(inside, &pages, (36.0, 36.0), Some(480.0)).len(), 1);
     assert_eq!(
         place_on_pages(past_range(), &pages, (36.0, 36.0), Some(480.0)).len(),
         0
