@@ -1,6 +1,6 @@
 use super::*;
 use crate::model::{ImageItem, Rect, RgbaImage, ShapeGeometry, ShapeItem, TableItem, TextBlock};
-use crate::model::{TextLine, TextSegment};
+use crate::model::{PageSize, TextLine, TextSegment};
 use crate::style::{Rgb, TextStyle};
 
 fn letter(items: Vec<RenderItem>) -> RenderPage {
@@ -10,6 +10,7 @@ fn letter(items: Vec<RenderItem>) -> RenderPage {
             height: 792.0,
         },
         items,
+        clip: None,
     }
 }
 
@@ -85,31 +86,14 @@ fn keeps_painting_order_and_groups_consecutive_shapes() {
 
 #[test]
 fn writes_images_and_tables() {
-    let image = RenderItem::Image(ImageItem {
-        rect: Rect {
-            x: 100.0,
-            y: 200.0,
-            width: 50.0,
-            height: 25.0,
-        },
-        image: RgbaImage {
-            width: 1,
-            height: 1,
-            pixels: vec![0, 0, 0, 255],
-            jpeg: None,
-            pdf: None,
-        },
-    });
-    let broken = RenderItem::Image(ImageItem {
-        rect: Rect::default(),
-        image: RgbaImage {
-            width: 9,
-            height: 9,
-            pixels: vec![],
-            jpeg: None,
-            pdf: None,
-        },
-    });
+    let rect = Rect {
+        x: 100.0,
+        y: 200.0,
+        width: 50.0,
+        height: 25.0,
+    };
+    let image = picture(rect, 1, 1, vec![0, 0, 0, 255]);
+    let broken = picture(Rect::default(), 9, 9, vec![]);
     let table = RenderItem::Table(TableItem {
         rect: Rect::default(),
         column_widths: vec![10.0],
@@ -159,21 +143,13 @@ fn photo_in(width: f32, height: f32) -> RenderPage {
             state.to_be_bytes()[0]
         })
         .collect();
-    letter(vec![RenderItem::Image(ImageItem {
-        rect: Rect {
-            x: 0.0,
-            y: 0.0,
-            width,
-            height,
-        },
-        image: RgbaImage {
-            width: 400,
-            height: 200,
-            pixels,
-            jpeg: None,
-            pdf: None,
-        },
-    })])
+    let rect = Rect {
+        x: 0.0,
+        y: 0.0,
+        width,
+        height,
+    };
+    letter(vec![picture(rect, 400, 200, pixels)])
 }
 
 fn screen(pages: &[RenderPage]) -> String {
@@ -196,4 +172,20 @@ fn by_default_pictures_keep_every_pixel() {
         "{small_frame} vs {large_frame}"
     );
     assert!(screen(&[photo_in(50.0, 25.0)]).len() * 8 < small_frame);
+}
+
+fn picture(rect: Rect, width: u32, height: u32, pixels: Vec<u8>) -> RenderItem {
+    let image = RgbaImage {
+        width,
+        height,
+        pixels,
+        jpeg: None,
+        pdf: None,
+    };
+    RenderItem::Image(ImageItem {
+        rect,
+        image,
+        rotation: None,
+        mirrored: false,
+    })
 }

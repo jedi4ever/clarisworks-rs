@@ -206,6 +206,17 @@ number takes thousands separators when its format asks (`3,350`, Break-Even Anal
 print as `8/2/01`, `Jul 7, 1997`, `July 7, 1997`, `Mon, Jul 7, 1997`, `Monday, July 7, 1997`
 (codes 5–9; 5, 6 and 9 seen in the prints, 7 and 8 follow the same pattern).
 
+### Spreadsheet frames in other documents
+
+A spreadsheet zone shown by a frame in a drawing, word-processing or spreadsheet document
+(zone number other than 1, `graphics.md` "Frames") prints the part of the sheet the frame
+holds with the same settings: from A1 (or below the rows of the frame before it that shows
+the same sheet), stored widths and heights, the default row height, cell styles, formats,
+borders and the grid flag; the print range and page breaks do not apply. Emulator prints:
+`Car For Sale Sign` (A1:B6, 258 + 390 points wide, six 65-point rows, blue label column,
+dotted grid), `Business Plan` (four tables with ruled totals), `Annual Report`, `Memo 1`,
+`Olympic Project` (one table in two frames). ADR 0045.
+
 ## Cell styles and fills
 
 The style id of a generation 4–6 cell is a lookup id into the named styles (`styles.md`):

@@ -45,6 +45,7 @@ fn page_with(segments: Vec<TextSegment>) -> RenderPage {
             }],
             rotation: None,
         })],
+        clip: None,
     }
 }
 
@@ -101,4 +102,34 @@ fn translates_lines_and_polylines() {
             closed: false
         }
     );
+}
+
+#[test]
+fn turned_blocks_and_images_move_their_centre() {
+    let turn = crate::model::Rotation::about(90.0, (5.0, 5.0));
+    let block = RenderItem::TextBlock(TextBlock {
+        rect: Rect::default(),
+        lines: vec![],
+        rotation: turn,
+    });
+    let RenderItem::TextBlock(moved) = translated(&block, 10.0, 20.0) else {
+        panic!("block")
+    };
+    assert_eq!(moved.rotation.map(|t| t.centre), Some((15.0, 25.0)));
+    let image = RenderItem::Image(crate::model::ImageItem {
+        rect: Rect::default(),
+        image: crate::model::RgbaImage {
+            width: 1,
+            height: 1,
+            pixels: vec![0; 4],
+            jpeg: None,
+            pdf: None,
+        },
+        rotation: turn,
+        mirrored: false,
+    });
+    let RenderItem::Image(moved) = translated(&image, 10.0, 20.0) else {
+        panic!("image")
+    };
+    assert_eq!(moved.rotation.map(|t| t.centre), Some((15.0, 25.0)));
 }

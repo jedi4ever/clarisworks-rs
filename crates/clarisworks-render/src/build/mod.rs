@@ -6,6 +6,7 @@
 
 mod arrows;
 mod bitmaps;
+mod chart_items;
 mod db_clip;
 mod db_field;
 mod db_items;
@@ -22,6 +23,7 @@ pub mod hooks;
 mod inline_objects;
 mod linked_frames;
 mod list_labels;
+mod page_edges;
 mod page_setup;
 mod paragraph_places;
 mod paragraph_ranges;
@@ -33,6 +35,7 @@ mod run_font;
 mod run_style;
 mod sections;
 mod shapes;
+mod sheet_frame;
 mod sheet_objects;
 mod sheet_print_grid;
 mod table_borders;
@@ -123,9 +126,12 @@ fn lay_out_pages(doc: &Document, encoding: Encoding, measure: &dyn TextMeasure) 
     let with_grid = doc.header.kind == DocumentKind::Drawing
         && doc.page.as_ref().is_some_and(|p| p.pages_across.is_some());
     let grid_pages = if with_grid { doc.layout().len() } else { 0 };
-    if with_grid {
+    let grid = doc.drawing_grid().filter(|_| with_grid);
+    if let Some(grid) = grid {
         placed.retain(|p| p.page < grid_pages);
         flowed_pages = flowed_pages.min(grid_pages);
+        // What crosses into the next page of the grid prints there too, cut at the edge.
+        placed.extend(page_edges::edge_copies(&placed, geometry.content, grid));
     }
     let page_count = placed
         .iter()
@@ -135,6 +141,7 @@ fn lay_out_pages(doc: &Document, encoding: Encoding, measure: &dyn TextMeasure) 
         .map(|_| RenderPage {
             size: geometry.paper,
             items: Vec::new(),
+            clip: grid.map(|_| geometry.content),
         })
         .collect();
     for PlacedItem { page, item } in placed {

@@ -7,7 +7,7 @@ description = "Desktop viewer for ClarisWorks and AppleWorks files (Tauri around
 # Keep equal to the workspace version in ../Cargo.toml (a unit test checks it).
 version = "0.1.0"
 edition = "2021"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 repository = "https://github.com/jedi4ever/clarisworks-rs"
 publish = false
 rust-version = "1.95"

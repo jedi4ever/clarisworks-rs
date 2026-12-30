@@ -105,7 +105,13 @@ fn page_with(picture: &Picture) -> RenderPage {
             width: 612.0,
             height: 792.0,
         },
-        items: vec![RenderItem::Image(ImageItem { rect, image })],
+        items: vec![RenderItem::Image(ImageItem {
+            rect,
+            image,
+            rotation: None,
+            mirrored: false,
+        })],
+        clip: None,
     }
 }
 
@@ -148,7 +154,10 @@ fn a_damaged_pdf_keeps_the_grey_stand_in() {
             items: vec![RenderItem::Image(ImageItem {
                 rect: Rect::default(),
                 image,
+                rotation: None,
+                mirrored: false,
             })],
+            clip: None,
         }];
         let (width, height, _) = html_picture(&write_html_with(&pages, "t", HtmlImages::Original));
         assert_eq!((width, height), (1, 1));

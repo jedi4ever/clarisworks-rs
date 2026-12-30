@@ -12,10 +12,20 @@ use crate::{DocumentKind, Rect};
 /// The grid: cell size in points and the number of cells.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct DrawingGrid {
+    /// Pages across.
     pub across: u16,
+    /// Pages down.
     pub down: u16,
+    /// Width of a page's cell of the canvas (the text width).
     pub cell_width: f32,
+    /// Height of a page's cell of the canvas (the drawing's page height).
     pub cell_height: f32,
+}
+
+/// The page grid `doc` prints, when it is a drawing whose `DocInfo` validated.
+#[must_use]
+pub fn drawing_grid(doc: &crate::Document) -> Option<DrawingGrid> {
+    DrawingGrid::of(&ZoneGraph::new(doc))
 }
 
 impl DrawingGrid {

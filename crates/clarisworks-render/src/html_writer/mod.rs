@@ -18,13 +18,15 @@ mod svg_gradient;
 mod svg_pattern;
 mod table_cell;
 mod text;
+mod vector_run;
 
 use crate::metadata::DocumentInfo;
-use crate::model::{PageSize, RenderItem, RenderPage};
+use crate::model::{RenderItem, RenderPage};
 use escape::{escape, num};
 pub use image::HtmlImages;
 use std::fmt::Write;
 use table_cell::write_table_cell;
+use vector_run::VectorRun;
 
 /// The policy in the page's `<meta http-equiv>`; servers should send the same header.
 pub const HTML_CONTENT_SECURITY_POLICY: &str = "default-src 'none'; img-src data:; style-src 'unsafe-inline'";
@@ -42,7 +44,7 @@ box-shadow:0 1pt 4pt rgba(0,0,0,.35)}\
 .mono{font-family:\"Liberation Mono\",\"Courier New\",Cousine,Courier,monospace}\
 .b{font-weight:bold}.i{font-style:italic}\
 .g{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}\
-.p{position:absolute}\
+.p{position:absolute}.pc{position:absolute;left:0;top:0;width:100%;height:100%}\
 .clip{position:absolute;overflow:hidden}.clip>.cell{position:absolute}\
 @media print{body{padding:0;background:none}.page{margin:0;box-shadow:none;break-after:page}}";
 
@@ -118,6 +120,17 @@ fn write_page(
         num(page.size.width),
         num(page.size.height)
     );
+    // A page that shows only part of itself cuts its items in a full-page box.
+    if let Some(r) = page.clip {
+        let _ = write!(
+            out,
+            "<div class=\"pc\" style=\"clip-path:inset({}pt {}pt {}pt {}pt)\">",
+            num(r.y),
+            num(page.size.width - r.right()),
+            num(page.size.height - r.bottom()),
+            num(r.x)
+        );
+    }
     let mut vectors = VectorRun::default();
     for item in &page.items {
         match item {
@@ -136,11 +149,12 @@ fn write_page(
                     let r = image.rect;
                     let _ = write!(
                         out,
-                        "<img class=\"p\" alt=\"\" src=\"{uri}\" style=\"left:{}pt;top:{}pt;width:{}pt;height:{}pt\">",
+                        "<img class=\"p\" alt=\"\" src=\"{uri}\" style=\"left:{}pt;top:{}pt;width:{}pt;height:{}pt{}\">",
                         num(r.x),
                         num(r.y),
                         num(r.width.max(0.0)),
-                        num(r.height.max(0.0))
+                        num(r.height.max(0.0)),
+                        image::transform_style(image)
                     );
                 }
             }
@@ -159,34 +173,10 @@ fn write_page(
         }
     }
     vectors.close(out);
+    if page.clip.is_some() {
+        out.push_str("</div>");
+    }
     out.push_str("</section>\n");
-}
-
-/// Consecutive shapes share one page-sized `<svg>` overlay.
-#[derive(Default)]
-struct VectorRun {
-    open: bool,
-}
-
-impl VectorRun {
-    fn push(&mut self, out: &mut String, size: PageSize, element: &str) {
-        if !self.open {
-            let (width, height) = (num(size.width), num(size.height));
-            let _ = write!(
-                out,
-                "<svg class=\"g\" aria-hidden=\"true\" viewBox=\"0 0 {width} {height}\" style=\"width:{width}pt;height:{height}pt\">"
-            );
-            self.open = true;
-        }
-        out.push_str(element);
-    }
-
-    fn close(&mut self, out: &mut String) {
-        if self.open {
-            out.push_str("</svg>");
-            self.open = false;
-        }
-    }
 }
 
 #[cfg(test)]

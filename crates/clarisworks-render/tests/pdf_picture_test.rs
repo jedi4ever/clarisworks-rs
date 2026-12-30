@@ -37,7 +37,10 @@ fn page(pdf: Option<Vec<u8>>) -> RenderPage {
                 jpeg: None,
                 pdf: pdf.map(Arc::new),
             },
+            rotation: None,
+            mirrored: false,
         })],
+        clip: None,
     }
 }
 

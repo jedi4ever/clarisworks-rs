@@ -44,7 +44,7 @@ pub fn render_item(doc: &Document, placed: &PlacedObject, context: &ItemContext)
         }
         ObjectKind::Picture { data_offset } | ObjectKind::QuickTime { data_offset } => {
             let picture = doc.pictures.iter().find(|p| Some(p.offset) == data_offset)?;
-            Some(picture_item(picture, rect))
+            Some(turned(picture_item(picture, rect), placed))
         }
         ObjectKind::Zone {
             zone_id,
@@ -61,18 +61,40 @@ pub fn render_item(doc: &Document, placed: &PlacedObject, context: &ItemContext)
                     jpeg: None,
                     pdf: None,
                 },
+                rotation: None,
+                mirrored: false,
             }))
         }
         _ => shape_item(doc, placed),
     }
 }
 
+/// A picture item turned by its object's rotation word and mirrored when the object says so
+/// (a placeholder outline turns too).
+fn turned(mut item: RenderItem, placed: &PlacedObject) -> RenderItem {
+    let rotation = object_rotation(placed);
+    match &mut item {
+        RenderItem::Image(image) => {
+            image.rotation = rotation;
+            image.mirrored = placed.object.is_mirrored();
+        }
+        RenderItem::Shape(shape) => shape.rotation = rotation,
+        _ => {}
+    }
+    item
+}
+
 /// A frame's own rectangle (its fill and border, as stored in its record), drawn behind
 /// the text box or zone it shows, in drawing documents; `None` for other objects and frames
 /// that paint nothing. Other kinds keep frames unpainted: their body, header and database
 /// frames store opaque white fills that AppleWorks does not print over the page (public
-/// database layouts and a letterhead vanished under them).
+/// database layouts and a letterhead vanished under them). Spreadsheet frames are the
+/// exception: AppleWorks paints their fill in every kind (public `Memo 1`: a white frame over
+/// its black shadow), and their border after the cells (`sheet_frame`), so only the fill here.
 pub fn frame_backdrop(doc: &Document, placed: &PlacedObject) -> Option<RenderItem> {
+    if shows_sheet(doc, placed) {
+        return frame_rectangle(doc, placed, FramePaint::Fill);
+    }
     if doc.header.kind != DocumentKind::Drawing
         || !matches!(
             placed.object.kind,
@@ -81,9 +103,43 @@ pub fn frame_backdrop(doc: &Document, placed: &PlacedObject) -> Option<RenderIte
     {
         return None;
     }
+    frame_rectangle(doc, placed, FramePaint::Both)
+}
+
+/// Which part of a frame's rectangle to draw.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum FramePaint {
+    Fill,
+    Border,
+    Both,
+}
+
+/// The frame's stored fill and border as a rectangle, or the part `paint` asks for.
+pub fn frame_rectangle(doc: &Document, placed: &PlacedObject, paint: FramePaint) -> Option<RenderItem> {
     let mut rectangle = placed.clone();
     rectangle.object.kind = ObjectKind::Rectangle;
-    shape_item(doc, &rectangle)
+    let RenderItem::Shape(mut shape) = shape_item(doc, &rectangle)? else {
+        return None;
+    };
+    match paint {
+        FramePaint::Fill => (shape.stroke, shape.stroke_pattern) = (None, None),
+        FramePaint::Border => (shape.fill, shape.fill_pattern, shape.gradient) = (None, None, None),
+        FramePaint::Both => {}
+    }
+    (shape.fill.is_some() || shape.stroke.is_some() || shape.gradient.is_some())
+        .then_some(RenderItem::Shape(shape))
+}
+
+/// Whether `placed` is a frame showing a spreadsheet other than the document's own.
+pub fn shows_sheet(doc: &Document, placed: &PlacedObject) -> bool {
+    match placed.object.kind {
+        ObjectKind::Zone {
+            zone_id,
+            kind: ZoneKind::Spreadsheet,
+            ..
+        } => !(zone_id == 1 && doc.header.kind == DocumentKind::Spreadsheet),
+        _ => false,
+    }
 }
 
 /// The box a lone text box's text is laid out in: the frame, a fifth taller (plus 4

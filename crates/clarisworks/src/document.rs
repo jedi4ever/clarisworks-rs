@@ -146,6 +146,13 @@ impl Document {
         layout_pages(self)
     }
 
+    /// The page grid a drawing prints (pages across and down, each a cell of the canvas,
+    /// ADR 0041); `None` for other documents or when the `DocInfo` did not validate.
+    #[must_use]
+    pub fn drawing_grid(&self) -> Option<crate::layout::DrawingGrid> {
+        crate::layout::drawing_grid(self)
+    }
+
     /// The objects of graphics zone `zone_id` (nested groups flattened) in the zone's own
     /// coordinates, back to front: a database layout's objects (`DatabaseLayout`), which the
     /// renderer places once per page or once per record.

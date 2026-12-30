@@ -10,6 +10,19 @@
   `--format` and the viewers' downloads still write the stored `.pdf`. Both private files
   match poppler's rendering of their payload (mean difference 0.005 and 0.025); `cwk` grows
   by 8.7 MB, the wasm module by 4.3 MB.
+- Licence: MIT only (ADR 0048, supersedes ADR 0006). `LICENSE-MIT` is now `LICENSE`;
+  `LICENSE-APACHE` is removed; every crate, the desktop app and `web/package.json` say `MIT`.
+- Embedded objects printed as AppleWorks 6 prints them (ADR 0045): spreadsheet frames in
+  drawings and word-processing documents draw the cells they show (widths, heights, styles,
+  number formats, borders, grid; a second frame of one sheet continues below the first),
+  with the frame's fill before and border after them; chart objects are decoded (charted
+  cells, gallery type, title, title/legend/plot boxes: `docs/format/charts.md`) and print
+  their frame and title (the plot is not drawn yet); drawing pages are cut to their cell of
+  the canvas and objects crossing a page edge print on both pages (`RenderPage::clip`);
+  pictures turn by their rotation and mirror when their record says so (PDF, HTML, SVG; the
+  SVG writer also turns text frames). Public prints: drawings layout 0.083 → 0.063, words
+  0.963 → 0.980; word processing 0.139 → 0.136, 0.973 → 0.976; spreadsheets 0.211 → 0.210.
+
 - Databases print in their current layout (ADR 0044, `docs/format/database.md`): the
   layouts after the cell table (graphics zone, parts with kind, sort field and height), the
   current layout from the database window record, the record list (print order, found set),

@@ -19,6 +19,8 @@ fn image_at(x: f32, y: f32) -> PlacedItem {
                 jpeg: None,
                 pdf: None,
             },
+            rotation: None,
+            mirrored: false,
         }),
     }
 }
