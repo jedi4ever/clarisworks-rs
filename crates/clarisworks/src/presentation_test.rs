@@ -57,7 +57,7 @@ fn reads_masters_slides_and_their_notes_pages() {
             (
                 s.entry.zone_id,
                 s.entry.name.as_slice(),
-                s.entry.value,
+                s.entry.transition,
                 s.notes_zone,
             )
         })

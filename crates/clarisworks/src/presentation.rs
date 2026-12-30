@@ -5,8 +5,8 @@
 //! templates and the emulator-made synthetic documents): the zone's header holds, at
 //! bytes 52 and 56 from the `DSET` tag, the drawing zone with the background objects and
 //! the master group every slide shows first. Then three lists, each a 32-bit count and
-//! that many entries (32-bit zone id, 32-bit 8, 32-bit name length, the name, a 32-bit
-//! value): the master slides, the slides in show order, and the notes pages (the n-th
+//! that many entries (32-bit zone id, 32-bit 8, 32-bit name length, the name, the 32-bit
+//! transition): the master slides, the slides in show order, and the notes pages (the n-th
 //! notes page belongs to the n-th slide).
 
 use crate::byte_reader::ByteReader;
@@ -18,7 +18,7 @@ const KIND_PRESENTATION: u8 = 5;
 /// Offsets from the `DSET` tag of the background and master zone ids.
 const BACKGROUND_AT: usize = 52;
 const MASTER_AT: usize = 56;
-/// The fixed part of a list entry: zone id, the constant 8, name length, trailing value.
+/// The fixed part of a list entry: zone id, the constant 8, name length, transition.
 const ENTRY_FIXED: usize = 16;
 /// The second field of every entry seen (12 template and synthetic files).
 const ENTRY_MARK: u32 = 8;
@@ -32,9 +32,10 @@ pub struct SlideEntry {
     pub zone_id: u16,
     /// The name shown in the Controls palette, raw bytes in the document encoding.
     pub name: Vec<u8>,
-    /// The entry's last 32-bit value (0, or 5 for the slides of one template; meaning
-    /// unknown, kept for inspection).
-    pub value: u32,
+    /// A slide's transition: its index in the Controls palette's pop-up (0 none, 1 Box,
+    /// 2 Circle, 3 Diamond, 4 Heart, 5 Star, 6 Keyhole, 7 Fade, …); 0 for master slides and
+    /// notes pages. Kept as show metadata, never drawn.
+    pub transition: u32,
 }
 
 /// One slide in show order.
@@ -117,8 +118,12 @@ fn read_list(reader: &ByteReader, at: &mut usize, max: usize) -> Option<Vec<Slid
             return None;
         }
         let name = reader.slice(*at + 12, len)?.to_vec();
-        let value = reader.u32_at(*at + 12 + len)?;
-        entries.push(SlideEntry { zone_id, name, value });
+        let transition = reader.u32_at(*at + 12 + len)?;
+        entries.push(SlideEntry {
+            zone_id,
+            name,
+            transition,
+        });
         *at += ENTRY_FIXED + len;
     }
     Some(entries)
