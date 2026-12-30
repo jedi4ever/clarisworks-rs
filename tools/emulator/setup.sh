@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 # Build the ready AppleWorks 6 system image from an empty cache, unattended:
 #   fetch (checksummed) -> prepare_system.sh -> install AppleWorks from the CD -> compile the
-#   runner applet -> create the desktop printer -> configure "Save as File" -> snapshot.
+#   runner applet -> create the desktop printer (own PPD: default paper) -> configure "Save as
+#   File" -> AppleWorks memory partition (set_memory.sh, offline) -> snapshot.
 # Every GUI stage replays a step file (steps/*.txt) with colour checkpoints and stops on the
 # first mismatch (screen saved as $CWK_EMU_HOME/setup/FAILED-<checkpoint>.png).
 # Result: $CWK_EMU_HOME/cache/ready.img and ready.img.sha256. Timings go to setup/timings.txt.
-# Usage: setup.sh        Env: CWK_EMU_HOME (default ~/cwk-emu)
+# Usage: setup.sh
+# Env: CWK_EMU_HOME (default ~/cwk-emu), CWK_EMU_PAPER (default paper: A4, default, or
+#      Letter), CWK_EMU_AW_MEMORY (AppleWorks partition "PREFERRED_MB MINIMUM_MB", "320 64").
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd -P)
@@ -69,11 +72,22 @@ hfs 'hmount /work/system.img >/dev/null
      hrename ":Desktop Folder:cwk-runner" ":System Folder:Startup Items:"
      hdel ":System Folder:Startup Items:cwk-runner source"'
 
+paper=${CWK_EMU_PAPER:-A4}
+[[ $paper == A4 || $paper == Letter ]] || { echo "CWK_EMU_PAPER must be A4 or Letter" >&2; exit 2; }
+sed "s/DEFAULT_PAPER/$paper/" "$here/guest/cwk.ppd" >"$work/cwk.ppd"
+# shellcheck disable=SC2016  # $ppd expands inside the container
+hfs 'hmount /work/system.img >/dev/null
+     ppd=":System Folder:Extensions:Printer Descriptions:cwk PostScript"
+     hcopy -t /work/cwk.ppd "$ppd" && hattrib -t TEXT -c ttxt "$ppd"'
 job "$here/guest/open-printer-utility.applescript"
 stage create-lpr-printer.txt
 hfs 'hmount /work/data.img >/dev/null; hdel :job.applescript'
 
 stage configure-print-to-file.txt
+
+# shellcheck disable=SC2086  # two numbers
+"$here/set_memory.sh" "$work/system.img" ${CWK_EMU_AW_MEMORY:-320 64} >>"$work/replay.log"
+stamp "memory ${CWK_EMU_AW_MEMORY:-320 64}, paper $paper"
 
 cp "$work/system.img" "$cache/ready.img"
 (cd "$cache" && sha256sum ready.img >ready.img.sha256)

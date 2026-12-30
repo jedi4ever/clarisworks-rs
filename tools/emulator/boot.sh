@@ -9,7 +9,8 @@
 #   Guest network (QEMU user mode, nothing leaves the container): 10.0.2.101:80 goes to
 #   signal_receive.py (RUN_DIR/signals.log), the guest-to-host signal channel.
 # Env: CWK_EMU_HOME (cache and work root, default ~/cwk-emu), CWK_EMU_NAME (container name, default cwk-emu-run), CWK_EMU_TOOLS (dir with qmp.py),
-#      CWK_EMU_PCAP (non-empty: write the guest's network traffic to RUN_DIR/net.pcap).
+#      CWK_EMU_PCAP (non-empty: write the guest's network traffic to RUN_DIR/net.pcap),
+#      CWK_EMU_RAM (guest RAM in MB, default 512).
 set -euo pipefail
 
 run_dir=$(cd "${1:?usage: boot.sh RUN_DIR [CDROM_IMAGE]}" && pwd -P)
@@ -38,7 +39,7 @@ fi
 docker rm -f "$name" >/dev/null 2>&1 || true
 rm -f "$run_dir/qmp.sock"
 docker run -d --name "$name" --network none --user "$(id -u):$(id -g)" "${mounts[@]}" \
-  cwk-emu:latest qemu-system-ppc -M mac99,via=pmu -m 512 -boot c -g 1024x768x32 \
+  cwk-emu:latest qemu-system-ppc -M mac99,via=pmu -m "${CWK_EMU_RAM:-512}" -boot c -g 1024x768x32 \
   -prom-env 'auto-boot?=true' -prom-env 'vga-ndrv?=true' \
   "${drives[@]}" -device usb-kbd -device usb-mouse -display none \
   -netdev "user,id=net0,guestfwd=tcp:10.0.2.101:80-cmd:python3 /tools/signal_receive.py /work/signals.log" \

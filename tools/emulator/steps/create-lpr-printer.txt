@@ -1,5 +1,5 @@
-# Create the desktop printer "cwk-lpr" (LaserWriter 8, Generic PPD, LPR at 10.0.2.100 queue
-# cwk). Printing goes to files (Destination: File, see configure-print-to-file.txt); a
+# Create the desktop printer "cwk-lpr" (LaserWriter 8, PPD "cwk PostScript" from
+# guest/cwk.ppd, which setup.sh puts into Printer Descriptions; LPR at 10.0.2.100 queue cwk). Printing goes to files (Destination: File, see configure-print-to-file.txt); a
 # LaserWriter 8 desktop printer just has to exist and be the default.
 # Precondition: job guest/open-printer-utility.applescript, run by cwk-runner at boot.
 
@@ -8,6 +8,13 @@ expect new-desktop-printer 378 280 266 240 228 228 230 10 240
 click 432 358
 keys ret
 expect ppd-and-lpr-window 20 160 370 80 237 237 237 10 60
+# PPD: Change..., type-select "cwk PostScript", Select (Return); its plain document icon
+# replaces Generic's printer icon (the default paper comes from this PPD)
+click 339 121
+expect select-ppd-dialog 44 50 340 270 215 215 217 6 60
+type cwk
+keys ret
+expect ppd-is-cwk 145 78 32 32 212 212 212 6 30
 # LPR Printer Selection: Change...
 click 339 221
 expect internet-printer 336 318 350 30 216 216 216 10 60
