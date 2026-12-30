@@ -102,6 +102,17 @@ fn decodes_the_value_axis_scale_and_title() {
 }
 
 #[test]
+fn a_chart_without_area_is_not_a_chart() {
+    let mut flat = block(1);
+    flat[SIZE + 4..SIZE + 6].copy_from_slice(&0i16.to_be_bytes());
+    assert!(parse_chart(&flat, None, Generation::ClarisWorks5).is_none());
+    let mut placed = block(1);
+    placed[SIZE + 3] = 1; // the word before the size is not zero
+    assert!(parse_chart(&placed, None, Generation::ClarisWorks5).is_none());
+    assert!(parse_chart(&block(1), None, Generation::ClarisWorks5).is_some());
+}
+
+#[test]
 fn decodes_series_and_legend_styles() {
     let mut body = block(3);
     let first = LIST_HEAD + HEADER_SIZE;

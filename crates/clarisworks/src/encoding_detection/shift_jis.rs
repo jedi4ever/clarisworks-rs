@@ -61,6 +61,9 @@ mod tests {
     fn recognises_japanese_text() {
         let text: &[u8] = b"\x81\x73\x8e\xd0\x96\xbc\x81\x74 FAX"; // 《社名》 FAX
         assert!(looks_like_shift_jis(&[text]));
+        // A half-width katakana among them counts against, but not enough.
+        let with_kana: &[u8] = b"\x81\x73\x8e\xd0\x96\xbc\x81\x74 \xb1";
+        assert!(looks_like_shift_jis(&[with_kana]));
     }
 
     #[test]

@@ -161,4 +161,9 @@ mod tests {
         assert_eq!(page_of(rect(190.0, 200.0), 100.0), Some((2, -100.0)));
         assert_eq!(page_of(rect(0.0, 100.0), 100.0), Some((1, 0.0)));
     }
+
+    #[test]
+    fn without_a_page_height_everything_is_on_page_one() {
+        assert_eq!(page_of(rect(500.0, 900.0), 0.0), Some((1, 0.0)));
+    }
 }

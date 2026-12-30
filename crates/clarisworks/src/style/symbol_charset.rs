@@ -63,4 +63,10 @@ mod tests {
         assert_eq!(symbol_char(0x90), None);
         assert_eq!(symbol_char(0xff), None);
     }
+
+    #[test]
+    fn bytes_without_a_symbol_go_to_the_fallback() {
+        let marked = |b: &[u8]| format!("<{:02x}>", b[0]);
+        assert_eq!(decode_symbol(b"a\xffb", marked), "\u{3b1}<ff>\u{3b2}");
+    }
 }

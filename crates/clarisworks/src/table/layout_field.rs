@@ -133,4 +133,15 @@ mod tests {
         );
         assert_eq!(early_format(0x0020).alignment, CellAlignment::General);
     }
+
+    #[test]
+    fn appleworks_6_keeps_no_field_records_in_its_layouts() {
+        use super::{read_layout_fields, tail_of};
+        use crate::byte_reader::ByteReader;
+        use crate::Generation;
+        assert_eq!(tail_of(Generation::AppleWorks6), None);
+        assert_eq!(tail_of(Generation::ClarisWorks1), Some((28, true)));
+        let fields = read_layout_fields(&ByteReader::new(&[]), &[], Generation::AppleWorks6);
+        assert_eq!(fields, vec![]);
+    }
 }

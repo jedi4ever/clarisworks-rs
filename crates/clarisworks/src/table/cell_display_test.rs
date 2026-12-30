@@ -91,3 +91,9 @@ fn general_numbers_take_thousands_separators_when_the_format_asks() {
     assert_eq!(shown_general_in(83.0, general), "83");
     assert_eq!(shown_general_in(1e20, general), shown_general(1e20));
 }
+
+#[test]
+fn general_numbers_of_ten_digits_and_more_show_no_decimals() {
+    assert_eq!(shown_general(1_234_567_890.75), "1234567891");
+    assert_eq!(shown_general(12.5), "12.5");
+}
