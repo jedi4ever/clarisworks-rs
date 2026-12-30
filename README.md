@@ -32,13 +32,20 @@ pictures. This parser was written from scratch (not a port) and lays the pages o
 
 ## Quick start
 
-Install the latest release (macOS, Linux x86_64) into `~/.local/bin`, checked against the
-release's `SHA256SUMS` ([read the script first](scripts/install.sh); other ways and how the
-check works: [docs/install.md](docs/install.md)):
+Install the latest release (macOS, Linux x86_64 and aarch64) into `~/.local/bin`, checked
+against the release's `SHA256SUMS` ([read the script first](scripts/install.sh); other ways and
+how the check works: [docs/install.md](docs/install.md)):
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/jedi4ever/clarisworks-rs/main/scripts/install.sh | sh
 cwk self-update                           # later: replace it with the newest release
+```
+
+From the first release on, also with Homebrew or Docker ([docs/install.md](docs/install.md#6-homebrew-after-the-first-release)):
+
+```sh
+brew install jedi4ever/tap/cwk           # or: brew install --cask jedi4ever/tap/clarisworks-viewer
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/data" ghcr.io/jedi4ever/clarisworks-rs pdf letter.cwk
 ```
 
 Or build it (Rust 1.95+):
@@ -116,13 +123,20 @@ the WebAssembly module: building, loading in a browser, worker or Node, every ex
 ### Other platforms
 
 - **Ready-made binaries**: each `v*` tag publishes a GitHub Release with a macOS universal
-  (Apple Silicon + Intel, macOS 11+) and a static Linux x86_64 archive plus `SHA256SUMS`
-  ([docs/building.md](docs/building.md#ci-githubworkflowsreleaseyml)); `scripts/install.sh`
-  and `cwk self-update` install them ([docs/install.md](docs/install.md)).
+  (Apple Silicon + Intel, macOS 11+) and static Linux x86_64 and aarch64 archives plus
+  `SHA256SUMS` ([docs/building.md](docs/building.md#ci-githubworkflowsreleaseyml));
+  `scripts/install.sh` and `cwk self-update` install them ([docs/install.md](docs/install.md)).
+- **Homebrew** (macOS, Linuxbrew): `brew install jedi4ever/tap/cwk`, the desktop app with
+  `brew install --cask jedi4ever/tap/clarisworks-viewer`; the tap is updated by each final
+  release from the first tag on ([ADR 0058](docs/adrs/0058-docker-image-and-homebrew-tap.md)).
+- **Docker** (`linux/amd64`, `linux/arm64`): `ghcr.io/jedi4ever/clarisworks-rs`, the static
+  `cwk` on distroless as a non-root user, also for `cwk serve`
+  ([docs/install.md](docs/install.md#7-docker-after-the-first-release)); `docker build -t cwk .`
+  builds it from source.
 - **Desktop app**: installers for macOS (universal `.dmg`), Linux (`.deb`, AppImage) and
   Windows (`.msi`, setup `.exe`) are built with each release from the next tag on; unsigned
   for now, so macOS needs right-click > Open once ([docs/desktop.md](docs/desktop.md)).
-- **Static Linux binary**: `make dist-linux` (musl, into `target/dist/`).
+- **Static Linux binaries**: `make dist-linux` (musl, x86_64 and aarch64, into `target/dist/`).
 - **macOS universal binary** from Linux: `make macos` (needs Zig + cargo-zigbuild). On a Mac:
   install rustup and `xcode-select --install`, then `cargo build --release -p cwk-cli`. An
   ad-hoc signed binary needs `xattr -d com.apple.quarantine cwk` once. See [docs/building.md](docs/building.md).

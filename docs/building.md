@@ -28,8 +28,11 @@ universal2-apple-darwin` and writes:
   `CHANGELOG.md`, `LICENSE`, `NOTICE` and `LICENSE-OFL-1.1-fonts.txt` (the binary
   embeds the Liberation fonts, ADR 0016).
 
-`make dist-linux` (`scripts/build-linux-musl.sh`) does the same for a static
-`x86_64-unknown-linux-musl` binary: `target/dist/cwk-linux-x86_64` and its tarball.
+`make dist-linux` (`scripts/build-linux-musl.sh x86_64`, then `aarch64`) does the same for
+static `x86_64-unknown-linux-musl` and `aarch64-unknown-linux-musl` binaries:
+`target/dist/cwk-linux-<arch>` and their tarballs (which also carry `hello.cwk`, a tiny
+synthetic document the Homebrew formula's test converts). Container image:
+`docker build -t cwk .` ([install.md](install.md#7-docker-after-the-first-release), ADR 0058).
 
 Both scripts pass `--remap-path-prefix` (`scripts/release-flags.sh`) so panic messages in the
 binary name `/cargo/...` and `/build/...` instead of the build machine's home directory.
@@ -38,7 +41,7 @@ binary name `/cargo/...` and `/build/...` instead of the build machine's home di
 
 | Tool | Version | Licence | Install |
 |---|---|---|---|
-| rustup targets | `aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-musl` | MIT OR Apache-2.0 | `rustup target add ...` |
+| rustup targets | `aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | MIT OR Apache-2.0 | `rustup target add ...` |
 | [cargo-zigbuild](https://github.com/rust-cross/cargo-zigbuild) | 0.25.1 | MIT | `cargo install --locked cargo-zigbuild` |
 | [Zig](https://ziglang.org) | 0.14.1 | MIT | release tarball, below |
 
@@ -114,11 +117,22 @@ git tag v0.1.0 && git push origin v0.1.0     # or v0.1.0-rc.1: marked as a pre-r
    remapping of `scripts/release-flags.sh`, joins them with `lipo`, signs ad hoc, runs
    `cwk --version` and `--help` (also under Rosetta when available) and packs
    `cwk-<tag>-macos-universal.tar.gz`.
-3. `linux` (on `ubuntu-latest`) does the same for the static musl binary:
-   `cwk-<tag>-linux-x86_64.tar.gz`.
-4. `publish` creates the GitHub Release for the tag with both archives and `SHA256SUMS`
-   (notes generated from the commits), and a build provenance attestation for every file.
-   `scripts/install.sh` and `cwk self-update` install from it ([install.md](install.md)).
+3. `linux` does the same for the static musl binaries, natively on `ubuntu-latest` and on
+   the arm64 runner `ubuntu-24.04-arm`, plus a PDF smoke test:
+   `cwk-<tag>-linux-x86_64.tar.gz` and `cwk-<tag>-linux-aarch64.tar.gz`.
+4. `publish` creates the GitHub Release for the tag with the archives, the desktop installers
+   and `SHA256SUMS` (notes generated from the commits), and a build provenance attestation for
+   every file. `scripts/install.sh` and `cwk self-update` install from it ([install.md](install.md)).
+5. `docker` (ADR 0058) unpacks the two Linux archives (`scripts/docker-context.sh`), builds
+   `ghcr.io/jedi4ever/clarisworks-rs` for `linux/amd64` and `linux/arm64` from them
+   (`--build-arg CWK_BINARY=prebuilt`), pushes tags `vX.Y.Z`, `X.Y` and `latest` (pre-releases:
+   only `vX.Y.Z-…`) with BuildKit provenance and SBOM, adds a GitHub attestation and runs the
+   pushed image once. The only job with `packages: write`.
+6. `homebrew` (final releases only) regenerates `Formula/cwk.rb` and
+   `Casks/clarisworks-viewer.rb` from `packaging/homebrew/*.tmpl` and `SHA256SUMS`
+   (`scripts/homebrew_tap.py`) and pushes them to `jedi4ever/homebrew-tap` with the
+   `HOMEBREW_TAP_TOKEN` secret; without the secret it leaves a notice. One-time setup:
+   [install.md](install.md#maintainer-one-time-setup-for-the-docker-image-and-the-tap).
 
 Each archive holds `cwk`, README, CHANGELOG, LICENSE (MIT), NOTICE, the fonts'
 OFL 1.1 and THIRD-PARTY-LICENSES.md (`scripts/package-dist.sh`). Run by hand
