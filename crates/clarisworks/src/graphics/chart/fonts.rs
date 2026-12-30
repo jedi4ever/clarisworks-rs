@@ -20,9 +20,8 @@ pub fn resolve_chart_fonts(zones: &mut [GraphicsZone], styles: &Styles) {
             text.font = styles
                 .sheet
                 .style(text.style_id)
-                .and_then(|style| usize::try_from(style.char_style_id).ok())
-                .and_then(|id| styles.character_fonts.get(id))
-                .copied();
+                .and_then(|style| styles.sheet.char_style_of(style))
+                .map(|c| c.font);
         }
     }
 }

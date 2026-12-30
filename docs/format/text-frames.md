@@ -94,6 +94,10 @@ All must hold or the candidate is skipped (ADR 0005), except where noted:
 | 4, 5 | 12 | as above, then a 16-bit style reference |
 | 6 | 18 | as above, then a style reference (+10), a second face word (+12), four bytes not decoded |
 
+The style reference is a style lookup id (`CharRun::style`, -1 read as none); what the run
+shows is still its own font, face, size and colour ([character-styles.md](character-styles.md),
+Character runs and their style).
+
 Face bits (libmwaw `ClarisWksStyleManager::readFontAndPos`): 0x1 bold, 0x2 italic,
 0x4 underline, 0x8 outline, 0x10 shadow, 0x20 condensed, 0x40 extended, 0x80 strike-through,
 0x100/0x400 superscript, 0x200/0x800 subscript, 0x2000 double underline. libmwaw sends 0x100

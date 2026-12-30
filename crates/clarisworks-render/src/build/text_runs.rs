@@ -4,7 +4,8 @@
 //! `docs/format/text-content.md`); for layout, the body is also cut where AppleWorks saved a
 //! page column start (ADR 0029). Tab and LF stay; other control bytes are tokens, whose
 //! text comes from [`hooks::token_text`]. Each run's bytes are decoded separately, so run
-//! boundaries survive multi-byte encodings.
+//! boundaries survive multi-byte encodings, and runs in the Symbol, Zapf Dingbats or
+//! Wingdings font get that font's characters (`clarisworks::decode_runs`).
 
 use super::hooks::{self, PageNumbers};
 use super::inline_objects::inline_graphic;
@@ -16,7 +17,7 @@ use super::tokens::deferred_field;
 use crate::inline_object::OBJECT_CHARACTER;
 use crate::links::mark_edges;
 use crate::style::{Paragraph, StoredBreak, StyledText};
-use clarisworks::{Document, Encoding, TextFrame};
+use clarisworks::{decode_runs, Document, Encoding, TextFrame};
 
 const PARAGRAPH_END: u8 = 0x0d;
 
@@ -132,7 +133,7 @@ fn paragraph(context: &Context, range: std::ops::Range<usize>, page_break_before
         if starts_run || is_token {
             push(
                 &mut runs,
-                encoding.decode(&frame.text[piece_start..offset]),
+                decode_runs(doc, frame, piece_start, offset, encoding),
                 piece_start,
             );
             piece_start = offset;
@@ -159,7 +160,7 @@ fn paragraph(context: &Context, range: std::ops::Range<usize>, page_break_before
     }
     push(
         &mut runs,
-        encoding.decode(&frame.text[piece_start..range.end]),
+        decode_runs(doc, frame, piece_start, range.end, encoding),
         piece_start,
     );
     Paragraph {

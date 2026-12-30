@@ -44,6 +44,8 @@ pub struct Document {
     pub gradients: Vec<Gradient>,
     /// Bookmarks and links (v5 `MARK` zone), in file order.
     pub marks: Vec<crate::Mark>,
+    /// AppleWorks 6 tables (Table > Insert Table…), in file order.
+    pub aw6_tables: Vec<crate::Aw6Table>,
 }
 
 /// Parses a whole file. Unknown or damaged zones are skipped, never guessed.

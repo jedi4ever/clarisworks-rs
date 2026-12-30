@@ -116,7 +116,7 @@ the WebAssembly module: building, loading in a browser, worker or Node, every ex
 ## Status
 
 <!-- capabilities:start -->
-48 of 50 capabilities done (✅ done, 🟡 partial; the same list as the [timelapse](docs/HISTORY.md), from [docs/history/capabilities.toml](docs/history/capabilities.toml)).
+49 of 50 capabilities done (✅ done, 🟡 partial; the same list as the [timelapse](docs/HISTORY.md), from [docs/history/capabilities.toml](docs/history/capabilities.toml)).
 
 | Read the file | Pictures | Layout & print | Outputs & apps | Proof |
 |---|---|---|---|---|
@@ -125,7 +125,7 @@ the WebAssembly module: building, loading in a browser, worker or Node, every ex
 | ✅ Footnotes, fields | ✅ Painting bitmaps | ✅ Gradients, patterns | ✅ Tables as CSV | ✅ Thumbnail check |
 | ✅ Fonts & encodings | ✅ Embedded EPS | ✅ Rotation | ✅ PDF | 🟡 libmwaw parity |
 | ✅ Rulers & styles | ✅ QuickTime pictures | ✅ Columns & wrap | ✅ HTML | ✅ Privacy audit |
-| 🟡 Character styles | ✅ Picture placement | ✅ Page fields | ✅ cwk serve viewer | ✅ CLI help |
+| ✅ Character styles | ✅ Picture placement | ✅ Page fields | ✅ cwk serve viewer | ✅ CLI help |
 | ✅ Cell formats | ✅ PDF pictures | ✅ Print-record paper | ✅ macOS + Linux | ✅ Release CI |
 | ✅ Links, bookmarks | ✅ Turned & mirrored | ✅ Sheet print setup | ✅ SVG | ✅ SDK docs |
 |  |  | ✅ Drawing page grid | ✅ Markdown | ✅ AppleWorks oracle |

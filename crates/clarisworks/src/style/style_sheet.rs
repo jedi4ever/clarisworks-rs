@@ -1,15 +1,20 @@
-//! Named styles of v4–6 (STYL zone lists `STYL`, `LKUP`, `NAME`, `GRPH`).
+//! Named styles of v4–6 (STYL zone lists `STYL`, `LKUP`, `NAME`, `GRPH`, `CHAR`, `KSEN`).
 //!
 //! Text refers to styles through a lookup id: `LKUP` record *i* holds the
 //! index of the style definition. A definition (28 bytes, 30 in v6 with an
-//! extra word before the name id) names, among others, its ruler and its
-//! name. `NAME` records: lookup id i16, then (records over 4 bytes) a
-//! Pascal name. Source: libmwaw `ClarisWksStyleManager::readStylesDef`,
-//! `readLookUp`, `readStyleNames`; layout in `docs/format/styles.md`.
+//! extra word before the name id) names, among others, the style it is based
+//! on, its ruler, character style and name. `NAME` records: lookup id i16,
+//! then (records over 4 bytes) a Pascal name. Source: libmwaw
+//! `ClarisWksStyleManager::readStylesDef`, `readLookUp`, `readStyleNames`;
+//! layout in `docs/format/styles.md`. Parent chains: `style_chain.rs`.
 
+use super::char_style::{parse_char_styles, CharStyle};
 use super::graph_style::{parse_graph_style, GraphStyle};
+use super::ksen::{parse_ksen, Ksen};
 use super::record_list::RecordList;
+use super::style_zone::StyleZone;
 use crate::byte_reader::ByteReader;
+use crate::Generation;
 use serde::Serialize;
 
 /// One style definition (fields libmwaw has not named are not kept).
@@ -25,6 +30,10 @@ pub struct StyleDef {
     pub name_id: i16,
     /// Index into [`StyleSheet::graphics`], or -1.
     pub graphic_id: i16,
+    /// Lookup id of the style this one is based on (+16), or -1 for a root style.
+    pub parent_id: i16,
+    /// Index into [`StyleSheet::ksen`] (+26, AppleWorks 6 only), or -1.
+    pub ksen_id: i16,
 }
 
 /// A style name as listed in `NAME`.
@@ -47,6 +56,10 @@ pub struct StyleSheet {
     pub names: Vec<StyleName>,
     /// The `GRPH` list: line and fill of styled cells.
     pub graphics: Vec<GraphStyle>,
+    /// The `CHAR` list: character styles (font, face, size, colour).
+    pub characters: Vec<CharStyle>,
+    /// The `KSEN` list (AppleWorks 6): table cell line kinds.
+    pub ksen: Vec<Ksen>,
 }
 
 impl StyleSheet {
@@ -63,6 +76,12 @@ impl StyleSheet {
         let name_id = usize::try_from(self.style(lookup_id)?.name_id).ok()?;
         self.names.get(name_id).map(|n| n.name.as_slice())
     }
+
+    /// The character style a style definition names directly.
+    #[must_use]
+    pub fn char_style_of(&self, style: &StyleDef) -> Option<&CharStyle> {
+        self.characters.get(usize::try_from(style.char_style_id).ok()?)
+    }
 }
 
 const MIN_STYLE_RECORD: usize = 28;
@@ -71,13 +90,12 @@ fn i16_at(r: &ByteReader, at: usize) -> Option<i16> {
     r.u16_at(at).map(|v| i16::from_be_bytes(v.to_be_bytes()))
 }
 
-/// Decodes the three lists; a list whose records do not validate is left empty.
-pub fn parse_style_sheet(
-    styles: Option<&RecordList>,
-    lookup: Option<&RecordList>,
-    names: Option<&RecordList>,
-    graphics: Option<&RecordList>,
-) -> StyleSheet {
+/// Decodes the lists; a list whose records do not validate is left empty.
+pub fn parse_style_sheet(zone: &StyleZone, generation: Generation) -> StyleSheet {
+    let styles = zone.list(*b"STYL");
+    let lookup = zone.list(*b"LKUP");
+    let names = zone.list(*b"NAME");
+    let graphics = zone.list(*b"GRPH");
     StyleSheet {
         styles: styles.and_then(parse_styles).unwrap_or_default(),
         lookup: lookup
@@ -92,6 +110,14 @@ pub fn parse_style_sheet(
         graphics: graphics
             .and_then(|list| list.records.iter().map(|r| parse_graph_style(r)).collect())
             .unwrap_or_default(),
+        characters: zone
+            .list(*b"CHAR")
+            .map(|list| parse_char_styles(list, generation))
+            .unwrap_or_default(),
+        ksen: zone
+            .list(*b"KSEN")
+            .and_then(|list| list.records.iter().map(|r| parse_ksen(r)).collect())
+            .unwrap_or_default(),
     }
 }
 
@@ -103,13 +129,15 @@ fn parse_styles(list: &RecordList) -> Option<Vec<StyleDef>> {
                 return None;
             }
             let r = ByteReader::new(record);
-            let name_at = if record.len() >= 30 { 28 } else { 26 };
+            let long = record.len() >= 30;
             Some(StyleDef {
                 char_style_id: i16_at(&r, 18)?,
                 cell_format_id: i16_at(&r, 20)?,
                 ruler_id: i16_at(&r, 24)?,
                 graphic_id: i16_at(&r, 22)?,
-                name_id: i16_at(&r, name_at)?,
+                name_id: i16_at(&r, if long { 28 } else { 26 })?,
+                parent_id: i16_at(&r, 16)?,
+                ksen_id: if long { i16_at(&r, 26)? } else { -1 },
             })
         })
         .collect()

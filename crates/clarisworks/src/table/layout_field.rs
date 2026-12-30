@@ -100,14 +100,14 @@ fn early_format(flags: u16) -> CellFormat {
 pub fn resolve_layout_fields(fields: &mut [LayoutField], styles: &crate::style::Styles) {
     let pick = |list: &[CellFormat], id: i16| usize::try_from(id).ok().and_then(|i| list.get(i)).copied();
     for field in fields {
+        if let Some(font) = field.font.as_mut() {
+            crate::style::resolve_run_font(font, styles.fonts.len(), &styles.sheet);
+        }
         let Some(style) = field.style_id.and_then(|id| styles.sheet.style(id)) else {
             continue;
         };
         field.format = pick(&styles.cell_formats, style.cell_format_id);
-        field.font = usize::try_from(style.char_style_id)
-            .ok()
-            .and_then(|id| styles.character_fonts.get(id))
-            .copied();
+        field.font = styles.sheet.char_style_of(style).map(|c| c.font);
     }
 }
 

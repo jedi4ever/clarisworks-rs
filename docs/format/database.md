@@ -117,7 +117,28 @@ From the PostScript of the 44 public prints (`docs/learnings/print-comparison.md
 - **Text frames** (labels) are laid out in their frame; their fill is painted unless white
   (white frame fills are not painted over the shapes behind them in `Clients`; the grey label
   boxes of `Personnel Record` are), their border when it has a width.
-- Record pictures (multimedia fields) are not printed (the stationery shows none).
+- **Record pictures**: a multimedia field draws its record's picture (below) at its natural
+  size, shrunk to fit the box, from the box's top-left corner (ADR 0052; no AppleWorks print
+  shows one: both public files print an introduction layout).
+
+## Record pictures (`DataPict`, v5–6)
+
+Pictures pasted into multimedia fields live in a zone right after the document header
+(libmwaw `ClarisWksGraph::readDatabasePictZone`; `picture/record_pictures.rs`). Its 32-bit
+end offset is followed, at the next 512-byte boundary *B*, by two 16-byte list headers
+(`0000000c 0000ffff 00000008 00000001`), a list header with the entry count *N* (+36), and *N*
+28-byte entries: data size, eight words, first and last block (u32, 512-byte blocks counted
+from *B*). An entry's data, at *B* + 512 · first block, is a 32-bit length and a PICT (or a
+`QTIM` record) and a 32-bit zero. Public corpus: `Product Brochure` (5 entries) and `Photo
+Album` (2); four of the seven are version-1 PICTs whose stored length runs past their own size
+word (padding), which the file-wide picture scan does not accept, so the entries are read
+here and added to `Document::pictures` (`Database::record_pictures`).
+
+A multimedia field's value is the picture id, counted from 1: `Product Brochure`'s records
+valued 1, 2, 3 and 4 are the binoculars, the Oregon-coast photo, the hiking boots and the
+sunglasses, which are entries 0–3 (entry 4, a tent, is not used by any record);
+`Database::record_picture`. libmwaw looks the value up as a 0-based entry index
+([upstream-issues.md](../learnings/upstream-issues.md), L-row).
 
 Markdown and CSV (`cwk table`, `cwk md`, the differential) keep the table of all records;
 PDF, HTML, SVG and PNG print the layout.

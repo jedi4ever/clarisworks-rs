@@ -51,3 +51,4 @@
 | 0049 | [One drawing for every page writer: PDF as the reference, HTML and SVG measured against it](0049-one-drawing-for-every-page-writer.md) | accepted |
 | 0050 | [GitHub Pages viewer and embedding](0050-github-pages-viewer-and-embedding.md) | accepted |
 | 0051 | [Charts drawn from their charted cells as AppleWorks prints them](0051-charts-drawn-from-their-cells.md) | accepted |
+| 0052 | [Character styles, style inheritance, record pictures, AppleWorks 6 tables and section headers](0052-character-styles-and-record-pictures.md) | accepted |

@@ -425,3 +425,32 @@ Approaches tried that did not work, with the evidence. Newest first.
 - **Observed:** no public database's score changed: the text area's top already is the stored
   margin there.
 - **Why:** dropped (ADR 0044); the offset's source is still unknown.
+
+## Text runs styled from their style chain (2026-12-30)
+
+- **Tried:** giving every v4–6 character run the font, face, size and colour of its style's
+  `CHAR` record (through the style chain, ADR 0052) instead of the values the run stores.
+- **Observed:** of 9,785 public runs libmwaw dumps, 9,766 store exactly their style's values;
+  the other 19 (one stationery database's records) differ only by a font id outside the font
+  table, and AppleWorks prints those words in the style's font (Times-Bold).
+- **Why:** the run's own values are what prints; only an unknown font id is taken from the
+  style. Restyling every run would change nothing else and risks the runs whose style was
+  edited after typing.
+
+## AppleScript for tables, styles, fields and slides in AppleWorks 6.0.4 (2026-12-30)
+
+- **Tried** (in the emulator, `guest/probe-scripting.applescript` and `-2`): `make new table`
+  (with and without `row count`/`column count`, at the text body, the document or an insertion
+  point), `every style` / `every text style` of a document, `set style name of paragraph`,
+  `make new field … field type: multimedia field`, `count of slides`, `name of every menu`.
+- **Observed:** compile errors (-1753) for the table, style and slide terms; -1700 for menu
+  lists; -1701 for `make new field` without its parameters; `count of tables` is 0 even with a
+  table on the page; `slides of document` -1728. What works: `make new document` of every
+  kind (text, database, presentation), `set text body`, `set font`/`size` of words, `save … in
+  file`, `properties of paragraph` (which shows the outline level `pLvl`, label `pLbl` and
+  paragraph style name), and `select menu item ("Insert Table" & ASCII character 201) of menu
+  "Table"`, which opens the dialog and blocks until the host answers it.
+- **Why:** synthetic tables are made through the menu plus host keystrokes
+  (`make_docs.sh` + `make_tables.py`); presentations with slide content need the same kind of
+  GUI driving, not written yet. Typing Tab in a new table inserts a tab character in cell A1
+  instead of moving to the next cell, so every sample's text sits in A1.

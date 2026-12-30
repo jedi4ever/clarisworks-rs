@@ -87,7 +87,8 @@ In the corpus, Japanese font names are themselves Shift-JIS (`cwk info` decodes 
 its 0xe2–0xe4 sans-serif variants without the variant tag); bytes it leaves empty fall back to
 the document encoding. Private test set: 7 documents with Symbol runs went from "differs" to
 libmwaw's characters (libmwaw decodes Symbol runs the same way). Zapf Dingbats and Wingdings
-runs still use the document encoding (no sample with such runs and an oracle difference yet).
+runs get their own tables ([character-styles.md](character-styles.md), Dingbat fonts); the
+PDF/HTML text decodes all three per run as plain text does (ADR 0052).
 
 ## Colours
 
@@ -179,7 +180,9 @@ STYL-zone lists (libmwaw `readStylesDef`, `readLookUp`, `readStyleNames`):
   `Document::gradients`.
 
 `StyleSheet::style_name(lookup_id)` returns the name when the style is named directly. libmwaw
-also uses a parent-style heuristic (`getRulerName`) that we do not copy.
+also uses a parent-style heuristic (`getRulerName`) that we do not copy. Style inheritance
+(+16, the style a definition is based on), the `CHAR` character styles, the `HASH` and `KSEN`
+lists and the style reference of character runs: [character-styles.md](character-styles.md).
 
 ## List labels (v4–6 rulers)
 

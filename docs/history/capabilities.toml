@@ -29,7 +29,7 @@ steps = [{ at = "2026-12-29 10:53", state = "done" }]
 
 [[group.capability]]
 name = "Character styles"
-steps = [{ at = "2026-12-29 14:36", state = "partial" }]
+steps = [{ at = "2026-12-29 14:36", state = "partial" }, { at = "2026-12-30 16:55", state = "done" }]
 
 [[group.capability]]
 name = "Cell formats"

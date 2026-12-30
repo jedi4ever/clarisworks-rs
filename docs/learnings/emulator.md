@@ -208,3 +208,21 @@ Public: three teacurran files with a portrait `DocHeader` and a landscape record
 landscape. The saved 128 px thumbnails cannot confirm it: none of 800 private (53 public)
 shows a page edge (the light page area touches all four sides). Re-scored numbers:
 `print-comparison.md`.
+
+## Making synthetic documents
+
+`make_docs.sh JOB OUT_DIR [DRIVER]` boots once, lets a guest job make and save documents into
+`Work:out:` and copies them out (data forks), so unknown fields can be decoded from documents
+that differ in one thing (ADR 0052). Learned on the way:
+
+- Applications inside a `run script` job must be named by a literal path in every `tell`:
+  a variable holding the path compiles nothing of the application's dictionary (the whole job
+  fails with -1753 "Script error" before its first line).
+- AppleWorks 6.0.4 scripts documents (make, set text, font, size, save) but not tables,
+  styles, database fields or slides (DEAD-ENDS); `select menu item` reaches the menus and
+  blocks while a dialog is open, so the host answers it from the signal channel
+  (`make_tables.py`).
+- A new table leaves the insertion point in cell A1, and Tab types a tab character there.
+- Four table documents (2 × 3, 3 × 2, 1 × 1 with text, 2 × 3 empty) took one boot of about
+  5 minutes; the documents are 8–9 KB.
+

@@ -37,6 +37,10 @@ pub struct Database {
     pub record_order: Vec<u32>,
     /// The field objects of every layout's graphics zone.
     pub layout_fields: Vec<LayoutField>,
+    /// The record pictures (`DataPict` entries, stored order) as indexes into
+    /// `Document::pictures`; `None` for an entry that does not validate. A multimedia field's
+    /// value names one ([`Database::record_picture`]).
+    pub record_pictures: Vec<Option<usize>>,
 }
 
 impl Database {
@@ -100,6 +104,7 @@ impl Database {
             current_layout: None,
             record_order: Vec::new(),
             layout_fields: Vec::new(),
+            record_pictures: Vec::new(),
         })
     }
 

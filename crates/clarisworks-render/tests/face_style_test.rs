@@ -23,6 +23,7 @@ fn run(face: u16, line_face: u16) -> CharRun {
         size: 12,
         color: None,
         line_face,
+        style: None,
     }
 }
 

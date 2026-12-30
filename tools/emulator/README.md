@@ -108,3 +108,6 @@ renders and text), report only counts.
 | `metrics_specs.py`, `guest/metrics-documents.applescript` | synthetic documents made by AppleWorks itself, one per font, size and style, every Mac Roman character on its own line (ADR 0046) |
 | `glyph_advances.py`, `metrics_table.py` | the printed advances and line heights of those documents; packed into the renderer's `fonts/mac_metrics/measured.bin` |
 | `record.sh`, `capture.py`, `video.py` | demo video of one print run (kept off git) |
+| `make_docs.sh` | one boot that runs a guest job making synthetic documents into `Work:out:` and copies them out, with an optional host driver for dialogs |
+| `guest/make-tables.applescript`, `make_tables.py` | synthetic AppleWorks 6 tables (Insert Table dialog answered by the host; `docs/format/aw6-tables.md`) |
+| `guest/probe-scripting*.applescript` | which AppleScript terms AppleWorks 6.0.4 understands (log only; DEAD-ENDS) |

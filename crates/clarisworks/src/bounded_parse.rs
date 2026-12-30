@@ -75,7 +75,9 @@ pub fn parse_with(bytes: &[u8], limits: &Limits) -> Result<Document, LimitedPars
         limits.check(LimitKind::TextBytes, text_bytes)?;
         text_frames.push(frame);
     }
-    let pictures = find_pictures(&reader, bytes.len());
+    let mut pictures = find_pictures(&reader, bytes.len());
+    let record_offsets =
+        crate::picture::add_record_pictures(&mut pictures, &reader, bytes.len(), header.generation);
     limits.check(LimitKind::Pictures, pictures.len())?;
     let largest_image = pictures
         .iter()
@@ -91,11 +93,15 @@ pub fn parse_with(bytes: &[u8], limits: &Limits) -> Result<Document, LimitedPars
     let styles = crate::style::parse_styles(&reader, bytes.len(), header.generation);
     crate::table::resolve_cell_styles(&mut spreadsheets, &styles, header.generation_byte);
     crate::graphics::resolve_chart_fonts(&mut graphics, &styles);
+    for db in &mut databases {
+        db.record_pictures = crate::picture::record_picture_indexes(&pictures, &record_offsets);
+    }
     for db in databases.iter_mut().filter(|db| !db.layouts.is_empty()) {
         db.layout_fields = crate::table::read_layout_fields(&reader, &graphics, header.generation);
         crate::table::resolve_layout_fields(&mut db.layout_fields, &styles);
     }
     crate::style::resolve_rulers(&mut text_frames, &styles, header.generation);
+    crate::style::resolve_run_fonts(&mut text_frames, &styles, header.generation);
     let marks = crate::marks::parse_marks(&reader, bytes.len(), header.generation);
     limits.check(LimitKind::Marks, marks.len())?;
     Ok(Document {
@@ -114,5 +120,10 @@ pub fn parse_with(bytes: &[u8], limits: &Limits) -> Result<Document, LimitedPars
         postscript: find_postscript(&reader, bytes),
         summary: crate::summary::parse_summary(&reader, header.generation),
         marks,
+        aw6_tables: if header.generation == crate::Generation::AppleWorks6 {
+            crate::aw6_table::find_aw6_tables(&reader)
+        } else {
+            Vec::new()
+        },
     })
 }
