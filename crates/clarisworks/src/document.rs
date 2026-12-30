@@ -1,6 +1,6 @@
 //! The parsed document: header plus every structure found in the file.
 
-use crate::layout::{body_reading_order, layout_pages, text_reading_order, PageLayout};
+use crate::layout::{body_reading_order, layout_pages, text_reading_order, PageLayout, PlacedObject};
 use crate::plain_text::render_pieces;
 use crate::style::{font_encoding_hint, font_name};
 use crate::{
@@ -144,6 +144,14 @@ impl Document {
     #[must_use]
     pub fn layout(&self) -> Vec<PageLayout> {
         layout_pages(self)
+    }
+
+    /// The objects of graphics zone `zone_id` (nested groups flattened) in the zone's own
+    /// coordinates, back to front: a database layout's objects (`DatabaseLayout`), which the
+    /// renderer places once per page or once per record.
+    #[must_use]
+    pub fn zone_objects(&self, zone_id: u16) -> Vec<PlacedObject> {
+        crate::layout::zone_objects(self, zone_id)
     }
 
     /// The document's own table (zone 1) as text, for spreadsheet and database documents.
