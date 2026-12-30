@@ -93,3 +93,6 @@ renders and text), report only counts.
 | `line_offsets.py`, `line_stats.py` | per printed line, our baseline and line start against AppleWorks's; aggregates and jumps (PyMuPDF, `docs/format/text-measure.md`) |
 | `run_widths.py` | the widths AppleWorks laid text runs out with, from its PostScript, against width models (fontTools) |
 | `record.sh`, `capture.py`, `video.py` | demo video of one print run (kept off git) |
+| `make_docs.sh` | one boot that runs a guest job making synthetic documents into `Work:out:` and copies them out, with an optional host driver for dialogs |
+| `guest/make-tables.applescript`, `make_tables.py` | synthetic AppleWorks 6 tables (Insert Table dialog answered by the host; `docs/format/aw6-tables.md`) |
+| `guest/probe-scripting*.applescript` | which AppleScript terms AppleWorks 6.0.4 understands (log only; DEAD-ENDS) |
