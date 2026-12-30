@@ -2,6 +2,32 @@
 
 ## 0.1.0 (unreleased)
 
+- Character styles and the rest of the style zone (ADR 0052, `docs/format/character-styles.md`):
+  style definitions name the style they are based on (`StyleDef::parent_id`;
+  `StyleSheet::chain`, `inherited_name`, `inherited_char_style`, cycle and depth limits);
+  `CHAR` records are `CharStyle` (font, face, size, colour, the mask of what the style sets,
+  reference count, free slots) in `StyleSheet::characters`; `KSEN` records in
+  `StyleSheet::ksen`; character runs keep their style (`CharRun::style`). Runs print their own
+  values (9,766 of 9,785 public runs equal their style); a run font outside the font table
+  comes from the style chain.
+- Zapf Dingbats and Wingdings runs decode with their own tables (Apple's `DINGBATS.TXT`, the
+  Unicode Wingdings equivalents), and the PDF/HTML text now decodes Symbol and dingbat runs per
+  font as plain text does.
+- Database record pictures (`DataPict`): `Database::record_pictures`, four padded PICTs the
+  picture scan missed are now extracted, and multimedia fields draw their picture in layouts;
+  ids count from 1 (libmwaw is one off, upstream L16).
+- Headers and footers follow the body's sections: title pages print none, each section uses its
+  own header and footer zones (left-page zones on even pages), and a word-processing header or
+  footer prints in a box as tall as its stored page box at the top / bottom of the text area.
+  24 public documents name their header or footer only there; their running text now prints.
+- AppleWorks 6 tables (`Document::aw6_tables`, `docs/format/aw6-tables.md`): decoded from
+  synthetic documents made by AppleWorks 6 in the emulator (`tools/emulator/make_docs.sh`,
+  `guest/make-tables.applescript`, `make_tables.py`) and drawn inline: fills, border lines,
+  cell text.
+- libmwaw parity table: 47 done, 2 partial, 2 missing (was 40 / 5 / 5). Prints: public word
+  processing layout 0.136 → 0.131, words 0.976 → 0.978 (14 better, none worse); private
+  layout 0.076 → 0.074, words 0.980 → 0.987.
+
 - History data moved out of the code into `docs/history/*.toml` (capabilities, captions,
   measurements); the README Status table is the timelapse's capability checklist, generated
   from it (`make history-readme`, checked by `make check`).

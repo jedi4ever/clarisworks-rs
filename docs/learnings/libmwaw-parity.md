@@ -16,15 +16,17 @@ it, or no file uses it). Effort: S (hours), M (a day), L (days).
 
 ## Status at a glance
 
-65 features: **40 done** (9 of them added by the parity work: document summary, cell number
+65 features: **47 done** (9 of them added by the parity work: document summary, cell number
 formats, cell alignment, cell fonts, column widths, row heights, list labels, plus date and
 time fields; then ADR 0027: superscript / subscript, tab leaders; page-number fields in flowing
 text and footnotes at the page bottom completed; ADR 0030 completed cell wrap, double
 underline and condensed / extended spacing, and added pattern tiles, rotation and PDF
-pictures), **5 partial** (model only or simplified: charts, character styles, record order,
-sections in the layout work, wallpapers as their mean colour), **6 missing**,
-**2 ours better**, **8 n/a** (libmwaw reads and drops them), 4 handled in the parallel graphics
-and layout work.
+pictures; ADR 0052 completed character styles, sections, record order, `KSEN`, and added
+database pictures, Zapf Dingbats / Wingdings and AppleWorks 6 tables), **2 partial** (charts;
+wallpapers as their mean colour, by decision), **2 missing** (presentations, outline
+collapse: reasons in their rows), **3 ours better**, **7 n/a** (libmwaw reads and drops them),
+4 handled in the parallel graphics and layout work. Before ADR 0052: 40 done, 5 partial,
+5 missing, 8 n/a.
 
 Measured with the parity work (public corpus; private set of 1367 AppleWorks 6 files):
 
@@ -56,10 +58,10 @@ Measured with the parity work (public corpus; private set of 1367 AppleWorks 6 f
 | endnotes | not distinguished (all notes are footnotes) | emit: 0 / 0 | n/a | – |
 | page breaks (`0x0b`) | `newPage` | emit: 20 / 453 | done | – |
 | column breaks (`0x01`) | `insertBreak(ColumnBreak)` | emit: 3 / 662 | done (layout branch) | – |
-| sections: columns, first page, title page, header/footer per section | `readTextSection`, `getMainSection`, `updatePageSpanList` | emit columns: 4 / 741; several sections: 4 / 713; several page spans: 2 / 412 | partial: model done (`TextSection`); column layout in the layout branch | – |
+| sections: columns, first page, title page, header/footer per section | `readTextSection`, `getMainSection`, `updatePageSpanList` | emit columns: 4 / 741; several sections: 4 / 713; several page spans: 2 / 412 | **done**: columns and section page breaks in the layout, section page numbers; title pages print no header/footer and each section's pages use its own header and footer zones, left-page zones on even pages (ADR 0052) | – |
 | headers / footers | emit `openHeader` / `openFooter` | emit: 11 / 473 header; 32 / 0 footer | done | – |
 | bitmap (painting) documents | `ClarisWksBMParser`, `sendBitmap` | read: 75 / 0 | done (`Document.bitmaps`, PNG) | – |
-| presentations: slides, master, notes, titles | `ClarisWksPRParser`, `ClarisWksPresentation` (`readZone1/2`, `sendZone`, `insertSlideNote`) | read `PresentationDef`: 0 / 0 | missing (no file to test with) | L |
+| presentations: slides, master, notes, titles | `ClarisWksPRParser`, `ClarisWksPresentation` (`readZone1/2`, `sendZone`, `insertSlideNote`) | read `PresentationDef`: 0 / 0 | missing: no corpus file; the emulator now makes an empty one (AppleScript `make new document … presentation document`: `PresentationDef`, slide-name lists, a notes text box), but AppleScript cannot add slides or slide text (`slides of document` fails), so slide content needs GUI-driven generation first (DEAD-ENDS) | L |
 
 ## Text (`ClarisWksText`)
 
@@ -72,16 +74,16 @@ Measured with the parity work (public corpus; private set of 1367 AppleWorks 6 f
 | paragraph rulers: alignment, indents, spacing, tabs | `readParagraph` | read: 349 / 1367 | done | – |
 | tab leaders | tab flags | emit: 1 / 0 | **done**: PDF/HTML repeat the leader (dots, dashes, underscores) from the tab up to the text | – |
 | list labels: bullet, diamond, checkbox, Harvard, legal, A., a., 1., I., i., leader | ruler label type and level (v4–6), `updateListLevel`; emit list levels | read: 15 / 9 (bullet 12 / 9, numbered 9 / 6); emit ordered 5 / 0, unordered 9 / 0 | **done**: `Ruler.list` (15 / 15 files as libmwaw); labels in PDF/HTML; plain text without labels, as libmwaw | – |
-| outline levels, collapsed / hidden topics | paragraph-run flags (printed only) | read level: 4 / 0; collapsed 0 / 0 | missing (libmwaw does not emit it either) | S |
+| outline levels, collapsed / hidden topics | paragraph-run flags (printed only) | read level: 4 / 0; collapsed 0 / 0 | missing: libmwaw emits neither; labelled paragraphs already carry their level (`Ruler.list`); no file has a collapsed topic. AppleWorks 6 exposes a paragraph's outline level to AppleScript (`pLvl`), so synthetic files can decode the run flags when a document needs them | S |
 | named paragraph styles | `getRulerName` (disabled in libmwaw) | read: 332 / 1367 | done (`StyleSheet`, names) | – |
-| character styles (`CHAR` list) | `readStyleFonts` | read: 332 / 1367 | partial: records decoded for spreadsheet cells (`Cell.font`); text runs carry their own font | S |
+| character styles (`CHAR` list) | `readStyleFonts` | read: 332 / 1367 | **done** (ADR 0052): `StyleSheet::characters` (font, face, size, colour, mask of set attributes, uses, free slots); styles' parents (`StyleDef::parent_id`, `chain`, cycle and depth limits); runs keep their style (`CharRun::style`); 9,766 of 9,785 public runs equal their style, the rest only replace a font id outside the font table | – |
 | footnote tokens, merge fields, graphic tokens | `readTokens` | read: 92 / 622 | done | – |
 | page number, section number, page count fields | token kind 2; emit `PageNumber` / `PageCount` | emit page number 19 / 536, page count 4 / 0 | **done**: headers/footers, and flowing text and frame chains in PDF/HTML (placeholders filled after pagination, ADR 0027); section number and page in section too; plain text and Markdown empty, as libmwaw's text | – |
 | date and time fields (`0x04`, `0x05`) | emit `Date`, `Time` (`%H:%M`) fields | emit date: 18 / 98; time: 0 / 0 | **done**: empty in plain text (as libmwaw); PDF/HTML show the conversion moment (`RenderOptions::now`, ADR 0024) | – |
 | text in Symbol font | font converter | font Symbol: 0 / 7 | done (`symbol_char`) | – |
-| Zapf Dingbats, Wingdings | font converter tables | font: 0 / 0 | missing (no file uses them) | S |
+| Zapf Dingbats, Wingdings | font converter tables | font: 0 / 0 | **done**: Apple's Zapf Dingbats table and the Unicode Wingdings equivalents, in plain text, Markdown, PDF and HTML (synthetic tests; no file uses them) | – |
 | linked text frames (chains) | `readTextZoneSize`, `next-frame-name` | emit: 4 / 0 | done (placement branch) | – |
-| v6 text extras (`Ksen` list) | `readKSEN` (kerning? printed only) | read: 55 / 1367 | n/a | – |
+| v6 text extras (`Ksen` list) | `readKSEN` (kerning? printed only) | read: 55 / 1367 | **done**: `StyleSheet::ksen` (line kind, alignment, lines; every corpus record plain); used for AppleWorks 6 tables | – |
 
 ## Spreadsheets (`ClarisWksSpreadsheet`, `ClarisWksDbaseContent`, `ClarisWksSSParser`)
 
@@ -106,10 +108,10 @@ Measured with the parity work (public corpus; private set of 1367 AppleWorks 6 f
 | field directory, kinds, calculation result kinds | `readFields` | read: 44 / 0 | done | – |
 | default values, value lists (choices), formulas | `readDefaults` | read: 39 / 0 | done | – |
 | records (text, numbers, dates, times, checkboxes, pop-ups, radio) | `readRecordDB`, `setDatabaseFormats` | read: 44 / 0 | done | – |
-| record order (record list) | `readRecordList` | read: 44 / 0 | partial (table-row order, as libmwaw exports) | S |
+| record order (record list) | `readRecordList` | read: 44 / 0 | **done**: `Database::record_order` prints the listed records in their order (ADR 0044); CSV keeps the table-row order libmwaw exports | – |
 | sort definitions | `DatabaseSortFunction`: printed only | read: 42 / 0 | n/a | – |
 | layouts (list, form, report parts) | `readLayout`: printed only; layouts are graphics groups | read: 42 / 0; parts 37 / 0 | n/a (libmwaw sends a table) | L |
-| database pictures (`DataPict`) | `readDatabasePictZone`, `sendDatabasePictZone` | read: 2 / 0 | missing | S |
+| database pictures (`DataPict`) | `readDatabasePictZone`, `sendDatabasePictZone` | read: 2 / 0 | **done** (ADR 0052): `Database::record_pictures` (7 public entries, 4 of them padded PICTs the picture scan missed); ids count from 1 (libmwaw is one off, L16); drawn in layouts' multimedia fields | – |
 
 ## Graphics (`ClarisWksGraph`, `ClarisWksStyleManager`, `ClarisWksTable`)
 
@@ -119,14 +121,14 @@ Measured with the parity work (public corpus; private set of 1367 AppleWorks 6 f
 | rectangles, ovals, round rectangles, arcs, lines, polygons, splines | `readShape`, `readPolygonData` | emit rect 45 / 806, polygon 43 / 740, ellipse 2 / 3; rotated 0 / 0 | done (SVG, PDF); rotation turns the shape about its centre (ADR 0030) | – |
 | arrows | line flags | emit: 0 / 636 | graphics2 branch | – |
 | fill and line colours, patterns, line widths, shadows | `readGraphStyles`, `readPatternList` | emit pattern 1 / 9; two-colour fills 51 / 14 files, lines 22 / 0 | done (8×8 tiles in PDF and SVG, ADR 0030); file-defined patterns (ids 65+) not read | – |
-| wallpapers | `updateWallPaper`, default list of 20 textures | 0 / 0 | partial: libmwaw's mean colour; textures not copied (ADR 0030) | – |
+| wallpapers | `updateWallPaper`, default list of 20 textures | 0 / 0 | partial by decision (ADR 0030, ADR 0052): libmwaw's mean colour; the textures are the application's artwork, not stored in the file, and no file uses one | – |
 | gradients (`GradientList`) | `readGradientList`, `updateGradient` | emit 3 / 3; read list 17 / 0 | graphics2 branch | – |
 | colour palette (`ColorList`) | `readColorList`, default lists | read: 0 / 0 (always the default) | done | – |
 | embedded PICT, QuickTime, PostScript, OLE | `readPICT`, `readQTimeData`, `readPS`, `readOLE` | emit pict 71 / 282; read QTIM 0 / 16 (`'PDF '` 0 / 2), PostScript 2 / 0, OLE 0 / 0 | done (OLE: no file; `'PDF '` pictures as vector pages in the PDF, ADR 0030, drawn by hayro elsewhere, ADR 0047) | – |
 | bitmaps (painting frames) | `readBitmapColorMap`, `readBitmapData` | read: 75 / 0 | done | – |
 | drawing documents, master page, page tiling | `sendPageGraphics`, `findMasterPage` | read: 99 public drawings | done (pages by position) | – |
 | embedded drawings / spreadsheets sent as pictures | `canSendGroupAsGraphic`; emit `image/mwaw-odg`, `image/mwaw-ods` | emit: 108 / 1, 14 / 0 | ours better (laid out in place) | – |
-| AW6 tables (`TableDef`, `TableCell`, `TableBorders`) | `ClarisWksTable` | read: 0 / 0 | missing (no file uses them) | M |
+| AW6 tables (`TableDef`, `TableCell`, `TableBorders`) | `ClarisWksTable` | read: 0 / 0 in the corpora; synthetic: 4 documents made in AppleWorks 6 (`guest/make-tables.applescript`) | **done** (ADR 0052): `Document::aw6_tables` (size, cells, borders, cell text zones); drawn inline with fills, border lines and cell text; `KSEN` line kinds and vertical alignment not drawn (no sample) | – |
 
 ## Next
 
@@ -134,9 +136,8 @@ Ranked by files that use the feature (public + private) and are still missing or
 
 | Feature | Files (public / private) | Why it is not done yet |
 |---|---|---|
-| character styles (`CHAR` records) | 332 / 1367 lists, usage unknown | the run's font already carries the effect; useful for DOCX export |
 | file-defined fill patterns (`PatternList`, ids 65+) | not counted | `readPatternList` appends them to the 64 defaults; they draw as their plain colour |
 | rotated text boxes and pictures | 0 / 0 rotated shapes | libmwaw reads a rotation for shapes only; no evidence of one elsewhere |
-| PDF pictures in HTML / Markdown | 0 / 2 | needs a PDF rasteriser; hayro's renderer is permissive but large (ADR 0030) |
-| wallpaper textures | 0 / 0 | the application's artwork; mean colours only |
-| presentations, AW6 tables, Zapf Dingbats / Wingdings | 0 / 0 | no sample file |
+| presentations | 0 / 0 (one synthetic, empty) | slides and their text can only be added through the GUI; generator not written |
+| outline collapse | 0 / 0 | no file; libmwaw does not emit it |
+| wallpaper textures | 0 / 0 | the application's artwork; mean colours only (by decision) |

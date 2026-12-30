@@ -345,3 +345,35 @@ What is left: chart plots (`docs/format/charts.md`, "What is missing"); `Busines
 prints its pages numbered from 0 and no stored field for that was found (its `DocInfo`,
 `DocHeader`, section records and page-number token were compared with documents numbered
 from 1: `Function Lesson`, `Flash Card`, `Newsletter 3`).
+
+## Character styles, record pictures, section headers, AppleWorks 6 tables (ADR 0052)
+
+Scored before (`2c6780b`) and after (this branch) on both sets; per kind: documents, same page
+count, mean layout distance, mean word similarity.
+
+| Set | Before | After |
+|---|---|---|
+| public word processing (151) | 148, 0.136, 0.976 | 148, 0.131, 0.978 |
+| public drawings (95) | 95, 0.063, 0.980 | unchanged |
+| public spreadsheets (50) | 49, 0.210, 0.823 | unchanged |
+| public databases (44) | 44, 0.160, 0.955 | unchanged |
+| private (800, word processing) | 799, 0.076, 0.980 | 799, 0.074, 0.987 |
+
+Public: 14 documents better, none worse (page count, layout +0.002, words −0.0005). All the
+gain is the headers and footers: 24 public documents name their header or footer only through
+their section, and printed none; the header and footer now also print where AppleWorks puts
+them (`Homework To Do List` 0.271 → 0.137 and words 0.910 → 1.000; `Letterhead 2` 0.260 →
+0.087; `Research Paper Presentation` 0.667 → 0.083; `Parent Letter` 0.231 → 0.078). Record pictures do not move a score: both public
+files print an introduction layout without the picture field. Character styles change no
+printed run (runs print their own values), and no public or private document has a dingbat
+font or an AppleWorks 6 table.
+
+Private: 197 documents better, 3 worse by layout 0.002–0.006 while their words improve (0.962 →
+0.984, 0.967 → 0.990, 0.968 unchanged); a header or footer that now prints adds words whose
+lines AppleWorks breaks slightly differently. 566 of the 1,367 private documents name header
+or footer zones in their sections and 511 have a title page.
+
+AppleWorks 6 tables, against AppleWorks's own prints of the synthetic documents (1 × 1 and
+2 × 3, printed with `print_docs.sh`): same position and size, the borders on the cell edges, the
+text in cell A1.
+

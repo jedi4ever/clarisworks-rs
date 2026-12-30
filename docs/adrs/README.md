@@ -49,3 +49,4 @@
 | 0048 | [MIT licence only](0048-mit-licence-only.md) | accepted |
 | 0049 | [One drawing for every page writer: PDF as the reference, HTML and SVG measured against it](0049-one-drawing-for-every-page-writer.md) | accepted |
 | 0050 | [GitHub Pages viewer and embedding](0050-github-pages-viewer-and-embedding.md) | accepted |
+| 0052 | [Character styles, style inheritance, record pictures, AppleWorks 6 tables and section headers](0052-character-styles-and-record-pictures.md) | accepted |
