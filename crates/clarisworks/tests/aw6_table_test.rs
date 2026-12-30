@@ -1,0 +1,48 @@
+//! AppleWorks 6 tables in synthetic documents made by AppleWorks 6 in the emulator
+//! (`tools/emulator/guest/make-tables.applescript`): cells, borders and the cell text zone.
+
+use clarisworks::{parse, Encoding, FramePosition};
+
+fn fixture(name: &str) -> clarisworks::Document {
+    let path =
+        std::path::PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").expect("tests run under cargo"))
+            .join("tests/fixtures/aw6-tables")
+            .join(name);
+    parse(&std::fs::read(&path).expect("fixture")).unwrap()
+}
+
+#[test]
+fn a_two_by_three_table_has_six_cells_and_seventeen_border_segments() {
+    let doc = fixture("table-2x3-text.cwk");
+    assert_eq!(doc.aw6_tables.len(), 1);
+    let table = &doc.aw6_tables[0];
+    assert_eq!(table.size, (466.0, 51.0));
+    assert_eq!((table.cells.len(), table.borders.len()), (6, 17));
+    let a1 = table.cells[0];
+    assert_eq!((a1.bounds[0], a1.bounds[1], a1.bounds[2]), (0.0, 0.0, 29.0));
+    let zone = a1.text_zone.expect("A1 has text");
+    let frame = doc
+        .text_frames
+        .iter()
+        .find(|f| f.zone_id == zone)
+        .expect("cell text");
+    assert_eq!(frame.position, FramePosition::Table);
+    assert!(Encoding::MacRoman.decode(&frame.text).starts_with("a1\tb1"));
+    assert!(table.cells[1..].iter().all(|c| c.text_zone.is_none()));
+}
+
+#[test]
+fn rows_and_columns_follow_the_dialog() {
+    let three_by_two = fixture("table-3x2-text.cwk");
+    assert_eq!(three_by_two.aw6_tables[0].cells.len(), 6);
+    let widths: Vec<f32> = three_by_two.aw6_tables[0].cells[..2]
+        .iter()
+        .map(|c| c.bounds[3] - c.bounds[1])
+        .collect();
+    assert_eq!(widths, [233.0, 233.0]);
+    let one = fixture("table-1x1-long.cwk");
+    assert_eq!(
+        (one.aw6_tables[0].cells.len(), one.aw6_tables[0].borders.len()),
+        (1, 4)
+    );
+}

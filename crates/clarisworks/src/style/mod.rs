@@ -4,12 +4,15 @@
 
 mod char_style;
 mod colors;
+mod dingbat_tables;
+mod dingbats;
 mod end_table;
 mod font_encoding;
 mod font_table;
 mod gradient;
 mod gradient_defaults;
 mod graph_style;
+mod ksen;
 mod list_label;
 mod margins;
 mod page_setup;
@@ -19,23 +22,32 @@ mod print_scale;
 mod printed_paper;
 mod record_list;
 mod ruler;
+mod run_style;
+mod style_chain;
 mod style_sheet;
 mod style_zone;
 mod symbol_charset;
 
+pub use char_style::{
+    CharStyle, SETS_BOLD, SETS_COLOR, SETS_FACE, SETS_FONT, SETS_ITALIC, SETS_SIZE, SETS_UNDERLINE,
+};
 pub use colors::{palette_color, Rgb};
+pub use dingbats::{decode_font_text, font_char, has_own_charset};
 pub(crate) use end_table::find_zone;
 pub use font_encoding::{font_encoding, FontEncoding};
 pub use font_table::{mac_font_name, FontName};
 pub use gradient::{Gradient, GradientShape, BUILT_IN_GRADIENTS};
 pub use gradient_defaults::built_in_gradient;
 pub use graph_style::GraphStyle;
+pub use ksen::{Ksen, KsenLine};
 pub use list_label::{ListLabel, ListStyle};
 pub use page_setup::{Margins, PageSetup};
 pub use paragraph_run::{parse_paragraph_runs, ParagraphRun};
 pub use print_info::PrintRecord;
 pub(crate) use record_list::{read_record_list, RecordList};
 pub use ruler::{Alignment, LineSpacing, Ruler, TabAlignment, TabStop};
+pub use run_style::{resolve_run_font, resolve_run_fonts};
+pub use style_chain::MAX_STYLE_DEPTH;
 pub use style_sheet::{StyleDef, StyleName, StyleSheet};
 pub use symbol_charset::{decode_symbol, symbol_char};
 
@@ -54,8 +66,6 @@ pub struct Styles {
     pub sheet: StyleSheet,
     /// Spreadsheet cell formats (`CELL` list, v4–6); style definitions index it.
     pub cell_formats: Vec<crate::CellFormat>,
-    /// Character styles (`CHAR` list, v4–6) as runs; style definitions index it.
-    pub character_fonts: Vec<crate::CharRun>,
     /// The document's own gradients (ids 32 and up).
     pub gradients: Vec<Gradient>,
 }
@@ -79,12 +89,7 @@ pub fn parse_styles(reader: &ByteReader, file_len: usize, generation: Generation
                 .unwrap_or_default(),
         ),
     };
-    let sheet = style_sheet::parse_style_sheet(
-        zone.list(*b"STYL"),
-        zone.list(*b"LKUP"),
-        zone.list(*b"NAME"),
-        zone.list(*b"GRPH"),
-    );
+    let sheet = style_sheet::parse_style_sheet(&zone, generation);
     let gradients = zone
         .find(gradient::is_gradient_list)
         .map(gradient::parse_gradient_list)
@@ -93,17 +98,12 @@ pub fn parse_styles(reader: &ByteReader, file_len: usize, generation: Generation
         .list(*b"CELL")
         .map(crate::table::parse_cell_formats)
         .unwrap_or_default();
-    let char_styles = zone
-        .list(*b"CHAR")
-        .map(|list| char_style::parse_char_styles(list, generation))
-        .unwrap_or_default();
     Styles {
         page,
         fonts,
         rulers,
         sheet,
         cell_formats,
-        character_fonts: char_styles,
         gradients,
     }
 }

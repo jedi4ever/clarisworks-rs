@@ -8,10 +8,12 @@
 mod jpeg_frame;
 mod opcodes;
 mod quicktime;
+mod record_pictures;
 
 use crate::byte_reader::ByteReader;
 pub use quicktime::QuickTimeImage;
 use quicktime::{parse_qtim_record, pict_quicktime_image};
+pub use record_pictures::{add_record_pictures, record_picture_indexes};
 use serde::Serialize;
 
 /// How a picture's data is stored.

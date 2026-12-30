@@ -1,17 +1,20 @@
 //! Inline graphics: the graphics zone a `Graphic` token shows (`TextFrame.tokens`), drawn as
 //! one [`InlineObject`] that sits in the text line at the token's position. Its size is the
 //! union of the zone's object bounds (a picture's frame as placed, which may scale the
-//! PICT); pictures, shapes, nested groups and text boxes are drawn (text boxes are laid out
-//! when the object is lifted onto its page).
+//! PICT); pictures, shapes, nested groups, text boxes and AppleWorks 6 tables are drawn (text
+//! boxes are laid out when the object is lifted onto its page).
 
 use super::arrows::arrow_items;
+use super::aw6_table_items::{table_items, table_text_boxes};
 use super::frame_items::text_room;
 use super::pictures::picture_item;
 use super::shapes::{bounds_rect, shape_item};
 use super::text_runs::frame_paragraphs;
 use crate::inline_object::{InlineObject, InlineRef, InlineTextBox};
 use crate::model::RenderItem;
-use clarisworks::{Document, Encoding, GraphicObject, ObjectKind, PlacedObject, Rect, TextFrame, TokenKind};
+use clarisworks::{
+    Document, Encoding, GraphicObject, ObjectKind, PlacedObject, Rect, TextFrame, TokenKind, ZoneKind,
+};
 use std::cell::Cell;
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -162,6 +165,19 @@ fn draw_zone(
                         rect: text_room(bounds_rect(&placed)),
                         paragraphs: frame_paragraphs(doc, frame, encoding),
                     });
+                }
+            }
+            ObjectKind::Zone {
+                zone_id: table,
+                kind: ZoneKind::Table,
+                ..
+            } => {
+                if let Some(table) = doc.aw6_tables.iter().find(|t| t.zone_id == table) {
+                    let corner = (placed.bounds.left, placed.bounds.top);
+                    drawn.items.extend(table_items(doc, table, corner));
+                    drawn
+                        .text_boxes
+                        .extend(table_text_boxes(doc, table, corner, encoding));
                 }
             }
             ObjectKind::Zone { .. } => {}

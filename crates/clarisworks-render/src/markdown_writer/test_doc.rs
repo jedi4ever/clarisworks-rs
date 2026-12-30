@@ -26,6 +26,7 @@ pub fn run(start: u32, face: u16, size: u8) -> CharRun {
         size,
         color: None,
         line_face: 0,
+        style: None,
     }
 }
 

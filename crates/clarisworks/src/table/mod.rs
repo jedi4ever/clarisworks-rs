@@ -8,6 +8,7 @@ mod cell_table;
 mod database;
 mod db_layout;
 mod db_part;
+mod db_pictures;
 mod db_print;
 mod db_summary;
 mod db_value;
@@ -145,9 +146,6 @@ pub fn resolve_cell_styles(sheets: &mut [Spreadsheet], styles: &crate::style::St
         if let Some(format) = pick(&styles.cell_formats, style.cell_format_id) {
             cell.format = format;
         }
-        cell.font = usize::try_from(style.char_style_id)
-            .ok()
-            .and_then(|id| styles.character_fonts.get(id))
-            .copied();
+        cell.font = styles.sheet.char_style_of(style).map(|c| c.font);
     }
 }

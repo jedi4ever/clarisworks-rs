@@ -1,16 +1,20 @@
 //! One database field object on a printed record (ADR 0044): its box (fill and border as
 //! stored) and the record's value in the object's font, format and alignment; checkboxes
-//! and pop-up menus as AppleWorks draws them (`db_widgets`).
+//! and pop-up menus as AppleWorks draws them (`db_widgets`); multimedia fields show their
+//! record picture.
 
 use super::db_pages::Band;
 use super::db_widgets::{checkbox, popup};
+use super::pictures::picture_item;
 use super::run_style;
 use super::shapes::{bounds_rect, shape_item};
 use super::table_cells::{cell_paragraph, cell_style};
 use super::table_grid::GridCell;
 use crate::layout::{lay_out_block, TextMeasure};
-use crate::model::RenderItem;
-use clarisworks::{CellAlignment, Database, Document, Encoding, FieldKind, ObjectKind, PlacedObject};
+use crate::model::{Rect, RenderItem};
+use clarisworks::{
+    CellAlignment, Database, Document, Encoding, FieldKind, ObjectKind, Picture, PlacedObject,
+};
 
 /// A field box: its frame (fill and border as stored) and, in a body, the record's value.
 pub fn field_items(
@@ -66,6 +70,15 @@ pub fn field_items(
             items.extend(popup(rect, &name, &text, style, measure));
             return items;
         }
+        Some(FieldKind::Multimedia) => {
+            let picture = db.record_picture(record, usize::from(field.field));
+            items.extend(
+                picture
+                    .and_then(|i| doc.pictures.get(i))
+                    .map(|p| fitted_picture(p, rect)),
+            );
+            return items;
+        }
         _ => {}
     }
     if text.is_empty() {
@@ -88,4 +101,18 @@ pub fn field_items(
         .collect();
     items.push(RenderItem::TextBlock(lay_out_block(rect, &paragraphs, measure)));
     items
+}
+
+/// A record picture in its field box: natural size (72 per inch), shrunk to fit with its
+/// aspect ratio kept, from the box's top-left corner (our choice: no print shows one).
+fn fitted_picture(picture: &Picture, rect: Rect) -> RenderItem {
+    let side = |v: i32| f32::from(u16::try_from(v.max(1)).unwrap_or(u16::MAX));
+    let (width, height) = (side(picture.width()), side(picture.height()));
+    let scale = (rect.width / width).min(rect.height / height).min(1.0);
+    let fitted = Rect {
+        width: width * scale,
+        height: height * scale,
+        ..rect
+    };
+    picture_item(picture, fitted)
 }

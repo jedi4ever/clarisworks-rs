@@ -6,7 +6,7 @@ use crate::Generation;
 use serde::Serialize;
 
 /// QuickDraw-style face bits (bold 1, italic 2, underline 4, …).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
 pub struct Face(pub u16);
 
 impl Face {
@@ -58,7 +58,7 @@ impl Face {
 }
 
 /// One run; it applies from `start` until the next run's start.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
 pub struct CharRun {
     /// Byte position in the frame's text.
     pub start: u32,
@@ -73,6 +73,10 @@ pub struct CharRun {
     /// The second face word of AppleWorks 6 runs (+12): 0x1 underline, 0x2 double
     /// underline, 0x20 strike-through; 0 in earlier generations.
     pub line_face: u16,
+    /// The style lookup id the run was typed in (v4–6, +10; `None` in v1–3 or when -1).
+    /// The run's own font, face, size and colour are what prints; the style only fills in a
+    /// font id outside the font table (`docs/format/styles.md`, Character styles).
+    pub style: Option<i16>,
 }
 
 impl CharRun {
@@ -125,6 +129,11 @@ pub fn parse_runs(body: &[u8], generation: Generation) -> Option<Vec<CharRun>> {
             } else {
                 0
             },
+            style: if size >= 12 {
+                Some(i16::from_be_bytes(reader.u16_at(offset + 10)?.to_be_bytes())).filter(|id| *id >= 0)
+            } else {
+                None
+            },
         };
         if runs.last().is_some_and(|prev| run.start < prev.start) {
             return None;
@@ -135,39 +144,5 @@ pub fn parse_runs(body: &[u8], generation: Generation) -> Option<Vec<CharRun>> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn v6_run(face: u16, line_face: u16) -> Vec<u8> {
-        let mut entry = vec![0, 0, 0, 0, 0, 1];
-        entry.extend(face.to_be_bytes());
-        entry.extend([12, 0, 0, 0]);
-        entry.extend(line_face.to_be_bytes());
-        entry.extend([0; 4]);
-        entry
-    }
-
-    #[test]
-    fn reads_the_second_face_word_of_appleworks_6_runs() {
-        let runs = parse_runs(&v6_run(0, 0x22), Generation::AppleWorks6).expect("one run");
-        assert_eq!(runs[0].line_face, 0x22);
-        assert!(runs[0].double_underline() && runs[0].underline() && runs[0].strike_through());
-        let plain = parse_runs(&v6_run(0x60, 0), Generation::AppleWorks6).expect("one run");
-        assert!(!plain[0].underline() && !plain[0].strike_through());
-        assert!(plain[0].face.condensed() && plain[0].face.extended());
-    }
-
-    #[test]
-    fn face_bit_0x2000_is_a_double_underline() {
-        let runs = parse_runs(&v6_run(0x2000, 0), Generation::AppleWorks6).expect("one run");
-        assert!(runs[0].double_underline() && runs[0].underline());
-    }
-
-    #[test]
-    fn earlier_generations_have_no_second_face_word() {
-        let entry = [0, 0, 0, 0, 0, 1, 0, 4, 12, 0, 0xff, 0xff];
-        let runs = parse_runs(&entry, Generation::ClarisWorks5).expect("one run");
-        assert_eq!(runs[0].line_face, 0);
-        assert!(runs[0].underline() && !runs[0].double_underline());
-    }
-}
+#[path = "char_run_test.rs"]
+mod tests;

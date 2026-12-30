@@ -5,6 +5,7 @@
 //! and footer on every page.
 
 mod arrows;
+mod aw6_table_items;
 mod bitmaps;
 mod chart_items;
 mod db_clip;
@@ -33,6 +34,7 @@ mod reading_order;
 mod ruler_format;
 mod run_font;
 mod run_style;
+mod section_running;
 mod sections;
 mod shapes;
 mod sheet_frame;
@@ -59,6 +61,7 @@ pub use pictures::{decode_pict, decode_picture, fitted_size, image_or_placeholde
 pub use reading_order::{page_notes, reading_order, reading_order_for_pages, FlowBlock, FlowDoc, MediaBlock};
 pub use ruler_format::{format_from_ruler, ruler_at};
 pub use run_style::run_style;
+pub use section_running::{running_by_page, Running};
 pub use text_runs::{frame_paragraphs, frame_paragraphs_for_layout, frame_paragraphs_on_page};
 
 use crate::layout::{lay_out_block, PageCursor, PageNotes, TextMeasure};
@@ -151,18 +154,15 @@ fn lay_out_pages(doc: &Document, encoding: Encoding, measure: &dyn TextMeasure) 
         trailing_pages::drop_textless_pages_past(&mut pages, stored);
     }
     let (header_rect, footer_rect) = hooks::header_footer_rects(doc, &geometry);
-    let (header, footer) = hooks::header_footer_frames(doc);
-    let boxes: Vec<(&TextFrame, Rect)> = [(header, header_rect), (footer, footer_rect)]
-        .into_iter()
-        .filter_map(|(frame, rect)| Some((frame?, rect)))
-        .collect();
     let count = pages.len();
-    for (index, page) in pages.iter_mut().enumerate() {
+    let running = running_by_page(doc, hooks::header_footer_frames(doc), count);
+    for ((index, page), (header, footer)) in pages.iter_mut().enumerate().zip(running) {
         let numbers = PageNumbers {
             page: index + 1,
             count,
         };
-        for &(frame, rect) in &boxes {
+        let boxes = [(header, header_rect), (footer, footer_rect)];
+        for (frame, rect) in boxes.into_iter().filter_map(|(frame, rect)| Some((frame?, rect))) {
             let paragraphs = frame_paragraphs_on_page(doc, frame, encoding, Some(numbers));
             page.items
                 .push(RenderItem::TextBlock(lay_out_block(rect, &paragraphs, measure)));

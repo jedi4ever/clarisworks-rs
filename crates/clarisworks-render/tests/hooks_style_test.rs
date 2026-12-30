@@ -25,6 +25,7 @@ fn run(font_id: u16) -> CharRun {
         size: 12,
         color: None,
         line_face: 0,
+        style: None,
     }
 }
 

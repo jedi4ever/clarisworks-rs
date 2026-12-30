@@ -45,6 +45,7 @@
 
 #![warn(missing_docs)]
 
+mod aw6_table;
 mod bitmap;
 mod bounded_parse;
 mod byte_reader;
@@ -77,6 +78,7 @@ mod text_frame;
 mod text_section;
 mod token;
 
+pub use aw6_table::{Aw6Border, Aw6Cell, Aw6Table};
 pub use bitmap::Bitmap;
 pub use bounded_parse::{parse_with, probe, LimitedParseError};
 pub use char_run::{CharRun, Face};
@@ -99,13 +101,15 @@ pub use picture_source::{at_source_resolution, source_frame};
 pub use postscript::PostScript;
 pub use run_decoding::decode_runs;
 pub use stored_columns::StoredColumn;
-pub use style::{decode_symbol, symbol_char};
+pub use style::{decode_font_text, decode_symbol, font_char, symbol_char};
 pub use style::{
     font_encoding, mac_font_name, palette_color, Alignment, FontEncoding, FontName, LineSpacing, ListLabel,
     ListStyle, Margins, PageSetup, ParagraphRun, PrintRecord, Rgb, Ruler, StyleDef, StyleName, StyleSheet,
     TabAlignment, TabStop,
 };
+pub use style::{CharStyle, Ksen, KsenLine, MAX_STYLE_DEPTH};
 pub use style::{Gradient, GradientShape, GraphStyle};
+pub use style::{SETS_BOLD, SETS_COLOR, SETS_FACE, SETS_FONT, SETS_ITALIC, SETS_SIZE, SETS_UNDERLINE};
 pub use summary::DocumentSummary;
 pub use table::{
     column_name, function_name, BinaryOp, Cell, CellAlignment, CellFormat, CellRange, CellRef, CellValue,
