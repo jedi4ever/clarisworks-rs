@@ -1,12 +1,13 @@
-"""Render docs/media/timelapse.{mp4,gif,png}: the capability checklist going green over 25 hours.
+"""Render docs/media/timelapse.{mp4,gif,png}: the capability checklist going green over time.
 
 Usage: uv run --with matplotlib tools/history/timelapse.py [OUT_DIR]   (default docs/media)
 
-One frame per 2 minutes of project time from 29 Dec 09:30 to 30 Dec 11:42 UTC (20 frames a
+One frame per 2 minutes of project time from 29 Dec 09:30 to just after the last step in
+docs/history (20 frames a
 second, so a minute of video is 40 project hours), the night with no merges (02:10-07:20)
 skipped behind a card, and a title card at the end. Frames go to a temporary directory under
 $TMPDIR, deleted afterwards; the system ffmpeg encodes the MP4 (H.264) and the GIF.
-Data: tools/history/capabilities.py (checklist, captions), data.py (rulers), and the git
+Data: docs/history/capabilities.toml, captions.toml and measurements.toml, and the git
 history of docs/learnings/libmwaw-parity.md (parity_history.py). Public data and the
 aggregate counts of docs/HISTORY.md only.
 """
@@ -24,12 +25,16 @@ import matplotlib as mpl
 mpl.use("agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import parity_history  # noqa: E402
-from capabilities import COLUMNS, DONE  # noqa: E402
+from capabilities import CAPTIONS, COLUMNS, DONE  # noqa: E402
 from data import t  # noqa: E402
 from timelapse_draw import frame, state_at  # noqa: E402
 
 FPS, STEP = 20, timedelta(minutes=2)
-START, END = t("12-29 09:30"), t("12-30 11:42")
+FIRST = t("12-29 09:36")  # the first commit
+# The last step or caption in docs/history decides where the video ends.
+LAST = max(t(at) for _, items in COLUMNS for _, steps in items for at, _ in steps)
+LAST = max(LAST, *(t(at) for at, _ in CAPTIONS))
+START, END = t("12-29 09:30"), LAST + timedelta(minutes=6)
 NIGHT = (t("12-30 02:10"), t("12-30 07:20"))
 NIGHT_S, HOLD_S, TITLE_S = 2.0, 1.0, 5.0
 FFMPEG = shutil.which("ffmpeg") or "/usr/bin/ffmpeg"
@@ -49,8 +54,10 @@ def moments():
         now += STEP
     yield END, None, int(HOLD_S * FPS)
     tiles = [state_at(steps, END)[0] for _, items in COLUMNS for _, steps in items]
-    sub = f"29 Dec 09:36 → 30 Dec 11:25 UTC · {tiles.count(DONE)} of {len(tiles)} capabilities green"
-    yield END, ("banner", "clarisworks-rs: 25 hours", sub), int(TITLE_S * FPS)
+    hours = round((LAST - FIRST).total_seconds() / 3600)
+    span = f"{FIRST:%d %b %H:%M} → {LAST:%d %b %H:%M} UTC"
+    sub = f"{span} · {tiles.count(DONE)} of {len(tiles)} capabilities green"
+    yield END, ("banner", f"clarisworks-rs: {hours} hours", sub), int(TITLE_S * FPS)
 
 
 def render(frames: Path) -> int:

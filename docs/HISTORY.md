@@ -14,7 +14,7 @@ Two sets of documents keep coming back:
 
 ## The timelapse
 
-![A timelapse of 25 hours: 50 capability tiles in five columns (read the file, pictures, layout and print, outputs and apps, proof) turn from grey to amber to green at the merge that landed them, next to the libmwaw parity table's 65 rows and four bars for the rulers; it ends with 47 of 50 green.](media/timelapse.gif)
+![A timelapse of the first 31 hours: 50 capability tiles in five columns (read the file, pictures, layout and print, outputs and apps, proof) turn from grey to amber to green at the merge that landed them, next to the libmwaw parity table's 65 rows and four bars for the rulers; it ends with 49 of 50 green (charts and character styles landed on the second afternoon).](media/timelapse.gif)
 
 The whole project as a 37-second film ([MP4](media/timelapse.mp4), [last frame](media/timelapse.png)):
 each tile turns amber when part of it landed and green when it was done, at the time of the
