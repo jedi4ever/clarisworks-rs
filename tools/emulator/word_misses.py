@@ -6,7 +6,10 @@ For each page pair of a compare.sh result dir, the AppleWorks words not found in
 
   same page, out of order        the word is on our page, elsewhere in the sequence
   same page, punctuation differs same letters and digits, other punctuation or characters
-  split differently              part of a longer word of ours, or two of ours joined
+  split differently              the start or end of a longer word of ours (two letters or
+                                 more), or two of ours joined
+  inside a longer word           found only inside a word of ours (`a` in `data`): glyph
+                                 fragments of decorative fonts, or chance
   punctuation only               a token without letters or digits that ours lacks
   neighbour page                 on our page before or after (a page break moved)
   elsewhere in our document      on another of our pages
@@ -46,9 +49,16 @@ def aw_page(tsv: Path) -> list[tuple[str, str]]:
     return [(row[0], row[4].split("+")[-1]) for row in rows if len(row) >= 6]
 
 
-def cause_of(word: str, pool: collections.Counter, norm_pool: collections.Counter, ctx: dict) -> str:
-    """The cause for one missed AppleWorks word (consumes the matched word of ours)."""
-    n = norm(word)
+def part_of(piece: str, word: str) -> bool:
+    """Whether `piece` (normalised) starts or ends the longer `word`, as a word split in two
+    at a line end, hyphen or style change does; single letters and digits match too often
+    by chance (two thirds of the 'other' splits on the private set were one or two
+    characters found inside an unrelated word)."""
+    return len(piece) >= 2 and piece != word and (word.startswith(piece) or word.endswith(piece))
+
+
+def on_our_page(word: str, n: str, pool: collections.Counter, norm_pool: collections.Counter) -> str | None:
+    """The word, or its letters, left unmatched on our page (consumed when found)."""
     if pool[word] > 0:
         pool[word] -= 1
         norm_pool[n] -= 1
@@ -56,10 +66,21 @@ def cause_of(word: str, pool: collections.Counter, norm_pool: collections.Counte
     if n and norm_pool[n] > 0:
         norm_pool[n] -= 1
         return "same page, punctuation differs"
-    if n and (n in ctx["joined"] or any(n in other and n != other for other in ctx["page"])):
-        return "same page, split differently"
+    return None
+
+
+def cause_of(word: str, pool: collections.Counter, norm_pool: collections.Counter, ctx: dict) -> str:
+    """The cause for one missed AppleWorks word (consumes the matched word of ours)."""
+    n = norm(word)
+    on_page = on_our_page(word, n, pool, norm_pool)
+    if on_page:
+        return on_page
     if not n:
         return "punctuation only, not on our page"
+    if n in ctx["joined"] or any(part_of(n, other) for other in ctx["page"]):
+        return "same page, split differently"
+    if any(n in other for other in ctx["page"]):
+        return "same page, inside a longer word"
     if ctx["near"][n] > 0:
         return "on the neighbour page (page break)"
     return "elsewhere in our document" if ctx["all"][n] > 0 else "missing from our document"
