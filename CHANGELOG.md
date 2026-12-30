@@ -2,6 +2,17 @@
 
 ## 0.1.0 (unreleased)
 
+- Install and update (ADR 0055, `docs/install.md`): `scripts/install.sh` installs the latest
+  (or a pinned, `--version`) release for macOS or Linux x86_64 into `~/.local/bin` with
+  `curl -fsSL https://raw.githubusercontent.com/jedi4ever/clarisworks-rs/main/scripts/install.sh | sh`,
+  checking the archive against the release's `SHA256SUMS` (fails closed), HTTPS only,
+  `--dry-run`, `--sudo` for the copy only, optional `gh attestation verify`. `cwk version`
+  prints version, commit, build date (`SOURCE_DATE_EPOCH` or the commit date), target and
+  features (`--json`). `cwk self-update` (alias `update`, `--check`) replaces the running
+  binary with the latest release after the same check, and leaves package-manager copies to
+  their manager; cargo feature `self-update` (ureq + rustls/ring, system roots), on by default
+  for the CLI only. `release.yml` adds build provenance attestations. Works from the first
+  `v*` release on.
 - Web viewer: the keyboard help closes again (close link, Esc, `?`, backdrop); it was
   opened with a `#help` link whose `:target` style stayed on after closing.
 - Mac font metrics measured in the emulator (ADR 0046, `docs/format/text-measure.md`):

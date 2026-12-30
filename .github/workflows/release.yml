@@ -254,6 +254,9 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+      # Build provenance (`gh attestation verify`, optional in scripts/install.sh; ADR 0055).
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -262,7 +265,12 @@ jobs:
           pattern: cwk-*
           merge-multiple: true
       - name: Checksums
+        # scripts/install.sh and `cwk self-update` refuse an archive missing from this file.
         run: cd dist && sha256sum ./* | tee SHA256SUMS
+      - name: Provenance attestation
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: "dist/*"
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}

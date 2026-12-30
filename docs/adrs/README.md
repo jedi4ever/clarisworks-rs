@@ -52,4 +52,5 @@
 | 0050 | [GitHub Pages viewer and embedding](0050-github-pages-viewer-and-embedding.md) | accepted |
 | 0051 | [Charts drawn from their charted cells as AppleWorks prints them](0051-charts-drawn-from-their-cells.md) | accepted |
 | 0052 | [Character styles, style inheritance, record pictures, AppleWorks 6 tables and section headers](0052-character-styles-and-record-pictures.md) | accepted |
+| 0055 | [Install script and self-update](0055-install-script-and-self-update.md) | accepted |
 | 0056 | [Libmwaw quirks are an explicit, reviewed allowlist in the differential](0056-libmwaw-quirks-allowlist.md) | accepted |

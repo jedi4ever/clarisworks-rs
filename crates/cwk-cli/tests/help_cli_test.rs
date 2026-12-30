@@ -4,7 +4,7 @@
 use std::process::{Command, Output};
 
 /// Every command with the options its help must describe.
-const COMMANDS: [(&str, &[&str]); 10] = [
+const COMMANDS: [(&str, &[&str]); 12] = [
     ("info", &[]),
     ("text", &["--encoding"]),
     ("json", &[]),
@@ -39,6 +39,8 @@ const COMMANDS: [(&str, &[&str]); 10] = [
             "--cache-mb",
         ],
     ),
+    ("version", &["--json"]),
+    ("self-update", &["--check", "SHA256SUMS"]),
 ];
 
 fn run(args: &[&str]) -> Output {
@@ -69,6 +71,7 @@ fn overview_lists_every_command_by_group_and_succeeds() {
             "Convert:",
             "Extract:",
             "Browse:",
+            "Program:",
             "-h, --help",
             "-V, --version",
             "Examples:",

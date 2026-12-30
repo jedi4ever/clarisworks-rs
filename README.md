@@ -32,8 +32,19 @@ pictures. This parser was written from scratch (not a port) and lays the pages o
 
 ## Quick start
 
+Install the latest release (macOS, Linux x86_64) into `~/.local/bin`, checked against the
+release's `SHA256SUMS` ([read the script first](scripts/install.sh); other ways and how the
+check works: [docs/install.md](docs/install.md)):
+
 ```sh
-cargo build --release -p cwk-cli          # Rust 1.95+; produces target/release/cwk
+curl -fsSL https://raw.githubusercontent.com/jedi4ever/clarisworks-rs/main/scripts/install.sh | sh
+cwk self-update                           # later: replace it with the newest release
+```
+
+Or build it (Rust 1.95+):
+
+```sh
+cargo build --release -p cwk-cli          # produces target/release/cwk
 cwk=target/release/cwk
 
 $cwk info letter.cwk                      # kind, version, pages, fonts, summary
@@ -55,7 +66,7 @@ for f in old-docs/*; do target/release/cwk pdf --out "pdf/$(basename "$f").pdf" 
 
 | Interface | How | Details |
 |---|---|---|
-| **CLI** `cwk` | ten commands, [below](#commands); `cwk help <command>` for options | [docs/cli.md](docs/cli.md) |
+| **CLI** `cwk` | twelve commands, [below](#commands); `cwk help <command>` for options | [docs/cli.md](docs/cli.md) |
 | **Local web viewer** `cwk serve` | searchable folder tree; per document: page view, info, text, tables, pictures, PDF, JSON, Markdown; keyboard shortcuts (`←`/`→`, `1`–`8`, `/`, `?`) | [docs/viewer.md](docs/viewer.md) |
 | **Browser only, no server** | [jedi4ever.github.io/clarisworks-rs](https://jedi4ever.github.io/clarisworks-rs/) (or `make web` → `web/dist/`); drop files on the page; everything runs in the tab, nothing is uploaded; `?src=` links and an embeddable `<clarisworks-viewer>` | [docs/web-viewer.md](docs/web-viewer.md), [docs/embedding.md](docs/embedding.md) |
 | **Desktop app** (macOS, Linux, Windows) | the browser viewer in a Tauri window: double-click `.cwk` files, File > Open, Save As through the native panel; `make desktop` | [docs/desktop.md](docs/desktop.md) |
@@ -76,6 +87,8 @@ for f in old-docs/*; do target/release/cwk pdf --out "pdf/$(basename "$f").pdf" 
 | `images` | every picture, painting and EPS at full resolution | `cwk images --out pictures letter.cwk` |
 | `table` | a spreadsheet or database as CSV | `cwk table budget.cws > budget.csv` |
 | `serve` | browse a folder in a browser (binds `127.0.0.1`; no login) | `cwk serve --root old-docs` |
+| `version` | version, git commit, build date, target, features (`--json`) | `cwk version` |
+| `self-update` | replace `cwk` with the latest release, checksum-verified (`--check` only reports) | `cwk self-update` |
 
 `cwk help <command>` (or `cwk <command> --help`) lists a command's options, defaults, output
 file names and examples; [docs/cli.md](docs/cli.md) has all of them. Text encodings (Mac Roman,
@@ -104,7 +117,8 @@ the WebAssembly module: building, loading in a browser, worker or Node, every ex
 
 - **Ready-made binaries**: each `v*` tag publishes a GitHub Release with a macOS universal
   (Apple Silicon + Intel, macOS 11+) and a static Linux x86_64 archive plus `SHA256SUMS`
-  ([docs/building.md](docs/building.md#ci-githubworkflowsreleaseyml)).
+  ([docs/building.md](docs/building.md#ci-githubworkflowsreleaseyml)); `scripts/install.sh`
+  and `cwk self-update` install them ([docs/install.md](docs/install.md)).
 - **Desktop app**: installers for macOS (universal `.dmg`), Linux (`.deb`, AppImage) and
   Windows (`.msi`, setup `.exe`) are built with each release from the next tag on; unsigned
   for now, so macOS needs right-click > Open once ([docs/desktop.md](docs/desktop.md)).

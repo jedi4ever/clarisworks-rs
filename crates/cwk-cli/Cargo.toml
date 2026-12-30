@@ -9,6 +9,13 @@ repository.workspace = true
 # clarisworks-render (krilla) needs Rust 1.92 (ADR 0016).
 rust-version.workspace = true
 
+# `self-update` (ADR 0055) is on by default for the CLI: the release archives carry it. Build
+# with `--no-default-features` for a binary without networking code. The library and wasm
+# crates never depend on these crates.
+[features]
+default = ["self-update"]
+self-update = ["dep:ureq", "dep:rustls", "dep:rustls-native-certs", "dep:sha2", "dep:flate2"]
+
 [[bin]]
 name = "cwk"
 path = "src/main.rs"
@@ -24,6 +31,17 @@ oxideav-pict = { version = "=0.0.8", default-features = false }
 pulldown-cmark = { version = "=0.13.6", default-features = false, features = ["html"] }
 # Local date and time for date/time fields in PDF/HTML (MIT OR Unlicense, pure Rust; ADR 0024).
 jiff = { version = "=1.1.1", default-features = false, features = ["std", "tz-system", "tzdb-zoneinfo"] }
+# Self-update only (ADR 0055): a small HTTPS client on rustls with the ring provider and the
+# operating system's root certificates (no bundled root list), SHA-256 and gzip. Pinned.
+ureq = { version = "=3.6.1", default-features = false, features = ["rustls-no-provider"], optional = true }
+rustls = { version = "=0.23.49", default-features = false, features = ["ring", "std", "tls12"], optional = true }
+rustls-native-certs = { version = "=0.8.5", optional = true }
+sha2 = { version = "=0.11.3", default-features = false, optional = true }
+flate2 = { version = "1.2", default-features = false, features = ["rust_backend"], optional = true }
+
+[dev-dependencies]
+flate2 = { version = "1.2", default-features = false, features = ["rust_backend"] }
+sha2 = { version = "=0.11.3", default-features = false }
 
 [lints]
 workspace = true
