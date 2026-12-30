@@ -4,14 +4,14 @@ Usage: uv run --with matplotlib tools/history/progress_chart.py [OUT.svg]
 
 Top: the milestones. Middle: the first two rulers (libmwaw's text, AppleWorks's saved page-1
 preview). Bottom: words in place against AppleWorks's own print, one line per document kind.
-The numbers are the ones in docs/HISTORY.md (each from a merge into main, measured then);
-times are UTC. Private-set series are counts only.
+The numbers live in tools/history/data.py (shared with the timelapse).
 """
 
 import sys
 from datetime import datetime
 
 import matplotlib as mpl
+from data import DAY_ONE, MILESTONES, PRINT, t  # tools/history/data.py
 
 mpl.use("svg")
 import matplotlib.dates as mdates  # noqa: E402
@@ -21,70 +21,7 @@ mpl.rcParams["svg.fonttype"] = "none"  # keep text as text in the SVG
 mpl.rcParams["font.size"] = 9
 
 
-def t(stamp: str) -> datetime:
-    """'12-29 09:36' -> a datetime in 2026."""
-    return datetime.strptime("2026-" + stamp, "%Y-%m-%d %H:%M")
-
-
 START, LAST, END = t("12-29 09:00"), t("12-30 10:30"), t("12-30 10:40")
-
-# (label, colour, [(time, percent)])
-DAY_ONE = [
-    (
-        "Text like libmwaw's (346 public files)",
-        "#7a7a7a",
-        [
-            ("12-29 09:36", 46.0),
-            ("12-29 10:35", 56.9),
-            ("12-29 10:45", 58.4),
-            ("12-29 10:59", 72.0),
-            ("12-29 11:31", 82.9),
-            ("12-29 13:43", 86.1),
-        ],
-    ),
-    (
-        "Page 1 like the saved preview (your 1,364 files)",
-        "#6741d9",
-        [
-            ("12-29 11:59", 26.6),
-            ("12-29 12:08", 65.5),
-            ("12-29 12:58", 82.7),
-            ("12-29 13:57", 87.9),
-            ("12-29 14:36", 88.6),
-            ("12-29 16:20", 88.7),
-            ("12-29 17:35", 89.9),
-        ],
-    ),
-]
-
-PRINT = [
-    (
-        "Your documents (800, word processing)",
-        "#2b9348",
-        [("12-30 00:15", 77.5), ("12-30 02:06", 97.8), ("12-30 08:10", 98.0)],
-    ),
-    ("Word processing (151)", "#1c7ed6", [("12-29 21:50", 97.0), ("12-30 02:06", 97.3)]),
-    (
-        "Drawings (95)",
-        "#e8590c",
-        [("12-29 21:50", 65.0), ("12-30 02:06", 91.6), ("12-30 08:10", 92.8), ("12-30 08:24", 96.3)],
-    ),
-    ("Databases (44)", "#c2255c", [("12-29 21:50", 23.0), ("12-30 02:06", 25.9), ("12-30 10:04", 95.5)]),
-    ("Spreadsheets (50)", "#f08c00", [("12-29 21:50", 22.0), ("12-30 02:06", 25.7), ("12-30 08:20", 82.2)]),
-]
-
-MILESTONES = [
-    ("12-29 09:36", "first commit"),
-    ("12-29 10:50", "PDF renderer"),
-    ("12-29 11:59", "thumbnail check"),
-    ("12-29 13:57", "font metrics"),
-    ("12-29 17:16", "web viewer"),
-    ("12-29 21:50", "AppleWorks emulator"),
-    ("12-30 02:06", "ruler fixed"),
-    ("12-30 07:23", "desktop app"),
-    ("12-30 08:22", "sheets + drawings"),
-    ("12-30 10:04", "databases"),
-]
 
 
 def spread(values: list[float], gap: float, low: float) -> list[float]:
