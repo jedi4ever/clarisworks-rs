@@ -159,6 +159,7 @@ The format facts come from published notes, black-box observation of
 experiments, never from translating its code. Read more:
 
 - [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md): the pipeline, step by step
+- [docs/HISTORY.md](docs/HISTORY.md): how it got good, told through the measurements (libmwaw, thumbnails, AppleWorks itself)
 - [docs/format/](docs/format/README.md): the file format as we understand it (plus a Kaitai spec)
 - [docs/adrs/](docs/adrs/README.md): the decisions and their reasons
 - [docs/learnings/](docs/learnings/README.md): research, corpus, visual checks, who needs this
