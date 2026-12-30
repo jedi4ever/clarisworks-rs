@@ -59,6 +59,15 @@ test-web:
 web:
 	scripts/build-web.sh
 
+# Browser end-to-end tests in headless Chrome (ADR 0053, docs/testing.md): crates/e2e
+# (WebDriver via chromedriver) and the wasm exports (wasm-bindgen-test). Not in `make check`:
+# needs Chrome and a matching chromedriver (CHROME, CHROMEDRIVER). `e2e-run` skips the build.
+.PHONY: e2e e2e-run
+e2e: web e2e-run
+
+e2e-run:
+	scripts/e2e.sh
+
 # Needs wasm-bindgen-cli at the version in Cargo.lock, and Node.
 wasm-smoke: wasm
 	wasm-bindgen --target nodejs --out-dir target/wasm-node target/wasm32-unknown-unknown/release/clarisworks_wasm.wasm

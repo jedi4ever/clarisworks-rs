@@ -29,3 +29,8 @@ pdf = ["dep:clarisworks-render", "dep:pulldown-cmark"]
 
 [lints]
 workspace = true
+
+# The exports in headless Chrome (tests/browser_test.rs, ADR 0053): `make e2e` runs them with
+# wasm-bindgen-test-runner (from wasm-bindgen-cli, same version as wasm-bindgen) + chromedriver.
+[target.'cfg(target_arch = "wasm32")'.dev-dependencies]
+wasm-bindgen-test = "=0.3.81"

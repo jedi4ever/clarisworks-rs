@@ -4,6 +4,7 @@
 # Runs only on a push to main (that is, after a merge) that touches the viewer or what it is
 # built from, or by hand; never on branch pushes or pull requests (maintainer's rule). In a
 # public repository standard GitHub-hosted runners cost nothing, so a build per merge is fine.
+# The browser e2e tests (ADR 0053) run on the built site before the deploy, which needs them.
 # The deploy job needs Pages enabled with "Source: GitHub Actions" (docs/web-viewer.md); until
 # then it fails and the build job still proves web/dist builds. Run by hand from another
 # branch, only the build runs.
@@ -18,6 +19,7 @@ on:
       - "Cargo.toml"
       - "Cargo.lock"
       - "scripts/build-web.sh"
+      - "scripts/e2e.sh"
       - ".github/workflows/web.yml"
   workflow_dispatch:
 
@@ -58,9 +60,45 @@ jobs:
         with:
           path: web/dist
 
+  # Browser end-to-end tests (ADR 0053, docs/testing.md) against the very web/dist the
+  # deploy publishes: crates/e2e in headless Chrome through chromedriver, then the wasm
+  # exports with wasm-bindgen-test. The deploy waits for them.
+  e2e:
+    needs: web-dist
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy
+          rustup target add wasm32-unknown-unknown
+      - name: wasm-bindgen-cli (wasm-bindgen-test-runner) at the Cargo.lock version
+        run: |
+          version=$(sed -n '/^name = "wasm-bindgen"$/{n;s/^version = "\(.*\)"$/\1/p;}' Cargo.lock)
+          cargo install --locked wasm-bindgen-cli --version "$version"
+      # Chrome for Testing and its chromedriver, both at this version (v2.2.0, by commit).
+      - id: chrome
+        uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4
+        with:
+          chrome-version: 159.0.8154.112
+          install-chromedriver: true
+          install-dependencies: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+          path: ${{ runner.temp }}/pages
+      - name: web/dist from the Pages artifact
+        run: mkdir -p web/dist && tar -xf "$RUNNER_TEMP/pages/artifact.tar" -C web/dist
+      - name: Browser tests
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path }}
+          CHROMEDRIVER: ${{ steps.chrome.outputs.chromedriver-path }}
+        run: make e2e-run
+
   deploy:
     if: github.ref == 'refs/heads/main'
-    needs: web-dist
+    needs: [web-dist, e2e]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
