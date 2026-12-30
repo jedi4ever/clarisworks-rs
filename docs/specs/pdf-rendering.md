@@ -31,7 +31,8 @@ Document ─> hooks::table_items ─> the document's own table, from page 0 (spr
 | `build/page_setup` | `PageSetup` to `PageGeometry` (sanity checks, printable-area margins); header/footer frames by zone id |
 | `build/ruler_format` | a `Ruler` as `ParagraphFormat` (clamped lengths) |
 | `build/tokens` | footnote marks, merge fields, page numbers (`PageNumbers`), placeholders for text that flows (`deferred_field`), section numbers |
-| `build/table_grid`, `table_cells`, `table_fills`, `table_layout` | the main table as cell text (formats, fonts and fills from each cell's style; stored column widths and row heights), then paginated `TableItem`s with fill rectangles under them |
+| `build/table_grid`, `table_cells`, `table_fills`, `table_layout`, `table_item`, `table_pages` | the main table as cell text (formats, fonts and fills from each cell's style; stored column widths and row heights), then paginated `TableItem`s with fill rectangles under them |
+| `build/sheet_print_grid`, `table_headings`, `table_borders`, `sheet_objects` | a spreadsheet's saved print settings: range, headings, grid, borders, page breaks, drawn objects on their page (ADR 0042) |
 | `build/bitmaps` | painting bitmaps as images |
 | `build/pictures` | PICT to RGBA (`oxideav-pict`), placeholder frame for undecodable pictures |
 | `build/hooks` | the extension points below |
@@ -138,6 +139,14 @@ flows (text boxes the graphics layout does not place yet) follows on the next pa
   and does not widen its column; other text is clipped by its cell.
 - Empty trailing rows and columns are dropped. Columns that do not fit continue on further
   pages: each band of columns is printed down all rows before the next band.
+- A spreadsheet with saved print settings (generations 4–5, ADR 0042) prints like
+  AppleWorks instead: its print range (else A1 to the cell table's last row and column within
+  the document size, empty rows kept), row and column headings and the cell grid only when the
+  document shows them, cell borders, the default row height, saved row page breaks, pages
+  across first, text on the row's bottom, right-aligned text running left over empty cells,
+  and the drawn objects after the cells on the page that shows their place
+  (`build/sheet_print_grid`, `table_headings`, `table_pages`, `table_borders`,
+  `sheet_objects`). Markdown keeps the trimmed table.
 
 ## HTML writer
 

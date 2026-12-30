@@ -108,3 +108,71 @@ What is left on the private set after these fixes (words, share per page):
 Rejected: none of the measured changes made a set worse; sorting both sides by position
 (line, then x) instead of drawing order scored lower (private 0.842, public word processing
 0.916) and was not kept.
+
+## Spreadsheets
+
+Public, 50 spreadsheet documents (generations 4 and 5; the private set has none). Why our
+pages differed from AppleWorks's, before this work (main b2ce4e2), by cause; a document can
+have several:
+
+| Cause | Documents | Found from |
+|---|---|---|
+| cell grid drawn where the document has it off | 45 | display byte (`tables.md`, "Print settings") |
+| cell borders not drawn | 43 | `CELL` byte 13 |
+| AppleWorks printed several pages; ours went down first, AppleWorks goes across first | 35 | page 2 = next columns, same rows, in every multi-page print |
+| row and column headings not printed (they also move every cell and take page room) | 27 / 28 | display bytes |
+| right-aligned labels clipped instead of running left over empty cells | 25 | cell alignment |
+| dates spelled differently (`08/02/01` for `8/2/01`, `July 07, 97` for `Jul 7, 1997`) | 19 | format codes 5–9 |
+| saved print range ignored (we printed every cell from A1) | 16 | print range bytes |
+| empty bordered rows and columns trimmed (AppleWorks prints to the cell table's end) | e.g. Checkbook Balancer 1 → 4 pages | `CTAB` bounds, document size |
+| default row height not 14 points | 9 | zone bytes 62–63 |
+| general numbers without thousands separators | 8 | format flag |
+| drawn objects past the cells printed on page 1 instead of their own page | e.g. Mortgage Analyzer | object positions |
+| manual row page breaks | 3 | list after the row heights |
+| text placed at the row's top instead of its bottom | all | PostScript baselines |
+| landscape stationery printed portrait (print record replaced by LaserWriter's defaults, ADR 0039) | 4 | PostScript page size; not changed |
+
+Each fix (ADR 0042), measured on the 94 public spreadsheet and database documents, then all
+341 (database numbers do not move: the changes are spreadsheet-only):
+
+| Render | Same page count | Mean layout | Words in order |
+|---|---|---|---|
+| main b2ce4e2 | 35 | 0.594 | 0.256 |
+| + print range, headings, grid flag, across first, bottom baselines, general thousands | 46 | 0.277 | 0.602 |
+| + headings drawn before the cells (AppleWorks's drawing order) | 47 | 0.274 | 0.788 |
+| + default row height, row page breaks, drawn objects on their page | 49 | 0.269 | 0.816 |
+| + borders, right-aligned text running left, printed date spellings | 49 | 0.211 | 0.820 |
+
+All 341 public documents, base (main b2ce4e2, scored the same day) → this render: same page
+count 260 → 274, mean layout 0.271 → 0.222, words 0.789 → 0.861; word processing (148,
+0.150, 0.971), drawings (68, 0.158, 0.911), databases (8, 0.690, 0.254) and the painting are
+unchanged. The private set has no spreadsheet or database and was not rescored.
+
+No document got worse on page count or words; per-document layout rose only where a page
+that had not been scored before (our print was shorter) now is (Mortgage Analyzer page 2:
+its chart is not drawn yet). Rejected: none.
+
+What is left (words, last render): of 41,524 AppleWorks words, 10,984 are the same word at
+the same place drawn again: AppleWorks draws spilling cell text once per cell it covers,
+each clipped to that cell, and txtwrite lists every copy. The misses classed "elsewhere in
+our document" (4,505), "split differently" (3,962) and "neighbour page" (3,302) are these
+copies; we draw the text once and do not copy the repetition, which would duplicate the PDF's
+text. Other misses: 689 words not in our document (charts, which we do not draw), 703
+punctuation. Layout: the four landscape files printed portrait (0.4–0.8 each), charts.
+
+## Databases
+
+44 public databases: same page count 8, words 0.254, layout 0.690, unchanged by this work.
+AppleWorks prints a database in its current layout, record after record; we print a table
+of every field. By the record count against AppleWorks's pages:
+
+| Case | Documents | Same page count (ours) |
+|---|---|---|
+| one page although several records (introduction layout without a body, or a report/list that fits) | 27 | 4 |
+| one record per page (form layouts: pages = records) | 10 | 2 |
+| several records per page (list layouts: Medical, 1,083 records on 361 pages) | 6 | 2 |
+| one record, one page | 1 | 0 |
+
+The layouts are parseable (`tables.md`, "Database layouts": names, parts with heights, the
+graphics zone of each layout's objects); the next step is the current layout's id, the field
+objects in its graphics zone and drawing each record's body part with the record's values.

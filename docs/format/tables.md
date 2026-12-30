@@ -154,6 +154,58 @@ PDF/HTML table uses them for spreadsheet documents and leaves hidden rows out: w
 stores widths or a height list, every row takes its height (listed, else 14 points), so
 fills and grid lines follow the same rows.
 
+## Print settings
+
+What a generation 4–5 spreadsheet prints (`table/sheet_print.rs`, `Spreadsheet::print`,
+ADR 0042). Offsets from the spreadsheet `DSET` tag:
+
+| Offset | Size | Field |
+|---|---|---|
+| 24 | 2 + 2 | document size: rows, columns (Format > Document; 500 × 40 for a new sheet) |
+| 32 | 4 × 2 | print range: top row, left column, bottom row, right column; all 0 = none |
+| 60 | 2 + 2 | default column width, default row height (points) |
+| 364 | 1 each | display flags: cell grid, (not seen set), column headings, row headings |
+| 380 (v4), 384 (v5) | 2 + 2 | column heading height, row heading width (points) |
+
+Sources: libmwaw dumps these bytes undecoded (`SpreadsheetDef`, `SpreadsheetDef-A`); the
+meanings come from corpus experiments against AppleWorks 6's prints of the 50 public
+spreadsheets (emulator, ADR 0031):
+
+- Row headings are printed in exactly the 27 documents whose byte 367 is 1 (column letters in
+  the 28 with byte 366 = 1: one prints columns only); the 5 with byte 364 = 1 print the dotted
+  cell grid, the other 45 none. Heading sizes: 14 × 30 points in most, 32 wide for 3-digit
+  row numbers, as the bytes say.
+- The print range: Personal Finance Statement stores rows 15–126, columns A–I and prints them
+  from row 15; a range of a single cell (two files) is the cursor: those print the whole
+  sheet. Without a range AppleWorks prints from A1 to the cell table's last row and column
+  (`CTAB` header), within the document size (Checkbook Balancer: 53 × 9, empty bordered rows
+  included, 4 pages).
+- Default row height: 16 in Checkbook Balancer (its 16-point unlisted rows land exactly where
+  the PostScript clips them), 14 in most; 9 public files store another value than 14.
+- After the row-height list come three more lists and then the row page breaks (2-byte
+  records, rising row numbers): Home Inventory (13 breaks, 28 pages = 2 bands × 14), Weekly
+  Planner (6) and Income Statement (1) start a page at exactly these rows. Column breaks are
+  not in the corpus.
+- Generations 1–3 and 6: not read (no printed spreadsheet in the corpus to confirm).
+
+Cell borders: `CELL` byte 13, bits left 1, top 2, right 4, bottom 8 (`CellFormat::borders`);
+Break-Even Analysis's row 12 (top on every cell, left on A, right on O) and its ruled total
+rows print 1-point lines on exactly those sides. 43 public spreadsheets have bordered cells.
+
+How AppleWorks lays the printed sheet out (PostScript of the same prints): the column heading
+band on top and the row heading band left, both grey; cells from the text area's corner plus
+the headings; text on the row's bottom (baseline = bottom − font descent); pages across first
+(page 2 = the next columns of the same rows); a row starts a new page when it would end less
+than 2 points above the text area's bottom; drawn objects (charts, text boxes) print on the
+page whose part of the sheet holds them, and the print area reaches as far as they do
+(Mortgage Analyzer: 2 pages, the help box and chart on page 2). Spilling text is drawn once
+per cell it covers, each clipped to that cell.
+
+Printed numbers (`Cell::shown_text`, PDF/HTML/Markdown; CSV unchanged): a general-format
+number takes thousands separators when its format asks (`3,350`, Break-Even Analysis); dates
+print as `8/2/01`, `Jul 7, 1997`, `July 7, 1997`, `Mon, Jul 7, 1997`, `Monday, July 7, 1997`
+(codes 5–9; 5, 6 and 9 seen in the prints, 7 and 8 follow the same pattern).
+
 ## Cell styles and fills
 
 The style id of a generation 4–6 cell is a lookup id into the named styles (`styles.md`):
@@ -237,3 +289,18 @@ menus and radio buttons the 1-based choice.
 
 The record list after the cell table (22-byte header, 4-byte entries, OFV) fixes the shown
 record order; the parser keeps table-row order, which is what libmwaw exports.
+
+## Database layouts (not used yet)
+
+AppleWorks prints a database in its current layout, not as a table: page counts equal the
+record count in the one-record-per-page stationery (Clients: 20 records, 20 pages; Namen und
+Adressen 14, 14; AppleEvents List 20, 20) and 1 page where an introduction layout has no
+body. After the cell table (libmwaw `ClarisWksDatabase::readDatabaseZone`) come a list of
+layout ids, then per layout a list zone whose header holds the layout's graphics zone id
+(+2), four flag bytes and its Pascal name (+12, at most 31 bytes), and whose 6-byte (v2) or
+8-byte (v5) records are its parts: kind (1 header, 3 sub-summary, 4 body, 6/7 grand summary
+or footer), a byte, the part index and the part height in points (Clients "Fiches
+signalétiques": header 179, body 293; "Liste des clients": header 122, body 21; Cash Receipts
+"Data Entry": body 716); then a second list of the layout's fields (field index, flags).
+Still to decode: which layout is current, the field objects of the layout's graphics zone
+(object type 10, `graphics.md`) and how found sets and sorting choose the printed records.
