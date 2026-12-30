@@ -107,11 +107,19 @@ pub fn translated(item: &RenderItem, dx: f32, dy: f32) -> RenderItem {
     let mut item = item.clone();
     match &mut item {
         RenderItem::TextBlock(block) => move_block(block, dx, dy),
-        RenderItem::Image(image) => image.rect = rect(image.rect),
+        RenderItem::Image(image) => {
+            image.rect = rect(image.rect);
+            if let Some(turn) = &mut image.rotation {
+                turn.centre = point(turn.centre);
+            }
+        }
         RenderItem::Table(table) => {
             table.rect = rect(table.rect);
             for cell in &mut table.cells {
                 move_block(cell, dx, dy);
+            }
+            for clip in &mut table.clips {
+                *clip = rect(*clip);
             }
         }
         RenderItem::Shape(shape) => {
@@ -142,6 +150,9 @@ pub fn translated(item: &RenderItem, dx: f32, dy: f32) -> RenderItem {
 fn move_block(block: &mut TextBlock, dx: f32, dy: f32) {
     block.rect.x += dx;
     block.rect.y += dy;
+    if let Some(turn) = &mut block.rotation {
+        turn.centre = (turn.centre.0 + dx, turn.centre.1 + dy);
+    }
     for line in &mut block.lines {
         line.baseline += dy;
         for segment in &mut line.segments {

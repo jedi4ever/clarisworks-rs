@@ -13,7 +13,7 @@ Document ─> hooks::table_items ─> the document's own table, from page 0 (spr
    ├─ hooks::placed_items / bitmap_items ─> absolutely placed items
    └─ hooks::header_footer_frames / _rects ─> header and footer, laid out per page
                                   ▼
-                 Vec<RenderPage { size, items: Vec<RenderItem> }>
+                 Vec<RenderPage { size, items: Vec<RenderItem>, clip }>
                                   ▼
                  pdf_writer (krilla): glyph runs, images, paths ─> PDF bytes
                  html_writer: spans, PNG data: URIs, inline SVG  ─> HTML string
@@ -22,7 +22,7 @@ Document ─> hooks::table_items ─> the document's own table, from page 0 (spr
 | Module | Responsibility |
 |---|---|
 | `style` | `TextStyle` (with `mac_font`), `FontFamily`, `Rgb`, `ParagraphFormat`, `TabStop`, `Paragraph`, `SectionStart` |
-| `model` | `RenderPage`, `RenderItem::{TextBlock, Image, Shape, Table}`, `Rect` (points, origin top-left, y down) |
+| `model` | `RenderPage` (with an optional `clip`: a drawing page shows its cell), `RenderItem::{TextBlock, Image, Shape, Table}`, `Rect` (points, origin top-left, y down) |
 | `build/reading_order` | `FlowDoc`, `FlowBlock`, `MediaBlock`, `reading_order`: the page-free reading order; notes numbered `[n]` |
 | `build/text_runs` | text frame bytes + char runs to styled `Paragraph`s (CR, column and section breaks end a paragraph, 0x0b breaks the page); `frame_paragraphs_on_page` for text on a known page; `frame_paragraphs_for_layout` for text that flows (page-field placeholders, footnote marks carrying their note) |
 | `build/run_style` | a character run's `TextStyle`: family, face, size, colour, width, Mac font, superscript/subscript rise and size |
@@ -34,10 +34,13 @@ Document ─> hooks::table_items ─> the document's own table, from page 0 (spr
 | `build/table_grid`, `table_cells`, `table_fills`, `table_layout`, `table_item`, `table_pages` | the main table as cell text (formats, fonts and fills from each cell's style; stored column widths and row heights), then paginated `TableItem`s with fill rectangles under them |
 | `build/sheet_print_grid`, `table_headings`, `table_borders`, `sheet_objects` | a spreadsheet's saved print settings: range, headings, grid, borders, page breaks, drawn objects on their page (ADR 0042) |
 | `build/db_items`, `db_pages`, `db_field`, `db_widgets`, `db_clip` | a database printed in its current layout: parts per page and record, field values, checkboxes, pop-up menus, objects cut to their part's band (ADR 0044) |
+| `build/sheet_frame` | a spreadsheet frame in another document: the cells it shows from A1 (or below the frame before it), cut at its edges, its fill before and border after them (ADR 0045) |
+| `build/chart_items` | a chart's own rectangle and its title in its stored title box; the plot is not drawn (`docs/format/charts.md`) |
 | `build/bitmaps` | painting bitmaps as images |
 | `build/pictures` | PICT to RGBA (`oxideav-pict`), placeholder frame for undecodable pictures |
 | `build/hooks` | the extension points below |
 | `build/mod` | `build_pages_with`: ties it together |
+| `build/page_edges` | a drawing's objects that reach into a neighbouring page of its grid, copied there (each page is cut to its cell, ADR 0045) |
 | `build/trailing_pages` | textless pages past a word-processing document's stored page count dropped (ADR 0040) |
 | `layout/line_break` | greedy line breaking (`LineBreaker`: one line at a time, each for its own width), indents |
 | `layout/line_build` | a broken line's segments, height (tallest run's metrics × line spacing, or fixed points) and alignment |
@@ -88,8 +91,8 @@ rendering.
 | 6 | `token_text(&Document, &TextFrame, offset, byte, Encoding, Option<PageNumbers>) -> Option<String>` | wired | footnote anchors `[n]` (citation order, only when the note frame exists, as `plain_text`), merge fields `«name»`, page number, page count and section number when the page is known (headers and footers are laid out per page); text that flows gets placeholders filled after pagination (`run_field`, ADR 0027); nothing for inline graphics and unknown tokens |
 | 7 | `body_frames(&Document) -> Vec<&TextFrame>` | **wired**: the body frame unless `Document::layout()` shows it in frames (AppleWorks 6 keeps a body's columns and sections as a chain of frames showing zone 1, link index 0, 1, …); without a body, the text boxes the layout does not place | — |
 | 8 | `flows_after_body(&Document, &Picture) -> bool` | **wired**: embedded pictures no layout object places | — |
-| 9 | `placed_items(&Document, Encoding, &PageGeometry, &dyn TextMeasure) -> Vec<PlacedItem>` | **wired** (`build/frames.rs`, `build/shapes.rs`): every `Document::layout()` object back to front — shapes with fill and line paint (gradient fills as PDF axial/radial shadings and SVG gradients, `build/gradient_fill.rs`; arrow heads, `build/arrows.rs`), in drawings each frame's own fill and border first (`frame_backdrop`), text boxes via `frame_block` (a fifth taller: Liberation lines run taller than the Mac fonts), pictures via `picture_item`, painting frames as images; drawn before the body text so page-anchored shapes sit behind it | rotation, text wrap around objects, wallpapers objects (pictures are never turned; shapes are, ADR 0030, and text boxes with their frame, ADR 0041), wallpaper textures (their mean colour is drawn), file-defined patterns (mean colour), 65+. Two-colour patterns are tiled (`ShapeItem.fill_pattern`), QuickTime `PDF ` pictures (placeholder). embedded as vector pages (HTML: a grey stand-in). Inline graphics draw their text boxes too (laid out when lifted onto the page). Linked chains (`build/linked_frames.rs`): the body and linked text boxes fill their frames in link order, whole paragraphs at a time (a column break starts the next frame), overflow on new pages; later flow (pictures, notes) starts after the frames' pages. When the body's saved columns (`TextFrame.stored_columns`) are as many as its frames, each paragraph piece goes into the frame AppleWorks saved it in and lines that run taller stay in their frame (ADR 0029) pages |
-| 10 | `table_items(&Document, Encoding, &PageGeometry, &dyn TextMeasure)` | wired | spreadsheet or database **documents** only (zone 1): see Tables; a database with layouts prints its current layout (ADR 0044) |
+| 9 | `placed_items(&Document, Encoding, &PageGeometry, &dyn TextMeasure) -> Vec<PlacedItem>` | **wired** (`build/frames.rs`, `build/shapes.rs`): every `Document::layout()` object back to front — shapes with fill and line paint (gradient fills as PDF axial/radial shadings and SVG gradients, `build/gradient_fill.rs`; arrow heads, `build/arrows.rs`), in drawings each frame's own fill and border first (`frame_backdrop`), text boxes via `frame_block` (a fifth taller: Liberation lines run taller than the Mac fonts), pictures via `picture_item`, painting frames as images; drawn before the body text so page-anchored shapes sit behind it | rotation, text wrap around objects, wallpapers objects (shapes turn, ADR 0030, text boxes with their frame, ADR 0041, pictures with theirs and mirrored when their record says so, ADR 0045), wallpaper textures (their mean colour is drawn), file-defined patterns (mean colour), 65+. Two-colour patterns are tiled (`ShapeItem.fill_pattern`), QuickTime `PDF ` pictures (placeholder). embedded as vector pages (HTML: a grey stand-in). Inline graphics draw their text boxes too (laid out when lifted onto the page). Linked chains (`build/linked_frames.rs`): the body and linked text boxes fill their frames in link order, whole paragraphs at a time (a column break starts the next frame), overflow on new pages; later flow (pictures, notes) starts after the frames' pages. When the body's saved columns (`TextFrame.stored_columns`) are as many as its frames, each paragraph piece goes into the frame AppleWorks saved it in and lines that run taller stay in their frame (ADR 0029) pages |
+| 10 | `table_items(&Document, Encoding, &PageGeometry, &dyn TextMeasure)` | wired | spreadsheet or database **documents** only (zone 1): see Tables; a database with layouts prints its current layout (ADR 0044). Spreadsheet frames in other documents are placed items (hook 9, `build/sheet_frame`) |
 | 11 | `bitmap_items(&Document, &PageGeometry)` | wired | painting **documents** only: each bitmap on its own page at one pixel per point, shrunk to the content area. Bitmaps in other documents are paint frames the graphics layout will place (hook 9), so they are skipped |
 
 Footnote frames (`FramePosition::Footnote`) cited by a mark go to the bottom of the page of
@@ -166,6 +169,10 @@ flows (text boxes the graphics layout does not place yet) follows on the next pa
   font, format and alignment, checkboxes and pop-up menus as AppleWorks draws them, summary
   fields their formula over the group. Placed items (hook 9) and flowing pictures (hook 8)
   are empty for such documents. Markdown, CSV and text keep the table.
+- A spreadsheet frame inside another document prints the cells it shows from A1 (or below
+  the rows of the previous frame of the same sheet), in the sheet's widths, heights, styles,
+  formats, borders and grid, cut at the frame's edges; its fill is painted before the cells
+  in every kind, its border after them (`build/sheet_frame`, ADR 0045).
 
 ## HTML writer
 
@@ -177,7 +184,7 @@ Both writers read only `Vec<RenderPage>`, so a wired hook shows up in both. Entr
 
 | Model | HTML |
 |---|---|
-| `RenderPage` | `<section class="page">`, `width`/`height` in `pt`, white, shadow, 16 pt gap |
+| `RenderPage` | `<section class="page">`, `width`/`height` in `pt`, white, shadow, 16 pt gap; with a `clip`, the items sit in a full-page `<div class="pc">` cut by `clip-path: inset(…)` |
 | `TextSegment` | `<span class="t serif\|sans\|mono [b] [i]">` at `left: x`, `top: baseline - size`, `font-size`, `color`, `text-decoration`; baseline exact through `line-height: 0` and a `1em` `::after` strut |
 | `ImageItem` | `<img>` with a PNG `data:` URI, scaled into its rect |
 | `ShapeItem` | SVG `rect` (`rx` for round rects), `ellipse`, `line`, `polyline`, `polygon`; consecutive shapes share one page-sized `<svg>` |

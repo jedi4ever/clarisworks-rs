@@ -76,6 +76,7 @@ mod tests {
                 lines,
                 rotation: None,
             })],
+            clip: None,
         }
     }
 

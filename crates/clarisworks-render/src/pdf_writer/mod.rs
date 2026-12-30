@@ -62,8 +62,19 @@ pub fn write_pdf(pages: &[RenderPage], fonts: &FontSet, info: &DocumentInfo) -> 
         if info.print_scale.is_some() {
             surface.push_transform(&Transform::from_scale(scale, scale));
         }
+        let clip = page.clip.and_then(|r| {
+            let mut path = krilla::geom::PathBuilder::new();
+            path.push_rect(krilla::geom::Rect::from_xywh(r.x, r.y, r.width, r.height)?);
+            path.finish()
+        });
+        if let Some(path) = &clip {
+            surface.push_clip_path(path, &krilla::paint::FillRule::NonZero);
+        }
         for item in &page.items {
             draw_item(&mut surface, item, fonts, &mut krilla_fonts);
+        }
+        if clip.is_some() {
+            surface.pop();
         }
         if info.print_scale.is_some() {
             surface.pop();
@@ -111,7 +122,26 @@ fn draw_item(surface: &mut Surface, item: &RenderItem, fonts: &FontSet, krilla_f
     }
 }
 
+/// An image, turned about its rotation's centre and mirrored inside its rectangle when the
+/// item says so.
 fn draw_image(surface: &mut Surface, item: &ImageItem) {
+    let mut pushed = 0;
+    if let Some(rotation) = &item.rotation {
+        surface.push_transform(&pattern::rotation_transform(rotation));
+        pushed += 1;
+    }
+    if item.mirrored {
+        let axis = 2.0 * item.rect.x + item.rect.width;
+        surface.push_transform(&Transform::from_row(-1.0, 0.0, 0.0, 1.0, axis, 0.0));
+        pushed += 1;
+    }
+    draw_upright_image(surface, item);
+    for _ in 0..pushed {
+        surface.pop();
+    }
+}
+
+fn draw_upright_image(surface: &mut Surface, item: &ImageItem) {
     let Some(size) = Size::from_wh(item.rect.width, item.rect.height) else {
         return;
     };

@@ -33,6 +33,7 @@ fn page(fill_pattern: Option<PatternFill>, rotation: Option<Rotation>) -> Render
             stroke_pattern: None,
             rotation,
         })],
+        clip: None,
     }
 }
 

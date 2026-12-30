@@ -21,7 +21,7 @@ fn paint(style: &GraphicStyle, fill_allowed: bool) -> String {
     }
 }
 
-fn rotation(placed: &PlacedObject) -> String {
+pub(crate) fn rotation(placed: &PlacedObject) -> String {
     let b = placed.bounds;
     // AppleWorks turns counter-clockwise (libmwaw rotates by the negated angle); SVG's
     // `rotate` turns clockwise on its y-down canvas.
@@ -82,7 +82,7 @@ pub(crate) fn shape(placed: &PlacedObject, out: &mut String) {
             start_angle,
             sweep_angle,
         } => format!("<path d=\"{}\"", arc_path(b, *start_angle, *sweep_angle)),
-        ObjectKind::Chart | ObjectKind::Movie | ObjectKind::QuickTime { .. } | ObjectKind::Unknown(_) => {
+        ObjectKind::Chart(_) | ObjectKind::Movie | ObjectKind::QuickTime { .. } | ObjectKind::Unknown(_) => {
             placeholder(b, "object", out);
             return;
         }

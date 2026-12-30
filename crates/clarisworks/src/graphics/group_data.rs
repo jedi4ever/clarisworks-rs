@@ -2,10 +2,11 @@
 //! `readGroupHeader`): a group header struct and its int lists, then, in
 //! object order, the data of the objects that need some: polygon
 //! vertices (1 block), pictures (PICT + extra block), charts (2 blocks,
-//! 1 in generation 1), old-style text boxes (1 block). Generation 6 adds
+//! 1 in generation 1; `chart`), old-style text boxes (1 block). Generation 6 adds
 //! one empty block after every object.
 
 use crate::byte_reader::ByteReader;
+use crate::graphics::chart::parse_chart;
 use crate::graphics::geometry::Point;
 use crate::graphics::object::ObjectKind;
 use crate::graphics::polygon::parse_polygon;
@@ -54,6 +55,9 @@ pub fn read_group_data(reader: &ByteReader, start: usize, records: &mut [Record]
                 let Some(second) = read_block(reader, at) else {
                     return;
                 };
+                if let ObjectKind::Chart(chart) = &mut record.object.kind {
+                    *chart = parse_chart(first.body, Some(second.body)).map(Box::new);
+                }
                 at = second.next;
             }
         }
