@@ -4,6 +4,10 @@ Open old **ClarisWorks and AppleWorks** documents (`.cwk`, `.cws`, or no extensi
 AppleWorks, LibreOffice or a Mac: read them as text, JSON, CSV, pictures, PDF, HTML or
 Markdown, from the command line, a browser, or Rust and JavaScript code.
 
+**Try it in your browser:** <https://jedi4ever.github.io/clarisworks-rs/>: drop a file on the
+page; it is read right there and never uploaded. Pages can also link to or embed a file
+([docs/embedding.md](docs/embedding.md)).
+
 > [!CAUTION]
 > **This project was written by AI agents** (Claude, directed and reviewed by a human), code,
 > tests and docs alike. It is tested heavily (see [How we know it works](#how-we-know-it-works)),
@@ -53,7 +57,7 @@ for f in old-docs/*; do target/release/cwk pdf --out "pdf/$(basename "$f").pdf" 
 |---|---|---|
 | **CLI** `cwk` | ten commands, [below](#commands); `cwk help <command>` for options | [docs/cli.md](docs/cli.md) |
 | **Local web viewer** `cwk serve` | searchable folder tree; per document: page view, info, text, tables, pictures, PDF, JSON, Markdown; keyboard shortcuts (`←`/`→`, `1`–`8`, `/`, `?`) | [docs/viewer.md](docs/viewer.md) |
-| **Browser only, no server** | `make web` → `web/dist/`; drop files on the page; everything runs in the tab, nothing is uploaded | [docs/web-viewer.md](docs/web-viewer.md) |
+| **Browser only, no server** | [jedi4ever.github.io/clarisworks-rs](https://jedi4ever.github.io/clarisworks-rs/) (or `make web` → `web/dist/`); drop files on the page; everything runs in the tab, nothing is uploaded; `?src=` links and an embeddable `<clarisworks-viewer>` | [docs/web-viewer.md](docs/web-viewer.md), [docs/embedding.md](docs/embedding.md) |
 | **Desktop app** (macOS, Linux, Windows) | the browser viewer in a Tauri window: double-click `.cwk` files, File > Open, Save As through the native panel; `make desktop` | [docs/desktop.md](docs/desktop.md) |
 | **Rust library** | `clarisworks-render` (`open`, then `to_pdf` / `to_html` / `to_markdown` / `to_svg`; re-exports the parser) or `clarisworks` alone (text, tables, model) as git dependencies | [docs/library.md](docs/library.md) |
 | **WebAssembly / JavaScript** | `make web` (ES module) or `make wasm-smoke` (Node); `parseToJson`, `plainText`, `ViewerDocument` (parse once, every output), one-shot `parseToJson`, `plainText`, `renderPdf`, `renderHtml`, `renderMarkdown`, `renderSvg` | [docs/javascript.md](docs/javascript.md) |

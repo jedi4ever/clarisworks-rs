@@ -38,7 +38,10 @@ fn csp_is_the_web_viewers_plus_only_the_ipc_endpoints() {
     for (key, value) in web {
         let ours = csp[&key].as_str().unwrap();
         let want = if key == "connect-src" {
-            format!("{value} ipc: http://ipc.localhost")
+            // The web page also allows `https:` for `?src=` links (ADR 0050); the app opens
+            // only files the OS hands it, so it keeps no network access.
+            let local = value.replace(" https:", "");
+            format!("{local} ipc: http://ipc.localhost")
         } else {
             value
         };
