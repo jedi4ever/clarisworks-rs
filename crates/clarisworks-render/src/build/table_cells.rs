@@ -3,7 +3,7 @@
 use super::table_grid::GridCell;
 use crate::layout::TextMeasure;
 use crate::style::{Alignment, FontFamily, Paragraph, ParagraphFormat, StoredBreak, StyledText, TextStyle};
-use clarisworks::CellAlignment;
+use clarisworks::{Cell, CellAlignment, CellValue};
 
 /// Cell text size (ClarisWorks' default spreadsheet font is 9–10 pt).
 const CELL_SIZE: f32 = 9.0;
@@ -96,5 +96,16 @@ pub fn cell_paragraph(cell: &GridCell) -> Paragraph {
         mark_style: None,
         section: None,
         stored: StoredBreak::default(),
+    }
+}
+
+/// Whether a sheet cell keeps to its cell like a number, and its alignment: error results do
+/// and a general one is centred (AppleWorks prints `#DIV/0!` so: `Financial Statement
+/// Analysis`).
+pub fn numeric_and_alignment(cell: &Cell) -> (bool, CellAlignment) {
+    match (cell.value.shown(), cell.format.alignment) {
+        (CellValue::Error(_), CellAlignment::General) => (true, CellAlignment::Center),
+        (CellValue::Error(_), align) => (true, align),
+        (shown, align) => (shown.number().is_some(), align),
     }
 }

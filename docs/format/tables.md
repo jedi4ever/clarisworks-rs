@@ -71,7 +71,7 @@ Value kinds (OFV, libmwaw):
 | 2 | 80-bit extended number (10 bytes) |
 | 3 | Pascal text |
 | 4 | formula, then its saved result |
-| 5 | boolean byte; 6 error code byte (libmwaw; corpus: only as formula results; code 2 = division by zero, printed `#DIV/0!` by AppleWorks in `Financial Statement Analysis`; other codes are shown as `#ERROR!` until a file shows their text) |
+| 5 | boolean byte; 6 error code byte (libmwaw; corpus: only as formula results; code 2 = division by zero, printed `#DIV/0!` by AppleWorks in `Financial Statement Analysis`, centred in a general cell; other codes are shown as `#ERROR!` until a file shows their text) |
 | 7 | blank (formatting only) |
 | 8, 9 | blank: text from a neighbour overflows into the cell (OFV) |
 

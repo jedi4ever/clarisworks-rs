@@ -10,6 +10,7 @@
 use super::run_style::run_style;
 pub use super::sheet_print_grid::printed_table_grid;
 pub use super::sheet_print_grid::SheetFrame;
+use super::table_cells::numeric_and_alignment;
 use super::table_fills::add_fills;
 use crate::style::{Rgb, TextStyle};
 use clarisworks::{CellAlignment, CellValue, Document, DocumentKind, Encoding, Spreadsheet};
@@ -150,16 +151,20 @@ pub(super) fn sheet_rows(doc: &Document, sheet: &Spreadsheet, encoding: Encoding
         .map(|row| {
             row.iter()
                 .map(|cell| {
-                    cell.map_or_else(GridCell::default, |cell| GridCell {
+                    let Some(cell) = cell else {
+                        return GridCell::default();
+                    };
+                    let (numeric, align) = numeric_and_alignment(cell);
+                    GridCell {
                         text: cell.shown_text(encoding).replace(['\n', '\r'], " "),
-                        numeric: is_number(&cell.value),
+                        numeric,
                         bold: false,
-                        align: cell.format.alignment,
+                        align,
                         style: cell.font.as_ref().map(|font| run_style(doc, font)),
                         fill: None,
                         wrap: cell.format.wrap,
                         borders: cell.format.borders,
-                    })
+                    }
                 })
                 .collect()
         })
