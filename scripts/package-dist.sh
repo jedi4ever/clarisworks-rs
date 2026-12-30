@@ -17,7 +17,7 @@ rm -rf "$stage"
 mkdir -p "$stage"
 cp "$binary" "$stage/cwk"
 chmod 755 "$stage/cwk"
-cp README.md CHANGELOG.md LICENSE-MIT LICENSE-APACHE NOTICE "$stage/"
+cp README.md CHANGELOG.md LICENSE NOTICE "$stage/"
 cp crates/clarisworks-render/fonts/LICENSE-OFL-1.1.txt "$stage/LICENSE-OFL-1.1-fonts.txt"
 python3 tools/licenses/third_party.py "$stage/THIRD-PARTY-LICENSES.md"
 

@@ -7,7 +7,7 @@
 | 0003 | [libmwaw output is the test oracle](0003-libmwaw-as-differential-oracle.md) | accepted |
 | 0004 | [The sample corpus is fetched, not committed](0004-corpus-fetched-not-committed.md) | accepted |
 | 0005 | [Find text frames by scanning DSET tags](0005-find-zones-by-scanning-dset-tags.md) | accepted |
-| 0006 | [License: MIT OR Apache-2.0](0006-license-mit-or-apache.md) | accepted |
+| 0006 | [License: MIT OR Apache-2.0](0006-license-mit-or-apache.md) | superseded by 0048 |
 | 0007 | [Text encoding is chosen by the caller](0007-encoding-chosen-by-caller.md) | accepted |
 | 0008 | [PICT decoding lives in the CLI, using oxideav-pict](0008-pict-decoding-in-the-cli.md) | accepted |
 | 0009 | [Text tokens are model nodes; plain text follows libmwaw's reading order](0009-text-tokens-as-model-nodes.md) | accepted |
@@ -44,3 +44,4 @@
 | 0042 | [Print a spreadsheet the way its saved print settings say](0042-print-spreadsheets-with-their-saved-settings.md) | accepted |
 | 0043 | [Desktop app: Tauri around the static viewer](0043-desktop-app-tauri-around-the-static-viewer.md) | accepted |
 | 0044 | [Print databases in their current layout](0044-print-databases-in-their-current-layout.md) | accepted |
+| 0048 | [MIT licence only](0048-mit-licence-only.md) | accepted |

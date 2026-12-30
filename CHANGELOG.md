@@ -2,6 +2,9 @@
 
 ## 0.1.0 (unreleased)
 
+- Licence: MIT only (ADR 0048, supersedes ADR 0006). `LICENSE-MIT` is now `LICENSE`;
+  `LICENSE-APACHE` is removed; every crate, the desktop app and `web/package.json` say `MIT`.
+
 - Databases print in their current layout (ADR 0044, `docs/format/database.md`): the
   layouts after the cell table (graphics zone, parts with kind, sort field and height), the
   current layout from the database window record, the record list (print order, found set),
