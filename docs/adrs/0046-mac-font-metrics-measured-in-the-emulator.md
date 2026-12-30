@@ -91,7 +91,9 @@ databases 0.691 → 0.690 (0.259 → 0.260). Private lines within half a point o
 baseline 79.9 % → 89.9 %, 6 points or more off 11.6 % → 4.5 %, whole-line jumps 1,372 → 403;
 the "1 pt less" jumps 1,152 → 765, so a third of the taller lines is explained.
 
-Against main 182f435 (embeds, PDF pictures, MIT licence merged in), with decision 5:
+Against main 182f435 (embeds, PDF pictures, MIT licence merged in), with decision 5; main
+c3ae2b6 (writer parity, pages embed) scores the same on the public set, and so does this ADR
+merged with it on both:
 
 | Set | main 182f435 | this ADR |
 |---|---|---|

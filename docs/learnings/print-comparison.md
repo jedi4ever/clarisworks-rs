@@ -141,7 +141,7 @@ Kept and rejected, each measured on both sets:
 | + the paragraph mark's style counts for the last line's height | 799, 0.060, 0.981 | 148, 0.127, 0.974 | equal or better | yes |
 | + Palatino, Courier, Courier New, Geneva, New York, Georgia, Verdana, Trebuchet MS, Comic Sans MS | 799, 0.059, 0.980 | 148, 0.126, 0.974 | spreadsheets 0.822 → 0.818 words (Geneva) | without Geneva |
 | + the same without Geneva (shipped) | 799, 0.060, 0.980 | 148, 0.126, 0.974 | spreadsheets 0.210, 0.822; drawings 0.081, 0.963 | yes |
-| main 182f435 (embeds, PDF pictures merged) | 799, 0.076, 0.980 | 148, 0.136, 0.976 | drawings 0.063/0.980, spreadsheets 0.210/0.823, databases 0.160/0.955 | |
+| main 182f435 (embeds, PDF pictures merged; c3ae2b6 the same) | 799, 0.076, 0.980 | 148, 0.136, 0.976 | drawings 0.063/0.980, spreadsheets 0.210/0.823, databases 0.160/0.955 | |
 | ADR 0046 merged with it | 799, 0.060, 0.980 | 148, 0.124, 0.976 | drawings 0.060/0.980, spreadsheets 0.209/0.823, databases 0.154/0.956 | yes |
 | + a lone text box saved as one line per paragraph widens to hold it (ADR 0046, 5) | unchanged | unchanged | drawings 0.059/0.981 | yes |
 
