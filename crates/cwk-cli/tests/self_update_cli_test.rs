@@ -88,6 +88,25 @@ fn the_update_alias_and_check_only_report() {
 }
 
 #[test]
+fn the_container_image_is_updated_by_pulling_it() {
+    let (base, routes) = fake_release::start();
+    fake_release::publish(&base, &routes, "v9.9.9", NEW_BINARY, None);
+    let installed = Installed::new("image");
+    let before = std::fs::read(&installed.exe).unwrap();
+    let image = "ghcr.io/jedi4ever/clarisworks-rs";
+    let mut command = Command::new(&installed.exe);
+    command.arg("self-update").env("CWK_UPDATE_API", &base);
+    let output = run_retrying(command.env("CWK_CONTAINER_IMAGE", image));
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let stderr = text(&output.stderr);
+    assert!(
+        stderr.contains(&format!("docker pull {image}:latest")),
+        "{stderr}"
+    );
+    assert_eq!(std::fs::read(&installed.exe).unwrap(), before);
+}
+
+#[test]
 fn a_checksum_mismatch_changes_nothing() {
     let (base, routes) = fake_release::start();
     let zeros = "0".repeat(64);

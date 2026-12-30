@@ -69,7 +69,8 @@ fn run(check_only: bool) -> Result<String, String> {
         );
         return Ok(out);
     }
-    if let Some(reason) = replace::managed_by(&exe) {
+    let image = std::env::var(replace::IMAGE_VARIABLE).ok();
+    if let Some(reason) = replace::container_image(image.as_deref()).or_else(|| replace::managed_by(&exe)) {
         return Err(reason);
     }
     let asset = release
