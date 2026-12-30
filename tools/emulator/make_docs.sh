@@ -8,7 +8,8 @@
 #   Every file of Work:out: lands in OUT_DIR (data fork; *.log/*.txt as text), plus
 #   final-screen.png (synthetic documents only: no private content ever runs here).
 # Env: CWK_EMU_HOME (default ~/cwk-emu), CWK_EMU_READY (default $CWK_EMU_HOME/cache/ready.img),
-#      CWK_EMU_NAME (container name), CWK_EMU_TIMEOUT (seconds, default 600).
+#      CWK_EMU_NAME (container name), CWK_EMU_TIMEOUT (seconds, default 600),
+#      CWK_EMU_INPUT (a folder whose files are copied raw into Work:in: for the job).
 set -euo pipefail
 
 job=$(realpath "${1:?usage: make_docs.sh JOB OUT_DIR [DRIVER]}")
@@ -31,10 +32,14 @@ offline() {  # offline BASH: run in the container with the run dir and the ready
 
 python3 -c 'import sys; open(sys.argv[2], "wb").write(open(sys.argv[1]).read().encode("mac_roman"))' \
   "$job" "$run/job.applescript"
+mkdir -p "$run/input"
+if [[ -n "${CWK_EMU_INPUT:-}" ]]; then cp "$CWK_EMU_INPUT"/* "$run/input/"; fi
 python3 "$here/apm.py" "$(dirname "$ready")/all-drivers.hda" blank 200 "$run/data.img"
+# shellcheck disable=SC2016  # $f expands inside the container
 offline 'hformat -l Work /work/data.img 1 >/dev/null
   hmkdir :in; hmkdir :out
-  hcopy -t /work/job.applescript :job.applescript; humount
+  hcopy -t /work/job.applescript :job.applescript
+  for f in /work/input/*; do [ -e "$f" ] && hcopy -r "$f" ":in:$(basename "$f")"; done; humount
   qemu-img create -q -f qcow2 -F raw -b "/cache/'"$(basename "$ready")"'" /work/system.qcow2'
 
 start=$(date +%s)
