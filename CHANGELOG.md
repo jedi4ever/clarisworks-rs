@@ -2,6 +2,12 @@
 
 ## 0.1.0 (unreleased)
 
+- HTML and SVG draw the PDF's pages (ADR 0049): glyphs spread to the laid-out width,
+  Reduce or Enlarge as the scaled sheet, one-pixel hairlines, the PDF's underline metrics;
+  `cwk svg` / `render_svg` / WASM `renderSvg` write the laid-out pages (text, tables, headers,
+  pictures, patterns) instead of an object view. `make writer-parity` compares our HTML and
+  SVG pages with our PDF pages (public SVG layout mean 0.41 → 0.027, HTML 0.044 → 0.032).
+
 - Release builds use whole-program LTO, one codegen unit and stripped symbols
   (`[profile.release]`): the Linux `cwk` binary goes from 22.0 MB to 15.9 MB with conversions
   no slower.

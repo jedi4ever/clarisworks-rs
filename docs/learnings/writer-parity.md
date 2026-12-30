@@ -65,7 +65,30 @@ chmod-700 work dir; nothing but the report leaves the box.
 
 ## Numbers
 
-PARITY_NUMBERS
+Before = main at the branch point, after = this branch with main merged (30 Dec 2026), 100
+dpi, at most 20 pages per document. Public: 349 corpus files; private: 1,367 AW6 documents
+on tatoine (counts only). `layout`/`fine` are means over pages (0 = same pixels).
+
+| Writer | Set | Pages | Page count / size differs | layout | fine | text-only noise p99 | ink < 0.9 pages | colour drop pages |
+|---|---|---|---|---|---|---|---|---|
+| HTML | public | 1,244 | 0 docs / 180 → 0 pages | 0.0440 → 0.0316 | 0.1298 → 0.0873 | 0.261 → 0.205 | 24 → 6 | 2 → 2 |
+| HTML | private | 3,992 | 0 / 0 | 0.0429 → 0.0365 | 0.1466 → 0.1256 | 0.305 → 0.258 | 4 → 0 | 4 → 3 |
+| SVG | public | 970 → 1,244 | 53 docs → 0 / 180 → 0 pages | 0.4106 → 0.0265 | 0.5845 → 0.0646 | 0.992 → 0.100 | 260 → 3 | 91 → 2 |
+| SVG | private | 3,987 → 3,992 | 8 docs → 0 / 0 | 0.4916 → 0.0256 | 0.6927 → 0.0682 | 1.000 → 0.123 | 1,816 → 2 | 1,017 → 5 |
+
+The census features that looked like causes before the noise floor existed (underlines in
+77 of 96 public documents over a 0.05 floor, hairlines 53/63, thin lines 35/36, pattern fills
+25/46, pattern lines 12/16, Reduce or Enlarge 9/9, raised text 7/8) are, measured against the
+noise floor of text-only pages, down to: HTML underline 5/96, pattern fills 2/46, Reduce or
+Enlarge 1/9, hairlines, thin lines, pattern lines, raised and rotated text 0; SVG (whose floor
+is half HTML's, so it sees more) underline 20/96, pattern fills 16/46, clipped cells 13/62,
+hairlines 7/63, thin lines 5/36, pattern lines 4/16. The two worst documents in both writers
+are the CJK ones where the PDF draws `.notdef` boxes. The PDF's underline metrics in HTML moved
+31 public pages a little closer and 10 a little further (mean `fine` 0.0889 → 0.0886 on the
+underlined documents): kept, as it removes a known difference rather than tuning a score.
+
+Fixes tried and dropped: a one-pixel minimum for every thin line (it made patterned thin lines
+far darker than the PDF's; patterned lines now keep their width).
 
 ## Lessons
 
