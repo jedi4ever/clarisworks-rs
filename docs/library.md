@@ -384,8 +384,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 `picture_png` is 8-bit RGBA PNG of every decoded pixel; `decode_picture` gives the
 `RgbaImage` itself (`width`, `height`, `pixels`, plus the original `jpeg` bytes when there are
-any); `encode_png(&image)` turns one into PNG; `bitmap_png(&bitmap)` encodes a painting
-bitmap. `picture_files` (above) does all of this with the CLI's names.
+any, or the stored `pdf` of a QuickTime `'PDF '` picture, whose `pixels` are then a 1x1
+stand-in; `picture_png` draws that page at 300 dpi instead, ADR 0047); `encode_png(&image)`
+turns one into PNG; `bitmap_png(&bitmap)` encodes a painting bitmap. `picture_files` (above)
+does all of this with the CLI's names.
 
 ### Walk the drawing objects
 

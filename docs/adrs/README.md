@@ -44,3 +44,4 @@
 | 0042 | [Print a spreadsheet the way its saved print settings say](0042-print-spreadsheets-with-their-saved-settings.md) | accepted |
 | 0043 | [Desktop app: Tauri around the static viewer](0043-desktop-app-tauri-around-the-static-viewer.md) | accepted |
 | 0044 | [Print databases in their current layout](0044-print-databases-in-their-current-layout.md) | accepted |
+| 0047 | [QuickTime 'PDF ' pictures drawn as pixels with hayro outside the PDF](0047-pdf-pictures-rasterized-with-hayro.md) | accepted |

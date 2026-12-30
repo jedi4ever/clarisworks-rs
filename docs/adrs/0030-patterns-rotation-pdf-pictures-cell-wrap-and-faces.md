@@ -76,4 +76,5 @@ shadow, condense, extend and double-underline faces as plain text. Counts (featu
 - PDF pictures depend on krilla's embedding; a document krilla cannot take shows the
   stand-in, never a failed conversion.
 - Not done: file-defined patterns (ids 65+ from the `PatternList`), wallpaper textures,
-  rotation of text boxes and pictures, a raster of PDF pictures for HTML.
+  rotation of text boxes and pictures, a raster of PDF pictures for HTML (done since: ADR
+  0047 draws them with hayro for HTML, Markdown, SVG and PNG).

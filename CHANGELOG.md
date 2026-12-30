@@ -2,6 +2,14 @@
 
 ## 0.1.0 (unreleased)
 
+- QuickTime `'PDF '` pictures are drawn as pixels outside the PDF (ADR 0047): page 1 of the
+  stored PDF rendered with `hayro` 0.10 (pure Rust, MIT OR Apache-2.0), honouring `/Rotate`
+  and the crop box, in HTML (300 dpi, or two pixels per frame point in the viewer's screen
+  mode), Markdown media, SVG and `cwk images --format png`; they were a blank grey box. At
+  most 40 Mpx; a document that does not draw keeps the grey stand-in. `cwk images` without
+  `--format` and the viewers' downloads still write the stored `.pdf`. Both private files
+  match poppler's rendering of their payload (mean difference 0.005 and 0.025); `cwk` grows
+  by 8.7 MB, the wasm module by 4.3 MB.
 - Databases print in their current layout (ADR 0044, `docs/format/database.md`): the
   layouts after the cell table (graphics zone, parts with kind, sort field and height), the
   current layout from the database window record, the record list (print order, found set),

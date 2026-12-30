@@ -119,8 +119,15 @@ the 46 JPEGs were not found at all and their 12 first pages were blank in the vi
 `'PDF '` records hold a whole PDF document (`%PDF-` header; both private ones parse with
 `hayro-syntax` and have one page). The PDF writer embeds page 1 as a vector form XObject
 scaled into the QuickTime object's frame (krilla `pdf` feature, ADR 0030), after checking that
-krilla takes the document in a throw-away one; HTML and Markdown show a light grey stand-in.
-Both private files now match their previews in the visual check.
+krilla takes the document in a throw-away one. Every other output draws page 1 as pixels with
+`hayro` (pure Rust, `pict::rasterize_pdf`, ADR 0047), honouring `/Rotate` and the crop box:
+HTML at full resolution (300 dpi of the page, or the native pixel size of its largest image
+when finer, at most 40 Mpx) or, in the viewer's `FitToFrame` mode, at two pixels per frame
+point; Markdown's embedded media, the SVG writer and `cwk images --format png` at full
+resolution. A document hayro cannot draw keeps the light grey stand-in. `cwk images` (default)
+and the viewer's picture downloads keep the stored `.pdf`. Both private files now match their
+previews in the visual check; their HTML pictures match poppler's rendering of the payload
+(ADR 0047, Consequences).
 
 ## Pictures of inline graphic tokens
 
@@ -141,5 +148,6 @@ the 45 pages that lacked one coloured element had such an inline picture.
 - 7 corpus PICTs (one `FontName` opcode each) do not decode with `oxideav-pict 0.0.8` and are
   written as `.pct`: an upstream length bug, see
   [../learnings/oxideav-pict-bug.md](../learnings/oxideav-pict-bug.md).
-- `QTIM 'PDF '` images are drawn only in the PDF (their own page as vectors); HTML and
-  Markdown show a grey stand-in (no permissive pure-Rust rasteriser small enough, ADR 0030).
+- `QTIM 'PDF '` images: only page 1 is drawn (vectors in the PDF, pixels elsewhere, ADR 0047);
+  CJK text in an unembedded font with a predefined Adobe CMap draws nothing in the pixel
+  outputs (hayro's `embed-cmaps` is left out).
