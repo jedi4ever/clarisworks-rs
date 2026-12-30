@@ -4,8 +4,19 @@
 use std::fmt::Write;
 use std::process::Command;
 
-const COMMANDS: [&str; 10] = [
-    "info", "text", "json", "pdf", "html", "md", "svg", "images", "table", "serve",
+const COMMANDS: [&str; 12] = [
+    "info",
+    "text",
+    "json",
+    "pdf",
+    "html",
+    "md",
+    "svg",
+    "images",
+    "table",
+    "serve",
+    "version",
+    "self-update",
 ];
 
 fn help(args: &[&str]) -> String {

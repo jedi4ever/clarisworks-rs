@@ -1,11 +1,12 @@
 //! The help text (ADR 0033): `cwk --help`, `cwk help <command>`, `cwk <command> --help`.
-//! Every command's text is data in `inspect`, `convert`, `extract` and `browse`; this module
+//! Every command's text is data in `inspect`, `convert`, `extract`, `browse` and `program`; this module
 //! lays it out. `docs/cli.md` is generated from the output (`make cli-docs`).
 
 mod browse;
 mod convert;
 mod extract;
 mod inspect;
+mod program;
 
 use std::fmt::Write;
 
@@ -45,7 +46,7 @@ pub const ENCODING: (&str, &str) = (
 const HELP: (&str, &str) = ("-h, --help", "Print this help");
 
 /// The overview's groups, in order.
-const GROUPS: [(&str, &[&CommandHelp]); 4] = [
+const GROUPS: [(&str, &[&CommandHelp]); 5] = [
     ("Inspect", &[&inspect::INFO, &inspect::TEXT, &inspect::JSON]),
     (
         "Convert",
@@ -53,6 +54,7 @@ const GROUPS: [(&str, &[&CommandHelp]); 4] = [
     ),
     ("Extract", &[&extract::IMAGES, &extract::TABLE]),
     ("Browse", &[&browse::SERVE]),
+    ("Program", &[&program::VERSION, &program::SELF_UPDATE]),
 ];
 
 /// The command called `name` (or an alias of it).
@@ -77,7 +79,7 @@ pub fn overview() -> String {
     let mut out = format!(
         "cwk {}: open ClarisWorks and AppleWorks documents as text, JSON, CSV, pictures,\n\
 PDF, HTML or Markdown, or browse a folder of them.\n\n\
-Usage: cwk <command> [options] <file>\n       cwk serve [options]\n",
+Usage: cwk <command> [options] <file>\n       cwk serve [options]\n       cwk version | self-update\n",
         env!("CARGO_PKG_VERSION")
     );
     let width = GROUPS
@@ -106,6 +108,7 @@ Usage: cwk <command> [options] <file>\n       cwk serve [options]\n",
                 "cwk serve --root old-docs",
                 "Browse a folder at http://127.0.0.1:8640/",
             ),
+            ("cwk self-update", "Install the latest release"),
         ],
         0,
     );

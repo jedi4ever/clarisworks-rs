@@ -7,7 +7,12 @@ without any platform SDK. Decision and alternatives: [ADR 0020](adrs/0020-macos-
 
 ```sh
 cargo build --release -p cwk-cli   # target/release/cwk
+cargo build --release -p cwk-cli --no-default-features   # without self-update (no HTTPS client)
 ```
+
+Ready-made binaries and the install script: [install.md](install.md). `cwk version` shows
+the commit and date a binary was built from; set `SOURCE_DATE_EPOCH` to fix the date
+(otherwise the commit's date is used, never the clock).
 
 On a Mac this needs rustup (`curl https://sh.rustup.rs -sSf | sh`) and Apple's Command Line
 Tools for the linker (`xcode-select --install`); the full Xcode is not needed.
@@ -112,7 +117,8 @@ git tag v0.1.0 && git push origin v0.1.0     # or v0.1.0-rc.1: marked as a pre-r
 3. `linux` (on `ubuntu-latest`) does the same for the static musl binary:
    `cwk-<tag>-linux-x86_64.tar.gz`.
 4. `publish` creates the GitHub Release for the tag with both archives and `SHA256SUMS`
-   (notes generated from the commits).
+   (notes generated from the commits), and a build provenance attestation for every file.
+   `scripts/install.sh` and `cwk self-update` install from it ([install.md](install.md)).
 
 Each archive holds `cwk`, README, CHANGELOG, LICENSE (MIT), NOTICE, the fonts'
 OFL 1.1 and THIRD-PARTY-LICENSES.md (`scripts/package-dist.sh`). Run by hand
