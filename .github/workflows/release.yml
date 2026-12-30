@@ -3,10 +3,12 @@
 # minutes count ten times Linux minutes.
 #
 # A `v*` tag (v0.1.0, or v0.1.0-rc.1 for a pre-release) builds the macOS universal and the
-# static Linux binaries and the desktop app (ADR 0043: macOS .dmg/.app, Linux .deb/AppImage,
-# Windows .msi/setup .exe), tests them, and publishes a GitHub Release with every file and
-# SHA256SUMS. Run by hand (workflow_dispatch) it only builds and keeps the archives as
-# workflow artifacts; nothing is published.
+# static Linux binaries (x86_64, aarch64) and the desktop app (ADR 0043: macOS .dmg/.app, Linux
+# .deb/AppImage, Windows .msi/setup .exe), tests them, and publishes a GitHub Release with every
+# file and SHA256SUMS. Then (ADR 0058) `docker` pushes the container image to GHCR and, for a
+# final release, `homebrew` updates the tap jedi4ever/homebrew-tap (skipped with a notice
+# without the HOMEBREW_TAP_TOKEN secret). Run by hand (workflow_dispatch) it only builds and
+# keeps the archives as workflow artifacts; nothing is published.
 name: release
 
 on:
@@ -86,35 +88,51 @@ jobs:
           if-no-files-found: error
 
   linux:
+    # Static musl binaries, each built and tested natively: x86_64 on the standard runner,
+    # aarch64 on GitHub's arm64 runner (free for public repositories; ADR 0058). The container
+    # image (job `docker`) is made of these two binaries.
     needs: version
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            os: ubuntu-latest
+          - arch: aarch64
+            os: ubuntu-24.04-arm
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
+    env:
+      TARGET: ${{ matrix.arch }}-unknown-linux-musl
+      # ring's C code with musl's gcc wrapper (cc picks it by itself for x86_64 only).
+      CC_aarch64_unknown_linux_musl: musl-gcc
     steps:
       - uses: actions/checkout@v4
       - name: Toolchain
         run: |
           rustup toolchain install stable --profile minimal
-          rustup target add x86_64-unknown-linux-musl
+          rustup target add "$TARGET"
           sudo apt-get install -y musl-tools
       - name: Unit tests
         run: cargo test --workspace --quiet --locked
       - name: Static binary
         run: |
           source scripts/release-flags.sh
-          cargo build --release --locked -p cwk-cli --target x86_64-unknown-linux-musl
+          cargo build --release --locked -p cwk-cli --target "$TARGET"
           mkdir -p target/dist
-          cp target/x86_64-unknown-linux-musl/release/cwk target/dist/cwk-linux-x86_64
+          cp "target/$TARGET/release/cwk" "target/dist/cwk-linux-${{ matrix.arch }}"
       - name: Smoke test
         run: |
-          bin=target/dist/cwk-linux-x86_64
-          file "$bin" | grep -q "static"
+          bin=target/dist/cwk-linux-${{ matrix.arch }}
+          file "$bin" | tee /dev/stderr | grep -q "static"
           "$bin" --version
           "$bin" --help | grep -q "^Usage: cwk"
+          "$bin" pdf --out "$RUNNER_TEMP/hello.pdf" crates/clarisworks/tests/fixtures/hello.cwk
       - name: Package
-        run: scripts/package-dist.sh target/dist/cwk-linux-x86_64 "cwk-${GITHUB_REF_NAME}-linux-x86_64"
+        run: scripts/package-dist.sh "target/dist/cwk-linux-${{ matrix.arch }}" "cwk-${GITHUB_REF_NAME}-linux-${{ matrix.arch }}"
       - uses: actions/upload-artifact@v4
         with:
-          name: cwk-linux-x86_64
+          name: cwk-linux-${{ matrix.arch }}
           path: target/dist/*.tar.gz
           if-no-files-found: error
 
@@ -278,3 +296,127 @@ jobs:
           flags=(--title "cwk $GITHUB_REF_NAME" --generate-notes --verify-tag)
           case "$GITHUB_REF_NAME" in *-*) flags+=(--prerelease) ;; esac
           gh release create "$GITHUB_REF_NAME" dist/* "${flags[@]}"
+
+  docker:
+    # Tags only, after the release exists: the container image ghcr.io/jedi4ever/clarisworks-rs
+    # for linux/amd64 and linux/arm64 (ADR 0058), made of the release's own static binaries
+    # (no second compile), tagged vX.Y.Z plus X.Y and latest for a final release. BuildKit
+    # adds provenance and an SBOM; GitHub's attestation is pushed next to the image.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    env:
+      IMAGE: ghcr.io/jedi4ever/clarisworks-rs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: cwk-linux-*
+          merge-multiple: true
+      - name: Build context (release binaries per architecture)
+        id: context
+        run: |
+          echo "platforms=$(scripts/docker-context.sh dist docker-dist)" >> "$GITHUB_OUTPUT"
+          echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+      - name: Tags and labels
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        env:
+          DOCKER_METADATA_ANNOTATIONS_LEVELS: manifest,index
+        with:
+          images: ${{ env.IMAGE }}
+          flavor: latest=false
+          tags: |
+            type=semver,pattern=v{{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest,enable=${{ !contains(github.ref_name, '-') }}
+          labels: |
+            org.opencontainers.image.title=cwk
+            org.opencontainers.image.licenses=MIT
+            org.opencontainers.image.version=${{ steps.context.outputs.version }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Build and push
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          build-contexts: dist=docker-dist
+          platforms: ${{ steps.context.outputs.platforms }}
+          build-args: |
+            CWK_BINARY=prebuilt
+            VERSION=${{ steps.context.outputs.version }}
+            REVISION=${{ github.sha }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          annotations: ${{ steps.meta.outputs.annotations }}
+          provenance: mode=max
+          sbom: true
+          push: true
+      - name: Provenance attestation (gh attestation verify oci://...)
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+      - name: Smoke test the pushed image
+        run: |
+          tag="$IMAGE:$GITHUB_REF_NAME"
+          docker run --rm "$tag" --version
+          docker run --rm -v "$PWD/crates/clarisworks/tests/fixtures:/data:ro" "$tag" info hello.cwk
+
+  homebrew:
+    # Final release tags only: rewrite Formula/cwk.rb and Casks/clarisworks-viewer.rb in the
+    # tap jedi4ever/homebrew-tap from packaging/homebrew/*.tmpl and the release's SHA256SUMS
+    # (ADR 0058). Needs the HOMEBREW_TAP_TOKEN secret (fine-grained token, contents
+    # read/write on that one repository); without it the job only leaves a notice.
+    if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-')
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TAP: jedi4ever/homebrew-tap
+      TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+    steps:
+      - name: Token present?
+        id: token
+        run: |
+          if [ -z "$TAP_TOKEN" ]; then
+            echo "::notice title=Homebrew tap not updated::no HOMEBREW_TAP_TOKEN secret; see docs/install.md#homebrew"
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.token.outputs.present == 'true'
+      - name: Formula and cask from SHA256SUMS
+        if: steps.token.outputs.present == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$GITHUB_REF_NAME" --pattern SHA256SUMS --dir "$RUNNER_TEMP"
+          git clone --depth 1 "https://x-access-token:${TAP_TOKEN}@github.com/${TAP}.git" "$RUNNER_TEMP/tap"
+          python3 scripts/homebrew_tap.py --tag "$GITHUB_REF_NAME" --sums "$RUNNER_TEMP/SHA256SUMS" --out "$RUNNER_TEMP/tap"
+      - name: Commit and push to the tap
+        if: steps.token.outputs.present == 'true'
+        working-directory: ${{ runner.temp }}/tap
+        run: |
+          # A tap created without a first commit: start its main branch.
+          git rev-parse -q --verify HEAD >/dev/null || git symbolic-ref HEAD refs/heads/main
+          git add Formula/cwk.rb Casks/clarisworks-viewer.rb
+          if git diff --cached --quiet; then echo "tap already at $GITHUB_REF_NAME"; exit 0; fi
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "cwk ${GITHUB_REF_NAME#v} (from ${GITHUB_REPOSITORY}@${GITHUB_SHA::12})"
+          git push origin HEAD

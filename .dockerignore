@@ -1,0 +1,19 @@
+# The Dockerfile's source build needs the workspace sources only (ADR 0058).
+.git
+target
+corpus
+vendor-build
+reports
+spikes
+fuzz/target
+desktop/target
+desktop/dist
+desktop/node_modules
+web/dist
+web/node_modules
+**/__pycache__
+*.dsk
+*.img
+*.iso
+*.qcow2
+*.7z

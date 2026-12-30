@@ -20,6 +20,8 @@ chmod 755 "$stage/cwk"
 cp README.md CHANGELOG.md LICENSE NOTICE "$stage/"
 cp crates/clarisworks-render/fonts/LICENSE-OFL-1.1.txt "$stage/LICENSE-OFL-1.1-fonts.txt"
 python3 tools/licenses/third_party.py "$stage/THIRD-PARTY-LICENSES.md"
+# A tiny synthetic document to try `cwk` on; the Homebrew formula's test converts it (ADR 0058).
+cp crates/clarisworks/tests/fixtures/hello.cwk "$stage/hello.cwk"
 
 # GNU tar: numeric owner 0 keeps the build user's name out of the archive; macOS bsdtar
 # has no such flags, so it packs as is.

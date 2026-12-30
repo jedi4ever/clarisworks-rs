@@ -35,7 +35,7 @@ test:
 	cargo test --workspace --quiet
 
 test-python:
-	cd scripts && $(PYTHON) -m unittest -q test_check_file_size test_install_sh test_code_coverage
+	cd scripts && $(PYTHON) -m unittest -q test_check_file_size test_install_sh test_code_coverage test_homebrew_tap
 	cd tools/coverage && $(PYTHON) -m unittest -q test_ascii_dump
 	cd tools/visual && $(PYTHON) -m unittest -q test_report test_score
 	cd tools/parity && $(PYTHON) -m unittest -q test_metrics test_report
@@ -158,7 +158,8 @@ licenses:
 	$(PYTHON) tools/licenses/third_party.py target/THIRD-PARTY-LICENSES.md
 
 dist-linux:
-	scripts/build-linux-musl.sh
+	scripts/build-linux-musl.sh x86_64
+	scripts/build-linux-musl.sh aarch64
 
 # The desktop app (ADR 0043, docs/desktop.md): Tauri v2 around web/dist, its own workspace in
 # desktop/. Needs `make web` first and webkit2gtk-4.1 on Linux (or scripts/desktop-docker.sh).
