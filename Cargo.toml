@@ -28,6 +28,8 @@ pedantic = { level = "warn", priority = -1 }
 # and stripped symbols. Measured on the Linux binary: 22.0 MB -> 15.9 MB and no slower
 # (opt-level "s" gave 13.6 MB but ~20 % slower conversions, so speed stays at level 3).
 # Panics still unwind: PDF-picture rasterizing relies on catch_unwind (ADR 0047).
+# wasm builds turn stripping off (`make wasm`, the wasm-web profile): wasm-bindgen needs the
+# module's `target_features` section.
 [profile.release]
 lto = "fat"
 codegen-units = 1
@@ -40,3 +42,6 @@ inherits = "release"
 lto = true
 codegen-units = 1
 opt-level = "s"
+# Keep the symbol sections: wasm-bindgen needs `target_features` (it strips the rest, and
+# wasm-opt --strip-debug runs after it).
+strip = "none"

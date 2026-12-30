@@ -43,7 +43,7 @@ file-size:
 	$(PYTHON) scripts/check_file_size.py
 
 wasm:
-	cargo build -p clarisworks-wasm --target wasm32-unknown-unknown --release
+	CARGO_PROFILE_RELEASE_STRIP=none cargo build -p clarisworks-wasm --target wasm32-unknown-unknown --release
 
 # The static web viewer (docs/web-viewer.md, ADR 0032). `make check` runs only the cheap
 # parts (syntax check and unit tests of the page's JavaScript, Node 18+); `make web` builds
