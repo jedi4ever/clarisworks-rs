@@ -46,6 +46,8 @@ pub struct Document {
     pub marks: Vec<crate::Mark>,
     /// AppleWorks 6 tables (Table > Insert Table…), in file order.
     pub aw6_tables: Vec<crate::Aw6Table>,
+    /// An AppleWorks 6 presentation's slides, master slides and notes pages.
+    pub presentation: Option<crate::Presentation>,
 }
 
 /// Parses a whole file. Unknown or damaged zones are skipped, never guessed.
@@ -126,8 +128,9 @@ impl Document {
     /// rows. Word processing and drawings: every text zone in the zone
     /// graph's reading order (headers and footers, page-placed frames, the
     /// body, then the rest; ADR 0014) with footnotes `[n]`, merge fields
-    /// `«name»` and inline text boxes. Other kinds: the body, or every frame
-    /// no token shows.
+    /// `«name»` and inline text boxes. Presentations: slide by slide, each
+    /// slide's text boxes then its notes (as libmwaw's `mwaw2text`). Other
+    /// kinds: the body, or every frame no token shows.
     #[must_use]
     pub fn plain_text(&self, encoding: Encoding) -> String {
         if let Some(table) = self.main_table_text(encoding) {
@@ -135,6 +138,9 @@ impl Document {
         }
         let pieces = match self.header.kind {
             DocumentKind::WordProcessing | DocumentKind::Drawing => text_reading_order(self),
+            DocumentKind::Presentation => {
+                crate::layout::slide_reading_order(self).unwrap_or_else(|| body_reading_order(self))
+            }
             _ => body_reading_order(self),
         };
         render_pieces(self, &pieces, encoding)

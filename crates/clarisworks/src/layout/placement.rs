@@ -129,6 +129,9 @@ pub fn zone_objects(doc: &Document, zone_id: u16) -> Vec<PlacedObject> {
 /// Lays out every page of `doc`.
 #[must_use]
 pub fn layout_pages(doc: &Document) -> Vec<PageLayout> {
+    if let Some(slides) = crate::layout::slides::slide_pages(doc) {
+        return slides;
+    }
     let graph = ZoneGraph::new(doc);
     let setup = page_setup(&graph);
     let mut placer = Placer {
