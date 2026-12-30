@@ -15,6 +15,19 @@
   documents AppleWorks 6 made in the emulator, driven by keys and mouse gestures over QMP
   (`tools/emulator/guest/make-slides.applescript`, `make_slides.py`, `slide_gui.py`;
   `make_docs.sh` gains `CWK_EMU_INPUT` for files the job reads).
+- Docker image and Homebrew tap (ADR 0058, `docs/install.md`), published from the first `v*`
+  tag: `ghcr.io/jedi4ever/clarisworks-rs` (`linux/amd64` + `linux/arm64`, the release's
+  static `cwk` on distroless static, user 65532, `WORKDIR /data`, about 10 MB to download;
+  `docker build -t cwk .` compiles it on Alpine instead), pushed by a new `docker` job with
+  tags `vX.Y.Z`/`X.Y`/`latest`, BuildKit provenance + SBOM and a GitHub attestation;
+  `cwk self-update` inside it says to `docker pull`. A `homebrew` job fills
+  `packaging/homebrew/` templates (`scripts/homebrew_tap.py`, digests from `SHA256SUMS`) into
+  `jedi4ever/homebrew-tap`: `brew install jedi4ever/tap/cwk` (macOS universal, Linux x86_64
+  and aarch64) and `brew install --cask jedi4ever/tap/clarisworks-viewer` (Gatekeeper
+  caveats); skipped with a notice without the `HOMEBREW_TAP_TOKEN` secret. Releases gain a
+  static Linux aarch64 archive (`ubuntu-24.04-arm` runner; `make dist-linux` builds both
+  with zigbuild), and every archive carries `hello.cwk` to try.
+
 - Install and update (ADR 0055, `docs/install.md`): `scripts/install.sh` installs the latest
   (or a pinned, `--version`) release for macOS or Linux x86_64 into `~/.local/bin` with
   `curl -fsSL https://raw.githubusercontent.com/jedi4ever/clarisworks-rs/main/scripts/install.sh | sh`,

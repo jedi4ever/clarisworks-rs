@@ -42,6 +42,17 @@ pub fn managed_by(path: &Path) -> Option<String> {
         })
 }
 
+/// Set by the container image (`Dockerfile`, ADR 0058) to the image's name: its read-only
+/// `cwk` is updated by pulling a newer image, not in place.
+pub const IMAGE_VARIABLE: &str = "CWK_CONTAINER_IMAGE";
+
+/// Why we won't replace the binary of the container image `image` (from [`IMAGE_VARIABLE`]).
+pub fn container_image(image: Option<&str>) -> Option<String> {
+    image.filter(|name| !name.is_empty()).map(|name| {
+        format!("this cwk runs in the container image {name}; update it with docker pull {name}:latest")
+    })
+}
+
 /// Writes `binary` over `target` atomically; on Windows the running file is moved aside.
 pub fn replace(target: &Path, binary: &[u8]) -> Result<(), String> {
     let dir = target.parent().ok_or("the binary has no folder")?;

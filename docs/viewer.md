@@ -25,7 +25,9 @@ target/release/cwk serve --root ~/documents --host 127.0.0.1 --port 8640
 | `--cache-mb N` | `256` | memory for converted outputs (least recently used go first) |
 
 Bind it to a private address (loopback or a VPN interface), not to every interface: there is
-no login. The log (stderr) has one line per request with method, route, status and time;
+no login. In the container image ([install.md](install.md#7-docker-after-the-first-release))
+it listens on `0.0.0.0` inside the container, so publish the port on loopback only
+(`-p 127.0.0.1:8640:8640`) and mount the documents read-only. The log (stderr) has one line per request with method, route, status and time;
 queries, and so file names, are never logged.
 
 ## Pages

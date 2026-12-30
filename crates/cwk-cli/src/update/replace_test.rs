@@ -72,6 +72,14 @@ fn package_manager_copies_are_refused() {
 }
 
 #[test]
+fn a_container_image_is_pulled_not_replaced() {
+    assert_eq!(container_image(None), None);
+    assert_eq!(container_image(Some("")), None);
+    let hint = container_image(Some("ghcr.io/x/y")).unwrap();
+    assert!(hint.contains("docker pull ghcr.io/x/y:latest"), "{hint}");
+}
+
+#[test]
 fn the_windows_backup_sits_next_to_the_binary() {
     assert_eq!(
         old_path(Path::new("C:/tools/cwk.exe")),
