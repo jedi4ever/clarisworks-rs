@@ -2,6 +2,16 @@
 
 ## 0.1.0 (unreleased)
 
+- Databases print in their current layout (ADR 0044, `docs/format/database.md`): the
+  layouts after the cell table (graphics zone, parts with kind, sort field and height), the
+  current layout from the database window record, the record list (print order, found set),
+  field objects (field, font, format, alignment; v1–3 inline, v5 by style), summary fields
+  (`SUM`/`COUNT`/`AVERAGE`/`MIN`/`MAX` and arithmetic) over sub-summary groups. PDF, HTML,
+  SVG and PNG print the header and footer per page and the body per record, page breaks by
+  part height, introduction layouts on one page, checkboxes and pop-up menus as AppleWorks
+  draws them. Public databases against AppleWorks 6's prints: same page count 8 → 44 of 44,
+  layout 0.691 → 0.160, words 0.259 → 0.955; other kinds unchanged. CSV, Markdown and text
+  keep the table of all records.
 - Desktop app (ADR 0043, `docs/desktop.md`): `desktop/` (crate `cwk-desktop`, its own cargo
   workspace, Tauri 2.13.1) wraps the static web viewer unchanged, still parsing with the wasm
   module in the web view. File associations (`.cwk`/`.cws`/`.cwd`; on macOS also the type

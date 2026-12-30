@@ -228,19 +228,39 @@ punctuation. Layout: the four landscape files printed portrait (0.4–0.8 each),
 
 ## Databases
 
-44 public databases: same page count 8, words 0.254, layout 0.690, unchanged by this work.
-AppleWorks prints a database in its current layout, record after record; we print a table
-of every field. By the record count against AppleWorks's pages:
+44 public databases. AppleWorks prints a database in its current layout, record after record
+(ADR 0044, `docs/format/database.md`); we printed a table of every field with all layouts'
+objects over it. Rescored against the regenerated goldens (words.py of 09:06), all kinds:
 
-| Case | Documents | Same page count (ours) |
-| one page although several records (introduction layout without a body, or a report/list that fits) | 27 | 4 |
-| one record per page (form layouts: pages = records) | 10 | 2 |
-| several records per page (list layouts: Medical, 1,083 records on 361 pages) | 6 | 2 |
-| one record, one page | 1 | 0 |
+| Kind | Before: same pages, layout, words | After |
+|---|---|---|
+| Database (44) | 8, 0.691, 0.259 | **44**, **0.160**, **0.955** |
+| Drawing (95) | 95, 0.083, 0.963 | 95, 0.083, 0.963 |
+| Spreadsheet (50) | 49, 0.211, 0.822 | 49, 0.211, 0.822 |
+| Word processing (151) | 148, 0.139, 0.973 | 148, 0.139, 0.973 |
 
-The layouts are parseable (`tables.md`, "Database layouts": names, parts with heights, the
-graphics zone of each layout's objects); the next step is the current layout's id, the field
-objects in its graphics zone and drawing each record's body part with the record's values.
+By case: 27 documents print one page although they hold several records (introduction
+layouts with a header taller than the page, reports that fit), 10 one record per page, 6
+several per page (`Medical CW2DBase`: 1,083 rows, 361 pages), 1 a single record; all 44 page
+counts match. 39 of 44 find at least 0.95 of AppleWorks's words in order; 18 have a layout
+difference under 0.1.
+
+What made the difference, in order of effect: the current layout and its parts (pages), the
+record list (found set and order: `Cash Receipts` prints 11 of 17 rows), the layout's own
+objects per part instead of every graphics zone, field values in the field object's format,
+the origin at the stored margins (`Cash Receipts`' title lies above the imageable area and is
+lost in AppleWorks's print too) or the `DocHeader`'s second margins (`Clients`: 43/43),
+painting non-white label frames, cutting objects that span parts to each band (`Membership
+Database`'s backdrop, `Sales Report`'s rules), sub-summaries and the grand total.
+
+Remaining, worst first: `差込データ` (0.741; Japanese text through a Shift-JIS font and a
+label layout AppleWorks prints from a different origin), `Family and Friends List` (0.593,
+words 0: its notes layout is a PICT of text, which AppleWorks prints and we do not decode),
+`Dark Side` (0.26: AppleWorks starts the first record 11 points lower than the stored 20-point
+top margin; a records-start-at-imageable-area rule changed nothing and was dropped), the
+introduction layouts (about 0.2 each: the tool icons are inline pictures inside their text
+frames, which this path does not lift yet), fonts AppleWorks's emulator replaced (Bookman →
+Helvetica in `Medical CW2DBase`).
 
 ## Drawings
 

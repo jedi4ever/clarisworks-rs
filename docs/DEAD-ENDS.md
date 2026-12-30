@@ -416,3 +416,12 @@ Approaches tried that did not work, with the evidence. Newest first.
 - **Observed:** error -10000 ("Can't continue") for every AppleWorks form; the Finder form
   returns without printing anything.
 - **Why:** the host drives the print dialog instead (`tools/emulator/print_loop.py`).
+
+## Database records starting no higher than the imageable area (2026-12-30)
+
+- **Tried:** starting a database's records at the printer's imageable top when the stored top
+  margin is smaller (public `Dark Side`: list layout, no header, top margin 20; AppleWorks
+  prints its first record 11 points lower).
+- **Observed:** no public database's score changed: the text area's top already is the stored
+  margin there.
+- **Why:** dropped (ADR 0044); the offset's source is still unknown.

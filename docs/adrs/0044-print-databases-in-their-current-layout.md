@@ -5,7 +5,7 @@ Status: accepted (2026-12-30)
 ## Context
 
 AppleWorks 6's own prints of the 44 public databases (ADR 0031) matched ours on 8 page
-counts, with a mean layout difference of 0.691 and 0.254 of AppleWorks's words found in
+counts, with a mean layout difference of 0.691 and 0.259 of AppleWorks's words found in
 order. We drew every database as a table of all fields, with every layout's graphics drawn
 over it; AppleWorks prints the document's **current layout**: 27 print one page although
 they hold several records (introduction layouts, reports that fit), 10 one record per page,
@@ -40,8 +40,8 @@ decoded what printing needs:
 
 ## Consequences
 
-- Public databases: same page count 8 → 44 of 44, mean layout 0.691 → 0.155, words in order
-  0.254 → 0.958 (`docs/learnings/print-comparison.md`). Other kinds unchanged.
+- Public databases: same page count 8 → 44 of 44, mean layout 0.691 → 0.160, words in order
+  0.259 → 0.955 (`docs/learnings/print-comparison.md`). Other kinds unchanged.
 - Open: List view (no public database prints in it; the window record's second word is not
   decoded), labels layouts printed across (`columns` is read, no current layout uses it),
   PICT pictures of text (`Family and Friends List` notes), inline pictures inside text frames
