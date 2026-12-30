@@ -186,10 +186,11 @@ make differential   # compare with libmwaw: reports/*.md
 make fuzz           # cargo-fuzz (nightly); docs/fuzzing.md
 make deny           # dependency licences and advisories (cargo-deny)
 make web            # static browser viewer into web/dist/
+make e2e            # browser end-to-end tests in headless Chrome (CHROME, CHROMEDRIVER)
 ```
 
 Enable the hooks with `git config core.hooksPath .githooks`. Conventions for people and
-agents: [AGENTS.md](AGENTS.md). Rust is linted with `clippy` pedantic (warnings are errors,
+agents: [AGENTS.md](AGENTS.md). The test layers and how to run them: [docs/testing.md](docs/testing.md). Rust is linted with `clippy` pedantic (warnings are errors,
 `unsafe` forbidden), Python with `ruff`, shell with `shellcheck`, Markdown with `pymarkdown`.
 
 Testing on private documents: `tools/survey/survey.py` and `tools/visual/` print totals only;
@@ -202,6 +203,7 @@ Testing on private documents: `tools/survey/survey.py` and `tools/visual/` print
 | `crates/cwk-cli` | the `cwk` command and `cwk serve` |
 | `crates/clarisworks-wasm`, `web/` | WebAssembly bindings and the browser-only viewer |
 | `crates/differential` | the comparison with libmwaw over the corpus |
+| `crates/e2e` | browser end-to-end tests (WebDriver, headless Chrome; [docs/testing.md](docs/testing.md)) |
 | `tools/` | corpus fetching, visual checks, surveys, privacy audit, research helpers |
 | `docs/` | how it works, format notes, ADRs, specs, learnings |
 
