@@ -52,7 +52,7 @@ lint-web:
 	for f in web/src/*.js web/src/lib/*.js web/test/*.js; do node --check "$$f" || exit 1; done
 
 test-web:
-	cd web && node --test test/
+	cd web && node --test test/*.test.js
 
 web:
 	scripts/build-web.sh
