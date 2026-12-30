@@ -85,6 +85,18 @@ mod tests {
             (ksen.line, ksen.vertical_align, ksen.lines),
             (KsenLine::Double, 1, 2)
         );
+        let lines = [
+            KsenLine::Plain,
+            KsenLine::Dashed,
+            KsenLine::Dotted,
+            KsenLine::Double,
+            KsenLine::DoubleThickOutside,
+            KsenLine::DoubleThickInside,
+        ];
+        for (code, line) in (0u8..).zip(lines) {
+            record[10] = code;
+            assert_eq!(parse_ksen(&record).unwrap().line, line);
+        }
         record[10] = 9;
         assert!(parse_ksen(&record).is_none());
         for len in 0..KSEN_RECORD {

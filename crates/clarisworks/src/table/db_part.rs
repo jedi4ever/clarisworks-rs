@@ -49,3 +49,27 @@ pub struct LayoutPart {
     /// Height in points.
     pub height: u16,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::PartKind;
+
+    #[test]
+    fn kind_bytes_one_to_seven_go_down_the_page() {
+        let kinds: Vec<PartKind> = (0u8..=8).map(PartKind::from_byte).collect();
+        assert_eq!(
+            kinds,
+            [
+                PartKind::Unknown(0),
+                PartKind::Header,
+                PartKind::LeadingGrandSummary,
+                PartKind::LeadingSubSummary,
+                PartKind::Body,
+                PartKind::TrailingSubSummary,
+                PartKind::TrailingGrandSummary,
+                PartKind::Footer,
+                PartKind::Unknown(8),
+            ]
+        );
+    }
+}

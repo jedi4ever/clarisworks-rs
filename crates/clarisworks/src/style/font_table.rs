@@ -145,5 +145,24 @@ mod tests {
     fn knows_the_classic_mac_fonts() {
         assert_eq!(mac_font_name(20), Some(&b"Times"[..]));
         assert_eq!(mac_font_name(999), None);
+        let named = (0u16..=40).filter(|&n| mac_font_name(n).is_some()).count();
+        assert_eq!(named, 24, "0-9, 11-16, 18, 20-24, 33 and 34");
+        assert_eq!(mac_font_name(1), mac_font_name(3));
+        assert_eq!(mac_font_name(13), Some(&b"Zapf Dingbats"[..]));
+        assert_eq!(mac_font_name(34), Some(&b"New Century Schoolbook"[..]));
+        assert_eq!(mac_font_name(10), None);
+    }
+
+    #[test]
+    fn skips_zones_whose_records_are_not_font_records() {
+        let mut bytes = zone(&[b"\0\x15\0\0\0\0\0\0\x05Arial"]);
+        // A valid list of 71-byte records instead of 72: not a font zone.
+        bytes[17] = 71;
+        bytes[9] -= 1;
+        bytes.truncate(bytes.len() - 1);
+        assert_eq!(find_zone_font_names(&ByteReader::new(&bytes)), vec![]);
+        // A name running past its record drops the whole zone.
+        let bad = zone(&[b"\0\x15\0\0\0\0\0\0\x7fArial"]);
+        assert_eq!(find_zone_font_names(&ByteReader::new(&bad)), vec![]);
     }
 }

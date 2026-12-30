@@ -152,41 +152,5 @@ fn roman(n: u32) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::{read_list_label, ListLabel, ListStyle};
-
-    fn record(style: u8, level: u8) -> Vec<u8> {
-        let mut out = vec![0u8; 108];
-        out[10] = style;
-        out[11] = level;
-        out
-    }
-
-    #[test]
-    fn reads_style_and_level() {
-        assert_eq!(
-            read_list_label(&record(9, 0)),
-            Some(ListLabel {
-                style: ListStyle::Numeric,
-                level: 1
-            })
-        );
-        assert_eq!(read_list_label(&record(4, 2)).unwrap().level, 3);
-        assert_eq!(read_list_label(&record(0, 3)), None);
-        assert_eq!(read_list_label(&record(0xff, 0xff)), None);
-        assert_eq!(read_list_label(&[0u8; 96]), None);
-    }
-
-    #[test]
-    fn writes_labels() {
-        let label = |style, level| ListLabel { style, level };
-        assert_eq!(label(ListStyle::Bullet, 1).text(&[3]), "\u{2022}");
-        assert_eq!(label(ListStyle::Numeric, 1).text(&[12]), "12.");
-        assert_eq!(label(ListStyle::UpperAlpha, 1).text(&[28]), "AB.");
-        assert_eq!(label(ListStyle::LowerRoman, 1).text(&[14]), "xiv.");
-        assert_eq!(label(ListStyle::Legal, 3).text(&[2, 1, 4]), "2.1.4.");
-        assert_eq!(label(ListStyle::Harvard, 1).text(&[4]), "IV.");
-        assert_eq!(label(ListStyle::Harvard, 2).text(&[2]), "B.");
-        assert_eq!(label(ListStyle::Harvard, 5).text(&[1, 1, 1, 1, 7]), "(7)");
-    }
-}
+#[path = "list_label_test.rs"]
+mod tests;

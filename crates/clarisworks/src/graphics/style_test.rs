@@ -54,3 +54,16 @@ fn wallpapers_paint_their_mean_colour() {
     assert_eq!(paper.fill_paint(), Some(Rgb { r: 0, g: 0, b: 0xcd }));
     assert_eq!(style(4, 0, 2, 99).fill_paint(), style(4, 0, 2, 99).fill_color);
 }
+
+#[test]
+fn gradients_and_wallpapers_are_textured_and_unknown_fills_are_not() {
+    assert!(style(0, 0x10, 2, 7).has_textured_fill(), "gradient");
+    assert!(style(4, 0, 2, 7).has_textured_fill(), "wallpaper");
+    let unknown = style(8, 0, 2, 7);
+    assert!(
+        matches!(unknown.fill_kind, FillKind::Unknown(_)),
+        "{:?}",
+        unknown.fill_kind
+    );
+    assert!(!unknown.has_textured_fill());
+}

@@ -47,5 +47,13 @@ mod tests {
     #[test]
     fn refuses_data_that_is_not_jpeg() {
         assert_eq!(jpeg_size(b"MM\x00\x2a...."), None);
+        // A start marker, then a byte that is not a marker.
+        assert_eq!(jpeg_size(&[0xff, 0xd8, 0x00, 0xc0]), None);
+    }
+
+    #[test]
+    fn steps_over_fill_bytes_and_restart_markers() {
+        let jpeg = [0xff, 0xd8, 0xff, 0xff, 0xd0, 0xff, 0xc0, 0, 11, 8, 0, 3, 0, 5];
+        assert_eq!(jpeg_size(&jpeg), Some((5, 3)));
     }
 }

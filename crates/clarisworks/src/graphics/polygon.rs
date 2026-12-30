@@ -60,6 +60,14 @@ mod tests {
     use super::*;
 
     #[test]
+    fn an_empty_block_has_no_points_and_tiny_entries_are_refused() {
+        let origin = Point { x: 0.0, y: 0.0 };
+        assert_eq!(parse_polygon(&[], origin), Some(vec![]));
+        let body = [0, 1, 0xff, 0xff, 0, 0, 0, 4, 0, 0, 0, 1, 0, 0, 0, 0];
+        assert_eq!(parse_polygon(&body, origin), None);
+    }
+
+    #[test]
     fn reads_plain_points_relative_to_the_origin() {
         let mut body = vec![0, 2, 0xff, 0xff, 0, 0, 0, 8, 0, 0, 0, 1];
         body.extend_from_slice(&[0, 0, 1, 0, 0, 0, 2, 0]); // y 1, x 2

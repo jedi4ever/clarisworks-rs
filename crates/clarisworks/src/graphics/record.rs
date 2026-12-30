@@ -180,3 +180,7 @@ fn rotation(rec: &ByteReader, size: usize, generation: Generation, record_type: 
     }
     rec.i16_at(size.checked_sub(from_end)?)
 }
+
+#[cfg(test)]
+#[path = "record_test.rs"]
+mod tests;
