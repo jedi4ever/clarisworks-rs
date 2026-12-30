@@ -51,13 +51,14 @@ export function picturesView(result, ctx) {
   return [el("div", { class: "grid" }, figures)];
 }
 
-/** The PDF in the browser's viewer, with open and download links. */
+/** The PDF in the browser's viewer (at page `ctx.page` when the URL asked), with links. */
 export function pdfView(result, ctx) {
-  const url = ctx.urls.make(result.bytes, "application/pdf");
+  const blob = ctx.urls.make(result.bytes, "application/pdf");
+  const url = ctx.page ? `${blob}#page=${ctx.page}` : blob;
   const name = `${ctx.stem}.pdf`;
   return [el("div", { class: "bar" },
     el("a", { href: url, target: "_blank", rel: "noopener", class: "button" }, "open in a new tab"),
-    el("a", { href: url, download: name, class: "button" }, `download ${name}`),
+    el("a", { href: blob, download: name, class: "button" }, `download ${name}`),
     el("span", { class: "meta" }, `${result.bytes.length} bytes`)),
   warningsBox(result.warnings),
   el("object", { class: "pdf", type: "application/pdf", data: url }, el("p", null, "This browser shows no PDF inline; use the links above."))];
