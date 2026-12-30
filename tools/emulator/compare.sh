@@ -2,7 +2,8 @@
 # Render every printed document with our `cwk pdf` and compare it page by page with
 # AppleWorks's own print (compare_pages.py, in the cwk-visual image from tools/visual).
 # Usage: compare.sh CWK_BINARY SRC_DIR OUT_DIR    (OUT_DIR made by print_docs.sh)
-# Env: CWK_VISUAL (tools/visual, default next to this folder).
+# Env: CWK_VISUAL (tools/visual, default next to this folder), CWK_EMU_CPUS (cores for the
+# comparison container, default 6: the host is shared).
 # Writes OUT_DIR/<id>/ours.pdf, ours.info, ours-N.png and OUT_DIR/compare.jsonl.
 set -euo pipefail
 
@@ -24,6 +25,6 @@ EOF
   "$cwk" info "$src/$source" >"$out/$id/ours.info" 2>/dev/null || true
 done
 docker build -q -t cwk-visual "$visual" >/dev/null
-docker run --rm --network none --user "$(id -u):$(id -g)" -v "$out:/out" \
+docker run --rm --network none --cpus "${CWK_EMU_CPUS:-6}" --user "$(id -u):$(id -g)" -v "$out:/out" \
   -v "$here:/emulator:ro" -v "$visual:/visual:ro" \
   cwk-visual python3 /emulator/compare_pages.py /out
