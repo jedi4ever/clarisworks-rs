@@ -109,6 +109,23 @@ impl Placer<'_, '_> {
     }
 }
 
+/// The objects of graphics zone `zone_id`, nested groups flattened, in the zone's own
+/// coordinates (no margin, no page split), back to front.
+#[must_use]
+pub fn zone_objects(doc: &Document, zone_id: u16) -> Vec<PlacedObject> {
+    let graph = ZoneGraph::new(doc);
+    let mut placer = Placer {
+        graph: &graph,
+        origin: (0.0, 0.0),
+        page_height: f32::INFINITY,
+        grid: None,
+        placed: vec![],
+        active: HashSet::new(),
+    };
+    placer.place_zone(zone_id, (0.0, 0.0), true, 0);
+    placer.placed.into_iter().map(|(_, placed)| placed).collect()
+}
+
 /// Lays out every page of `doc`.
 #[must_use]
 pub fn layout_pages(doc: &Document) -> Vec<PageLayout> {

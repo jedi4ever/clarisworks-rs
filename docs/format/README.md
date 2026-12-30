@@ -17,6 +17,7 @@ Every fact names its source: **libmwaw** (function in `src/lib/ClarisWks*.cxx`),
 | [bitmaps.md](bitmaps.md) | painting bitmap zones, colour map, pixel rows | `bitmap/` |
 | [postscript.md](postscript.md) | embedded EPS programs | `postscript.rs` |
 | [tables.md](tables.md) | spreadsheet / database cell table, cells, formulas, fields, records | `table/` |
+| [database.md](database.md) | database layouts, current layout, record list, field objects, how a layout prints | `table/db_layout.rs`, `layout_field.rs` |
 | [page-setup.md](page-setup.md) | DocHeader, print record, DocInfo: page size, margins, header/footer ids | `style/page_setup.rs`, `style/print_info.rs` |
 | [styles.md](styles.md) | record lists, end table, STYL zone, font names and encodings, colours, paragraph runs, rulers, named styles | `style/` |
 | [text-measure.md](text-measure.md) | how AppleWorks positions lines and glyphs on its prints: line advance, whole-point advances, pages | `fonts/advance.rs`, `build/trailing_pages.rs` (renderer) |

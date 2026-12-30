@@ -33,6 +33,7 @@ Document ─> hooks::table_items ─> the document's own table, from page 0 (spr
 | `build/tokens` | footnote marks, merge fields, page numbers (`PageNumbers`), placeholders for text that flows (`deferred_field`), section numbers |
 | `build/table_grid`, `table_cells`, `table_fills`, `table_layout`, `table_item`, `table_pages` | the main table as cell text (formats, fonts and fills from each cell's style; stored column widths and row heights), then paginated `TableItem`s with fill rectangles under them |
 | `build/sheet_print_grid`, `table_headings`, `table_borders`, `sheet_objects` | a spreadsheet's saved print settings: range, headings, grid, borders, page breaks, drawn objects on their page (ADR 0042) |
+| `build/db_items`, `db_pages`, `db_field`, `db_widgets`, `db_clip` | a database printed in its current layout: parts per page and record, field values, checkboxes, pop-up menus, objects cut to their part's band (ADR 0044) |
 | `build/bitmaps` | painting bitmaps as images |
 | `build/pictures` | PICT to RGBA (`oxideav-pict`), placeholder frame for undecodable pictures |
 | `build/hooks` | the extension points below |
@@ -88,7 +89,7 @@ rendering.
 | 7 | `body_frames(&Document) -> Vec<&TextFrame>` | **wired**: the body frame unless `Document::layout()` shows it in frames (AppleWorks 6 keeps a body's columns and sections as a chain of frames showing zone 1, link index 0, 1, …); without a body, the text boxes the layout does not place | — |
 | 8 | `flows_after_body(&Document, &Picture) -> bool` | **wired**: embedded pictures no layout object places | — |
 | 9 | `placed_items(&Document, Encoding, &PageGeometry, &dyn TextMeasure) -> Vec<PlacedItem>` | **wired** (`build/frames.rs`, `build/shapes.rs`): every `Document::layout()` object back to front — shapes with fill and line paint (gradient fills as PDF axial/radial shadings and SVG gradients, `build/gradient_fill.rs`; arrow heads, `build/arrows.rs`), in drawings each frame's own fill and border first (`frame_backdrop`), text boxes via `frame_block` (a fifth taller: Liberation lines run taller than the Mac fonts), pictures via `picture_item`, painting frames as images; drawn before the body text so page-anchored shapes sit behind it | rotation, text wrap around objects, wallpapers objects (pictures are never turned; shapes are, ADR 0030, and text boxes with their frame, ADR 0041), wallpaper textures (their mean colour is drawn), file-defined patterns (mean colour), 65+. Two-colour patterns are tiled (`ShapeItem.fill_pattern`), QuickTime `PDF ` pictures (placeholder). embedded as vector pages (HTML: a grey stand-in). Inline graphics draw their text boxes too (laid out when lifted onto the page). Linked chains (`build/linked_frames.rs`): the body and linked text boxes fill their frames in link order, whole paragraphs at a time (a column break starts the next frame), overflow on new pages; later flow (pictures, notes) starts after the frames' pages. When the body's saved columns (`TextFrame.stored_columns`) are as many as its frames, each paragraph piece goes into the frame AppleWorks saved it in and lines that run taller stay in their frame (ADR 0029) pages |
-| 10 | `table_items(&Document, Encoding, &PageGeometry, &dyn TextMeasure)` | wired | spreadsheet or database **documents** only (zone 1): see Tables |
+| 10 | `table_items(&Document, Encoding, &PageGeometry, &dyn TextMeasure)` | wired | spreadsheet or database **documents** only (zone 1): see Tables; a database with layouts prints its current layout (ADR 0044) |
 | 11 | `bitmap_items(&Document, &PageGeometry)` | wired | painting **documents** only: each bitmap on its own page at one pixel per point, shrunk to the content area. Bitmaps in other documents are paint frames the graphics layout will place (hook 9), so they are skipped |
 
 Footnote frames (`FramePosition::Footnote`) cited by a mark go to the bottom of the page of
@@ -153,6 +154,18 @@ flows (text boxes the graphics layout does not place yet) follows on the next pa
   and the drawn objects after the cells on the page that shows their place
   (`build/sheet_print_grid`, `table_headings`, `table_pages`, `table_borders`,
   `sheet_objects`). Markdown keeps the trimmed table.
+- A database document with decoded layouts (generations 1–5, ADR 0044) prints its current
+  layout instead of a table (`build/db_items`, `db_pages`, `db_field`, `db_widgets`,
+  `db_clip`; `docs/format/database.md`): from the stored top-left margins (the `DocHeader`'s
+  second pair when larger), the header part at the top of each page and the footer at its
+  bottom, the body once per record of the record list (its order and found set), leading
+  and trailing sub-summaries on sort-field groups and the grand summaries, a page break when
+  a part would cross the footer (at least one part per page), only the first page when the
+  header is taller than the page. Each part's objects are drawn in its band (objects reaching
+  into later parts cut to each band); field boxes show the record's value in the object's
+  font, format and alignment, checkboxes and pop-up menus as AppleWorks draws them, summary
+  fields their formula over the group. Placed items (hook 9) and flowing pictures (hook 8)
+  are empty for such documents. Markdown, CSV and text keep the table.
 
 ## HTML writer
 

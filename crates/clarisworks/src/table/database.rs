@@ -3,10 +3,12 @@
 
 use crate::byte_reader::ByteReader;
 use crate::table::cell_table::{CellTable, MAX_CELLS};
+use crate::table::db_layout::DatabaseLayout;
 use crate::table::db_value::parse_db_value;
 use crate::table::field::{parse_field_directory, DatabaseField};
 use crate::table::field_defaults::read_field_defaults;
 use crate::table::formula_text::formula_text;
+use crate::table::layout_field::LayoutField;
 use crate::table::render::{csv_line, db_csv_value, db_text_value};
 use crate::table::value::CellValue;
 use crate::Encoding;
@@ -26,6 +28,15 @@ pub struct Database {
     pub records: Vec<Vec<CellValue>>,
     /// The cell-table row each record was stored in.
     pub record_rows: Vec<u32>,
+    /// The layouts, in stored order (`docs/format/database.md`); empty when not decoded.
+    pub layouts: Vec<DatabaseLayout>,
+    /// Index into `layouts` of the layout the document was saved in (and prints in).
+    pub current_layout: Option<usize>,
+    /// Cell-table rows of the records in their shown order (the record list); empty when
+    /// not decoded.
+    pub record_order: Vec<u32>,
+    /// The field objects of every layout's graphics zone.
+    pub layout_fields: Vec<LayoutField>,
 }
 
 impl Database {
@@ -85,6 +96,10 @@ impl Database {
             fields,
             records,
             record_rows,
+            layouts: Vec::new(),
+            current_layout: None,
+            record_order: Vec::new(),
+            layout_fields: Vec::new(),
         })
     }
 

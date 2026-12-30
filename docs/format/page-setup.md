@@ -25,7 +25,7 @@ module: `style/page_setup.rs`, `style/print_info.rs`. Model: `Document.page`
 | 10 | 2 | page height |
 | 12 | 2 | page width |
 | 14 | 8 | margins top, left, bottom, right (i16) |
-| 22 | 4 | top and left margin again |
+| 22 | 4 | top and left margin again (`PageSetup::margins_again`; a database prints from them when larger, `database.md`) |
 
 - Source: libmwaw `ClarisWksDocument::readDocHeader`.
 - libmwaw puts the 12 extra bytes before the DocHeader in v6 only. Corpus: the word 1 sits at
