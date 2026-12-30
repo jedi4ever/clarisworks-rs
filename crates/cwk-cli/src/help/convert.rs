@@ -1,6 +1,6 @@
 //! Help for the commands that render a document: `pdf`, `html`, `md`, `svg`.
 
-use super::{CommandHelp, ENCODING, FILE};
+use super::{CommandHelp, ENCODING, FILE, SLIDE_NOTES};
 
 pub const PDF: CommandHelp = CommandHelp {
     name: "pdf",
@@ -9,7 +9,7 @@ pub const PDF: CommandHelp = CommandHelp {
     about: "Lays the pages out with the document's page size, margins, fonts (bundled Liberation\n\
 fonts), columns, text wrap, pictures and shapes, breaking pages where AppleWorks did.\n\
 No external programs are needed.",
-    usage: "pdf [--out FILE] [--encoding NAME] <file>",
+    usage: "pdf [--out FILE] [--encoding NAME] [--slide-notes] <file>",
     arguments: &[FILE],
     options: &[
         (
@@ -17,6 +17,7 @@ No external programs are needed.",
             "Write the PDF to FILE (default: <stem>.pdf in the current folder)",
         ),
         ENCODING,
+        SLIDE_NOTES,
     ],
     output: "<stem>.pdf (the file name without its extension), or --out FILE; prints\n\
 'wrote FILE (N pages, B bytes)' and any warnings. Date and time fields show the\n\
@@ -38,7 +39,7 @@ pub const HTML: CommandHelp = CommandHelp {
     summary: "Render the pages to one self-contained HTML file",
     about: "The same page layout as pdf, as one HTML file with real, selectable text, pictures\n\
 embedded at full resolution and no scripts. It uses the browser's fonts.",
-    usage: "html [--out FILE] [--encoding NAME] <file>",
+    usage: "html [--out FILE] [--encoding NAME] [--slide-notes] <file>",
     arguments: &[FILE],
     options: &[
         (
@@ -46,6 +47,7 @@ embedded at full resolution and no scripts. It uses the browser's fonts.",
             "Write the HTML to FILE (default: <stem>.html in the current folder)",
         ),
         ENCODING,
+        SLIDE_NOTES,
     ],
     output: "<stem>.html, or --out FILE; prints 'wrote FILE'. Date and time fields show\n\
 the conversion time (CWK_NOW fixes it, as for pdf).",
@@ -112,7 +114,7 @@ pub const SVG: CommandHelp = CommandHelp {
     about: "Draws each page as an SVG file: the same laid-out pages as pdf and html (text,\n\
 tables, shapes, pictures), text as real <text> spread to the PDF's widths. Date and time\n\
 fields show the conversion time (CWK_NOW).",
-    usage: "svg [--out DIR] [--encoding NAME] <file>",
+    usage: "svg [--out DIR] [--encoding NAME] [--slide-notes] <file>",
     arguments: &[FILE],
     options: &[
         (
@@ -120,6 +122,7 @@ fields show the conversion time (CWK_NOW).",
             "Folder for the pages, created if needed (default: current folder)",
         ),
         ENCODING,
+        SLIDE_NOTES,
     ],
     output: "DIR/<stem>-page-<n>.svg for every page; prints 'wrote FILE' per page.",
     examples: &[

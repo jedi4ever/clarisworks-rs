@@ -99,7 +99,7 @@ pub fn token_text(
 
 /// HOOK(graphics layout): the frames that flow as body text: the body frame unless
 /// `Document::layout()` shows it in frames (AppleWorks 6 columns); without a body, the
-/// text boxes the layout does not place (drawings place theirs).
+/// text boxes the layout does not place (drawings place theirs); none for a presentation.
 #[must_use]
 pub fn body_frames(doc: &Document) -> Vec<&TextFrame> {
     let placed = super::frames::placed_text_zones(doc);
@@ -113,7 +113,7 @@ pub fn body_frames(doc: &Document) -> Vec<&TextFrame> {
     doc.text_frames
         .iter()
         .filter(|f| matches!(f.position, FramePosition::Frame | FramePosition::Unknown(_)))
-        .filter(|f| !placed.contains(&f.zone_id))
+        .filter(|f| !placed.contains(&f.zone_id) && doc.presentation.is_none())
         .collect()
 }
 
@@ -122,6 +122,7 @@ pub fn body_frames(doc: &Document) -> Vec<&TextFrame> {
 #[must_use]
 pub fn flows_after_body(doc: &Document, picture: &Picture) -> bool {
     picture.kind == PictureKind::Embedded
+        && doc.presentation.is_none()
         && super::db_items::printed_layout(doc).is_none() // a database prints its layout only
         && !super::frames::placed_picture_offsets(doc).contains(&picture.offset)
         && !super::inline_objects::inline_picture_offsets(doc).contains(&picture.offset)

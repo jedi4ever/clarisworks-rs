@@ -14,6 +14,9 @@ pub struct RenderOptions {
     /// How HTML output encodes pictures ([`HtmlImages::FitToFrame`] for screen display
     /// only); PDF output ignores it.
     pub images: HtmlImages,
+    /// Whether a presentation prints each slide's notes page after the slide. Off by
+    /// default, like AppleWorks, which prints the slides only unless asked.
+    pub slide_notes: bool,
 }
 
 impl RenderOptions {
@@ -21,6 +24,13 @@ impl RenderOptions {
     #[must_use]
     pub fn now(mut self, now: ConversionTime) -> Self {
         self.now = Some(now);
+        self
+    }
+
+    /// These options with (`true`) or without each slide's notes page after the slide.
+    #[must_use]
+    pub fn slide_notes(mut self, notes: bool) -> Self {
+        self.slide_notes = notes;
         self
     }
 

@@ -149,6 +149,9 @@ fn text_parts(
     encoding: Encoding,
     options: &MarkdownOptions,
 ) -> Vec<(Vec<MdParagraph>, PicturePlaces)> {
+    if let Some(parts) = super::slides::slide_parts(doc, encoding) {
+        return parts;
+    }
     let pieces = match doc.header.kind {
         DocumentKind::WordProcessing | DocumentKind::Drawing => text_reading_order(doc),
         _ => body_reading_order(doc),
