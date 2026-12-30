@@ -141,9 +141,13 @@ libmwaw `ClarisWksText::readParagraph`.
   3 justify.
 - **Line spacing:**
   - v1: low byte = value; bit 0x2000 means points, otherwise half lines above single.
-  - v2–6: bits 0–2 are the unit (0 proportional in half lines, 2–6 points) and the rest is the
-    value. The word is masked with 0x3fff (0x9fff in v6). Other units, or values out of range,
-    give `None`.
+  - v2–6: bits 0–2 are the unit (0 proportional in half lines; 1–6 a length unit, the value
+    always in points: AppleWorks 6 saved 0.5 in as 36 with unit 1, 20 pt with unit 2 and 2 pi
+    as 24 with unit 6, ADR 0057) and the rest is the value. The word is masked with 0x3fff
+    (0x9fff in v6). Unit 7, or values out of range, give `None`.
+- **Space before/after:** the value byte is points whatever the unit byte next to it (0 when
+  the dialog said lines, 2 points): AppleWorks saved "1 line" as 16 with unit 0 and prints
+  16 pt (ADR 0057).
 - **Tab flags:**
   - v1: alignment in bits 0–1.
   - v2–5: alignment in bits 6–7, leader in bits 0–1.

@@ -463,4 +463,6 @@ Approaches tried that did not work, with the evidence. Newest first.
 - **Why:** synthetic tables are made through the menu plus host keystrokes
   (`make_docs.sh` + `make_tables.py`); presentations with slide content need the same kind of
   GUI driving, not written yet. Typing Tab in a new table inserts a tab character in cell A1
-  instead of moving to the next cell, so every sample's text sits in A1.
+  instead of moving to the next cell, so every sample's text sits in A1. Paragraph spacing
+  has no dictionary terms either, but its raw codes (`«class pSpa»`, `pSpB`, `pSpA`) work
+  (ADR 0057, `docs/learnings/emulator.md`).

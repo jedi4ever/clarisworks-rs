@@ -109,10 +109,48 @@ return that ends it needs (a return in a larger size makes the last line taller)
 `Paragraph::mark_style` the private "1 pt less" jumps fell from 1,159 to 770 (main: 1,152;
 with the table and the mark: 765). The rest is not explained yet.
 
-Open: proportional line spacing. A paragraph at 1.5 lines of Arial 12 (single line 14 pt)
-prints 19 pt apart; we multiply the line height (21). Other public files at 1.5 and 2 lines
-disagree in both directions; a synthetic print run per spacing, as for the advances above,
-would give the rule.
+## Line spacing (ADR 0057)
+
+Measured with synthetic documents AppleWorks made and printed (`docs/learnings/emulator.md`,
+"Synthetic line-spacing documents"): seven families at 9–12, 14, 18, 24, 36 and 48 pt, each
+with every proportional spacing, fixed points below and above the line height, a word twice
+the size, and space before and after; 3,618 printed line steps, every one on the rule
+(`tools/emulator/spacing_fit.py`):
+
+- **Proportional, `n` lines** (stored in half lines, so 1, 1.5, 2, 2.5, 3, …; 1.25 does not
+  exist): step = `h + floor((n − 1) × A)`, with `h` the natural line height (ascent + descent
+  + leading of the tallest run) and `A` that run's ascent. The extra goes below every line,
+  the paragraph's last included: the first line of a 1.5-spaced paragraph sits a single step
+  below the line before it, and the line after the paragraph one spaced step below its last.
+  A word of another size on the line counts with its own ascent (Arial 12 with an Arial 24
+  word at 1.5 lines: 17 below that baseline instead of 6, the next line 28 lower).
+- **Fixed, `P` points**: every line is exactly `P` high whatever its fonts (7 pt under 12 pt
+  text overlaps; a 24 pt word in a 24 pt line does not widen it), `floor(0.75 × P)` of it
+  above the baseline.
+- **Units**: lengths in inches, points or picas are stored in points (0.5 in = 36, 2 pi = 24)
+  with the unit in the low three bits; space before and after are points too (a dialog value
+  of 1 line is saved and printed as 16 pt, in 12 and 24 pt text alike).
+
+Single line height `h` / ascent `A` AppleWorks printed (Geneva prints as Helvetica scaled to
+104 %; Geneva and Palatino at 36 and 48 are not in the ADR 0046 table, so ours still differ
+there):
+
+| Font | 9 | 10 | 11 | 12 | 14 | 18 | 24 | 36 | 48 |
+|---|---|---|---|---|---|---|---|---|---|
+| Arial | 10/8 | 11/9 | 12/10 | 14/11 | 16/13 | 21/16 | 28/22 | 42/33 | 55/43 |
+| Courier | 11/8 | 12/9 | 11/8 | 12/9 | 14/11 | 18/14 | 24/18 | 36/27 | 48/36 |
+| Geneva | 12/10 | 13/10 | 15/11 | 16/12 | 18/14 | 24/18 | 32/24 | 48/36 | 64/48 |
+| Helvetica | 11/8 | 12/9 | 11/8 | 12/9 | 14/11 | 18/14 | 24/18 | 36/28 | 48/37 |
+| Palatino | 9/7 | 12/9 | 12/9 | 13/10 | 16/12 | 20/15 | 27/20 | 40/30 | 52/39 |
+| Times New Roman | 10/8 | 11/9 | 12/10 | 15/11 | 16/12 | 21/16 | 27/21 | 42/32 | 55/43 |
+| Times | 11/8 | 12/9 | 11/8 | 12/9 | 14/11 | 18/14 | 24/18 | 36/27 | 48/36 |
+
+Example, Arial 12 (14/11): 1.5 lines → 19 (we multiplied: 21), 2 → 25, 2.5 → 30, 3 → 36;
+Times 12 (12/9): 16, 21, 25, 30.
+
+Our render of the 69 synthetic documents against AppleWorks's prints (`line_stats.py`):
+baselines within half a point 20.7 % → 96.9 %, line advance equal 53.3 % → 97.2 %, first
+line of a page 81.1 % → 100 %; the rest are Geneva and Palatino 36/48 (metrics, above).
 
 Lone text boxes: AppleWorks saves each text box's line count with its column
 (`stored_columns`); a box saved with one line per paragraph is laid out wide enough for its

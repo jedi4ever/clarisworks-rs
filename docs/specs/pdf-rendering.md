@@ -43,7 +43,8 @@ Document ─> hooks::table_items ─> the document's own table, from page 0 (spr
 | `build/page_edges` | a drawing's objects that reach into a neighbouring page of its grid, copied there (each page is cut to its cell, ADR 0045) |
 | `build/trailing_pages` | textless pages past a word-processing document's stored page count dropped (ADR 0040) |
 | `layout/line_break` | greedy line breaking (`LineBreaker`: one line at a time, each for its own width), indents |
-| `layout/line_build` | a broken line's segments, height (tallest run's metrics × line spacing, or fixed points) and alignment |
+| `layout/line_build` | a broken line's segments, height (tallest run's metrics, spaced by `layout/line_spacing`) and alignment |
+| `layout/line_spacing` | proportional spacing adds `floor((n − 1) × ascent)` below the line; fixed points are exact, three quarters above the baseline (ADR 0057) |
 | `layout/tabs` | left, centre, right and decimal tab stops; leaders (dots, dashes, underscores) fill the gap up to the text |
 | `layout/justify` | justified lines: slack shared by the spaces after the last tab |
 | `layout/cursor` | `PageCursor`: next free position over a page's section columns and pages; wrap objects per page; a bottom reserve per page (footnotes) |
@@ -112,7 +113,8 @@ continues at the bottom of the next page. Notes no mark cites flow at the end
   position. Leaders are not drawn.
 - Indents that leave less than 36 pt (a quarter of narrower boxes) are cut back.
 - Line height (ADR 0023): the tallest ascent plus the largest descent + leading of the
-  line's runs, times the ruler's line spacing (or the ruler's fixed points). Metrics are
+  line's runs; a ruler spaced `n` lines adds `floor((n − 1) × ascent)` below it, one spaced
+  in points makes it exactly that high, three quarters above the baseline (ADR 0057). Metrics are
   QuickDraw's whole points: the classic Mac families (Chicago, New York, Geneva, Monaco,
   Palatino, Times, Helvetica, Courier, Symbol) use the Mac OS 9.0 `GetFontInfo` values
   (Times 12: 9 + 3 + 0), every other font the Liberation face's ascent, descent and line

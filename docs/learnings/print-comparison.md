@@ -144,6 +144,23 @@ Kept and rejected, each measured on both sets:
 | main 182f435 (embeds, PDF pictures merged; c3ae2b6 the same) | 799, 0.076, 0.980 | 148, 0.136, 0.976 | drawings 0.063/0.980, spreadsheets 0.210/0.823, databases 0.160/0.955 | |
 | ADR 0046 merged with it | 799, 0.060, 0.980 | 148, 0.124, 0.976 | drawings 0.060/0.980, spreadsheets 0.209/0.823, databases 0.154/0.956 | yes |
 | + a lone text box saved as one line per paragraph widens to hold it (ADR 0046, 5) | unchanged | unchanged | drawings 0.059/0.981 | yes |
+| main bf3f96d (re-scored) | 799, 0.058, 0.987 | 148, 0.117, 0.979 | drawings 0.059/0.981, spreadsheets 0.204/0.827, databases 0.154/0.956 | |
+| line spacing as AppleWorks prints it (ADR 0057) | 799, 0.058, 0.987 | 148, 0.116, 0.979 | drawings 0.056/0.982, spreadsheets and databases unchanged | yes |
+
+ADR 0057 (line spacing): baselines within half a point, private 89.9 % → 90.0 %, public
+55.7 % → 56.0 % (line advance equal 87.7 % → 87.9 %); on the 69 synthetic spacing documents
+20.7 % → 96.9 %. Few private documents space their lines (4 changed, all better); public 21
+better, 2 worse by layout only, words unchanged, neither from the rule: in f0219 (a press
+release) our 1.5-line steps are now AppleWorks's 16, which uncovers a 6 pt gap above the
+title and text that AppleWorks wraps around a spreadsheet frame and we run under it (the old
+18 pt steps had hidden both); f0149 (a job application drawing) has inline radio-button
+graphics that AppleWorks counts 10 pt tall (its double-spaced lines step 23 = 3 + 10 + 10:
+the zone's origin down to the oval's bottom at 9, plus a point, perhaps its pen) where we take
+the oval's own bounds (2 to 9, 7 pt, under Helvetica 9's ascent of 8), so ours step 19 (old
+multiplication: 22); a lead for inline graphics, not changed here. f0252's page 2 starting
+24 pt low is not spacing: AppleWorks saved its first column 623 pt tall in a 648 pt text area
+and, printing, fits one more paragraph on page 1 than the saved column start
+(`stored_columns`) that we follow.
 
 The ADR 0046 rows were scored on the current golden words (regenerated 09:06, 2026-12-30),
 main 485d84e re-scored the same way: private 799, 0.076, 0.980; public word processing 148,
