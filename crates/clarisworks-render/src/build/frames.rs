@@ -3,9 +3,11 @@
 //! the text of linked frame chains (`linked_frames`), on top. Backs hooks 7–9.
 
 use super::arrows::arrow_items;
+use super::chart_items::chart_items;
 use super::frame_items::{frame_backdrop, render_item, ItemContext};
 use super::linked_frames::{flow_through_frames, flow_through_frames_with_notes, pages_with_text};
 use super::shapes::bounds_rect;
+use super::sheet_frame::sheet_frame_items;
 use super::{frame_paragraphs_for_layout, notes_items, page_notes, PageNumbers, PlacedItem};
 use crate::layout::{PageNotes, TextMeasure};
 use crate::model::Rect;
@@ -48,6 +50,9 @@ pub fn layout_items(
             if let Some(item) = render_item(doc, placed, &item_context) {
                 items.push(PlacedItem { page: index, item });
             }
+            let cells = sheet_frame_items(doc, placed, encoding, measure).into_iter();
+            let chart = chart_items(doc, placed, encoding, measure).into_iter();
+            items.extend(cells.chain(chart).map(|item| PlacedItem { page: index, item }));
             let heads = arrow_items(placed).into_iter();
             items.extend(heads.map(|item| PlacedItem { page: index, item }));
         }

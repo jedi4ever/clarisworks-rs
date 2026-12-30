@@ -41,6 +41,7 @@ fn page(geometry: GradientGeometry) -> RenderPage {
             stroke_pattern: None,
             rotation: None,
         })],
+        clip: None,
     }
 }
 

@@ -144,7 +144,7 @@ pub fn placed_items(
 /// saved print settings prints its range across then down, with the drawn objects
 /// (`placed`, taken out of it) after the cells of the page that shows their place
 /// (`sheet_objects`); other tables go down then across. Spreadsheet frames inside other
-/// documents wait for the frame layout.
+/// documents are drawn with the other placed objects (`sheet_frame`, ADR 0045).
 #[must_use]
 pub fn table_items(
     doc: &Document,

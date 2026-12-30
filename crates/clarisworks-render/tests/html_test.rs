@@ -111,3 +111,25 @@ fn truncated_documents_still_render() {
         }
     }
 }
+
+#[test]
+fn a_page_that_shows_part_of_itself_cuts_its_items_in_a_full_page_box() {
+    use clarisworks_render::model::{PageSize, Rect, RenderPage};
+    let page = RenderPage {
+        size: PageSize {
+            width: 612.0,
+            height: 792.0,
+        },
+        items: vec![],
+        clip: Some(Rect {
+            x: 36.0,
+            y: 36.0,
+            width: 540.0,
+            height: 720.0,
+        }),
+    };
+    let html = write_html(&[page]);
+    assert!(
+        html.contains("<div class=\"pc\" style=\"clip-path:inset(36pt 36pt 36pt 36pt)\"></div></section>")
+    );
+}

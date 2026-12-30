@@ -51,6 +51,9 @@ pub struct RenderPage {
     pub size: PageSize,
     /// Items in painting order (later items are drawn on top).
     pub items: Vec<RenderItem>,
+    /// The part of the page that shows; items are cut to it (a drawing page shows its cell of
+    /// the canvas, ADR 0045). `None`: the whole page.
+    pub clip: Option<Rect>,
 }
 
 /// Something drawn on a page.
@@ -127,6 +130,10 @@ pub struct ImageItem {
     pub rect: Rect,
     /// The pixels.
     pub image: RgbaImage,
+    /// A turn about a point (a rotated picture object), `None` upright.
+    pub rotation: Option<Rotation>,
+    /// Drawn mirrored left to right inside `rect` (before any turn).
+    pub mirrored: bool,
 }
 
 /// A table: column widths and row heights from `rect`'s top-left, plus cell text.

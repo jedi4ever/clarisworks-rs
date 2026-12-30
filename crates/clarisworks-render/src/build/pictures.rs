@@ -18,7 +18,12 @@ const PLACEHOLDER_GREY: Rgb = Rgb {
 #[must_use]
 pub fn image_or_placeholder(image: Option<RgbaImage>, rect: Rect) -> RenderItem {
     match image {
-        Some(image) => RenderItem::Image(ImageItem { rect, image }),
+        Some(image) => RenderItem::Image(ImageItem {
+            rect,
+            image,
+            rotation: None,
+            mirrored: false,
+        }),
         None => RenderItem::Shape(ShapeItem {
             geometry: ShapeGeometry::Rectangle(rect),
             fill: None,

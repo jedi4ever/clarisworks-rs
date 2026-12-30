@@ -75,3 +75,28 @@ fn public_drawings_print_as_many_pages_as_appleworks() {
         assert_eq!(pages.len(), expected, "{name}");
     }
 }
+
+#[test]
+fn an_object_over_a_page_edge_prints_on_both_pages_cut_at_the_edge() {
+    let mut spec = PageSpec::letter(5);
+    spec.pages = (1, 2);
+    let mut bytes = document_start(&spec);
+    bytes[kind_offset(5)] = 0;
+    // A filled rectangle from 650 to 730 points down the canvas: the page is 684 high, so
+    // the rectangle belongs to page 2 and its top 34 points print on page 1.
+    let mut shape = RecordSpec::new(3, [650.0, 10.0, 730.0, 100.0]);
+    shape.fill_pattern = 2;
+    bytes.extend_from_slice(&graphics_zone(5, 1, &[record(5, &shape)]));
+    let pages = build_pages(&parse(&bytes).unwrap(), Encoding::MacRoman).unwrap();
+    assert_eq!(pages.len(), 2);
+    let clip = pages[0].clip.expect("drawing pages show their cell");
+    assert_eq!(pages[1].clip, Some(clip));
+    let shapes = |page: usize| {
+        pages[page]
+            .items
+            .iter()
+            .filter(|i| matches!(i, RenderItem::Shape(_)))
+            .count()
+    };
+    assert_eq!((shapes(0), shapes(1)), (1, 1));
+}
