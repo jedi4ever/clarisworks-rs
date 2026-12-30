@@ -109,5 +109,12 @@ frames into an ffmpeg concat list (boot and unchanged frames 10 times faster, fr
 "opening" signal to 3 s after "printed" at real speed) and adds a 4 s closing frame with
 AppleWorks's printed page 1 next to our `cwk pdf` page 1; ffmpeg (in the `cwk-emu` image)
 encodes H.264 yuv420p at 1024x768 and a poster JPEG (the print dialog). With the public
-"Annual Report" stationery: 44 s, 0.7 MB, about 4 min to make. Videos and frames show Apple's
-interface: they stay on the emulator host, never in git.
+"Annual Report" stationery: 44 s, 0.7 MB, about 4 min to make. Raw videos and frames stay on
+the emulator host; the one committed demo is `docs/media/emulator-demo.gif` (and `.mp4`), made
+from that public stationery (ADR 0031 addendum). Rebuild the GIF from the MP4 with:
+
+```sh
+ffmpeg -i demo.mp4 -vf "fps=10,scale=800:-1:flags=lanczos,split[a][b];\
+[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle" \
+  docs/media/emulator-demo.gif
+```

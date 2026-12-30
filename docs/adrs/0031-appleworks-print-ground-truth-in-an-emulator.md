@@ -50,3 +50,13 @@ The only real ground truth is what AppleWorks itself prints.
   differently; the Generic PPD clips at its imageable area (30 to 33 pt margins).
 - The GUI steps depend on fixed dialog positions at 1024x768; a changed disk image or
   driver version needs the checkpoints re-measured (`replay.py ... measure`).
+
+## Addendum (2026-12-29): one demo recording in the repository
+
+At the maintainer's request the repository carries one short demo of the pipeline:
+`docs/media/emulator-demo.gif` (800 px, 10 fps, 1.5 MB, plays inline on GitHub) and the
+source `docs/media/emulator-demo.mp4` (1024x768, 0.7 MB), made by `record.sh` from the public
+"Annual Report" stationery. They show the Mac OS 9 and AppleWorks interface, as any screen
+recording of the software does; no Apple software, disk image or ROM is included. Other
+recordings, frames and print output stay on the emulator host, and no recording may show a
+private document. Revisit if the repository goes public.

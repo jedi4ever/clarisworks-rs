@@ -123,6 +123,12 @@ Plans: [docs/specs/roadmap.md](docs/specs/roadmap.md).
 
 ## How we know it works
 
+![AppleWorks 6 in an emulated Mac OS 9 opens a public sample document and prints it; the last frames show AppleWorks' printed page next to ours](docs/media/emulator-demo.gif)
+
+*The reference: real AppleWorks 6 in an emulated Mac OS 9 opens a sample document and prints
+it; the last frames put its printed page next to ours ([MP4](docs/media/emulator-demo.mp4),
+[how](docs/learnings/emulator.md)).*
+
 | Check | Result |
 |---|---|
 | Same text as libmwaw on the public 346-file corpus | 298 files (details in [reports/differential.md](reports/differential.md)) |
