@@ -196,8 +196,7 @@ steps = [{ at = "2026-12-29 11:59", state = "done" }]
 
 [[group.capability]]
 name = "libmwaw parity"
-# TODO lead: merge time
-steps = [{ at = "2026-12-29 14:36", state = "partial" }, { at = "2026-12-30 19:00", state = "done" }]
+steps = [{ at = "2026-12-29 14:36", state = "partial" }, { at = "2026-12-30 19:26", state = "done" }]
 
 [[group.capability]]
 name = "Privacy audit"
