@@ -394,6 +394,10 @@ Approaches tried that did not work, with the evidence. Newest first.
 - **Why:** the fix is in the frame chain: each paragraph goes into the frame AppleWorks saved
   it in, empty saved columns leave their frame empty (ADR 0029). The flow keeps the plain
   break at a saved start; the slack was dropped.
+- **Again with AppleWorks's prints (2026-12-30, ADR 0040):** lines of a saved column stay in it
+  up to a fifth of the area past the bottom. Private and public print comparison unchanged to
+  the last digit (797 of 800 page counts, layout 0.076, words 0.980): the documents with an
+  extra page lay out in frames or have shapes past the stored page count. Dropped again.
 
 ## Emulator: printing to an LPR printer captured by the host (2026-12-29)
 

@@ -36,6 +36,7 @@ Document ─> hooks::table_items ─> the document's own table, from page 0 (spr
 | `build/pictures` | PICT to RGBA (`oxideav-pict`), placeholder frame for undecodable pictures |
 | `build/hooks` | the extension points below |
 | `build/mod` | `build_pages_with`: ties it together |
+| `build/trailing_pages` | textless pages past a word-processing document's stored page count dropped (ADR 0040) |
 | `layout/line_break` | greedy line breaking (`LineBreaker`: one line at a time, each for its own width), indents |
 | `layout/line_build` | a broken line's segments, height (tallest run's metrics × line spacing, or fixed points) and alignment |
 | `layout/tabs` | left, centre, right and decimal tab stops; leaders (dots, dashes, underscores) fill the gap up to the text |
@@ -49,7 +50,7 @@ Document ─> hooks::table_items ─> the document's own table, from page 0 (spr
 | `build/sections` | a frame's `TextSection`s as `SectionStart`s (columns, new page) on the paragraph after the section break |
 | `build/wrap_objects` | the page objects text wraps around (body: all but its own frames; text box: those in front) |
 | `build/run_font`, `build/frame_items` | a run's font name; one placed object as a render item |
-| `fonts` | bundled Liberation fonts, Mac font-name mapping, `FontSet` measuring via `skrifa`; `mac_metrics`: classic Mac fonts' QuickDraw line metrics (ADR 0023) |
+| `fonts` | bundled Liberation fonts, Mac font-name mapping, `FontSet` measuring via `skrifa`; `mac_metrics`: classic Mac fonts' QuickDraw line metrics (ADR 0023); `advance`: whole-point glyph advances (ADR 0040) |
 | `links` | `LinkTable` (mark index to target), `safe_url` (the `http`/`https`/`mailto` allow-list), `marks_at`, `mark_edges`: which link and bookmark cover a character (ADR 0028) |
 | `build/paragraph_places` | `body_paragraph_places`: the body flow without drawing (page and top of each paragraph), for the Markdown writer and the heading outline |
 | `pdf_writer` | draws the model with krilla; knows nothing about ClarisWorks. `links`: link annotations (URI or named destination) per line run of linked segments, a named destination per bookmark; `outline`: bookmarks in page order, else the body's headings nested by level |
@@ -112,6 +113,11 @@ continues at the bottom of the next page. Notes no mark cites flow at the end
   (Times 12: 9 + 3 + 0), every other font the Liberation face's ascent, descent and line
   gap each rounded (Arial 12: 11 + 3 + 0, Times New Roman 12: 11 + 3 + 1). Glyphs are still
   drawn, and widths measured, with Liberation.
+- Glyph advances (ADR 0040): each glyph's Liberation width at its size rounded to a whole
+  point, halves up, as QuickDraw lays text out; the PDF spreads a segment's glyphs to that
+  width, as LaserWriter's `ashow` does (`docs/format/text-measure.md`).
+- Pages: a word-processing document has no trailing pages past its stored page grid that
+  hold no text (shapes anchored below the last page AppleWorks printed are left out).
 - Sections (single-flow body): a section's paragraphs fill its columns (stored widths and
   gaps, scaled down if wider than the content area) left to right, then the next page; a
   column break (0x01) moves to the next column (ignored in one column); a section starts

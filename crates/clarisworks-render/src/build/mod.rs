@@ -34,6 +34,7 @@ pub mod table_grid;
 mod table_layout;
 mod text_runs;
 mod tokens;
+mod trailing_pages;
 mod wrap_objects;
 
 pub use hooks::{PageGeometry, PageNumbers};
@@ -116,6 +117,9 @@ fn lay_out_pages(doc: &Document, encoding: Encoding, measure: &dyn TextMeasure) 
         .collect();
     for PlacedItem { page, item } in placed {
         pages[page].items.push(item);
+    }
+    if let Some(stored) = trailing_pages::stored_page_count(doc) {
+        trailing_pages::drop_textless_pages_past(&mut pages, stored);
     }
     let (header_rect, footer_rect) = hooks::header_footer_rects(doc, &geometry);
     let (header, footer) = hooks::header_footer_frames(doc);

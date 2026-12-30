@@ -1,6 +1,7 @@
 # 0024. Date and time fields show the moment of conversion; the clock is a render option
 
-Status: accepted (2026-12-29)
+Status: accepted (2026-12-29); the date format is amended by ADR 0040 (`m/d/yy`, as
+AppleWorks prints it)
 
 ## Context
 

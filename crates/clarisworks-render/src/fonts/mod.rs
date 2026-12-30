@@ -1,10 +1,12 @@
 //! Fonts: the bundled Liberation families, name mapping, and measuring with them.
 
+mod advance;
 mod bundled;
 mod face;
 mod family_map;
 mod mac_metrics;
 
+pub use advance::whole_point_advance;
 pub use bundled::{font_index, BundledFont, BUNDLED_FONTS};
 pub use face::{FontFace, NOTDEF};
 pub use family_map::{classic_font_name, family_for_font_name, width_for_font_name, NARROW_WIDTH};
@@ -38,7 +40,10 @@ impl FontSet {
 
 impl TextMeasure for FontSet {
     fn advance(&self, style: &TextStyle, ch: char) -> f32 {
-        self.face(style).char_advance(ch) * style.size * style.width + style.letter_spacing
+        // QuickDraw lays text out in whole points per glyph (ADR 0040); narrow faces are
+        // their own fonts on the Mac, so their squeezed width is what is rounded.
+        let natural = self.face(style).char_advance(ch) * style.size * style.width;
+        whole_point_advance(natural) + style.letter_spacing
     }
 
     fn metrics(&self, style: &TextStyle) -> LineMetrics {
@@ -86,6 +91,8 @@ mod tests {
         assert!((fonts.advance(&mono, 'x') - 6.0).abs() < 0.05);
         let narrow = TextStyle { width: 0.5, ..mono };
         assert!((fonts.advance(&narrow, 'x') - 3.0).abs() < 0.05);
+        // Whole points: Liberation Serif's 'e' is 0.444 em, 5.33 points at 12.
+        assert_eq!(fonts.advance(&regular, 'e'), 5.0);
         let line = fonts.metrics(&regular);
         assert!(line.ascent + line.descent > 12.0 && line.ascent + line.descent < 16.0);
         // Whole points, like QuickDraw's FontInfo: Liberation Serif (Times New Roman's
