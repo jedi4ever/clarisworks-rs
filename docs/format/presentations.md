@@ -85,6 +85,14 @@ at 100 %, and nothing outside the slide's 640 × 480 area: Family Slide Show's t
 (−6.5 to 641.5 points wide) is cut at both slide edges. The background objects are under the
 slide's own.
 
+Compared page by page with `tools/emulator/compare.sh` (`compare_pages.py`): the 9 synthetic
+documents, 11 pages, all with AppleWorks's page count, mean layout difference 0.007, all words
+in order; the 6 templates, 15 pages, all with AppleWorks's page count, mean layout difference
+0.131, words found 0.985 (Family Slide Show's big "25" and "TH" in a font we lack miss on one
+page; 12 of the 15 AppleWorks pages were rasterised on A4 although the PostScript asks for US
+Letter, which inflates their layout difference). Before this work we wrote 1 page for 5 of
+the 6 templates.
+
 ## What we do
 
 - `Document::presentation`: background and master zones, master slides, slides (name, zone,

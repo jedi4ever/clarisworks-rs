@@ -252,4 +252,7 @@ performs them with keys and mouse gestures (`make_docs.sh JOB OUT make_slides.py
 - A master slide is a template: its objects are copied into slides made from it and are not
   printed under existing slides; the "master" every slide links is the background (Options >
   Edit Background). AppleWorks prints one page per slide and no notes.
-
+- Scoring (`compare.sh`): 12 of the templates' 15 printed pages were rasterised on A4 although
+  their PostScript says `%%DocumentMedia: (Default) 792 612` (no `PageSize` feature), so they
+  count as "page size differs"; the synthetic documents' pages came out on US Letter. Check
+  the paper there before reading a layout difference as a renderer fault.
