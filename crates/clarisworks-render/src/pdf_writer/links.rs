@@ -50,6 +50,16 @@ pub fn destinations(pages: &[RenderPage]) -> Destinations {
     found
 }
 
+/// `found` with every place scaled by `scale` (a reduced or enlarged print).
+#[must_use]
+pub fn scaled(mut found: Destinations, scale: f32) -> Destinations {
+    for place in found.values_mut() {
+        place.1 *= scale;
+        place.2 *= scale;
+    }
+    found
+}
+
 /// The named destination of bookmark `mark` at `place`.
 #[must_use]
 pub fn destination(mark: u32, (page, x, y): (usize, f32, f32)) -> NamedDestination {
@@ -61,7 +71,12 @@ pub fn destination(mark: u32, (page, x, y): (usize, f32, f32)) -> NamedDestinati
 
 /// The link annotations of `page`: one per line and run of segments with the same link.
 #[must_use]
-pub fn annotations(page: &RenderPage, table: &LinkTable, found: &Destinations) -> Vec<Annotation> {
+pub fn annotations(
+    page: &RenderPage,
+    table: &LinkTable,
+    found: &Destinations,
+    scale: f32,
+) -> Vec<Annotation> {
     let mut out = Vec::new();
     for line in lines(page) {
         let mut current: Option<(u32, f32, f32, f32)> = None;
@@ -74,7 +89,10 @@ pub fn annotations(page: &RenderPage, table: &LinkTable, found: &Destinations) -
                         current = Some((mark, left, s.x + s.width, size.max(s.style.size)));
                         continue;
                     }
-                    _ => out.extend(annotation(mark, left, right, line.baseline, size, table, found)),
+                    _ => {
+                        let place = [left, right, line.baseline, size].map(|v| v * scale);
+                        out.extend(annotation(mark, place, table, found));
+                    }
                 }
             }
             current = segment
@@ -85,12 +103,10 @@ pub fn annotations(page: &RenderPage, table: &LinkTable, found: &Destinations) -
     out
 }
 
+/// `place`: left, right, baseline and font size in PDF points.
 fn annotation(
     mark: u32,
-    left: f32,
-    right: f32,
-    baseline: f32,
-    size: f32,
+    [left, right, baseline, size]: [f32; 4],
     table: &LinkTable,
     found: &Destinations,
 ) -> Option<Annotation> {

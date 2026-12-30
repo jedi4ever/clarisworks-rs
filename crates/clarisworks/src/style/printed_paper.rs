@@ -72,6 +72,7 @@ mod tests {
                 bottom,
                 right,
             },
+            sheet: None,
         }
     }
 
