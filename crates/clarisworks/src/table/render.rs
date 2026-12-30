@@ -68,7 +68,7 @@ fn formatted(cell: &Cell, write: fn(f64, crate::table::CellFormat) -> Option<Str
 impl Cell {
     /// The text the cell shows and prints: its number in its format (dates as AppleWorks
     /// spells them, general numbers in full, see `shown_general_in`), text, `TRUE` / `FALSE`,
-    /// `#ERROR!`.
+    /// `#DIV/0!` or `#ERROR!`.
     #[must_use]
     pub fn shown_text(&self, encoding: Encoding) -> String {
         formatted(self, printed_number)
@@ -90,6 +90,10 @@ pub fn db_text_value(value: &CellValue, field: Option<&DatabaseField>, encoding:
 }
 
 fn write_field(value: &CellValue, field: Option<&DatabaseField>, encoding: Encoding, style: Style) -> String {
+    if field.is_some_and(|f| f.kind == FieldKind::Multimedia) {
+        // A picture id (`Database::record_picture`): the record shows the picture, not text.
+        return String::new();
+    }
     let (Some(field), Some(number)) = (field, value.shown().number()) else {
         return write(value, encoding, style);
     };
@@ -107,7 +111,12 @@ fn write_field(value: &CellValue, field: Option<&DatabaseField>, encoding: Encod
         return time_of_day(number);
     }
     if field.kind == FieldKind::Checkbox {
-        return if number == 0.0 { "FALSE" } else { "TRUE" }.into();
+        // libmwaw's text spells checkboxes in lower case (its sheets' booleans in upper case).
+        let checked = if number == 0.0 { "FALSE" } else { "TRUE" };
+        return match style {
+            Style::Csv => checked.into(),
+            Style::Text => checked.to_ascii_lowercase(),
+        };
     }
     if matches!(field.kind, FieldKind::PopupMenu | FieldKind::RadioButtons) && number.fract() == 0.0 {
         // Whole numbers from 1 to the number of choices pick a choice.
@@ -125,6 +134,16 @@ fn write_field(value: &CellValue, field: Option<&DatabaseField>, encoding: Encod
         }
     }
     write(value, encoding, style)
+}
+
+/// The text AppleWorks shows for an error result's stored code: 2 is a division by zero
+/// (`Financial Statement Analysis` prints `#DIV/0!`); no file has another code yet.
+#[must_use]
+pub fn error_text(code: u8) -> &'static str {
+    match code {
+        2 => "#DIV/0!",
+        _ => "#ERROR!",
+    }
 }
 
 /// The fraction of a day as `HH:MM:SS` (whole days are dropped), seconds rounded.
@@ -149,7 +168,7 @@ fn write(value: &CellValue, encoding: Encoding, style: Style) -> String {
         CellValue::Text(bytes) => encoding.decode(bytes).replace('\r', "\n"),
         CellValue::Boolean(true) => "TRUE".into(),
         CellValue::Boolean(false) => "FALSE".into(),
-        CellValue::Error(_) => "#ERROR!".into(),
+        CellValue::Error(code) => error_text(*code).into(),
         CellValue::Formula {
             cached: Some(cached), ..
         } => write(cached, encoding, style),

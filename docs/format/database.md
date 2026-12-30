@@ -138,7 +138,8 @@ A multimedia field's value is the picture id, counted from 1: `Product Brochure`
 valued 1, 2, 3 and 4 are the binoculars, the Oregon-coast photo, the hiking boots and the
 sunglasses, which are entries 0–3 (entry 4, a tent, is not used by any record);
 `Database::record_picture`. libmwaw looks the value up as a 0-based entry index
-([upstream-issues.md](../learnings/upstream-issues.md), L-row).
+([upstream-issues.md](../learnings/upstream-issues.md), L16). The id is not text: plain text,
+Markdown and CSV leave the field empty, as libmwaw does.
 
 Markdown and CSV (`cwk table`, `cwk md`, the differential) keep the table of all records;
 PDF, HTML, SVG and PNG print the layout.

@@ -71,7 +71,7 @@ Value kinds (OFV, libmwaw):
 | 2 | 80-bit extended number (10 bytes) |
 | 3 | Pascal text |
 | 4 | formula, then its saved result |
-| 5 | boolean byte; 6 error code byte (libmwaw; corpus: only as formula results) |
+| 5 | boolean byte; 6 error code byte (libmwaw; corpus: only as formula results; code 2 = division by zero, printed `#DIV/0!` by AppleWorks in `Financial Statement Analysis`; other codes are shown as `#ERROR!` until a file shows their text) |
 | 7 | blank (formatting only) |
 | 8, 9 | blank: text from a neighbour overflows into the cell (OFV) |
 
@@ -296,7 +296,11 @@ Generations 4–6 prefix a size word. Then a flag word: high bit = an 80-bit num
 (OFV); otherwise the low 12 bits are the text length and the top nibble is 0 (plain text,
 padded to even), 2 (text followed by style runs) or 4 (generation 1 only, corpus: 2 values).
 Dates are days since 1904-01-01 (OFV), times the fraction of a day, checkboxes 0/1, pop-up
-menus and radio buttons the 1-based choice.
+menus and radio buttons the 1-based choice. A number's flag word may also have the high
+nibble 0xC or 0xD (corpus: 0xC07E, 0xC162, 0xC461, 0xC610, 0xDF00): still an 80-bit number,
+which libmwaw leaves empty (L6). Plain text spells checkboxes `true`/`false` as libmwaw's text
+does, CSV `TRUE`/`FALSE`; multimedia values (picture ids) are left out of text and CSV
+([table-parity.md](../learnings/table-parity.md)).
 
 The record list after the layouts (`database.md`) fixes the shown record order and the
 found set; `Database::records` keeps table-row order, which is what libmwaw exports (CSV),
