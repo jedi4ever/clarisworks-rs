@@ -114,3 +114,37 @@ fn value_of(kind: u8, body: &[u8], whole: &[u8]) -> CellValue {
         raw: whole.to_vec(),
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{parse_sheet_cell, ByteReader, CellSlot, CellValue};
+
+    fn value(bytes: &[u8], generation: u8) -> Option<CellValue> {
+        let slot = CellSlot {
+            column: 0,
+            row: 0,
+            offset: 0,
+            limit: bytes.len(),
+        };
+        parse_sheet_cell(&ByteReader::new(bytes), &slot, generation).map(|cell| cell.value)
+    }
+
+    #[test]
+    fn a_sized_cell_needs_its_four_header_bytes() {
+        assert_eq!(value(&[0, 2, 0, 0, 0, 0], 5), None);
+    }
+
+    #[test]
+    fn kinds_past_nine_keep_their_bytes() {
+        let bytes = [0, 4, 10, 0, 0, 0];
+        assert_eq!(
+            value(&bytes, 5),
+            Some(CellValue::Unknown {
+                kind: 10,
+                raw: bytes.to_vec()
+            })
+        );
+        // Kinds 7 to 9 are blank cells.
+        assert_eq!(value(&[0, 4, 8, 0, 0, 0], 5), Some(CellValue::Blank));
+    }
+}

@@ -137,6 +137,34 @@ fn decodes_a_palette_tiff() {
     assert_eq!(image.rgba, vec![255, 128, 0, 255, 0, 0, 0, 255]);
 }
 
+/// Offset of the value of IFD entry `index` in a [`tiff_palette`] of `pixels` pixels.
+fn entry_value(pixels: usize, index: usize) -> usize {
+    8 + pixels + 768 * 2 + 2 + 12 * index + 8
+}
+
+#[test]
+fn photometric_one_is_grey_from_black() {
+    let mut grey = tiff_palette(2, 1, &[200, 0]);
+    grey[entry_value(2, 4)] = 1; // PhotometricInterpretation 1: 0 is black
+    let image = decode_uncompressed_tiff(&grey).unwrap();
+    assert_eq!(image.rgba, vec![200, 200, 200, 255, 0, 0, 0, 255]);
+}
+
+#[test]
+fn refuses_other_magic_and_field_types_it_does_not_read() {
+    let mut other = tiff_palette(2, 1, &[1, 0]);
+    other[..4].copy_from_slice(b"GIF8");
+    assert!(decode_uncompressed_tiff(&other).is_none());
+    // ImageWidth stored as a RATIONAL (type 5).
+    let mut rational = tiff_palette(2, 1, &[1, 0]);
+    rational[entry_value(2, 0) - 6] = 5;
+    assert!(decode_uncompressed_tiff(&rational).is_none());
+    // Photometric 2 (RGB) with one sample per pixel has no palette and is not RGB.
+    let mut neither = tiff_palette(2, 1, &[1, 0]);
+    neither[entry_value(2, 4)] = 2;
+    assert!(decode_uncompressed_tiff(&neither).is_none());
+}
+
 const RED_GREEN_BLUE_WHITE: [u8; 12] = [255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255];
 
 #[test]

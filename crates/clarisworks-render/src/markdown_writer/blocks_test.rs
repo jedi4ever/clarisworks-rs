@@ -93,3 +93,30 @@ fn indents_continuation_lines_of_list_items() {
     });
     assert_eq!(render(&[item], false), "1. First\\\n   more");
 }
+
+#[test]
+fn a_heading_joins_its_lines_and_an_empty_heading_is_left_out() {
+    let mut title = body("Two");
+    title.style_name = Some("Heading 1".into());
+    title.inlines.push(Inline::LineBreak);
+    title.inlines.push(Inline::Text {
+        text: "lines".into(),
+        face: Face::default(),
+        size: 12.0,
+    });
+    title.inlines.push(Inline::NoteRef(9));
+    assert!(render(&[title], false).starts_with("# Two lines"));
+    let mut empty = body("");
+    empty.style_name = Some("Heading 2".into());
+    empty.inlines.push(Inline::Bookmark(0));
+    assert_eq!(render(&[empty, body("Text.")], false), "Text.");
+}
+
+#[test]
+fn a_list_of_another_kind_starts_a_new_block() {
+    let paragraphs = [
+        paragraph("1. One", false, 12.0, 0.0),
+        paragraph("2) Two", false, 12.0, 0.0),
+    ];
+    assert_eq!(render(&paragraphs, false), "1. One\n\n2) Two");
+}
