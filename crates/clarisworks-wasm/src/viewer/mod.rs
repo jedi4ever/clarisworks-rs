@@ -2,8 +2,10 @@
 //! [`Limits::default`] (the bytes are untrusted), then every tab rendered from it. Kept free
 //! of wasm types so it is tested natively; `bindings.rs` wraps it for JavaScript.
 
+mod facts;
 mod markdown_preview;
 mod named_file;
+mod pages;
 mod pictures;
 mod stem;
 mod summary;
@@ -13,12 +15,15 @@ pub use named_file::NamedFile;
 
 use clarisworks::{parse_with, Document, Encoding, EncodingChoice, Limits};
 use clarisworks_render::{ConversionTime, Converter, HtmlImages};
+use std::cell::RefCell;
 
-/// One parsed document and the clock its date and time fields show.
+/// One parsed document, the clock its date and time fields show, and its last layout (the
+/// screen HTML, page count and page thumbnails share it, `pages.rs`).
 pub struct OpenedDocument {
     doc: Document,
     stem: String,
     now: Option<ConversionTime>,
+    layout: RefCell<Option<pages::Layout>>,
 }
 
 impl OpenedDocument {
@@ -33,6 +38,7 @@ impl OpenedDocument {
             doc,
             stem: stem::file_stem(name),
             now: None,
+            layout: RefCell::new(None),
         })
     }
 
@@ -50,6 +56,7 @@ impl OpenedDocument {
 
     /// Date and time fields show this local moment (the page's clock; ADR 0024).
     pub fn set_clock(&mut self, year: i32, month: u8, day: u8, hour: u8, minute: u8, second: u8) {
+        self.layout.get_mut().take();
         self.now = Some(ConversionTime {
             year,
             month,
@@ -91,12 +98,10 @@ impl OpenedDocument {
     ///
     /// An unknown encoding name or the renderer's message.
     pub fn html(&self, encoding: &str, screen: bool) -> Result<String, String> {
-        let images = if screen {
-            HtmlImages::FitToFrame
-        } else {
-            HtmlImages::Original
-        };
-        let converter = self.converter(encoding)?.html_images(images);
+        if screen {
+            return self.screen_html(encoding);
+        }
+        let converter = self.converter(encoding)?.html_images(HtmlImages::Original);
         converter.html().map_err(|e| e.to_string())
     }
 

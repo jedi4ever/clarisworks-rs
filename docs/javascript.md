@@ -87,6 +87,9 @@ JavaScript heap.
 | `markdownPreview(encoding)` | `string` | the Markdown as HTML that is safe to insert: raw HTML shown as text, only `http`/`https`/`mailto` links, no images |
 | `pdf(encoding)` | `Uint8Array` | the PDF, with the clock from `setClock` |
 | `svg(encoding)` | `string[]` | one SVG document per laid-out page, as `cwk svg` |
+| `pageCount(encoding)` | `number` | how many pages the document view, the PDF and `svg` have; lays the document out once and keeps that layout (per encoding) for `pageSvg` and `html(encoding, true)` |
+| `pageSvg(encoding, page)` | `string` | page `page` (from 1) as one SVG document with pictures shrunk to their frames: thumbnails for the screen (the web viewer's page grid, ADR 0060); throws for a page out of range |
+| `documentInfo(encoding)` | `string` | JSON: `pages`, `version` (e.g. `AppleWorks 6`), `fonts` (the font table's names), `words`, `characters` (of the plain text), `charts`, `movies`, `slides` and `masters` (presentations, else `null`) |
 | `pdfWarnings(encoding)` | `string[]` | what the layout could not show faithfully |
 | `tables(encoding)` | `ViewerFile[]` | every spreadsheet, then every database, as CSV |
 | `pictures()` | `ViewerFile[]` | pictures, the saved preview, bitmaps and EPS programs at full resolution (PNG, JPEG or as stored) |

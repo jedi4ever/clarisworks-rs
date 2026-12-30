@@ -7,7 +7,7 @@ use wasm_bindgen::prelude::*;
 /// A parsed document held by the worker (`new ViewerDocument(bytes, name)`).
 #[wasm_bindgen]
 pub struct ViewerDocument {
-    inner: OpenedDocument,
+    pub(crate) inner: OpenedDocument,
 }
 
 /// A download a tab offers: CSV table or picture file.
@@ -17,7 +17,7 @@ pub struct ViewerFile {
 }
 
 #[allow(clippy::needless_pass_by_value)] // the shape `map_err` hands over
-fn js(message: String) -> JsError {
+pub(crate) fn js(message: String) -> JsError {
     JsError::new(&message)
 }
 

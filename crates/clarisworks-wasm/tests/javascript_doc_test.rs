@@ -40,7 +40,11 @@ fn every_javascript_export_is_in_the_javascript_guide() {
         std::path::PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").expect("tests run under cargo"));
     let guide = std::fs::read_to_string(root.join("../../docs/javascript.md")).unwrap();
     let mut names = Vec::new();
-    for file in ["src/lib.rs", "src/viewer_bindings.rs"] {
+    for file in [
+        "src/lib.rs",
+        "src/viewer_bindings.rs",
+        "src/viewer_page_bindings.rs",
+    ] {
         names.extend(exported_names(&std::fs::read_to_string(root.join(file)).unwrap()));
     }
     assert!(names.len() >= 20, "found only {names:?}");

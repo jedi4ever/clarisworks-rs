@@ -2,7 +2,9 @@
 //! (`make e2e`, ADR 0053). Native `cargo test` compiles nothing here.
 #![cfg(target_arch = "wasm32")]
 
-use clarisworks_wasm::{parse_to_json, plain_text, render_html, render_markdown, render_pdf, render_svg};
+use clarisworks_wasm::{
+    parse_to_json, plain_text, render_html, render_markdown, render_pdf, render_svg, ViewerDocument,
+};
 use wasm_bindgen_test::{wasm_bindgen_test, wasm_bindgen_test_configure};
 
 wasm_bindgen_test_configure!(run_in_browser);
@@ -45,4 +47,17 @@ fn render_html_svg_and_markdown_carry_the_text() {
     assert!(render_markdown(HELLO, "auto")
         .unwrap()
         .contains("Hello from ClarisWorks."));
+}
+
+#[wasm_bindgen_test]
+fn the_viewer_document_counts_draws_and_describes_its_pages() {
+    let doc = ViewerDocument::new(HELLO, "hello.cwk").unwrap();
+    assert_eq!(doc.page_count("auto").unwrap(), 1);
+    assert!(doc.page_svg("auto", 1).unwrap().starts_with("<svg"));
+    assert!(doc.page_svg("auto", 2).is_err());
+    let info = doc.document_info("auto").unwrap();
+    assert!(
+        info.contains("\"pages\":1") && info.contains("\"words\":6"),
+        "{info}"
+    );
 }
