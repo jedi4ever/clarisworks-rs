@@ -17,6 +17,13 @@ on:
 permissions:
   contents: read
 
+# Test builds without debug info or incremental files: the hosted runners' disk (~14 GB free)
+# ran out once the PDF-picture rasterizer roughly doubled the dependency tree.
+env:
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  CARGO_PROFILE_TEST_DEBUG: "0"
+
 jobs:
   version:
     # A tag must match the version in Cargo.toml, so archive names and `cwk --version` agree.

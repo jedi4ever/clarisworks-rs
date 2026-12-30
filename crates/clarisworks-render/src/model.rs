@@ -51,6 +51,9 @@ pub struct RenderPage {
     pub size: PageSize,
     /// Items in painting order (later items are drawn on top).
     pub items: Vec<RenderItem>,
+    /// The part of the page that shows; items are cut to it (a drawing page shows its cell of
+    /// the canvas, ADR 0045). `None`: the whole page.
+    pub clip: Option<Rect>,
 }
 
 /// Something drawn on a page.
@@ -116,7 +119,9 @@ pub struct RgbaImage {
     /// and HTML writers embed it as it is instead of the pixels.
     pub jpeg: Option<std::sync::Arc<Vec<u8>>>,
     /// The PDF document the picture is (QuickTime `'PDF '` pictures): the PDF writer embeds
-    /// its first page as vectors; `pixels` then only hold a light grey stand-in (ADR 0030).
+    /// its first page as vectors (ADR 0030), the HTML writer draws it as pixels at its image
+    /// mode's resolution (ADR 0047); `pixels` then only hold a light grey stand-in for when
+    /// the page does not draw.
     pub pdf: Option<std::sync::Arc<Vec<u8>>>,
 }
 
@@ -127,6 +132,10 @@ pub struct ImageItem {
     pub rect: Rect,
     /// The pixels.
     pub image: RgbaImage,
+    /// A turn about a point (a rotated picture object), `None` upright.
+    pub rotation: Option<Rotation>,
+    /// Drawn mirrored left to right inside `rect` (before any turn).
+    pub mirrored: bool,
 }
 
 /// A table: column widths and row heights from `rect`'s top-left, plus cell text.

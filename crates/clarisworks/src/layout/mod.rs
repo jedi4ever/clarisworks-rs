@@ -14,6 +14,7 @@ mod text_pieces;
 mod zone_graph;
 
 pub use body_order::body_reading_order;
-pub use placement::{layout_pages, PageLayout, PlacedObject};
+pub use drawing_grid::{drawing_grid, DrawingGrid};
+pub use placement::{layout_pages, zone_objects, PageLayout, PlacedObject};
 pub use reading_order::text_reading_order;
 pub use text_pieces::TextPiece;

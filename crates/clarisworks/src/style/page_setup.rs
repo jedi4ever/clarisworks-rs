@@ -39,6 +39,9 @@ pub struct PageSetup {
     pub pages_down: Option<u16>,
     /// The print record, when it validates.
     pub print: Option<PrintRecord>,
+    /// The top and left margin stored a second time (`DocHeader` +22); equal to `margins`
+    /// in all but one public file, a database whose AppleWorks print starts there.
+    pub margins_again: Option<(f32, f32)>,
 }
 
 impl PageSetup {
@@ -72,6 +75,7 @@ impl PageSetup {
             pages_across: None,
             pages_down: None,
             print: None,
+            margins_again: None,
         }
     }
 }
@@ -155,6 +159,7 @@ pub fn parse_page_setup(reader: &ByteReader, area: &HeaderArea) -> Option<PageSe
         pages_across: info.map(|i| i.pages_across),
         pages_down: info.map(|i| i.pages_down),
         print: area.print.map(|found| found.record),
+        margins_again: Some((f32::from(value(6)?), f32::from(value(7)?))),
     })
 }
 

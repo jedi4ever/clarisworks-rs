@@ -1,7 +1,7 @@
 //! Pictures as files (ADR 0038): what `cwk images --bitmaps` writes and the web viewer
 //! offers, in memory and at full resolution. PICT and decodable QuickTime pictures become
-//! PNG, `QTIM` JPEG records stay JPEG, anything without a decoder is kept as stored (`.pct`,
-//! `.pdf`, `.bin`), painting bitmaps become PNG and EPS programs are kept byte for byte.
+//! PNG, `QTIM` JPEG records stay JPEG, `'PDF '` records stay PDF, anything without a decoder
+//! is kept as stored (`.pct`, `.bin`), painting bitmaps become PNG and EPS programs are kept byte for byte.
 
 use crate::pict::DECODED_QUICKTIME_CODECS;
 use crate::{bitmap_png, picture_png};
@@ -32,9 +32,11 @@ impl OutputFile {
     }
 }
 
-/// True when this crate can draw `picture`: a PICT (unless it wraps a QuickTime codec
-/// without a decoder) or a `QTIM` JPEG record. Others are never drawn (they would come out
-/// black); keep their bytes as stored.
+/// True when this crate can decode `picture`'s pixels: a PICT (unless it wraps a QuickTime
+/// codec without a decoder) or a `QTIM` JPEG record. Others are never decoded (they would
+/// come out black); keep their bytes as stored. `'PDF '` records are false too: files keep
+/// the stored PDF, while pages draw it (vectors in PDF, `crate::picture_png` pixels
+/// elsewhere, ADR 0047).
 #[must_use]
 pub fn has_decoder(picture: &Picture) -> bool {
     match (picture.format, picture.quicktime.as_ref()) {
@@ -91,9 +93,12 @@ fn picture_file(picture: &Picture, name: &str) -> OutputFile {
         let payload = picture.quicktime_payload().unwrap_or_default().to_vec();
         return match picture.quicktime.as_ref() {
             Some(image) if image.is_jpeg() => file("jpg", "image/jpeg", note, payload),
-            Some(image) if image.codec == "PDF " => {
-                file("pdf", "application/pdf", no_decoder(&image.codec), payload)
-            }
+            Some(image) if image.codec == "PDF " => file(
+                "pdf",
+                "application/pdf",
+                format!("{note}; the stored PDF"),
+                payload,
+            ),
             _ => file(
                 "bin",
                 "application/octet-stream",

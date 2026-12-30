@@ -111,6 +111,9 @@ pub fn table_with_objects(
     measure: &dyn TextMeasure,
     placed: &mut Vec<PlacedItem>,
 ) -> Vec<PlacedItem> {
+    if let Some(items) = super::db_items::database_items(doc, encoding, page, measure) {
+        return items; // a database with layouts prints its current layout (ADR 0044)
+    }
     let origin = (page.content.x, page.content.y);
     let Some(grid) = printed_table_grid(doc, encoding, objects_extent(placed, origin)) else {
         return Vec::new();

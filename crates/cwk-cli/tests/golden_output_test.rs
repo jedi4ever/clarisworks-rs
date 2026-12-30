@@ -89,9 +89,10 @@ fn run(dir: &Path, command: &str, input: &str, bytes: &[u8]) -> String {
 
 /// Compares `built` with `tests/golden/<name>` (or writes it when blessing).
 fn check(name: &str, built: &[u8]) {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/golden")
-        .join(name);
+    let path =
+        std::path::PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").expect("tests run under cargo"))
+            .join("tests/golden")
+            .join(name);
     if std::env::var_os("CWK_BLESS_FIXTURES").is_some() {
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(&path, built).unwrap();

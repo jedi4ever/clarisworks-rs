@@ -20,7 +20,7 @@ universal2-apple-darwin` and writes:
 - `target/dist/cwk-macos-universal`: one Mach-O file with an arm64 and an x86_64 slice,
   macOS 11 or later (`MACOSX_DEPLOYMENT_TARGET=11.0`, the script's default);
 - `target/dist/cwk-<version>-macos-universal.tar.gz`: the binary as `cwk`, `README.md`,
-  `CHANGELOG.md`, `LICENSE-MIT`, `LICENSE-APACHE` and `LICENSE-OFL-1.1-fonts.txt` (the binary
+  `CHANGELOG.md`, `LICENSE`, `NOTICE` and `LICENSE-OFL-1.1-fonts.txt` (the binary
   embeds the Liberation fonts, ADR 0016).
 
 `make dist-linux` (`scripts/build-linux-musl.sh`) does the same for a static
@@ -113,7 +113,7 @@ git tag v0.1.0 && git push origin v0.1.0     # or v0.1.0-rc.1: marked as a pre-r
 4. `publish` creates the GitHub Release for the tag with both archives and `SHA256SUMS`
    (notes generated from the commits).
 
-Each archive holds `cwk`, README, CHANGELOG, LICENSE-MIT, LICENSE-APACHE, NOTICE, the fonts'
+Each archive holds `cwk`, README, CHANGELOG, LICENSE (MIT), NOTICE, the fonts'
 OFL 1.1 and THIRD-PARTY-LICENSES.md (`scripts/package-dist.sh`). Run by hand
 (Actions → release → Run workflow) it builds and keeps the archives as workflow artifacts
 without publishing. It never runs on ordinary pushes: a private repository pays for Actions

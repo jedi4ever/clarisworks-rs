@@ -2,12 +2,12 @@
 //! files are not in git, so each check is skipped when its file is absent.
 
 use clarisworks::{parse, Encoding};
-use std::path::PathBuf;
 
 fn corpus_file(relative: &str) -> Option<Vec<u8>> {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../corpus/files")
-        .join(relative);
+    let path =
+        std::path::PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").expect("tests run under cargo"))
+            .join("../../corpus/files")
+            .join(relative);
     let bytes = std::fs::read(&path).ok();
     if bytes.is_none() {
         eprintln!("skipped: {} not found (run make corpus)", path.display());

@@ -1,0 +1,123 @@
+# Database layouts and printing
+
+How a ClarisWorks/AppleWorks database prints: in its **current layout**, not as a table.
+Parser: `crates/clarisworks/src/table/db_layout.rs`, `layout_field.rs`, `db_print.rs`,
+`db_summary.rs`; renderer: `crates/clarisworks-render/src/build/db_items.rs`, `db_pages.rs`,
+`db_field.rs`, `db_widgets.rs`, `db_clip.rs`. Decision: [ADR 0044](../adrs/0044-print-databases-in-their-current-layout.md).
+Field directory, values and the cell table: [`tables.md`](tables.md). All integers big-endian.
+
+Sources: **libmwaw** debug dumps used as a black box (`mwaw2raw` entries `DatabaseLayout`,
+`DatabaseDef`, `DatabaseListUnkn3`, `GroupDef` with `BOX(database)`; `tools/research/dump_one.sh`),
+**corpus** byte experiments on the 44 public databases (generations 1, 2 and 5; none of
+generation 4 or 6), and **AppleWorks 6's own prints** of them in the emulator (ADR 0031): the
+PostScript and its words are the truth for every meaning below.
+
+## Lists after the cell table
+
+Right after the cell table (`CTAB` length word + length) come, each a list zone
+(`ClarisWksStruct` header: length, count, a word, entry size, header size, a word):
+
+1. **Layout ids**: 4-byte entries (memory handles); the count is the number of layouts.
+2. Per layout, its **part zone** (below), then its **field list** (6-byte entries; the last
+   byte is a field index; not needed for printing).
+3. The **record list** (10-byte extra header): 4-byte entries in generations 1–3 (row, flags),
+   16 in generation 5 (row, flags, record id, two dates). The first word is the record's
+   cell-table row; the list order is the order AppleWorks prints, and only the listed records
+   print (the found set): public `Cash Receipts` has 17 rows in its cell table and 11 listed,
+   `Membership Database` 8 and 4 (2 pages of 2), `Recipes CWK` 5 and 1.
+
+All 44 public databases decode (libmwaw's own reader stops in 3 of them: `Asset Management`
+keeps 16 bytes after its part entries, which the length word skips; `Ladies.db` and
+`notsort.db` lose sync earlier in libmwaw).
+
+## Layout part zone
+
+| Header offset | Size | Field |
+|---|---|---|
+| 0 | 4 | graphics zone id of the layout's objects (low word) |
+| 4 | 2 | records across (labels layouts 2 or 3, else 1) |
+| 6 | 2 | label width (points; `Liste d'envois`: 288) |
+| 8 | 4 | flags, not decoded |
+| 12 | 32 | name, Pascal string |
+| 44 | … | a handle; then body, header and footer heights and four margins (the document's in form layouts, label spacing in label layouts); generation 5 adds the layout's index |
+
+Header size 62 (generation 1), 70 (2), 76 (5). Entries, 6 bytes (generations 1–3) or 8 (5),
+are the parts in stored order, which is top to bottom:
+
+| Entry offset | Size | Field |
+|---|---|---|
+| 0 | 1 | kind: 1 header, 2 leading grand summary (not in the corpus), 3 leading sub-summary, 4 body, 5 trailing sub-summary, 6 trailing grand summary, 7 footer |
+| 1 | 1 | a sub-summary's sort field (field index; `Sales Report`: 4 = Category); flags otherwise |
+| 2 | 2 | part number |
+| 4 | 2 | height in points |
+
+A part's objects are the graphics-zone objects whose top lies in it, layout y counted from
+the first part's top (public `Clients Horizons d'Aventures`: header 0–179 holds the logo and
+title, body 179–472 the field boxes).
+
+## The current layout
+
+The database `DSET` zone ends with window records; the last copy in its header, at **+72**
+from the tag when the zone header is 88 bytes (generations 1–3) and **+96** when it is 122
+(generation 5), starts with the current layout's index (`Database::current_layout`). Public
+prints: 38 documents print layout 0 and store 0; `Checkbook and Ledger` stores 7 and prints
+"Notes on this file", `Family and Friends List` 3 ("Notes on this File"), `Medical CW2DBase`
+1 ("Card"), `Ladies.db` and `notsort.db` 1 ("Summary"). The word after it (generation 2: 12,
+13, 15; generation 5: 3, 4) is not decoded; no public database prints in List view, so its
+List-mode flag (if it is one) is not known.
+
+## Field objects
+
+A database field object is graphics record type 10 (generation 1: 13), `ObjectKind::DatabaseField`;
+its type-specific bytes (from +30, generation 1 +28) name the field and how it prints
+(`LayoutField`, `read_layout_fields`):
+
+| Generation | Offset | Field |
+|---|---|---|
+| 1–3 | 0 | format word: high byte = alignment nibble (4 centre, 8 right, 0 general) and the format code (as a v1–3 spreadsheet cell); low byte = digits (high nibble), 0x08 thousands, 0x04 parentheses |
+| 1–3 | 2 | field index |
+| 1–3 | 4 | font number, face, size, colour index (a character run without its position) |
+| 5 | 0 | field index |
+| 5 | 10 | style lookup id: the style's `CELL` record gives the format and alignment, its `CHAR` record the font (as for spreadsheet cells, `styles.md`) |
+
+Evidence: `Clients Horizons d'Aventures` prints the spending field (word `0x4108`) as
+`$3,190` centred and the trips field (`0x4020`) as `29` centred; `Sales Report`'s total
+(`0x8120`) as `$68.85` right-aligned; fonts and sizes match the PostScript (`Palatino-Bold 14`,
+`Helvetica 10`). Generation 6 records are not decoded (no public or private database).
+
+## How AppleWorks prints a layout
+
+From the PostScript of the 44 public prints (`docs/learnings/print-comparison.md`):
+
+- **Origin**: the layout's top-left corner sits at the stored top and left margins, not
+  widened to the printer's imageable area (`Cash Receipts` stores a top margin of 0 and prints
+  from the paper's top; its title above the imageable area is lost), or at the margins the
+  `DocHeader` stores a second time (+22) when larger (`Clients`: 36/32, then 43/43).
+- **Pages**: the header part at the top of each page, the footer part at the bottom, between
+  them the leading grand summary (first page), then per record its leading sub-summaries when
+  the sort field's value starts a group, the body, the trailing sub-summaries when the group
+  ends; the trailing grand summary after the last record. A part moves to the next page when
+  it would cross the footer, but each page takes at least one (`Making a Presentation`:
+  header + body + footer is 3 points taller than the page; one slide per page). A header
+  taller than the page (the stationery's introduction layouts, 802–1018 points) prints the
+  first page only, whatever the record count.
+- **Clipping**: each part prints inside its own band; an object reaching into later parts
+  prints in each, cut to the band (`Membership Database`'s gradient backdrop shows in the
+  header and behind every record; `Sales Report`'s column rules run through every row).
+- **Field boxes**: the object's fill and border as stored; the value from the box's top-left
+  corner (no inset), in the object's font, format and alignment, wrapped inside the box, lines
+  that do not fit dropped. Dates in a general format print `m/d/yy`, times `h:mm AM`.
+  Checkboxes print an 11-point box at the corner (crossed when set) and the field's name 16
+  points right; pop-up menus print the field's name, then the choice in a box with a
+  one-point shadow; both with the baseline 10 points below the top.
+- **Summaries**: a summary field shows its formula over the group (`SUM`, `COUNT`,
+  `AVERAGE`, `MIN`, `MAX` of a field, and arithmetic on them; `Sales Report`: eight
+  "Total for Category" rows and the grand total `$535.15`); other fields in a summary part
+  show the group's first record.
+- **Text frames** (labels) are laid out in their frame; their fill is painted unless white
+  (white frame fills are not painted over the shapes behind them in `Clients`; the grey label
+  boxes of `Personnel Record` are), their border when it has a width.
+- Record pictures (multimedia fields) are not printed (the stationery shows none).
+
+Markdown and CSV (`cwk table`, `cwk md`, the differential) keep the table of all records;
+PDF, HTML, SVG and PNG print the layout.

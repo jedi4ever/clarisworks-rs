@@ -245,19 +245,39 @@ punctuation. Layout: the four landscape files printed portrait (0.4–0.8 each),
 
 ## Databases
 
-44 public databases: same page count 8, words 0.254, layout 0.690, unchanged by this work.
-AppleWorks prints a database in its current layout, record after record; we print a table
-of every field. By the record count against AppleWorks's pages:
+44 public databases. AppleWorks prints a database in its current layout, record after record
+(ADR 0044, `docs/format/database.md`); we printed a table of every field with all layouts'
+objects over it. Rescored against the regenerated goldens (words.py of 09:06), all kinds:
 
-| Case | Documents | Same page count (ours) |
-| one page although several records (introduction layout without a body, or a report/list that fits) | 27 | 4 |
-| one record per page (form layouts: pages = records) | 10 | 2 |
-| several records per page (list layouts: Medical, 1,083 records on 361 pages) | 6 | 2 |
-| one record, one page | 1 | 0 |
+| Kind | Before: same pages, layout, words | After |
+|---|---|---|
+| Database (44) | 8, 0.691, 0.259 | **44**, **0.160**, **0.955** |
+| Drawing (95) | 95, 0.083, 0.963 | 95, 0.083, 0.963 |
+| Spreadsheet (50) | 49, 0.211, 0.822 | 49, 0.211, 0.822 |
+| Word processing (151) | 148, 0.139, 0.973 | 148, 0.139, 0.973 |
 
-The layouts are parseable (`tables.md`, "Database layouts": names, parts with heights, the
-graphics zone of each layout's objects); the next step is the current layout's id, the field
-objects in its graphics zone and drawing each record's body part with the record's values.
+By case: 27 documents print one page although they hold several records (introduction
+layouts with a header taller than the page, reports that fit), 10 one record per page, 6
+several per page (`Medical CW2DBase`: 1,083 rows, 361 pages), 1 a single record; all 44 page
+counts match. 39 of 44 find at least 0.95 of AppleWorks's words in order; 18 have a layout
+difference under 0.1.
+
+What made the difference, in order of effect: the current layout and its parts (pages), the
+record list (found set and order: `Cash Receipts` prints 11 of 17 rows), the layout's own
+objects per part instead of every graphics zone, field values in the field object's format,
+the origin at the stored margins (`Cash Receipts`' title lies above the imageable area and is
+lost in AppleWorks's print too) or the `DocHeader`'s second margins (`Clients`: 43/43),
+painting non-white label frames, cutting objects that span parts to each band (`Membership
+Database`'s backdrop, `Sales Report`'s rules), sub-summaries and the grand total.
+
+Remaining, worst first: `差込データ` (0.741; Japanese text through a Shift-JIS font and a
+label layout AppleWorks prints from a different origin), `Family and Friends List` (0.593,
+words 0: its notes layout is a PICT of text, which AppleWorks prints and we do not decode),
+`Dark Side` (0.26: AppleWorks starts the first record 11 points lower than the stored 20-point
+top margin; a records-start-at-imageable-area rule changed nothing and was dropped), the
+introduction layouts (about 0.2 each: the tool icons are inline pictures inside their text
+frames, which this path does not lift yet), fonts AppleWorks's emulator replaced (Bookman →
+Helvetica in `Medical CW2DBase`).
 
 ## Drawings
 
@@ -274,9 +294,9 @@ count 68, 119 pages scored, mean layout 0.158, words 0.911.
 | layout: header and footer in the margins instead of their master-page frames | 2 | `Function Lesson` 0.76 → 0.07 |
 | layout: rotated frames drawn upright | 13 | 30 frames |
 | layout: linked-text overflow printed on a new page over the canvas | 1 | `Newsletter 1` |
-| still open: embedded spreadsheet frames not drawn | 6 | 11 frames (`Business Plan`, `Annual Report`, `Car For Sale Sign`) |
+| still open: embedded spreadsheet frames not drawn | 6 | 11 frames (`Business Plan`, `Annual Report`, `Car For Sale Sign`; drawn since ADR 0045) |
 | still open: printed dates (AppleWorks's print day, `12/29/26`) | 24 | one word per slide page |
-| still open: charts (2), rotated pictures (2), page numbers starting at 0 (`Business Plan`), text metrics in linked newsletter columns | — | — |
+| still open: charts (2), rotated pictures (2), page numbers starting at 0 (`Business Plan`), text metrics in linked newsletter columns | — | — (pictures turn and charts print their frame and title since ADR 0045) |
 
 Each change, measured on all 95 drawings (`compare.sh` re-render, no reprint; 185 pages
 from the grid change on):
@@ -306,3 +326,39 @@ comparison already resized our pages), spreadsheets unchanged (35 same, 0.594, 0
 databases 0.690 → 0.691 (six documents +0.005: hairlines of their layouts are now drawn),
 painting unchanged. All: same page count 260 → 287, layout 0.271 → 0.258, words 0.789 → 0.791,
 pages of another size 364 → 11.
+
+## Embedded frames, charts, page edges and turned pictures (ADR 0045)
+
+Public, 341 documents, against the goldens' AppleWorks words as rebuilt by the current
+`words.py` (base: main 485d84e, scored the same day). Layout is the mean over scored pages;
+the word scores of the first step's run (mirrored before the goldens' words were rebuilt)
+are left out.
+
+| Render | Drawings: same pages, layout, words | Word processing | Spreadsheets | Databases |
+|---|---|---|---|---|
+| main 485d84e | 95, 0.083, 0.963 | 148, 0.139, 0.973 | 49, 0.211, 0.822 | 8, 0.691, 0.259 |
+| + spreadsheet frames (cells, fill before, border after; continued frames) | 95, 0.075, — | 148, 0.137, — | 49, 0.211, — | unchanged |
+| + turned and mirrored pictures, SVG text-frame turns | 95, 0.074, 0.980 | 148, 0.137, 0.976 | 49, 0.211, 0.822 | unchanged |
+| + chart frame and title, drawing pages cut to their cell, objects over an edge on both pages | 95, 0.063, 0.980 | 148, 0.136, 0.976 | 49, 0.210, 0.823 | 8, 0.691, 0.259 |
+
+Largest per-document gains (layout, words): `Car For Sale Sign` 0.657 → 0.042, 0.200 → 1.000;
+`Lab Report` 0.575 → 0.240, 0.315 → 0.638; `Annual Report` 0.456 → 0.227; `Olympic Project`
+0.702 → 0.498, 0.411 → 0.687; `Press Release` 0.370 → 0.195; `Business Plan` 0.112 → 0.061,
+0.690 → 0.909; `Job Application` 0.182 → 0.088, 0.602 → 0.841; slide templates whose
+background runs past the text area 0.07–0.20 → 0.01–0.03 (page clip); `Garage Sale Sign`
+0.143 → 0.047 and `One-Fold BW` 0.124 → 0.067 (pictures turned). Spreadsheet documents gain
+from the chart frames and titles (`Mortgage Analyzer` 0.398 → 0.369, `Event Budget`,
+`Investment Tracker`); their cells are unchanged. No document got worse on page count, layout
+or words. Rejected: none.
+
+Private set (800 word-processing documents, counts only): main 799 same page count, layout
+0.076, words 0.980; this branch identical, no document changed (it holds no drawing,
+spreadsheet frame, chart or turned picture that moves a score). After merging main
+(databases in their layout, ADR 0044) the public databases score as main's (44 of 44,
+layout 0.160, words 0.955) and the other kinds as above; all 341: same page count 337, layout
+0.144, words 0.952.
+
+What is left: chart plots (`docs/format/charts.md`, "What is missing"); `Business Plan`
+prints its pages numbered from 0 and no stored field for that was found (its `DocInfo`,
+`DocHeader`, section records and page-number token were compared with documents numbered
+from 1: `Function Lesson`, `Flash Card`, `Newsletter 3`).

@@ -86,11 +86,11 @@ pub use encoding_detection::EncodingChoice;
 pub use error::ParseError;
 pub use frame_position::FramePosition;
 pub use graphics::{
-    is_two_colour_pattern, pattern_rows, wallpaper_colour, FillKind, GraphicObject, GraphicStyle,
+    is_two_colour_pattern, pattern_rows, wallpaper_colour, Chart, FillKind, GraphicObject, GraphicStyle,
     GraphicsZone, ObjectKind, Point, PolygonPoint, Rect, Wrap, ZoneKind,
 };
 pub use header::{parse_header, DocumentKind, Generation, Header};
-pub use layout::{body_reading_order, text_reading_order, PageLayout, PlacedObject, TextPiece};
+pub use layout::{body_reading_order, text_reading_order, DrawingGrid, PageLayout, PlacedObject, TextPiece};
 pub use limits::{LimitExceeded, LimitKind, Limits};
 pub use marks::{Mark, MarkAnchor, MarkKind};
 pub use open::{open, open_bytes, open_with, Error};
@@ -109,8 +109,9 @@ pub use style::{Gradient, GradientShape, GraphStyle};
 pub use summary::DocumentSummary;
 pub use table::{
     column_name, function_name, BinaryOp, Cell, CellAlignment, CellFormat, CellRange, CellRef, CellValue,
-    Database, DatabaseField, DateFormat, Expr, FieldKind, NumberFormat, SheetPrint, Spreadsheet, TimeFormat,
-    UnaryOp, BORDER_BOTTOM, BORDER_LEFT, BORDER_RIGHT, BORDER_TOP,
+    Database, DatabaseField, DatabaseLayout, DateFormat, Expr, FieldKind, LayoutField, LayoutPart,
+    NumberFormat, PartKind, SheetPrint, Spreadsheet, TimeFormat, UnaryOp, BORDER_BOTTOM, BORDER_LEFT,
+    BORDER_RIGHT, BORDER_TOP,
 };
 pub use table_list::Table;
 pub use text_frame::TextFrame;

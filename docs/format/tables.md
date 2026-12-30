@@ -206,6 +206,17 @@ number takes thousands separators when its format asks (`3,350`, Break-Even Anal
 print as `8/2/01`, `Jul 7, 1997`, `July 7, 1997`, `Mon, Jul 7, 1997`, `Monday, July 7, 1997`
 (codes 5–9; 5, 6 and 9 seen in the prints, 7 and 8 follow the same pattern).
 
+### Spreadsheet frames in other documents
+
+A spreadsheet zone shown by a frame in a drawing, word-processing or spreadsheet document
+(zone number other than 1, `graphics.md` "Frames") prints the part of the sheet the frame
+holds with the same settings: from A1 (or below the rows of the frame before it that shows
+the same sheet), stored widths and heights, the default row height, cell styles, formats,
+borders and the grid flag; the print range and page breaks do not apply. Emulator prints:
+`Car For Sale Sign` (A1:B6, 258 + 390 points wide, six 65-point rows, blue label column,
+dotted grid), `Business Plan` (four tables with ruled totals), `Annual Report`, `Memo 1`,
+`Olympic Project` (one table in two frames). ADR 0045.
+
 ## Cell styles and fills
 
 The style id of a generation 4–6 cell is a lookup id into the named styles (`styles.md`):
@@ -287,20 +298,12 @@ padded to even), 2 (text followed by style runs) or 4 (generation 1 only, corpus
 Dates are days since 1904-01-01 (OFV), times the fraction of a day, checkboxes 0/1, pop-up
 menus and radio buttons the 1-based choice.
 
-The record list after the cell table (22-byte header, 4-byte entries, OFV) fixes the shown
-record order; the parser keeps table-row order, which is what libmwaw exports.
+The record list after the layouts (`database.md`) fixes the shown record order and the
+found set; `Database::records` keeps table-row order, which is what libmwaw exports (CSV),
+and `Database::record_order` the list.
 
-## Database layouts (not used yet)
+## Database layouts
 
-AppleWorks prints a database in its current layout, not as a table: page counts equal the
-record count in the one-record-per-page stationery (Clients: 20 records, 20 pages; Namen und
-Adressen 14, 14; AppleEvents List 20, 20) and 1 page where an introduction layout has no
-body. After the cell table (libmwaw `ClarisWksDatabase::readDatabaseZone`) come a list of
-layout ids, then per layout a list zone whose header holds the layout's graphics zone id
-(+2), four flag bytes and its Pascal name (+12, at most 31 bytes), and whose 6-byte (v2) or
-8-byte (v5) records are its parts: kind (1 header, 3 sub-summary, 4 body, 6/7 grand summary
-or footer), a byte, the part index and the part height in points (Clients "Fiches
-signalétiques": header 179, body 293; "Liste des clients": header 122, body 21; Cash Receipts
-"Data Entry": body 716); then a second list of the layout's fields (field index, flags).
-Still to decode: which layout is current, the field objects of the layout's graphics zone
-(object type 10, `graphics.md`) and how found sets and sorting choose the printed records.
+AppleWorks prints a database in its current layout, not as a table. The layout lists after
+the cell table, the current layout, the record list (print order and found set) and the
+field objects are in [`database.md`](database.md) (ADR 0044).

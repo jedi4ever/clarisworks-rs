@@ -25,6 +25,11 @@ zune-jpeg = { version = "=0.5.19", default-features = false, features = ["std"] 
 # PNG encoder (MIT OR Apache-2.0) for the HTML writer's data: URIs and the public PNG helpers
 # (`picture_png`, ADR 0037); already in the tree (krilla), pinned to the locked version (ADR 0018).
 png = "=0.18.1"
+# Pure-Rust PDF rasterizer (MIT OR Apache-2.0) drawing QuickTime 'PDF ' pictures as pixels for
+# HTML, Markdown, SVG and PNG files (ADR 0047); 0.x, so pinned exactly. `embed-fonts` bundles
+# PDFium's Foxit stand-ins for the standard 14 fonts (BSD-3-Clause, about 300 KB); the Adobe
+# CJK CMaps (`embed-cmaps`, 250 KB) are left out.
+hayro = { version = "=0.10.0", default-features = false, features = ["embed-fonts"] }
 
 [dev-dependencies]
 # Pure-Rust PDF reader (MIT) to check that the output parses and holds the text.

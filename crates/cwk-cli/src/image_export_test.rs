@@ -1,6 +1,9 @@
 use super::*;
 use clarisworks::{Frame, Picture, PictureFormat, PictureKind, QuickTimeImage};
 
+#[path = "../../clarisworks-render/tests/pdf_support/mod.rs"]
+mod pdf_support;
+
 fn picture(kind: PictureKind, data: Vec<u8>) -> Picture {
     Picture {
         offset: 0x40,
@@ -147,6 +150,21 @@ fn writes_qtim_pdf_data_as_pdf_files() {
     let images = render_pictures(&[qtim("PDF ", b"%PDF-1.3")], "doc", ImageFormat::Png, true);
     assert_eq!(
         (images[0].file_name.as_str(), &images[0].bytes[..]),
-        ("doc-picture-1.pdf", &b"%PDF-1.3"[..])
+        ("doc-picture-1.pdf", &b"%PDF-1.3"[..]),
+        "a PDF that does not draw is kept as stored"
     );
+}
+
+#[test]
+fn keeps_a_qtim_pdf_by_default_and_draws_it_as_png_when_asked() {
+    let pdf = pdf_support::square_pdf(40, 20, "/Rotate 270");
+    let stored = render_pictures(&[qtim("PDF ", &pdf)], "doc", ImageFormat::Auto, true);
+    assert_eq!(
+        (stored[0].file_name.as_str(), &stored[0].bytes),
+        ("doc-picture-1.pdf", &pdf)
+    );
+    let drawn = render_pictures(&[qtim("PDF ", &pdf)], "doc", ImageFormat::Png, true);
+    assert_eq!(drawn[0].file_name, "doc-picture-1.png");
+    assert!(drawn[0].bytes.starts_with(b"\x89PNG"));
+    assert!(!drawn[0].note.contains("no decoder"), "{}", drawn[0].note);
 }

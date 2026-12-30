@@ -30,8 +30,10 @@ fn parses_image_options_with_png_and_previews_by_default() {
             defaults.image_format,
             defaults.include_preview
         ),
-        (".", ImageFormat::Png, true)
+        (".", ImageFormat::Auto, true)
     );
+    let png = parse(&strings(&["images", "--format", "png", "a.cwk"])).unwrap();
+    assert_eq!(png.image_format, ImageFormat::Png);
     let custom = parse(&strings(&[
         "images",
         "--out",

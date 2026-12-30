@@ -63,7 +63,8 @@ Document.marks (MARK zone) ─> TextStyle.link / .bookmark ─> PDF link annotat
             destinations, outline; HTML <a href>, id; Markdown [text](url) (ADR 0028)
 GraphicStyle patterns, rotation ─> ShapeItem.fill_pattern / stroke_pattern / rotation ─>
             PDF tiling patterns + transform; SVG <pattern> + rotate(); QTIM 'PDF ' ─>
-            RgbaImage.pdf ─> embedded page (PDF), grey stand-in (HTML) (ADR 0030)
+            RgbaImage.pdf ─> embedded page (PDF, ADR 0030); hayro raster (HTML, Markdown,
+            SVG, PNG; ADR 0047)
 ```
 
 - `byte_reader.rs`: every read is bounds-checked and returns `Option`; the parser cannot panic
@@ -145,7 +146,7 @@ Tagged releases are also built and tested natively on macOS by
   `shift-jis`.
 - Garbled accents: try `--encoding windows-1252` (Windows files) or `shift-jis` (Japanese).
 - `cwk pdf` prints `warning: picture N ... could not be decoded`: the PICT uses an opcode
-  `oxideav-pict` rejects, or a QuickTime codec we do not decode (`'PDF '`; see
+  `oxideav-pict` rejects, or a QuickTime codec we do not decode (see
   `docs/format/pictures.md`); the PDF shows a grey frame there. `cwk images --format pict` keeps
   the original.
 - Differential run fails with "no corpus": run `make corpus oracle` (needs `mwaw2text`, Debian

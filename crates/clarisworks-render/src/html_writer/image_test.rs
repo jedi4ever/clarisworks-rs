@@ -106,3 +106,32 @@ fn original_images_keep_the_stored_jpeg_and_every_pixel() {
         "400 x 200 pixels, not 100 x 50"
     );
 }
+
+#[test]
+fn turned_and_mirrored_images_get_a_css_transform_about_their_centre() {
+    let rect = Rect {
+        x: 10.0,
+        y: 20.0,
+        width: 40.0,
+        height: 30.0,
+    };
+    let image = RgbaImage {
+        width: 1,
+        height: 1,
+        pixels: vec![0; 4],
+        jpeg: None,
+        pdf: None,
+    };
+    let mut item = ImageItem {
+        rect,
+        image,
+        rotation: crate::model::Rotation::about(90.0, (30.0, 35.0)),
+        mirrored: true,
+    };
+    assert_eq!(
+        transform_style(&item),
+        ";transform-origin:20pt 15pt;transform:rotate(-90deg) scaleX(-1)"
+    );
+    (item.rotation, item.mirrored) = (None, false);
+    assert_eq!(transform_style(&item), "");
+}

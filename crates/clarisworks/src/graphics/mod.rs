@@ -2,6 +2,7 @@
 //! shapes, pictures, and frames that place text boxes, groups and other
 //! zones on the page. Layout: `docs/format/graphics.md`; decisions: ADR 0014.
 
+mod chart;
 mod geometry;
 mod group_data;
 mod object;
@@ -15,6 +16,7 @@ mod wrap_and_fill;
 mod zone;
 mod zone_header;
 
+pub use chart::Chart;
 pub use geometry::{Point, Rect};
 pub use object::{GraphicObject, ObjectKind, PolygonPoint, ZoneKind};
 pub(crate) use pattern::pattern_coverage;

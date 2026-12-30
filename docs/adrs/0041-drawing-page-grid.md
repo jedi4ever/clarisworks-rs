@@ -54,3 +54,4 @@ Word-processing, spreadsheet and database documents keep the strip rule.
 - Pages across then down is not verified: no public file has both more than one page across
   and down; the private set has no drawings.
 - Objects crossing a page edge are drawn whole on one page (AppleWorks clips them onto both).
+  Superseded by ADR 0045: pages are cut to their cell and such objects print on both pages.

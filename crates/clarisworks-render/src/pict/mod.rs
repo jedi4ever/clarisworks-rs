@@ -4,6 +4,7 @@
 
 mod jpeg;
 mod pdf_picture;
+mod pdf_raster;
 mod quicktime_tiff;
 
 use crate::model::RgbaImage;
@@ -14,6 +15,7 @@ use oxideav_pict::{
     QuickTimeImageDecoder,
 };
 use pdf_picture::pdf_picture;
+pub use pdf_raster::{rasterize_pdf, PdfResolution, MAX_PDF_PIXELS};
 use quicktime_tiff::decode_uncompressed_tiff;
 
 /// QuickTime codecs a PICT's image may use and still be drawn: `'raw '`

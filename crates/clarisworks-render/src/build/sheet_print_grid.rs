@@ -8,8 +8,8 @@ use super::table_grid::{main_table_grid, sheet_rows, Grid, GridCell};
 use clarisworks::{Document, DocumentKind, Encoding, Spreadsheet};
 
 /// Column heading height and row heading width AppleWorks uses when none is stored.
-const HEADING_HEIGHT: f32 = 14.0;
-const HEADING_WIDTH: f32 = 30.0;
+pub(super) const HEADING_HEIGHT: f32 = 14.0;
+pub(super) const HEADING_WIDTH: f32 = 30.0;
 /// Largest number of cells laid out from print settings; bigger ranges keep the plain table.
 const MAX_CELLS: usize = 1 << 20;
 
@@ -105,7 +105,7 @@ pub fn print_grid(
 }
 
 /// A row's listed height, else the document's default row height (14 when not stored).
-fn row_height(sheet: &Spreadsheet, default: u16, row: usize) -> f32 {
+pub(super) fn row_height(sheet: &Spreadsheet, default: u16, row: usize) -> f32 {
     let row = u32::try_from(row).unwrap_or(u32::MAX);
     match sheet.row_heights.iter().find(|(r, _)| *r == row) {
         Some((_, height)) => f32::from(*height),

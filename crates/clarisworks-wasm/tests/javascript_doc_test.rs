@@ -2,8 +2,6 @@
 //! `#[wasm_bindgen]` function and method in the bindings must appear there as `name(`, each
 //! getter as `` `.name` `` (ADR 0036), so a new export cannot ship undocumented.
 
-use std::path::Path;
-
 /// How the guide must name the public functions of a bindings source file: the `js_name` of
 /// the attribute above each `pub fn`, else the Rust name (wasm-bindgen keeps it), as `name(`
 /// for a call and `` `.name` `` for a getter.
@@ -38,7 +36,8 @@ fn exported_names(source: &str) -> Vec<String> {
 
 #[test]
 fn every_javascript_export_is_in_the_javascript_guide() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let root =
+        std::path::PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").expect("tests run under cargo"));
     let guide = std::fs::read_to_string(root.join("../../docs/javascript.md")).unwrap();
     let mut names = Vec::new();
     for file in ["src/lib.rs", "src/viewer_bindings.rs"] {

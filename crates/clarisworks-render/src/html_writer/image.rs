@@ -1,10 +1,13 @@
 //! Raster images as `data:` URIs, so the page needs no other file. [`HtmlImages::Original`]
 //! (the default: `cwk html`, WASM, downloads) keeps every stored pixel and JPEG bytes as they
 //! are; [`HtmlImages::FitToFrame`] (the viewer's screen rendering) shrinks pictures to the
-//! size they are shown at (`image_scale`).
+//! size they are shown at (`image_scale`). QuickTime `'PDF '` pictures are drawn as pixels
+//! at the mode's resolution (`rasterize_pdf`, ADR 0047).
 
+use super::escape::num;
 use super::image_scale::fit_to_frame;
-use crate::model::{Rect, RgbaImage};
+use crate::model::{ImageItem, Rect, RgbaImage};
+use crate::pict::{rasterize_pdf, PdfResolution};
 
 /// How pictures are encoded into the HTML.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -19,9 +22,23 @@ pub enum HtmlImages {
 
 /// The image shown in `frame` as a data URI. With [`HtmlImages::FitToFrame`]: its JPEG bytes
 /// when it has them (unless the picture shrunk to its frame is smaller even as raw RGB, the
-/// most a PNG of it takes), else PNG of the picture shrunk to its frame.
+/// most a PNG of it takes), else PNG of the picture shrunk to its frame. A PDF picture is PNG
+/// of its page drawn at full resolution ([`HtmlImages::Original`]) or at two pixels per frame
+/// point; its grey stand-in when the page does not draw.
 #[must_use]
 pub fn data_uri(image: &RgbaImage, frame: Rect, images: HtmlImages) -> Option<String> {
+    if let Some(pdf) = &image.pdf {
+        let resolution = match images {
+            HtmlImages::Original => PdfResolution::Full,
+            HtmlImages::FitToFrame => PdfResolution::Frame {
+                width: frame.width,
+                height: frame.height,
+            },
+        };
+        if let Some(page) = rasterize_pdf(pdf, resolution) {
+            return png_data_uri(&page);
+        }
+    }
     let smaller = match images {
         HtmlImages::Original => None,
         HtmlImages::FitToFrame => fit_to_frame(image, frame),
@@ -75,6 +92,32 @@ fn encode_png(image: &RgbaImage) -> Option<Vec<u8>> {
     }
     writer.finish().ok()?;
     Some(out)
+}
+
+/// `;transform-origin:…;transform:…` turning and mirroring an image as its item says (CSS
+/// turns clockwise for positive angles, AppleWorks counter-clockwise); empty when upright.
+#[must_use]
+pub fn transform_style(item: &ImageItem) -> String {
+    let mut transforms = Vec::new();
+    if let Some(turn) = &item.rotation {
+        transforms.push(format!("rotate({}deg)", num(-turn.degrees)));
+    }
+    if item.mirrored {
+        transforms.push("scaleX(-1)".to_string());
+    }
+    if transforms.is_empty() {
+        return String::new();
+    }
+    let r = item.rect;
+    let (cx, cy) = item
+        .rotation
+        .map_or((r.x + r.width / 2.0, r.y + r.height / 2.0), |t| t.centre);
+    format!(
+        ";transform-origin:{}pt {}pt;transform:{}",
+        num(cx - r.x),
+        num(cy - r.y),
+        transforms.join(" ")
+    )
 }
 
 /// Standard base64 (RFC 4648, with `=` padding).

@@ -5,7 +5,7 @@ meta:
   file-extension: [cwk, cws]
   xref:
     pronom: [fmt/736, fmt/737, fmt/744, fmt/749]
-  license: MIT OR Apache-2.0
+  license: MIT
   endian: be
 doc: |
   A partial, machine-readable description of the ClarisWorks/AppleWorks `BOBO` format,

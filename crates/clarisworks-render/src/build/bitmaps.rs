@@ -24,6 +24,8 @@ pub fn painting_items(doc: &Document, area: Rect) -> Vec<PlacedItem> {
             item: RenderItem::Image(ImageItem {
                 rect: fitted(&image, area),
                 image,
+                rotation: None,
+                mirrored: false,
             }),
         })
         .collect()

@@ -1,6 +1,6 @@
 # 0006. License: MIT OR Apache-2.0
 
-Status: accepted (2026-12-29)
+Status: superseded by [ADR 0048](0048-mit-licence-only.md) (2026-12-30)
 
 ## Context
 

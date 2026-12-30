@@ -9,11 +9,14 @@ use support::summary::file_with_summary;
 use support::table::{pascal, sheet_cell_v5, spreadsheet_document, stored};
 use support::table_db::{database_document, db_text};
 
-const HELLO: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/hello.cwk");
+fn hello() -> std::path::PathBuf {
+    std::path::PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").expect("tests run under cargo"))
+        .join("tests/fixtures/hello.cwk")
+}
 
 #[test]
 fn opens_a_file_by_path_and_inspects_it() {
-    let doc = open(HELLO).unwrap();
+    let doc = open(hello()).unwrap();
     assert_eq!(doc.kind(), DocumentKind::WordProcessing);
     assert_eq!(doc.generation(), Generation::AppleWorks6);
     assert_eq!(doc.encoding(), Encoding::MacRoman);
@@ -27,8 +30,8 @@ fn opens_a_file_by_path_and_inspects_it() {
 
 #[test]
 fn opens_bytes_under_the_default_limits() {
-    let bytes = std::fs::read(HELLO).unwrap();
-    assert_eq!(open_bytes(&bytes).unwrap(), open(HELLO).unwrap());
+    let bytes = std::fs::read(hello()).unwrap();
+    assert_eq!(open_bytes(&bytes).unwrap(), open(hello()).unwrap());
     assert!(matches!(open_bytes(b"%PDF-1.7"), Err(Error::Parse(_))));
 }
 
@@ -36,7 +39,7 @@ fn opens_bytes_under_the_default_limits() {
 fn open_with_applies_the_given_limits_before_reading_the_file() {
     let mut tiny = Limits::default();
     tiny.max_file_bytes = 100;
-    let err = open_with(HELLO, &tiny).unwrap_err();
+    let err = open_with(hello(), &tiny).unwrap_err();
     assert!(matches!(err, Error::Limit(_)), "{err:?}");
     assert!(err.to_string().contains("100"), "{err}");
 }

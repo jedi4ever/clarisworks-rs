@@ -24,7 +24,10 @@ pub enum Action {
 /// How `cwk images` writes pictures.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ImageFormat {
-    /// Decoded to PNG; pictures that cannot be decoded fall back to PICT.
+    /// The default: PNG for pictures that decode (PICT that does not falls back to `.pct`);
+    /// stored JPEG and PDF data kept as they are.
+    Auto,
+    /// `--format png`: as [`ImageFormat::Auto`], and PDF pictures drawn as PNG (ADR 0047).
     Png,
     /// The original QuickDraw picture as a `.pct` file.
     Pict,
@@ -69,7 +72,7 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
         path: String::new(),
         out_dir: ".".into(),
         out_dir_given: false,
-        image_format: ImageFormat::Png,
+        image_format: ImageFormat::Auto,
         include_preview: true,
         out_file: None,
         md: crate::md_args::MdFlags::default(),

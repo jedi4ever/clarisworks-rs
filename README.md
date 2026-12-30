@@ -159,6 +159,7 @@ The format facts come from published notes, black-box observation of
 experiments, never from translating its code. Read more:
 
 - [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md): the pipeline, step by step
+- [docs/HISTORY.md](docs/HISTORY.md): how it got good, told through the measurements (libmwaw, thumbnails, AppleWorks itself), with a timelapse of the feature checklist turning green
 - [docs/format/](docs/format/README.md): the file format as we understand it (plus a Kaitai spec)
 - [docs/adrs/](docs/adrs/README.md): the decisions and their reasons
 - [docs/learnings/](docs/learnings/README.md): research, corpus, visual checks, who needs this
@@ -193,8 +194,7 @@ Testing on private documents: `tools/survey/survey.py` and `tools/visual/` print
 
 ## License
 
-MIT OR Apache-2.0, at your option ([LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE),
-[ADR 0006](docs/adrs/0006-license-mit-or-apache.md)). [NOTICE](NOTICE) covers the AI authorship,
+MIT ([LICENSE](LICENSE), [ADR 0048](docs/adrs/0048-mit-licence-only.md)). [NOTICE](NOTICE) covers the AI authorship,
 the clean-room rule, the bundled Liberation fonts (SIL Open Font License 1.1) and what is not
 included (sample documents, Apple software). Release archives and `web/dist` also carry the
 licences of every Rust crate compiled in (`make licenses` writes the same file).

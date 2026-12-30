@@ -1,7 +1,8 @@
 //! QuickTime `'PDF '` pictures: the `QTIM` payload is a whole PDF document (AppleWorks 6 on
-//! Mac OS X stores pasted PDF graphics this way). It is kept as it is for the PDF writer,
-//! which embeds its first page as a vector form `XObject` (ADR 0030); other outputs get a
-//! light grey stand-in of the frame's size.
+//! Mac OS X stores pasted PDF graphics this way). It is kept as it is: the PDF writer embeds
+//! its first page as a vector form `XObject` (ADR 0030), the other outputs draw it as pixels
+//! (`rasterize_pdf`, ADR 0047); the light grey stand-in pixel is what they show when it does
+//! not draw.
 
 use crate::model::RgbaImage;
 use krilla::pdf::Pdf;
