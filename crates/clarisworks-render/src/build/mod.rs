@@ -110,7 +110,7 @@ fn lay_out_pages(doc: &Document, encoding: Encoding, measure: &dyn TextMeasure) 
         .fold(flowed_pages.max(1), usize::max);
     let mut pages: Vec<RenderPage> = (0..page_count)
         .map(|_| RenderPage {
-            size: geometry.size,
+            size: geometry.paper,
             items: Vec::new(),
         })
         .collect();

@@ -22,8 +22,11 @@ use clarisworks::{CharRun, Document, Encoding, FramePosition, Picture, PictureKi
 /// Page size and the body's content area.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PageGeometry {
-    /// The page size.
+    /// The page the layout uses (the `DocHeader` size).
     pub size: PageSize,
+    /// The sheet the page is printed on (the print record's paper, `PageSetup::paper_size`);
+    /// the layout sits at its top-left corner.
+    pub paper: PageSize,
     /// The body text area (page minus margins).
     pub content: Rect,
 }
@@ -46,6 +49,7 @@ pub fn page_geometry(doc: &Document) -> PageGeometry {
     let size = US_LETTER;
     PageGeometry {
         size,
+        paper: size,
         content: Rect {
             x: DEFAULT_MARGIN,
             y: DEFAULT_MARGIN,

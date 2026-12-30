@@ -57,7 +57,9 @@ fn word_processing_pages_use_the_page_setup_and_place_page_frames() {
     bytes.extend_from_slice(&text_zone(5, 7, FRAME, b"box"));
     let doc = parse(&bytes).unwrap();
     let pages = doc.layout();
-    assert_eq!((pages[0].width, pages[0].height), (595.0, 842.0));
+    // `PageSpec::letter` keeps its US Letter print record: AppleWorks prints on that paper,
+    // with the A4 DocHeader's margins (ADR 0039).
+    assert_eq!((pages[0].width, pages[0].height), (612.0, 792.0));
     let kinds: Vec<_> = pages[0]
         .objects
         .iter()
