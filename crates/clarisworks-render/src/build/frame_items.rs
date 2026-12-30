@@ -3,6 +3,7 @@
 
 use super::frames::{flowing_frame, shown_text, Chain};
 use super::shapes::{bounds_rect, object_rotation, shape_item};
+use super::stored_lines::room_for_stored_lines;
 use super::wrap_objects::obstacles_in_front;
 use super::{frame_paragraphs_on_page, picture_item, PageNumbers};
 use crate::layout::{lay_out_block_around, TextMeasure};
@@ -38,7 +39,11 @@ pub fn render_item(doc: &Document, placed: &PlacedObject, context: &ItemContext)
             let frame = shown_text(doc, zone_id)?;
             let paragraphs = frame_paragraphs_on_page(doc, frame, encoding, Some(numbers));
             let obstacles = obstacles_in_front(doc, in_front);
-            let mut block = lay_out_block_around(text_room(rect), &paragraphs, measure, &obstacles);
+            let mut room = text_room(rect);
+            if obstacles.is_empty() {
+                room = room_for_stored_lines(&frame.stored_columns, &paragraphs, room, measure);
+            }
+            let mut block = lay_out_block_around(room, &paragraphs, measure, &obstacles);
             block.rotation = object_rotation(placed);
             Some(RenderItem::TextBlock(block))
         }

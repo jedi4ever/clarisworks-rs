@@ -8,9 +8,13 @@ use crate::model::TextSegment;
 use crate::style::{Alignment, Paragraph, TextStyle};
 
 /// Groups the line's characters into segments (a new one per style change and after a tab).
+/// The line is as tall as its tallest run, counting the spaces it broke at (`tail`) and, on a
+/// paragraph's last line, the paragraph mark's style (`mark`), as AppleWorks measures them.
 pub fn build_line(
     paragraph: &Paragraph,
     chars: &[(char, usize)],
+    tail: &[(char, usize)],
+    mark: Option<&TextStyle>,
     indent: f32,
     measure: &dyn TextMeasure,
 ) -> BrokenLine {
@@ -54,6 +58,14 @@ pub fn build_line(
     if metrics.is_empty() {
         metrics.push(measure.metrics(&empty_style(paragraph)));
     }
+    let mut tail_runs: Vec<usize> = tail.iter().map(|&(_, run)| run).collect();
+    tail_runs.dedup();
+    metrics.extend(
+        tail_runs
+            .into_iter()
+            .map(|run| run_metrics(paragraph, run, measure)),
+    );
+    metrics.extend(mark.map(|style| measure.metrics(style)));
     let ascent = metrics.iter().map(|m| m.ascent).fold(0.0, f32::max);
     let below = metrics.iter().map(|m| m.descent + m.leading).fold(0.0, f32::max);
     let spacing = paragraph.format.line_spacing.max(0.1);

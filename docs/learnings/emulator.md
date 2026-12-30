@@ -101,6 +101,35 @@ What it shows, which the thumbnails could not:
 
 `compare_report.py OUT_DIR` prints these lists (`--ids-only` for private sets).
 
+## Synthetic metrics documents (ADR 0046)
+
+To measure the Mac's own glyph advances and line heights, AppleWorks makes the documents
+itself, from AppleScript, and prints them with the normal print loop:
+
+- `metrics_specs.py SPECS FONTS SIZES STYLES` writes one spec file per font, size and style
+  (`font<TAB>size<TAB>style<TAB>count`, ASCII); `print_docs.sh SPECS OUT` with
+  `CWK_EMU_JOB=tools/emulator/guest/metrics-documents.applescript` copies them onto the Work
+  disk as the "documents". The job reads each spec, `make new document with properties
+  {document kind:text document}`, puts the text in, sets `font`, `size` and `style` (`{on
+  styles:{bold, italic}}`) of the `text body`, saves it as `Work:out:dNNN` (so the window
+  and the `.ps` are named after it) and signals "ready"; `print_loop.py` prints as usual.
+  Only synthetic text is in these documents; their prints stay on the emulator host, the
+  numbers go into the repository (`glyph_advances.py`, `metrics_table.py`).
+- AppleWorks 6.0.4 keeps only the first 255 characters of a string sent by AppleScript
+  (`set text body … to` a 5,000-character string gave 255), so the text goes in as chunks of
+  whole paragraphs under 250 characters.
+- `set after text body of front document to x` inserts at the start of the text, not after
+  it (measured: the chunks came out in reverse order); the job puts the last chunk in first.
+- Terms first probed through `run script` strings (a phrasing that does not compile is then a
+  caught error, not a dead job); once known, they are compiled in the job directly (60 s →
+  10 s to make a document). The job signals "making" before the slow part: `print_loop.py`
+  presses Escape 30 s after "opening".
+- 544 documents (256 and 288 per run, 1,574 and 1,832 pages) took 43 and 54 minutes with 4 emulators
+  in batches of 16; 1 of 544 needed the second pass.
+- Bold that QuickDraw synthesises for a substituted glyph (Times's ≠, ∞, … come from
+  Symbol in LaserWriter's PostScript) is printed as a second copy one point higher:
+  `glyph_advances.py` merges baselines within 1.5 pt into one line.
+
 ## Demo video
 
 `record.sh CWK DOCUMENT [OUT_DIR]` prints one document while `capture.py` takes a QMP

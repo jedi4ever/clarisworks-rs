@@ -27,6 +27,10 @@ Bundled and derived material
 - The Mac OS Symbol character table (crates/clarisworks/src/style/symbol_charset.rs) follows
   Apple's mapping published at unicode.org (MAPPINGS/VENDORS/APPLE/SYMBOL.TXT,
   (c) 1994-2005 Apple Computer, Inc.); it is a table of character correspondences.
+- The Mac font metrics table (crates/clarisworks-render/src/fonts/mac_metrics/measured.bin)
+  holds whole-point glyph advances and line heights measured on AppleWorks's prints of our
+  own synthetic documents (docs/adrs/0046-mac-font-metrics-measured-in-the-emulator.md):
+  numbers only, no glyph outlines, hinting or other data from Apple's or Microsoft's fonts.
 - PDFium's Foxit stand-ins for the 14 standard PDF fonts (hayro-font's `embed-fonts`, used to
   draw QuickTime 'PDF ' pictures whose text uses an unembedded standard font): BSD-3-Clause,
   (c) 2014 PDFium Authors / Foxit Software Inc.; the text is in THIRD-PARTY-LICENSES.md

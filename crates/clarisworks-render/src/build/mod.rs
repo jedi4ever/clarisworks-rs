@@ -38,6 +38,7 @@ mod shapes;
 mod sheet_frame;
 mod sheet_objects;
 mod sheet_print_grid;
+mod stored_lines;
 mod table_borders;
 mod table_cell_text;
 mod table_cells;

@@ -53,7 +53,7 @@ By font and size (private sample): Arial 6 to 10 pt and Times New Roman 8 to 10 
 rounded widths for 95 to 100 % of their runs (Arial 9: 96.8 %, Arial 10: 99.4 %, Times New
 Roman 10: 94.9 %). From 11 pt on the Mac's hinted widths differ from the rounded outline width
 by a point for some glyphs (Times New Roman 12: 25 % of runs exact; `t`, `p`, `y` wider,
-`g`, `x`, `V` narrower), which only Apple's or Microsoft's own fonts could give. Classic
+`g`, `x`, `V` narrower); ADR 0046 measures them (below). Classic
 families: Times 12 (public) 2.62 pt off rounded against 7.88 unrounded; Helvetica 12 is closer
 unrounded (11.0 against 15.2: its bitmap widths are not Arial's). At 36 pt and more the classic
 families print exactly the linear widths (no bitmap strike).
@@ -61,6 +61,77 @@ families print exactly the linear widths (no bitmap strike).
 The renderer rounds every glyph advance (`fonts::whole_point_advance`) for line breaking,
 tabs and alignment, and draws each run spread to that width (each glyph keeps its outline
 width plus an equal share of the difference, as `ashow` does).
+
+## Measured Mac fonts (ADR 0046)
+
+AppleWorks's own advances and line heights, read off its prints of synthetic documents
+(`docs/learnings/emulator.md`, "Synthetic metrics documents"): per font, size and style a
+document whose lines are `I`, the character repeated n times (20, fewer from 21 pt), `I`, for
+every Mac Roman code 0x21–0xFF, plus a line of spaces and the `I` line itself. LaserWriter
+draws each line as one run stretched to QuickDraw's width, so a line's printed width is the
+sum of its whole-point advances: `adv(c) = (width - 2 adv(I)) / n`, with `adv(I)` from the `I`
+line (txtwrite's whole-point glyph boxes: within 1/n point). The line height is the baseline
+step, the ascent the first baseline below the 72 pt top margin. `glyph_advances.py` →
+`metrics_table.py` → `fonts/mac_metrics/measured.bin`.
+
+| Fonts | Sizes | Styles | Kept |
+|---|---|---|---|
+| Times New Roman, Arial, Times, Helvetica | 6–18, 20, 24, 36 | plain, bold, italic, bold italic | 256 of 256 |
+| Palatino, Courier, Courier New, Geneva, New York, Georgia, Verdana, Trebuchet MS, Comic Sans MS | 9–14, 18, 24 | the same | 254 of 288 (Geneva's 28 not shipped, below) |
+
+34 documents of the wide fonts (Comic Sans MS, Geneva, Georgia, New York and Verdana at 24;
+Georgia bold, New York and Verdana at 18; Verdana bold at 13 and 14) wrapped a line (the
+count was too high for their widest glyphs) and are left out; their runs keep the rounded Liberation widths. Geneva is measured but left out of the table:
+its bitmap digits are a point wider than Liberation Sans's, so ours spreads them like
+AppleWorks does, and `pdftotext` (our side of the word comparison) then splits `9/13/97` into
+characters; public spreadsheets lost 0.004 words (0.822 → 0.818) for no line-break gain.
+482 entries, 110 KB. Every printed line of every
+document advanced by the same step: no character makes a line taller.
+
+What the measurements show against the rounded Liberation widths (the renderer before ADR
+0046), glyphs of 222 that differ:
+
+| Font | Sizes where 0–4 differ | Sizes where many differ | Line height, ascent |
+|---|---|---|---|
+| Times New Roman | 6–10, 14, 18, 20, 36 | 11–13, 15–17, 24 (12: 24 plain, 68 bold; 13: 66; 17: 77) | as the rounded face metrics at every size and style |
+| Arial | 6–10, 14, 18, 20, 36 | 11–13, 15–17, 24 (11: 69 plain, 52 bold) | as the rounded face metrics |
+| Courier New | all | – | as the face |
+| Times, Helvetica (classic) | 6, 8, 36 | the rest; bold at 7, 9, 10 (QuickDraw's bold of the bitmap: about +1 per glyph) differs for most | the `GetFontInfo` rule (ADR 0023) except Times 7 (9 = 7 + 2, rule 7) and Times 10 bold italic (11) |
+
+For the TrueType fonts the rounded outline width is right at some sizes (the 0–4 column) and,
+in between, the Mac's widths are a point wider or narrower for a tenth to a third of the
+glyphs (consistent with per-size device widths in the fonts; not checked). Classic families printed with LaserWriter's own printer fonts
+are spread from the driver's idea of the printer widths, so a few of their glyphs measure off
+whole points (Times 12: about 8 per style); those are stored as unmeasured.
+
+The paragraph mark: AppleWorks makes a paragraph's last line as tall as the style of the
+return that ends it needs (a return in a larger size makes the last line taller). With
+`Paragraph::mark_style` the private "1 pt less" jumps fell from 1,159 to 770 (main: 1,152;
+with the table and the mark: 765). The rest is not explained yet.
+
+Open: proportional line spacing. A paragraph at 1.5 lines of Arial 12 (single line 14 pt)
+prints 19 pt apart; we multiply the line height (21). Other public files at 1.5 and 2 lines
+disagree in both directions; a synthetic print run per spacing, as for the advances above,
+would give the rule.
+
+Lone text boxes: AppleWorks saves each text box's line count with its column
+(`stored_columns`); a box saved with one line per paragraph is laid out wide enough for its
+lines, up to a tenth wider than the box (ADR 0046, decision 5), except a single word wider
+than the box, which AppleWorks's print breaks inside the word.
+
+Result on the private set (638 documents with pages of the same size, 124,555 lines; main
+485d84e → ADR 0046):
+
+| Measure | main | ADR 0046 |
+|---|---|---|
+| baseline within half a point of AppleWorks's | 79.9 % | 89.9 % |
+| baseline 6 points or more off | 11.6 % | 4.5 % |
+| first word at AppleWorks's line start (within half a point) | 67.5 % | 77.7 % |
+| last word ends within half a point | 49.9 % | 64.8 % |
+| line advance equal to AppleWorks's | 97.1 % | 98.9 % |
+| first line of a page on AppleWorks's baseline | 96.5 % | 98.3 % |
+| whole-line jumps (one line more / less) | 703 / 669 | 253 / 150 |
+| "1 pt less" jumps | 1,152 | 765 |
 
 ## Pages
 

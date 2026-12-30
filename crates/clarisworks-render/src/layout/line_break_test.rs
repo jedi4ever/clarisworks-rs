@@ -168,3 +168,24 @@ fn inline_objects_wrap_like_words() {
     assert_eq!(lines.len(), 2);
     assert_eq!(lines[1].segments.len(), 1);
 }
+
+#[test]
+fn the_paragraph_mark_counts_for_the_last_line_height() {
+    // HalfEm: ascent 0.8, descent 0.2 of the size; a 20 pt return under 10 pt text.
+    let mark = TextStyle {
+        size: 20.0,
+        ..TextStyle::default()
+    };
+    let with_mark = Paragraph {
+        mark_style: Some(mark),
+        ..paragraph("aaa bbb ccc")
+    };
+    let lines = break_paragraph(&with_mark, 30.0, &HalfEm);
+    assert_eq!(texts(&lines), ["aaa ", "bbb ", "ccc"]);
+    assert!((lines[0].ascent - 8.0).abs() < 0.001, "not on earlier lines");
+    assert!(
+        (lines[2].ascent - 16.0).abs() < 0.001,
+        "the last line holds the mark"
+    );
+    assert!((lines[2].below - 4.0).abs() < 0.001);
+}
