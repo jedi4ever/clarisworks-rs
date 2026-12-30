@@ -54,3 +54,34 @@ pub fn read_row_heights(reader: &ByteReader, at: usize) -> Vec<(u32, u16)> {
         .collect::<Option<Vec<_>>>()
         .unwrap_or_default()
 }
+
+/// Lists between the row-height list and the row page breaks (generations 4–5).
+const LISTS_BEFORE_BREAKS: usize = 3;
+
+/// The rows a page break comes before (Insert Page Break), from the list zone that follows
+/// the row-height list at `at` and three more lists: 2-byte records, rising row numbers.
+/// Empty when there are none or the lists do not validate. Corpus: the public Home
+/// Inventory, Weekly Planner and Income Statement stationery, whose AppleWorks prints start
+/// a page at exactly these rows.
+pub fn read_row_breaks(reader: &ByteReader, at: usize) -> Vec<u16> {
+    let mut pos = at;
+    for _ in 0..=LISTS_BEFORE_BREAKS {
+        let Some(size) = reader.u32_at(pos) else {
+            return Vec::new();
+        };
+        let Some(next) = pos.checked_add(4).and_then(|p| p.checked_add(size as usize)) else {
+            return Vec::new();
+        };
+        pos = next;
+    }
+    let Some(list) = read_record_list(reader, pos, true) else {
+        return Vec::new();
+    };
+    let rows: Option<Vec<u16>> = list
+        .records
+        .iter()
+        .map(|record| (record.len() == 2).then(|| u16::from_be_bytes([record[0], record[1]])))
+        .collect();
+    rows.filter(|rows| rows.windows(2).all(|pair| pair[0] < pair[1]))
+        .unwrap_or_default()
+}

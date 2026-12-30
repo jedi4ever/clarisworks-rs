@@ -75,6 +75,28 @@ pub fn shown_general(value: f64) -> String {
     }
 }
 
+/// A general-format number as the cell prints it: [`shown_general`], with `,` between
+/// thousands when the format asks (emulator prints: `3,350` for a general cell with the
+/// thousands flag, `6950` without).
+#[must_use]
+pub fn shown_general_in(value: f64, format: CellFormat) -> String {
+    let text = shown_general(value);
+    if !format.thousands || text.contains('e') {
+        return text;
+    }
+    let (sign, digits) = text
+        .strip_prefix('-')
+        .map_or(("", text.as_str()), |rest| ("-", rest));
+    let (whole, fraction) = digits
+        .split_once('.')
+        .map_or((digits, None), |(w, f)| (w, Some(f)));
+    let grouped = fixed(whole.parse().unwrap_or(0.0), 0, true);
+    match fraction {
+        Some(fraction) => format!("{sign}{grouped}.{fraction}"),
+        None => format!("{sign}{grouped}"),
+    }
+}
+
 /// `value` the way libmwaw's text output writes this format: `%g` with a `%` or `$`
 /// suffix, dates as `MM/DD/YYYY`, times as `HH:MM:SS`; `None` for general.
 #[must_use]

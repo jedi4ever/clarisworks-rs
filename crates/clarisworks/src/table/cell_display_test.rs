@@ -1,4 +1,4 @@
-use super::{libmwaw_text_number, shown_general, shown_number};
+use super::{libmwaw_text_number, shown_general, shown_general_in, shown_number};
 use crate::table::cell_format::{CellFormat, DateFormat, NumberFormat, TimeFormat};
 
 fn format(number: NumberFormat, digits: u8) -> CellFormat {
@@ -79,4 +79,15 @@ fn general_numbers_show_whole_numbers_in_full() {
     assert_eq!(shown_general(0.117_457_816_794_304), "0.1174578168");
     assert_eq!(shown_general(1234.5), "1234.5");
     assert_eq!(shown_general(0.1 + 0.2), "0.3");
+}
+
+#[test]
+fn general_numbers_take_thousands_separators_when_the_format_asks() {
+    let mut general = format(NumberFormat::General, 2);
+    assert_eq!(shown_general_in(3350.0, general), "3350");
+    general.thousands = true;
+    assert_eq!(shown_general_in(3350.0, general), "3,350");
+    assert_eq!(shown_general_in(-1_234_567.25, general), "-1,234,567.25");
+    assert_eq!(shown_general_in(83.0, general), "83");
+    assert_eq!(shown_general_in(1e20, general), shown_general(1e20));
 }

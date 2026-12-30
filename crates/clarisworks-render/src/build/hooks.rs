@@ -8,8 +8,6 @@
 use super::bitmaps::painting_items;
 use super::page_setup::geometry_from_setup;
 use super::ruler_format::{format_from_ruler, ruler_at};
-use super::table_grid::main_table_grid;
-use super::table_layout::grid_items;
 use super::tokens::token_string;
 pub use super::tokens::PageNumbers;
 use super::PlacedItem;
@@ -142,16 +140,20 @@ pub fn placed_items(
 }
 
 /// HOOK(tables): the main table of a spreadsheet or database document (`Document.spreadsheets`,
-/// `Document.databases`, zone 1) as `RenderItem::Table`s from page 0 on, continuing down and
-/// then across pages. Spreadsheet frames inside other documents wait for the frame layout.
+/// `Document.databases`, zone 1) as `RenderItem::Table`s from page 0 on. A spreadsheet with
+/// saved print settings prints its range across then down, with the drawn objects
+/// (`placed`, taken out of it) after the cells of the page that shows their place
+/// (`sheet_objects`); other tables go down then across. Spreadsheet frames inside other
+/// documents wait for the frame layout.
 #[must_use]
 pub fn table_items(
     doc: &Document,
     encoding: Encoding,
     page: &PageGeometry,
     measure: &dyn TextMeasure,
+    placed: &mut Vec<PlacedItem>,
 ) -> Vec<PlacedItem> {
-    main_table_grid(doc, encoding).map_or_else(Vec::new, |grid| grid_items(&grid, page.content, 0, measure))
+    super::sheet_objects::table_with_objects(doc, encoding, page, measure, placed)
 }
 
 /// HOOK(bitmaps): a painting document's bitmaps (`Document.bitmaps`, RGBA) as images, one

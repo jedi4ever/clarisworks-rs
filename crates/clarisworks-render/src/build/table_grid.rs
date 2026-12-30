@@ -8,6 +8,8 @@
 //! column widths and row heights.
 
 use super::run_style::run_style;
+pub use super::sheet_print_grid::printed_table_grid;
+pub use super::sheet_print_grid::SheetFrame;
 use super::table_fills::add_fills;
 use crate::style::{Rgb, TextStyle};
 use clarisworks::{CellAlignment, CellValue, Document, DocumentKind, Encoding, Spreadsheet};
@@ -30,6 +32,8 @@ pub struct GridCell {
     /// The cell format's wrap flag: the text breaks into lines inside its column;
     /// otherwise it stays on one line, clipped by the cell (or the empty cells it spills over).
     pub wrap: bool,
+    /// Border lines on the cell's sides (`clarisworks::BORDER_LEFT` …).
+    pub borders: u8,
 }
 
 /// Rows of cells; the first `header_rows` repeat at the top of every page.
@@ -43,6 +47,10 @@ pub struct Grid {
     pub column_widths: Vec<f32>,
     /// Stored height of each row in points, 0 = hidden (spreadsheets); empty: fit the text.
     pub row_heights: Vec<f32>,
+    /// A spreadsheet printed with its saved print settings (range, headings, grid).
+    pub print: Option<SheetFrame>,
+    /// Rows (grid indexes) a page starts at: the sheet's saved page breaks.
+    pub page_breaks: Vec<usize>,
 }
 
 /// The grid of the document's own table; `None` for other kinds or an empty table.
@@ -105,6 +113,8 @@ fn sheet_grid(sheet: &Spreadsheet, rows: Vec<Vec<GridCell>>) -> Grid {
         header_rows: 0,
         column_widths,
         row_heights,
+        print: None,
+        page_breaks: Vec::new(),
     }
 }
 
@@ -134,7 +144,7 @@ fn text_rows(text: &str, numeric: &[Vec<bool>]) -> Vec<Vec<GridCell>> {
 
 /// Spreadsheet rows: each cell's shown text (number formats applied), one line, in the
 /// alignment and font of its style.
-fn sheet_rows(doc: &Document, sheet: &Spreadsheet, encoding: Encoding) -> Vec<Vec<GridCell>> {
+pub(super) fn sheet_rows(doc: &Document, sheet: &Spreadsheet, encoding: Encoding) -> Vec<Vec<GridCell>> {
     sheet
         .rows()
         .map(|row| {
@@ -148,6 +158,7 @@ fn sheet_rows(doc: &Document, sheet: &Spreadsheet, encoding: Encoding) -> Vec<Ve
                         style: cell.font.as_ref().map(|font| run_style(doc, font)),
                         fill: None,
                         wrap: cell.format.wrap,
+                        borders: cell.format.borders,
                     })
                 })
                 .collect()

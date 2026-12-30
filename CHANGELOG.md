@@ -33,6 +33,16 @@
   `line_stats.py` (baseline and line-start offsets per line) and `run_widths.py` (the widths
   AppleWorks laid runs out with, from its PostScript); `compare.sh` limits the scoring
   container to `CWK_EMU_JOBS` CPUs (default 6).
+- Spreadsheets print the way their saved print settings say (ADR 0042): print range (else
+  A1 to the cell table's end within the document size), row and column headings and the cell
+  grid only when the document shows them, cell borders, the default row height, saved row page
+  breaks, pages across first, text on the row's bottom, right-aligned text running left over
+  empty cells, drawn objects on the page that shows their place. New in the parser:
+  `Spreadsheet::print` (`SheetPrint`, `CellRange`), `Spreadsheet::row_breaks`,
+  `CellFormat::borders` (`BORDER_LEFT` …). PDF, HTML and Markdown print dates as AppleWorks
+  spells them (`8/2/01`, `Jul 7, 1997`) and general numbers with thousands separators when the
+  format asks; CSV is unchanged. AppleWorks's own prints of the 50 public spreadsheets: same
+  page count 35 → 49, mean layout 0.594 → 0.211, words in order 0.256 → 0.820.
 - Paper from the print record (ADR 0039): PDF, HTML and SVG pages take the size of the print
   record's paper (`PageSetup::paper_size()`, new), which AppleWorks prints on, when it differs
   from the `DocHeader` page size; margins, text area and pagination keep the `DocHeader` page.

@@ -27,11 +27,17 @@ mod run_font;
 mod run_style;
 mod sections;
 mod shapes;
+mod sheet_objects;
+mod sheet_print_grid;
+mod table_borders;
 mod table_cell_text;
 mod table_cells;
 mod table_fills;
 pub mod table_grid;
+mod table_headings;
+mod table_item;
 mod table_layout;
+mod table_pages;
 mod text_runs;
 mod tokens;
 mod trailing_pages;
@@ -71,12 +77,13 @@ fn lay_out_pages(doc: &Document, encoding: Encoding, measure: &dyn TextMeasure) 
     let geometry = hooks::page_geometry(doc);
     // A spreadsheet or database document's table comes first; text that flows (frames no
     // layout places yet) continues after it.
-    let tables = hooks::table_items(doc, encoding, &geometry, measure);
+    // Placed frames and shapes go first: page-anchored graphics sit behind the body text
+    // (a printed spreadsheet takes its objects onto its pages, after the cells).
+    let mut placed = hooks::placed_items(doc, encoding, &geometry, measure);
+    let tables = hooks::table_items(doc, encoding, &geometry, measure, &mut placed);
     let table_pages = tables.iter().map(|p| p.page + 1).max().unwrap_or(0);
     let mut cursor = PageCursor::new(geometry.content);
     cursor.set_obstacles(wrap_objects::body_obstacles(doc));
-    // Placed frames and shapes go first: page-anchored graphics sit behind the body text.
-    let mut placed = hooks::placed_items(doc, encoding, &geometry, measure);
     // Footnotes go to the bottom of their mark's page (a body in frames places its own).
     let mut notes = PageNotes::new(page_notes(doc, encoding), geometry.content, measure);
     let blocks = reading_order_for_pages(doc, encoding).blocks;

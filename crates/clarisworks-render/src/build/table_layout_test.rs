@@ -1,6 +1,6 @@
 use super::*;
 use crate::layout::fake::HalfEm;
-use crate::model::{ShapeGeometry, ShapeItem};
+use crate::model::{ShapeGeometry, ShapeItem, TableItem};
 use crate::style::Rgb;
 
 const RED: Rgb = Rgb {
@@ -37,6 +37,8 @@ fn fills_take_the_stored_row_height_and_hidden_rows_draw_nothing() {
         header_rows: 0,
         column_widths: vec![72.0, 40.0],
         row_heights: vec![14.0, 30.0, 0.0],
+        print: None,
+        page_breaks: Vec::new(),
     };
     let items = grid_items(&grid, area(), 0, &HalfEm);
     let fills: Vec<Rect> = items
@@ -125,4 +127,28 @@ fn rows_without_a_stored_height_grow_to_fit_wrapped_text() {
         ..Grid::default()
     });
     assert!(grown.row_heights[0] > 2.0 * flat.row_heights[0], "{grown:?}");
+}
+
+#[test]
+fn right_aligned_text_runs_left_over_empty_cells_and_borders_are_drawn() {
+    let label = GridCell {
+        text: "a long label:".into(),
+        align: clarisworks::CellAlignment::Right,
+        borders: clarisworks::BORDER_BOTTOM,
+        ..GridCell::default()
+    };
+    let grid = Grid {
+        rows: vec![vec![GridCell::default(), label]],
+        column_widths: vec![60.0, 30.0],
+        row_heights: vec![14.0],
+        ..Grid::default()
+    };
+    let items = grid_items(&grid, area(), 0, &HalfEm);
+    let table = table_of(&grid);
+    assert_eq!((table.clips[0].x, table.clips[0].width), (0.0, 90.0));
+    let bottom = items.iter().any(|placed| {
+        matches!(&placed.item, RenderItem::Shape(ShapeItem { geometry: ShapeGeometry::Line { from, to }, .. })
+            if *from == (60.0, 14.0) && *to == (90.0, 14.0))
+    });
+    assert!(bottom, "the bottom border of the second cell");
 }

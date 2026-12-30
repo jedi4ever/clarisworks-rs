@@ -108,8 +108,9 @@ pub use style::{
 pub use style::{Gradient, GradientShape, GraphStyle};
 pub use summary::DocumentSummary;
 pub use table::{
-    column_name, function_name, BinaryOp, Cell, CellAlignment, CellFormat, CellRef, CellValue, Database,
-    DatabaseField, DateFormat, Expr, FieldKind, NumberFormat, Spreadsheet, TimeFormat, UnaryOp,
+    column_name, function_name, BinaryOp, Cell, CellAlignment, CellFormat, CellRange, CellRef, CellValue,
+    Database, DatabaseField, DateFormat, Expr, FieldKind, NumberFormat, SheetPrint, Spreadsheet, TimeFormat,
+    UnaryOp, BORDER_BOTTOM, BORDER_LEFT, BORDER_RIGHT, BORDER_TOP,
 };
 pub use table_list::Table;
 pub use text_frame::TextFrame;

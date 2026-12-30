@@ -57,6 +57,24 @@ pub fn cell_room(row: &[GridCell], column: usize, width: f32, following: &[f32],
     }
 }
 
+/// The width right-aligned text may use left of its cell: the empty cells before it in the
+/// row (`preceding`: their widths, nearest last), as AppleWorks lets such text run left.
+pub fn left_room(row: &[GridCell], column: usize, preceding: &[f32]) -> f32 {
+    let Some(cell) = row.get(column) else {
+        return 0.0;
+    };
+    if cell.numeric || cell.wrap || cell.align != CellAlignment::Right {
+        return 0.0;
+    }
+    preceding
+        .iter()
+        .rev()
+        .zip(row[..column].iter().rev())
+        .take_while(|(_, cell)| cell.text.is_empty())
+        .map(|(width, _)| width)
+        .sum()
+}
+
 /// The cell as one paragraph in its format's alignment; general: numbers right-aligned,
 /// text left-aligned.
 pub fn cell_paragraph(cell: &GridCell) -> Paragraph {

@@ -11,23 +11,30 @@ mod expr;
 mod extended;
 mod field;
 mod field_defaults;
+mod format_codes;
 mod formula;
 mod formula_text;
 mod function_names;
 mod list_zone;
 mod number_format;
+mod printed_date;
 mod render;
 mod sheet_cell;
 mod sheet_geometry;
+mod sheet_print;
 mod spreadsheet;
 mod value;
 
-pub use cell_format::{CellAlignment, CellFormat, DateFormat, NumberFormat, TimeFormat};
+pub use cell_format::{
+    CellAlignment, CellFormat, DateFormat, NumberFormat, TimeFormat, BORDER_BOTTOM, BORDER_LEFT,
+    BORDER_RIGHT, BORDER_TOP,
+};
 pub use database::Database;
 pub use field::{DatabaseField, FieldKind};
 pub use formula::{BinaryOp, CellRef, Expr, UnaryOp};
 pub use formula_text::column_name;
 pub use function_names::function_name;
+pub use sheet_print::{CellRange, SheetPrint};
 pub use spreadsheet::Spreadsheet;
 pub use value::{Cell, CellValue};
 
@@ -77,6 +84,10 @@ pub fn find_tables(reader: &ByteReader, generation_byte: u8) -> (Vec<Spreadsheet
             sheet.column_widths =
                 sheet_geometry::read_column_widths(reader, zone.tag, zone.end, generation_byte);
             sheet.row_heights = sheet_geometry::read_row_heights(reader, table.end);
+            sheet.print = sheet_print::read_sheet_print(reader, zone.tag, zone.end, generation_byte);
+            if sheet.print.is_some() {
+                sheet.row_breaks = sheet_geometry::read_row_breaks(reader, table.end);
+            }
             spreadsheets.push(sheet);
         } else if let Some(db) =
             Database::from_cell_table(reader, &table, zone.end, zone.zone_id, generation_byte)
