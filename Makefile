@@ -37,7 +37,7 @@ test-python:
 	cd scripts && $(PYTHON) -m unittest -q test_check_file_size
 	cd tools/coverage && $(PYTHON) -m unittest -q test_ascii_dump
 	cd tools/visual && $(PYTHON) -m unittest -q test_report test_score
-	cd tools/emulator && $(PYTHON) -m unittest -q test_compare_pages test_print_time test_size_resource test_word_misses test_words
+	cd tools/emulator && $(PYTHON) -m unittest -q test_compare_pages test_metrics_tools test_print_time test_size_resource test_word_misses test_words
 
 file-size:
 	$(PYTHON) scripts/check_file_size.py
