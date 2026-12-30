@@ -109,9 +109,9 @@ pub const SVG: CommandHelp = CommandHelp {
     name: "svg",
     aliases: &[],
     summary: "Write one SVG per page",
-    about: "Draws each laid-out page (shapes, text, pictures) as an SVG file; useful for\n\
-drawings and page layouts. Text wraps with estimated glyph widths, so pdf and html\n\
-are more faithful for text.",
+    about: "Draws each page as an SVG file: the same laid-out pages as pdf and html (text,\n\
+tables, shapes, pictures), text as real <text> spread to the PDF's widths. Date and time\n\
+fields show the conversion time (CWK_NOW).",
     usage: "svg [--out DIR] [--encoding NAME] <file>",
     arguments: &[FILE],
     options: &[

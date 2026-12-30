@@ -133,3 +133,31 @@ fn a_page_that_shows_part_of_itself_cuts_its_items_in_a_full_page_box() {
         html.contains("<div class=\"pc\" style=\"clip-path:inset(36pt 36pt 36pt 36pt)\"></div></section>")
     );
 }
+
+#[test]
+fn a_reduced_page_is_its_sheet_with_the_content_scaled_onto_it_as_in_the_pdf() {
+    let doc = parse(&letter()).unwrap();
+    let pages = build_pages(&doc, Encoding::MacRoman).unwrap();
+    let mut info = clarisworks_render::DocumentInfo::default();
+    info.print_scale = Some(clarisworks_render::PrintScale(0.5));
+    let html = clarisworks_render::write_html_with_info(
+        &pages,
+        "t",
+        &info,
+        clarisworks_render::HtmlImages::Original,
+    );
+    let size = pages[0].size;
+    assert!(
+        html.contains(&format!(
+            "style=\"width:{}pt;height:{}pt\"><div class=\"sc\"",
+            size.width / 2.0,
+            size.height / 2.0
+        )),
+        "{html}"
+    );
+    assert!(html.contains(";transform:scale(0.5)\">"), "{html}");
+    assert!(
+        !write_html(&pages).contains("class=\"sc\""),
+        "unscaled pages have no wrapper"
+    );
+}

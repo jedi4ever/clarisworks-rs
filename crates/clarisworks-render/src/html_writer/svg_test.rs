@@ -124,3 +124,45 @@ fn patterned_and_rotated_shapes_point_at_their_pattern_and_turn() {
     assert!(out.contains(&format!("stroke=\"url(#{id})\"")), "{out}");
     assert!(out.ends_with(" transform=\"rotate(-90 60 45)\"/>"), "{out}");
 }
+
+#[test]
+fn lines_thinner_than_a_pixel_are_drawn_a_pixel_wide_at_any_zoom_as_pdf_viewers_do() {
+    assert_eq!(
+        stroke_width(1.0 / 64.0),
+        " stroke-width=\"1\" vector-effect=\"non-scaling-stroke\""
+    );
+    assert_eq!(
+        stroke_width(0.5),
+        " stroke-width=\"1\" vector-effect=\"non-scaling-stroke\""
+    );
+    assert_eq!(
+        stroke_width(f32::NAN),
+        " stroke-width=\"1\" vector-effect=\"non-scaling-stroke\""
+    );
+    assert_eq!(stroke_width(0.75), " stroke-width=\"0.75\"");
+    assert_eq!(stroke_width(2.0), " stroke-width=\"2\"");
+}
+
+#[test]
+fn a_thin_patterned_line_keeps_its_width_and_a_thin_plain_line_gets_a_pixel() {
+    let pattern = PatternFill {
+        rows: [0xaa, 0x55, 0xaa, 0x55, 0xaa, 0x55, 0xaa, 0x55],
+        foreground: Rgb::BLACK,
+        background: Rgb::WHITE,
+    };
+    let mut item = ShapeItem {
+        geometry: ShapeGeometry::Rectangle(rect()),
+        fill: None,
+        stroke: Some(Rgb::BLACK),
+        stroke_width: 0.5,
+        gradient: None,
+        fill_pattern: None,
+        stroke_pattern: Some(pattern),
+        rotation: None,
+    };
+    assert!(shape_element(&item).unwrap().ends_with(" stroke-width=\"0.5\"/>"));
+    item.stroke_pattern = None;
+    assert!(shape_element(&item)
+        .unwrap()
+        .ends_with(" stroke-width=\"1\" vector-effect=\"non-scaling-stroke\"/>"));
+}

@@ -1,6 +1,7 @@
-//! `cwk svg` and `cwk images` must write byte for byte what they wrote before their writers
-//! moved into `clarisworks-render` (ADR 0037). The committed files in `tests/golden/` were
-//! written by the CLI before the move; regenerate them only for an intended output change:
+//! `cwk svg` and `cwk images` must write byte for byte what they wrote before. The committed
+//! files in `tests/golden/` were written by the CLI before its writers moved into
+//! `clarisworks-render` (ADR 0037), the SVG page again when `cwk svg` became a writer of the
+//! laid-out pages (ADR 0049); regenerate them only for an intended output change:
 //! `CWK_BLESS_FIXTURES=1 cargo test -p cwk-cli --test golden_output_test`.
 
 use std::path::{Path, PathBuf};
