@@ -2,6 +2,9 @@
 
 ## 0.1.0 (unreleased)
 
+- History data moved out of the code into `docs/history/*.toml` (capabilities, captions,
+  measurements); the README Status table is the timelapse's capability checklist, generated
+  from it (`make history-readme`, checked by `make check`).
 - Web viewer: a "View on GitHub" corner ribbon links back to the repository (smaller in
   `embed=1` mode and on narrow screens, hidden when printing).
 - HTML and SVG draw the PDF's pages (ADR 0049): glyphs spread to the laid-out width,

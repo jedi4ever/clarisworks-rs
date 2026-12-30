@@ -115,17 +115,26 @@ the WebAssembly module: building, loading in a browser, worker or Node, every ex
 
 ## Status
 
-| Area | State |
-|---|---|
-| All generations: ClarisWorks 1–5, AppleWorks 5–6, Mac and Windows | done |
-| Word processing: text, styles, rulers, tabs, lists, columns, sections, headers/footers, footnotes, fields, links | done |
-| Pictures: PICT (incl. high-resolution), QuickTime JPEG/TIFF, paintings, EPS, thumbnails | done |
-| Drawings and page layouts: shapes, text boxes, groups, patterns, gradients, arrows, wrap | done |
-| Spreadsheets and databases: cells, formulas and results, number/date formats, fields, records | done |
-| Document summary (title, author, keywords), page setup | done |
-| Charts | partial (frames and shapes; no chart drawing) |
-| Database form layouts and reports; AppleWorks 6 presentations | not yet |
+<!-- capabilities:start -->
+47 of 50 capabilities done (✅ done, 🟡 partial; the same list as the [timelapse](docs/HISTORY.md), from [docs/history/capabilities.toml](docs/history/capabilities.toml)).
 
+| Read the file | Pictures | Layout & print | Outputs & apps | Proof |
+|---|---|---|---|---|
+| ✅ Header & kind | ✅ PICT pictures | ✅ Shapes & lines | ✅ Command line | ✅ libmwaw diff |
+| ✅ Text frames & runs | ✅ Saved preview | ✅ Groups & frames | ✅ WebAssembly | ✅ Fuzzing, limits |
+| ✅ Footnotes, fields | ✅ Painting bitmaps | ✅ Gradients, patterns | ✅ Tables as CSV | ✅ Thumbnail check |
+| ✅ Fonts & encodings | ✅ Embedded EPS | ✅ Rotation | ✅ PDF | 🟡 libmwaw parity |
+| ✅ Rulers & styles | ✅ QuickTime pictures | ✅ Columns & wrap | ✅ HTML | ✅ Privacy audit |
+| 🟡 Character styles | ✅ Picture placement | ✅ Page fields | ✅ cwk serve viewer | ✅ CLI help |
+| ✅ Cell formats | ✅ PDF pictures | ✅ Print-record paper | ✅ macOS + Linux | ✅ Release CI |
+| ✅ Links, bookmarks | ✅ Turned & mirrored | ✅ Sheet print setup | ✅ SVG | ✅ SDK docs |
+|  |  | ✅ Drawing page grid | ✅ Markdown | ✅ AppleWorks oracle |
+|  |  | ✅ Database layouts | ✅ Static web viewer | ✅ MIT licence |
+|  |  | ✅ Sheets in drawings | ✅ Desktop app |  |
+|  |  | 🟡 Charts | ✅ Windows |  |
+<!-- capabilities:end -->
+
+Not yet: AppleWorks 6 presentations; chart plots (bars, lines, wedges) are being decoded.
 Feature-by-feature comparison with libmwaw (65 features, with usage counts): [docs/learnings/libmwaw-parity.md](docs/learnings/libmwaw-parity.md).
 Plans: [docs/specs/roadmap.md](docs/specs/roadmap.md).
 

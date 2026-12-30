@@ -1,0 +1,220 @@
+# The capability checklist: the timelapse (docs/media/timelapse.*) and the README Status table
+# are drawn from this file. Each capability lists its steps, oldest first: the time (UTC) of
+# the first-parent merge on `main` that landed it and the state it reached then ("partial" or
+# "done"). A capability whose last step is "partial" stays amber. After editing, run
+# `make history-readme` (and `make history-timelapse` to re-render the video).
+
+[[group]]
+title = "Read the file"
+
+[[group.capability]]
+name = "Header & kind"
+steps = [{ at = "2026-12-29 09:36", state = "done" }]
+
+[[group.capability]]
+name = "Text frames & runs"
+steps = [{ at = "2026-12-29 09:36", state = "done" }]
+
+[[group.capability]]
+name = "Footnotes, fields"
+steps = [{ at = "2026-12-29 10:40", state = "done" }]
+
+[[group.capability]]
+name = "Fonts & encodings"
+steps = [{ at = "2026-12-29 10:40", state = "partial" }, { at = "2026-12-29 10:53", state = "done" }]
+
+[[group.capability]]
+name = "Rulers & styles"
+steps = [{ at = "2026-12-29 10:53", state = "done" }]
+
+[[group.capability]]
+name = "Character styles"
+steps = [{ at = "2026-12-29 14:36", state = "partial" }]
+
+[[group.capability]]
+name = "Cell formats"
+steps = [{ at = "2026-12-29 14:36", state = "done" }]
+
+[[group.capability]]
+name = "Links, bookmarks"
+steps = [{ at = "2026-12-29 16:20", state = "done" }]
+
+[[group]]
+title = "Pictures"
+
+[[group.capability]]
+name = "PICT pictures"
+steps = [{ at = "2026-12-29 09:51", state = "done" }]
+
+[[group.capability]]
+name = "Saved preview"
+steps = [{ at = "2026-12-29 09:51", state = "done" }]
+
+[[group.capability]]
+name = "Painting bitmaps"
+steps = [{ at = "2026-12-29 10:38", state = "done" }]
+
+[[group.capability]]
+name = "Embedded EPS"
+steps = [{ at = "2026-12-29 10:38", state = "done" }]
+
+[[group.capability]]
+name = "QuickTime pictures"
+steps = [{ at = "2026-12-29 12:50", state = "done" }]
+
+[[group.capability]]
+name = "Picture placement"
+steps = [{ at = "2026-12-29 12:58", state = "done" }]
+
+[[group.capability]]
+name = "PDF pictures"
+steps = [{ at = "2026-12-29 17:35", state = "partial" }, { at = "2026-12-30 11:25", state = "done" }]
+
+[[group.capability]]
+name = "Turned & mirrored"
+steps = [{ at = "2026-12-30 11:14", state = "done" }]
+
+[[group]]
+title = "Layout & print"
+
+[[group.capability]]
+name = "Shapes & lines"
+steps = [{ at = "2026-12-29 12:08", state = "done" }]
+
+[[group.capability]]
+name = "Groups & frames"
+steps = [{ at = "2026-12-29 12:08", state = "done" }]
+
+[[group.capability]]
+name = "Gradients, patterns"
+steps = [{ at = "2026-12-29 13:55", state = "partial" }, { at = "2026-12-29 17:35", state = "done" }]
+
+[[group.capability]]
+name = "Rotation"
+steps = [{ at = "2026-12-29 17:35", state = "partial" }, { at = "2026-12-30 08:24", state = "done" }]
+
+[[group.capability]]
+name = "Columns & wrap"
+steps = [{ at = "2026-12-29 13:57", state = "partial" }, { at = "2026-12-29 17:33", state = "done" }]
+
+[[group.capability]]
+name = "Page fields"
+steps = [{ at = "2026-12-29 16:17", state = "done" }]
+
+[[group.capability]]
+name = "Print-record paper"
+steps = [{ at = "2026-12-30 02:06", state = "done" }]
+
+[[group.capability]]
+name = "Sheet print setup"
+steps = [{ at = "2026-12-30 08:20", state = "done" }]
+
+[[group.capability]]
+name = "Drawing page grid"
+steps = [{ at = "2026-12-30 08:24", state = "done" }]
+
+[[group.capability]]
+name = "Database layouts"
+steps = [{ at = "2026-12-30 10:04", state = "done" }]
+
+[[group.capability]]
+name = "Sheets in drawings"
+steps = [{ at = "2026-12-30 11:14", state = "done" }]
+
+[[group.capability]]
+name = "Charts"
+steps = [{ at = "2026-12-30 11:14", state = "partial" }]
+
+[[group]]
+title = "Outputs & apps"
+
+[[group.capability]]
+name = "Command line"
+steps = [{ at = "2026-12-29 09:36", state = "done" }]
+
+[[group.capability]]
+name = "WebAssembly"
+steps = [{ at = "2026-12-29 09:36", state = "done" }]
+
+[[group.capability]]
+name = "Tables as CSV"
+steps = [{ at = "2026-12-29 10:45", state = "done" }]
+
+[[group.capability]]
+name = "PDF"
+steps = [{ at = "2026-12-29 10:50", state = "partial" }, { at = "2026-12-29 11:26", state = "done" }]
+
+[[group.capability]]
+name = "HTML"
+steps = [{ at = "2026-12-29 11:49", state = "done" }]
+
+[[group.capability]]
+name = "cwk serve viewer"
+steps = [{ at = "2026-12-29 11:53", state = "done" }]
+
+[[group.capability]]
+name = "macOS + Linux"
+steps = [{ at = "2026-12-29 11:55", state = "done" }]
+
+[[group.capability]]
+name = "SVG"
+steps = [{ at = "2026-12-29 12:08", state = "done" }]
+
+[[group.capability]]
+name = "Markdown"
+steps = [{ at = "2026-12-29 14:20", state = "done" }]
+
+[[group.capability]]
+name = "Static web viewer"
+steps = [{ at = "2026-12-29 17:16", state = "done" }]
+
+[[group.capability]]
+name = "Desktop app"
+steps = [{ at = "2026-12-30 07:23", state = "done" }]
+
+[[group.capability]]
+name = "Windows"
+steps = [{ at = "2026-12-30 07:23", state = "done" }]
+
+[[group]]
+title = "Proof"
+
+[[group.capability]]
+name = "libmwaw diff"
+steps = [{ at = "2026-12-29 09:36", state = "done" }]
+
+[[group.capability]]
+name = "Fuzzing, limits"
+steps = [{ at = "2026-12-29 10:38", state = "done" }]
+
+[[group.capability]]
+name = "Thumbnail check"
+steps = [{ at = "2026-12-29 11:59", state = "done" }]
+
+[[group.capability]]
+name = "libmwaw parity"
+steps = [{ at = "2026-12-29 14:36", state = "partial" }]
+
+[[group.capability]]
+name = "Privacy audit"
+steps = [{ at = "2026-12-29 19:57", state = "done" }]
+
+[[group.capability]]
+name = "CLI help"
+steps = [{ at = "2026-12-29 20:26", state = "done" }]
+
+[[group.capability]]
+name = "Release CI"
+steps = [{ at = "2026-12-29 11:55", state = "partial" }, { at = "2026-12-29 20:48", state = "done" }]
+
+[[group.capability]]
+name = "SDK docs"
+steps = [{ at = "2026-12-29 21:24", state = "done" }]
+
+[[group.capability]]
+name = "AppleWorks oracle"
+steps = [{ at = "2026-12-29 21:50", state = "partial" }, { at = "2026-12-30 00:49", state = "done" }]
+
+[[group.capability]]
+name = "MIT licence"
+steps = [{ at = "2026-12-29 20:15", state = "partial" }, { at = "2026-12-30 11:07", state = "done" }]

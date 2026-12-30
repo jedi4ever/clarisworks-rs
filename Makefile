@@ -16,6 +16,7 @@ lint:
 lint-python:
 	uvx --quiet ruff check tools scripts
 	uvx --quiet ruff format --check tools scripts
+	python3 tools/history/readme_matrix.py --check README.md
 
 lint-shell:
 	shellcheck .githooks/pre-commit .githooks/pre-push scripts/*.sh tools/visual/run.sh tools/parity/run.sh tools/emulator/*.sh
@@ -158,8 +159,12 @@ history-chart:
 	uv run -q --with matplotlib tools/history/progress_chart.py docs/media/progress.svg
 
 # docs/media/timelapse.{mp4,gif,png}: the capability checklist over the git history (needs ffmpeg).
-history-timelapse:
+history-timelapse: history-readme
 	uv run -q --with matplotlib tools/history/timelapse.py docs/media
+
+# README.md's Status table: the same capability list as the timelapse (checked by lint-python).
+history-readme:
+	python3 tools/history/readme_matrix.py README.md
 
 # Writer parity (docs/learnings/writer-parity.md): our HTML and SVG pages against our PDF
 # pages, rendered by headless Chromium and poppler in the cwk-parity image (needs Docker;
