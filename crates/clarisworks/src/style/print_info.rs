@@ -27,7 +27,16 @@ pub struct PrintRecord {
     pub page: Frame,
     /// The sheet of paper, in the same coordinates as `page`.
     pub paper: Frame,
+    /// The physical sheet (height, width in 1/120 inch) from the style record after
+    /// `rPaper` (`TPrStl`: `wDev`, `iPageV`, `iPageH`), read for `LaserWriter 8` records
+    /// (`wDev` 0x0367) only; a reduced or enlarged page has a larger or smaller `paper`
+    /// on this sheet ([`PrintRecord::print_scale`]).
+    pub sheet: Option<(i16, i16)>,
 }
+
+/// `wDev` of `LaserWriter 8` print records (Inside Macintosh `TPrStl`; corpus: all 13 public
+/// teacurran `alice_N%` records).
+const LASERWRITER_8: i16 = 0x0367;
 
 /// A validated print record and where its size word starts.
 #[derive(Debug, Clone, Copy)]
@@ -71,6 +80,9 @@ fn read_print_record(reader: &ByteReader, offset: usize, doc_info: usize) -> Opt
         horizontal_dpi: i16_at(reader, body + 6)?,
         page,
         paper,
+        sheet: (i16_at(reader, body + 24)? == LASERWRITER_8)
+            .then(|| Some((i16_at(reader, body + 26)?, i16_at(reader, body + 28)?)))
+            .flatten(),
     })
 }
 

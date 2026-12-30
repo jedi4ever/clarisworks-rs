@@ -2,6 +2,7 @@
 //! `Document::plain_text`, and page placement (`Document::layout`). ADR 0014.
 
 mod body_order;
+mod drawing_grid;
 mod header_footer;
 mod pages;
 mod picture_rules;

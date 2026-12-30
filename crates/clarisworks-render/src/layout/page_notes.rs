@@ -114,7 +114,14 @@ impl<'a> PageNotes<'a> {
                 height: area.bottom() - top,
                 ..area
             };
-            items.push((page, RenderItem::TextBlock(TextBlock { rect, lines: placed })));
+            items.push((
+                page,
+                RenderItem::TextBlock(TextBlock {
+                    rect,
+                    lines: placed,
+                    rotation: None,
+                }),
+            ));
         }
         items
     }

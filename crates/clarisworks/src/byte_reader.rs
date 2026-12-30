@@ -26,10 +26,6 @@ impl<'a> ByteReader<'a> {
         Some(u32::from_be_bytes([b[0], b[1], b[2], b[3]]))
     }
 
-    pub fn i8_at(&self, offset: usize) -> Option<i8> {
-        self.u8_at(offset).map(|b| i8::from_be_bytes([b]))
-    }
-
     pub fn i16_at(&self, offset: usize) -> Option<i16> {
         self.u16_at(offset).map(|v| i16::from_be_bytes(v.to_be_bytes()))
     }

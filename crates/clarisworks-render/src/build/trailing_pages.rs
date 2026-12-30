@@ -71,7 +71,11 @@ mod tests {
                 width: 100.0,
                 height: 100.0,
             },
-            items: vec![RenderItem::TextBlock(TextBlock { rect, lines })],
+            items: vec![RenderItem::TextBlock(TextBlock {
+                rect,
+                lines,
+                rotation: None,
+            })],
         }
     }
 

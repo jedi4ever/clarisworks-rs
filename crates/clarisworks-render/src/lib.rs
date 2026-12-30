@@ -95,7 +95,7 @@ pub use markdown_writer::{
     render_markdown, render_markdown_with, FrontMatter, MarkdownDocument, MarkdownOptions, MediaLinks,
     MediaMode,
 };
-pub use metadata::DocumentInfo;
+pub use metadata::{DocumentInfo, PrintScale};
 pub use model::{RenderItem, RenderPage, RgbaImage};
 pub use pict::decode_picture;
 pub use picture_files::{has_decoder, picture_files, OutputFile};

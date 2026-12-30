@@ -16,7 +16,8 @@ pub use super::wrap_and_fill::{FillKind, Wrap};
 /// The decoded style, with the raw indexes kept.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct GraphicStyle {
-    /// Pen width in points; 0 draws no line.
+    /// Pen width in points (8.8 fixed point in the file, so a hairline is 4/256 point);
+    /// 0 draws no line.
     pub line_width: f32,
     /// Palette index of the line colour.
     pub line_color_index: u8,
@@ -42,7 +43,8 @@ pub struct GraphicStyle {
 pub(crate) struct StyleBytes {
     pub flags: u8,
     pub zone_type: u8,
-    pub line_width: i8,
+    /// 8.8 fixed point (libmwaw reads only the high byte).
+    pub line_width: i16,
     pub line_color: u8,
     pub fill_color: u8,
     pub line_pattern: u8,
@@ -61,7 +63,7 @@ impl GraphicStyle {
             (other, _) => FillKind::Unknown(other),
         };
         GraphicStyle {
-            line_width: f32::from(raw.line_width.max(0)),
+            line_width: f32::from(raw.line_width.max(0)) / 256.0,
             line_color_index: raw.line_color,
             fill_color_index: raw.fill_color,
             line_color: palette_color(generation, raw.line_color),
@@ -147,38 +149,5 @@ fn paint(color: Option<Rgb>, pattern: u8) -> Option<Rgb> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn style(flags: u8, zone_type: u8, line_pattern: u8, fill_pattern: u8) -> GraphicStyle {
-        let raw = StyleBytes {
-            flags,
-            zone_type,
-            line_width: 1,
-            line_color: 0,
-            fill_color: 0,
-            line_pattern,
-            fill_pattern,
-        };
-        GraphicStyle::from_bytes(&raw, Generation::AppleWorks6)
-    }
-
-    #[test]
-    fn only_two_colour_patterns_have_rows() {
-        assert_eq!(style(0, 0, 2, 7).fill_pattern_rows().map(|r| r[0]), Some(0xaa));
-        assert_eq!(style(0, 0, 2, 2).fill_pattern_rows(), None, "solid");
-        assert_eq!(style(0, 0, 2, 1).fill_pattern_rows(), None, "none");
-        assert_eq!(style(0, 0x10, 2, 7).fill_pattern_rows(), None, "gradient id");
-        assert_eq!(style(4, 0, 2, 7).fill_pattern_rows(), None, "wallpaper id");
-        assert_eq!(style(0, 0, 23, 2).line_pattern_rows().map(|r| r[0]), Some(0xff));
-        assert_eq!(style(0, 0, 2, 2).line_pattern_rows(), None);
-    }
-
-    #[test]
-    fn wallpapers_paint_their_mean_colour() {
-        let paper = style(4, 0, 2, 2);
-        assert_eq!(paper.fill_kind, FillKind::Wallpaper);
-        assert_eq!(paper.fill_paint(), Some(Rgb { r: 0, g: 0, b: 0xcd }));
-        assert_eq!(style(4, 0, 2, 99).fill_paint(), style(4, 0, 2, 99).fill_color);
-    }
-}
+#[path = "style_test.rs"]
+mod tests;

@@ -51,17 +51,25 @@ pub fn write_pdf(pages: &[RenderPage], fonts: &FontSet, info: &DocumentInfo) -> 
     let mut document = krilla::Document::new();
     document.set_metadata(info.to_krilla());
     let mut krilla_fonts = KrillaFonts::new();
-    let destinations = links::destinations(pages);
+    // Reduce or Enlarge: the page is drawn scaled onto the physical sheet (ADR 0039).
+    let scale = info.print_scale.map_or(1.0, |s| s.0);
+    let destinations = links::scaled(links::destinations(pages), scale);
     for page in pages {
-        let settings = PageSettings::from_wh(page.size.width, page.size.height)
+        let settings = PageSettings::from_wh(page.size.width * scale, page.size.height * scale)
             .ok_or_else(|| RenderError::Pdf(format!("invalid page size {:?}", page.size)))?;
         let mut pdf_page = document.start_page_with(settings);
         let mut surface = pdf_page.surface();
+        if info.print_scale.is_some() {
+            surface.push_transform(&Transform::from_scale(scale, scale));
+        }
         for item in &page.items {
             draw_item(&mut surface, item, fonts, &mut krilla_fonts);
         }
+        if info.print_scale.is_some() {
+            surface.pop();
+        }
         surface.finish();
-        for annotation in links::annotations(page, &info.links, &destinations) {
+        for annotation in links::annotations(page, &info.links, &destinations, scale) {
             pdf_page.add_annotation(annotation);
         }
         pdf_page.finish();

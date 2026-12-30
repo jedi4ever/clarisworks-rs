@@ -43,6 +43,18 @@
   spells them (`8/2/01`, `Jul 7, 1997`) and general numbers with thousands separators when the
   format asks; CSV is unchanged. AppleWorks's own prints of the 50 public spreadsheets: same
   page count 35 → 49, mean layout 0.594 → 0.211, words in order 0.256 → 0.820.
+- Drawings print like AppleWorks (ADR 0041): every page of the `DocInfo` grid (pages across ×
+  down, empty pages too, nothing past it), each page a cell of the canvas, an object on the
+  cell holding its centre; header and footer in their master-page frames; frame fills and
+  borders drawn behind text boxes; text frames turned by their stored rotation (PDF, HTML;
+  frames and pictures now keep the rotation word, `GraphicObject.rotation`); line widths read
+  as 8.8 fixed point (hairlines). Public drawings against AppleWorks 6's prints: same page
+  count 68 → 95 of 95, mean layout 0.158 → 0.084 (on the pages scored before: 0.092, words
+  0.911 → 0.926).
+- Reduce or Enlarge (ADR 0039 addendum): `PrintRecord.sheet` (new) and
+  `PrintRecord::print_scale()`; the PDF page is the physical sheet with the page scaled onto
+  it (`DocumentInfo::print_scale`, `PrintScale`). Public word-processing pages of another size
+  than AppleWorks's 357 → 4.
 - Paper from the print record (ADR 0039): PDF, HTML and SVG pages take the size of the print
   record's paper (`PageSetup::paper_size()`, new), which AppleWorks prints on, when it differs
   from the `DocHeader` page size; margins, text area and pagination keep the `DocHeader` page.

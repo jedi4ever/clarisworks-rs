@@ -28,10 +28,16 @@ pub fn draw_text_block(
     fonts: &FontSet,
     krilla_fonts: &mut KrillaFonts,
 ) {
+    if let Some(rotation) = &block.rotation {
+        surface.push_transform(&super::pattern::rotation_transform(rotation));
+    }
     for line in &block.lines {
         for segment in &line.segments {
             draw_segment(surface, segment, line.baseline, fonts, krilla_fonts);
         }
+    }
+    if block.rotation.is_some() {
+        surface.pop();
     }
 }
 

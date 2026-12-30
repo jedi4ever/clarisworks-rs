@@ -167,10 +167,10 @@ pub fn bitmap_items(doc: &Document, page: &PageGeometry) -> Vec<PlacedItem> {
 /// HOOK(page setup): the boxes header and footer text is laid out in: the lower half of the
 /// top margin and the margin below the body, from the page setup's margins. The parsed model
 /// stores no header or footer height (`PageSetup` has the zone ids only), so the boxes keep
-/// these proportions.
+/// these proportions. A drawing's header and footer go into the frames stored for them
+/// (`drawing_running`, ADR 0041).
 #[must_use]
 pub fn header_footer_rects(doc: &Document, page: &PageGeometry) -> (Rect, Rect) {
-    let _ = doc;
     let content = page.content;
     let header_top = content.y / 2.0;
     let footer_top = content.bottom() + (page.size.height - content.bottom()) / 4.0;
@@ -184,7 +184,8 @@ pub fn header_footer_rects(doc: &Document, page: &PageGeometry) -> (Rect, Rect) 
         height: page.size.height - footer_top,
         ..content
     };
-    (header, footer)
+    let (stored_header, stored_footer) = super::drawing_running::drawing_running_rects(doc);
+    (stored_header.unwrap_or(header), stored_footer.unwrap_or(footer))
 }
 
 /// HOOK(page setup): the header and footer frames, as the `DocInfo` names them

@@ -26,7 +26,22 @@ pub fn write_linked_block(
     class: &str,
     mut links: Option<&mut HtmlLinks>,
 ) {
-    let _ = write!(out, "<div class=\"{class}\">");
+    match &block.rotation {
+        // A turned block covers the page so its spans keep their page positions.
+        Some(turn) => {
+            let _ = write!(
+                out,
+                "<div class=\"{class}\" style=\"position:absolute;left:0;top:0;width:100%;height:100%;\
+                 transform-origin:{}pt {}pt;transform:rotate({}deg)\">",
+                num(turn.centre.0),
+                num(turn.centre.1),
+                num(-turn.degrees)
+            );
+        }
+        None => {
+            let _ = write!(out, "<div class=\"{class}\">");
+        }
+    }
     for line in &block.lines {
         for segment in &line.segments {
             write_linked_segment(out, segment, line.baseline, links.as_deref_mut());

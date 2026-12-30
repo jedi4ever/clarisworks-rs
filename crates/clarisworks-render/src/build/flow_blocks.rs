@@ -76,6 +76,7 @@ fn body_blocks(lines: Vec<(usize, TextLine)>, content: Rect) -> Vec<PlacedItem> 
                 item: RenderItem::TextBlock(TextBlock {
                     rect: content,
                     lines: vec![line],
+                    rotation: None,
                 }),
             }),
         }

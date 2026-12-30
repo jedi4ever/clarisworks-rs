@@ -43,6 +43,7 @@ fn page_with(segments: Vec<TextSegment>) -> RenderPage {
                 baseline: 50.0,
                 segments,
             }],
+            rotation: None,
         })],
     }
 }

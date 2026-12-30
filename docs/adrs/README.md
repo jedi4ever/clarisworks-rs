@@ -40,5 +40,6 @@
 | 0038 | [A natural flow for library users: `open`, methods on `Document`, a `Converter`](0038-natural-library-flow.md) | accepted |
 | 0039 | [Print on the print record's paper, lay out on the DocHeader page](0039-paper-from-the-print-record.md) | accepted |
 | 0040 | [Text laid out as AppleWorks prints it: whole-point glyph advances, no textless pages past the stored count, print-time dates](0040-text-laid-out-as-appleworks-prints-it.md) | accepted |
+| 0041 | [A drawing prints its page grid, each page a cell of the canvas](0041-drawing-page-grid.md) | accepted |
 | 0042 | [Print a spreadsheet the way its saved print settings say](0042-print-spreadsheets-with-their-saved-settings.md) | accepted |
 | 0043 | [Desktop app: Tauri around the static viewer](0043-desktop-app-tauri-around-the-static-viewer.md) | accepted |

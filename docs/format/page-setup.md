@@ -71,7 +71,20 @@ Further `TPrint` fields seen in the corpus (Inside Macintosh, `TPrStl`, right af
 LaserWriter 8 replaces by its defaults when printing), then the paper height and width in
 1/120 inch. For LaserWriter 8 records these give the physical sheet also when the record is
 reduced or enlarged (13 public teacurran `alice_N%` files: `rPaper` 680 × 880 to 6120 × 7920,
-`prStl` Letter, printed on Letter); not read yet.
+`prStl` Letter, printed on Letter). `PrintRecord.sheet` keeps them for `wDev` 0x0367.
+
+### Reduce or Enlarge
+
+Page Setup's scale is not stored as a percentage: the record's paper (`rPaper` at 72 dpi)
+is the page enlarged by 100 / scale (1224 × 1584 for 50 % on Letter) and the `DocHeader`
+matches it; the physical sheet is the `prStl` size. AppleWorks lays the page out on the
+large paper and prints it scaled onto the sheet: public `alice_50%` prints
+`PageSize [612 792]` with its 1152 × 1468 printable area as the page clip, 31 pages like the
+unscaled copy. `PrintRecord::print_scale()` (`style/print_scale.rs`) gives the factor
+(sheet / paper, both sides alike within 2 %, the sheet turned to the paper's orientation;
+`None` within 1 % of 1 and outside the driver's 25–400 %: `alice_10%` printed unscaled);
+the PDF writer draws each page scaled by it onto the sheet (`DocumentInfo::print_scale`).
+HTML and SVG keep the logical page.
 
 ## DocInfo
 

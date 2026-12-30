@@ -24,7 +24,22 @@ pub struct DocumentInfo {
     /// The body's headings, the PDF outline of a document without bookmarks (filled by
     /// [`DocumentInfo::for_pdf`]).
     pub headings: Vec<crate::markdown_writer::outline::HeadingEntry>,
+    /// Page Setup's Reduce or Enlarge: the PDF pages are the physical sheet and their
+    /// content is scaled by this factor (filled by [`DocumentInfo::for_pdf`], ADR 0039).
+    pub print_scale: Option<PrintScale>,
 }
+
+/// A print scale factor (0.5 for a 50 % reduction); compared bit for bit.
+#[derive(Debug, Clone, Copy)]
+pub struct PrintScale(pub f32);
+
+impl PartialEq for PrintScale {
+    fn eq(&self, other: &Self) -> bool {
+        self.0.to_bits() == other.0.to_bits()
+    }
+}
+
+impl Eq for PrintScale {}
 
 impl DocumentInfo {
     /// The summary of `doc` decoded with `encoding`; blank fields are left out.
@@ -55,6 +70,7 @@ impl DocumentInfo {
             version: text(&summary.version),
             links,
             headings: Vec::new(),
+            print_scale: None,
         }
     }
 
@@ -70,6 +86,11 @@ impl DocumentInfo {
         {
             info.headings = crate::markdown_writer::outline::body_headings(doc, encoding);
         }
+        info.print_scale = doc
+            .page
+            .as_ref()
+            .and_then(|page| page.print.as_ref()?.print_scale())
+            .map(PrintScale);
         info
     }
 

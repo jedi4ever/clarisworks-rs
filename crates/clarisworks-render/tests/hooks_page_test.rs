@@ -93,6 +93,7 @@ fn margins_never_leave_the_printable_area() {
             bottom: 594,
             right: 774,
         },
+        sheet: None,
     });
     let geometry = page_geometry(&doc_with_page(Some(page.clone())));
     let c = geometry.content;
@@ -118,6 +119,7 @@ fn a4_document_with_a_letter_print_record_prints_on_letter() {
         horizontal_dpi: 72,
         page: frame(0, 0, 770, 576),
         paper: frame(-8, -18, 784, 594),
+        sheet: None,
     });
     let doc = doc_with_page(Some(page));
     let geometry = page_geometry(&doc);

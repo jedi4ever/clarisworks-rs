@@ -15,6 +15,7 @@ mod margins;
 mod page_setup;
 mod paragraph_run;
 mod print_info;
+mod print_scale;
 mod printed_paper;
 mod record_list;
 mod ruler;
