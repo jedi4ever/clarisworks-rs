@@ -93,7 +93,8 @@ downloaded yourself.
 `scripts/build-web.sh` builds `web/dist/` (the page, its scripts and the wasm module) with the
 `wasm-web` cargo profile, `wasm-bindgen-cli` at the `Cargo.lock` version and, when installed,
 Binaryen's `wasm-opt`. Tools, versions and sizes: [web-viewer.md](web-viewer.md) (ADR 0032).
-`.github/workflows/web.yml` builds it on `v*` tags and uploads it as an artifact.
+`.github/workflows/web.yml` builds it after every merge to `main` that touches it (or by hand)
+and deploys it to GitHub Pages (ADR 0050).
 
 ## CI: `.github/workflows/release.yml`
 

@@ -31,8 +31,10 @@ else
     echo "note: $wasm_opt not found; the module is not post-optimised (docs/web-viewer.md)" >&2
 fi
 
-cp web/src/index.html web/src/style.css web/src/app.js web/src/worker.js "$out/"
+cp web/src/index.html web/src/style.css web/src/app.js web/src/worker.js web/src/embed.js "$out/"
 cp web/src/lib/*.js "$out/lib/"
+# "try a sample" (ADR 0050): the synthetic fixture the test builder makes, never a corpus file.
+cp crates/clarisworks/tests/fixtures/sample.cwk "$out/sample.cwk"
 # The module embeds the Liberation fonts and Rust crates: their licences travel with it.
 cp LICENSE NOTICE "$out/"
 cp crates/clarisworks-render/fonts/LICENSE-OFL-1.1.txt "$out/LICENSE-OFL-1.1-fonts.txt"

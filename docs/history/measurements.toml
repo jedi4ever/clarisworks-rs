@@ -1,0 +1,135 @@
+# The project's measurements over time, as in docs/HISTORY.md (each measured at a merge into
+# `main`); times are UTC, values in percent. The progress chart (docs/media/progress.svg) and
+# the timelapse read this file. Private-set series are aggregate counts only.
+
+[[day_one]]
+label = "Text like libmwaw's (346 public files)"
+colour = "#7a7a7a"
+points = [
+  { at = "2026-12-29 09:36", percent = 46.0 },
+  { at = "2026-12-29 10:35", percent = 56.9 },
+  { at = "2026-12-29 10:45", percent = 58.4 },
+  { at = "2026-12-29 10:59", percent = 72.0 },
+  { at = "2026-12-29 11:31", percent = 82.9 },
+  { at = "2026-12-29 13:43", percent = 86.1 },
+]
+
+[[day_one]]
+label = "Page 1 like the saved preview (your 1,364 files)"
+colour = "#6741d9"
+points = [
+  { at = "2026-12-29 11:59", percent = 26.6 },
+  { at = "2026-12-29 12:08", percent = 65.5 },
+  { at = "2026-12-29 12:58", percent = 82.7 },
+  { at = "2026-12-29 13:57", percent = 87.9 },
+  { at = "2026-12-29 14:36", percent = 88.6 },
+  { at = "2026-12-29 16:20", percent = 88.7 },
+  { at = "2026-12-29 17:35", percent = 89.9 },
+]
+
+[[print]]
+label = "Your documents (800, word processing)"
+colour = "#2b9348"
+points = [
+  { at = "2026-12-30 00:15", percent = 77.5 },
+  { at = "2026-12-30 02:06", percent = 97.8 },
+  { at = "2026-12-30 08:10", percent = 98.0 },
+]
+
+[[print]]
+label = "Word processing (151)"
+colour = "#1c7ed6"
+points = [
+  { at = "2026-12-29 21:50", percent = 97.0 },
+  { at = "2026-12-30 02:06", percent = 97.3 },
+]
+
+[[print]]
+label = "Drawings (95)"
+colour = "#e8590c"
+points = [
+  { at = "2026-12-29 21:50", percent = 65.0 },
+  { at = "2026-12-30 02:06", percent = 91.6 },
+  { at = "2026-12-30 08:10", percent = 92.8 },
+  { at = "2026-12-30 08:24", percent = 96.3 },
+]
+
+[[print]]
+label = "Databases (44)"
+colour = "#c2255c"
+points = [
+  { at = "2026-12-29 21:50", percent = 23.0 },
+  { at = "2026-12-30 02:06", percent = 25.9 },
+  { at = "2026-12-30 10:04", percent = 95.5 },
+]
+
+[[print]]
+label = "Spreadsheets (50)"
+colour = "#f08c00"
+points = [
+  { at = "2026-12-29 21:50", percent = 22.0 },
+  { at = "2026-12-30 02:06", percent = 25.7 },
+  { at = "2026-12-30 08:20", percent = 82.2 },
+]
+
+# Public files with AppleWorks's own page count (340 scored: 151 + 95 + 50 + 44).
+
+[[public_pages]]
+at = "2026-12-29 21:50"
+matching = 259
+of = 340
+
+[[public_pages]]
+at = "2026-12-30 08:20"
+matching = 273
+of = 340
+
+[[public_pages]]
+at = "2026-12-30 08:24"
+matching = 300
+of = 340
+
+[[public_pages]]
+at = "2026-12-30 10:04"
+matching = 336
+of = 340
+
+[[milestone]]
+at = "2026-12-29 09:36"
+label = "first commit"
+
+[[milestone]]
+at = "2026-12-29 10:50"
+label = "PDF renderer"
+
+[[milestone]]
+at = "2026-12-29 11:59"
+label = "thumbnail check"
+
+[[milestone]]
+at = "2026-12-29 13:57"
+label = "font metrics"
+
+[[milestone]]
+at = "2026-12-29 17:16"
+label = "web viewer"
+
+[[milestone]]
+at = "2026-12-29 21:50"
+label = "AppleWorks emulator"
+
+[[milestone]]
+at = "2026-12-30 02:06"
+label = "ruler fixed"
+
+[[milestone]]
+at = "2026-12-30 07:23"
+label = "desktop app"
+
+[[milestone]]
+at = "2026-12-30 08:22"
+label = "sheets + drawings"
+
+[[milestone]]
+at = "2026-12-30 10:04"
+label = "databases"

@@ -1,16 +1,33 @@
-# The static web viewer (ADR 0032, docs/web-viewer.md): builds web/dist and uploads it as an
-# artifact. Runs only on a pushed version tag, or by hand, so it does not spend Actions minutes
-# on every push (a private repository pays for them). It publishes nothing: GitHub Pages is
-# not enabled; hosting the viewer is the maintainer's decision.
+# The static web viewer on GitHub Pages (ADR 0032, ADR 0050, docs/web-viewer.md): builds
+# web/dist and publishes it at https://jedi4ever.github.io/clarisworks-rs/.
+#
+# Runs only on a push to main (that is, after a merge) that touches the viewer or what it is
+# built from, or by hand; never on branch pushes or pull requests (maintainer's rule). In a
+# public repository standard GitHub-hosted runners cost nothing, so a build per merge is fine.
+# The deploy job needs Pages enabled with "Source: GitHub Actions" (docs/web-viewer.md); until
+# then it fails and the build job still proves web/dist builds. Run by hand from another
+# branch, only the build runs.
 name: web
 
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+    paths:
+      - "web/**"
+      - "crates/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "scripts/build-web.sh"
+      - ".github/workflows/web.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
+
+# One deployment at a time; a newer merge waits instead of cancelling a half-done deploy.
+concurrency:
+  group: pages
+  cancel-in-progress: false
 
 jobs:
   web-dist:
@@ -37,8 +54,22 @@ jobs:
         run: make lint-web test-web
       - name: Build web/dist
         run: make web
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-pages-artifact@v4
         with:
-          name: clarisworks-web-viewer
           path: web/dist
-          if-no-files-found: error
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: web-dist
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - id: deployment
+        uses: actions/deploy-pages@v4

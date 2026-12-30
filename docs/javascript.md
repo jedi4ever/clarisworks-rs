@@ -86,7 +86,7 @@ JavaScript heap.
 | `markdown(encoding)` | `string` | as `renderMarkdown` |
 | `markdownPreview(encoding)` | `string` | the Markdown as HTML that is safe to insert: raw HTML shown as text, only `http`/`https`/`mailto` links, no images |
 | `pdf(encoding)` | `Uint8Array` | the PDF, with the clock from `setClock` |
-| `svg(encoding)` | `string[]` | one SVG document per page of the drawing layout, as `cwk svg` |
+| `svg(encoding)` | `string[]` | one SVG document per laid-out page, as `cwk svg` |
 | `pdfWarnings(encoding)` | `string[]` | what the layout could not show faithfully |
 | `tables(encoding)` | `ViewerFile[]` | every spreadsheet, then every database, as CSV |
 | `pictures()` | `ViewerFile[]` | pictures, the saved preview, bitmaps and EPS programs at full resolution (PNG, JPEG or as stored) |
@@ -121,7 +121,7 @@ again on every call. `encoding` as for `ViewerDocument`. On failure they throw a
 | `renderPdf(bytes, encoding)` | `Uint8Array` | the PDF, as `cwk pdf`; feature `pdf` |
 | `renderHtml(bytes, encoding)` | `string` | one self-contained HTML page, no script, full-resolution pictures as `data:` URIs; show it in `<iframe sandbox srcdoc>` or a blob URL; feature `pdf` |
 | `renderMarkdown(bytes, encoding)` | `string` | CommonMark + GFM in reading order, `\[picture N\]` placeholders; feature `pdf` |
-| `renderSvg(bytes, encoding)` | `string[]` | one SVG document per page of the drawing layout, as `cwk svg`; feature `pdf` |
+| `renderSvg(bytes, encoding)` | `string[]` | one SVG document per laid-out page (the pages of `renderPdf`), as `cwk svg`; feature `pdf` |
 
 These parse under the same safety limits as `ViewerDocument` (`Limits::default()`), but parse
 again on every call; to show several outputs of one file, use `ViewerDocument`.

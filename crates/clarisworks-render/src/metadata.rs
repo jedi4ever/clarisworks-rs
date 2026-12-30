@@ -24,8 +24,8 @@ pub struct DocumentInfo {
     /// The body's headings, the PDF outline of a document without bookmarks (filled by
     /// [`DocumentInfo::for_pdf`]).
     pub headings: Vec<crate::markdown_writer::outline::HeadingEntry>,
-    /// Page Setup's Reduce or Enlarge: the PDF pages are the physical sheet and their
-    /// content is scaled by this factor (filled by [`DocumentInfo::for_pdf`], ADR 0039).
+    /// Page Setup's Reduce or Enlarge: the PDF, HTML and SVG pages are the physical sheet
+    /// and their content is scaled by this factor (ADR 0039, 0049).
     pub print_scale: Option<PrintScale>,
 }
 
@@ -41,14 +41,26 @@ impl PartialEq for PrintScale {
 
 impl Eq for PrintScale {}
 
+/// Page Setup's Reduce or Enlarge of `doc`: every writer draws the pages scaled onto the
+/// sheet by it (ADR 0039, 0049).
+#[must_use]
+pub fn print_scale(doc: &Document) -> Option<PrintScale> {
+    doc.page
+        .as_ref()
+        .and_then(|page| page.print.as_ref()?.print_scale())
+        .map(PrintScale)
+}
+
 impl DocumentInfo {
     /// The summary of `doc` decoded with `encoding`; blank fields are left out.
     #[must_use]
     pub fn from_document(doc: &Document, encoding: Encoding) -> Self {
         let links = crate::links::LinkTable::from_document(doc, encoding);
+        let print_scale = print_scale(doc);
         let Some(summary) = &doc.summary else {
             return DocumentInfo {
                 links,
+                print_scale,
                 ..DocumentInfo::default()
             };
         };
@@ -70,7 +82,7 @@ impl DocumentInfo {
             version: text(&summary.version),
             links,
             headings: Vec::new(),
-            print_scale: None,
+            print_scale,
         }
     }
 
@@ -86,11 +98,6 @@ impl DocumentInfo {
         {
             info.headings = crate::markdown_writer::outline::body_headings(doc, encoding);
         }
-        info.print_scale = doc
-            .page
-            .as_ref()
-            .and_then(|page| page.print.as_ref()?.print_scale())
-            .map(PrintScale);
         info
     }
 

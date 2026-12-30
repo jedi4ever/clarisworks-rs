@@ -3,9 +3,14 @@
 // Nothing is uploaded; the page makes no network requests after loading.
 import { BlobUrls, el, errorBox, saveNow } from "./lib/dom.js";
 import { saveTab } from "./lib/downloads.js";
-import { entriesFromDrop, entriesFromInput } from "./lib/pick.js";
+import { entriesFromInput, installDrop } from "./lib/pick.js";
 import { fileStem } from "./lib/files.js";
+import { installEmbedding } from "./lib/embedding.js";
+import { installLanding } from "./lib/landing.js";
+import { pageCount } from "./lib/messages.js";
+import { viewerParams } from "./lib/params.js";
 import { installShortcuts } from "./lib/shortcuts.js";
+import { StatusBar } from "./lib/status.js";
 import { Sidebar } from "./lib/sidebar.js";
 import { TABS, cacheKey, emptyTabs } from "./lib/tabs.js";
 import { wasmEngine } from "./lib/engine.js";
@@ -16,26 +21,14 @@ import { infoView, jsonView, markdownView, textView } from "./lib/views-text.js"
 const $ = (id) => document.getElementById(id);
 const engine = wasmEngine(new URL("worker.js", import.meta.url), new URL("pkg/clarisworks_wasm_bg.wasm", import.meta.url));
 const urls = new BlobUrls();
-const state = { index: -1, tab: "document", summary: null, cache: new Map(), token: 0, empty: [], failed: false };
+const params = viewerParams(window.location.search);
+const state = { index: -1, tab: params.view || "document", summary: null, cache: new Map(), token: 0, empty: [], failed: false };
 const sidebar = new Sidebar($("files"), $("count"), $("q"), (index) => select(index));
 const VIEWS = { document: documentView, tables: tablesView, pictures: picturesView, pdf: pdfView,
   text: textView, json: jsonView, markdown: markdownView };
 
-let started = 0;
-let ticker = null;
-function status(text) {
-  window.clearInterval(ticker);
-  $("status").hidden = !text;
-  if (!text) {
-    return;
-  }
-  started = started || performance.now();
-  const show = () => {
-    $("status-text").textContent = `${text}… ${((performance.now() - started) / 1000).toFixed(1)} s`;
-  };
-  show();
-  ticker = window.setInterval(show, 200);
-}
+const bar = new StatusBar($("status"), $("status-text"));
+const status = (text) => bar.show(text);
 
 function renderTabs() {
   $("tabs").replaceChildren(...TABS.map((tab, i) => {
@@ -51,9 +44,10 @@ function renderTabs() {
 const encoding = () => $("enc").value;
 const entry = () => sidebar.entries[state.index];
 
+/** Opens entry `index`; resolves its summary, or null when it did not open. */
 async function select(index) {
   if (index < 0 || index >= sidebar.entries.length) {
-    return;
+    return null;
   }
   const token = ++state.token;
   urls.revokeAll();
@@ -66,7 +60,7 @@ async function select(index) {
   $("title").textContent = entry().path;
   $("pos").textContent = sidebar.position();
   renderTabs();
-  started = 0;
+  bar.reset();
   try {
     state.summary = await engine.open(index, entry().file, (p) => token === state.token && status(p));
     window.dispatchEvent(new CustomEvent("cwk:opened", { detail: { path: entry().path } }));
@@ -83,13 +77,14 @@ async function select(index) {
       $("content").replaceChildren(errorBox(cancelled ? "cancelled; choose the file again to retry"
         : `cannot open ${entry().path}: ${error.message}`));
     }
-    return;
+    return null;
   }
   if (token !== state.token) {
-    return;
+    return null;
   }
   state.empty = emptyTabs(state.summary);
   showTab(state.empty.includes(state.tab) ? "document" : state.tab);
+  return state.summary;
 }
 
 async function result(tab, onProgress) {
@@ -108,8 +103,8 @@ async function showTab(tab) {
   const token = ++state.token;
   state.tab = tab;
   renderTabs();
-  started = 0;
-  const ctx = { urls, stem: fileStem(entry().path), entry: entry(), downloadFullHtml };
+  bar.reset();
+  const ctx = { urls, stem: fileStem(entry().path), entry: entry(), downloadFullHtml, page: params.page };
   try {
     const value = await result(tab, (p) => token === state.token && status(p));
     if (token === state.token) {
@@ -127,7 +122,7 @@ async function showTab(tab) {
 }
 
 async function downloadFullHtml() {
-  started = 0;
+  bar.reset();
   try {
     const full = await result("document-full", status);
     saveNow(urls, full.html, "text/html;charset=utf-8", `${fileStem(entry().path)}.html`);
@@ -154,13 +149,14 @@ function saveCurrent() {
   return download().catch((error) => $("content").prepend(errorBox(`download: ${error.message}`)));
 }
 
-async function addFiles(raw) {
+/** Lists `raw`; opens the first new file when nothing is open, or always with `open`. */
+async function addFiles(raw, open = false) {
   const first = await sidebar.add(raw);
-  if (state.index < 0 && first >= 0) {
-    select(first);
-  } else {
-    $("pos").textContent = sidebar.position();
+  if (first >= 0 && (open || state.index < 0)) {
+    return select(first);
   }
+  $("pos").textContent = sidebar.position();
+  return null;
 }
 
 for (const id of ["pick-files", "pick-folder"]) {
@@ -174,20 +170,7 @@ $("cancel").addEventListener("click", () => {
   engine.cancel("cancelled");
   status(null);
 });
-document.addEventListener("dragover", (event) => {
-  event.preventDefault();
-  document.body.classList.add("dragging");
-});
-document.addEventListener("dragleave", (event) => {
-  if (!event.relatedTarget) {
-    document.body.classList.remove("dragging");
-  }
-});
-document.addEventListener("drop", async (event) => {
-  event.preventDefault();
-  document.body.classList.remove("dragging");
-  addFiles(await entriesFromDrop(event.dataTransfer));
-});
+installDrop(document, (entries) => addFiles(entries));
 installShortcuts({
   move: (step) => select(sidebar.neighbour(step)),
   tab: (id) => showTab(id),
@@ -201,5 +184,8 @@ const desktop = desktopApi(window);
 if (desktop) {
   installDesktop(desktop, { addFiles, download: saveCurrent, urls, ready: engine.ready }, (text) => $("content").prepend(errorBox(text)));
 }
+const showError = (text) => $("content").prepend(errorBox(text));
+installLanding(document, (entries) => addFiles(entries, true), showError);
+installEmbedding(params, { addFiles, showError, status, documentPages: () => result("document").then((r) => pageCount(r.html)) });
 // For tests and scripting: window.cwkViewer.addFiles([{path, file, fromFolder}]).
 window.cwkViewer = { addFiles };

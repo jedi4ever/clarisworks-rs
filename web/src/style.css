@@ -35,7 +35,23 @@ main{min-width:0;padding:0 1em 1em}
 .status{background:#fff4c4;border:1px solid #e0c060;border-radius:4px;padding:.3em .6em}
 .status::before{content:"";display:inline-block;width:.8em;height:.8em;margin-right:.5em;border:2px solid #b08a00;border-top-color:transparent;border-radius:50%;animation:spin 1s linear infinite;vertical-align:-1px}
 @keyframes spin{to{transform:rotate(360deg)}}
-.welcome{max-width:44em;margin:3em auto;padding:2em;border:2px dashed #bbb;border-radius:8px;color:#444}
+.welcome{max-width:44em;margin:2.5em auto;padding:0 1em;color:#333}
+.welcome h2{font-size:1.5em;margin:.2em 0 .6em}
+.dropzone{margin:1.2em 0;padding:1.6em 1em;border:2px dashed #888;border-radius:10px;text-align:center;background:#f7f9fc}
+.dropzone p{margin:.4em 0}.dropzone button{margin:.2em .3em;padding:.45em 1em;font-size:1.05em}
+button.primary{background:#0645ad;border-color:#0645ad;color:#fff}
+.privacy{border-left:4px solid #2e7d32;padding:.3em .8em;background:#eef7ee}
+.embed-only{display:none}
+button:focus-visible,a:focus-visible,.button:focus-within{outline:3px solid #f9a825;outline-offset:2px}
+.share{border:1px solid #ccc;border-radius:6px;padding:.4em .8em;margin:.4em 0;background:#fafafa}
+.snippet{display:grid;grid-template-columns:8em minmax(0,1fr) auto;gap:.5em;align-items:start;margin:.4em 0}
+.snippet textarea{font:12px ui-monospace,monospace;width:100%;box-sizing:border-box;resize:vertical}
+.embed-bar{display:inline-flex;gap:.8em}
+body.embed .layout{display:block}body.embed nav.sidebar,body.embed #help-link,body.embed .welcome>:not(.embed-only):not(noscript){display:none}
+body.embed .welcome{margin:1em auto;padding:2em 1em;border:2px dashed #888;border-radius:8px;text-align:center}
+body.embed .welcome .embed-only{display:block}body.embed main{padding:0 .5em .5em}
+body.embed .topbar{padding:.2em 0;gap:.1em}body.embed .topbar h1{font-size:1em}body.embed .bar{margin:.2em 0}
+body.embed iframe.document,body.embed object.pdf{height:calc(100vh - 6.5em)}
 kbd{border:1px solid #bbb;border-bottom-width:2px;border-radius:3px;padding:0 .35em;font:12px ui-monospace,monospace;background:#f6f6f6}
 #help{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:10}
 #help:target,#help.open{display:block}
@@ -50,3 +66,24 @@ article.md-preview table{border-collapse:collapse}
 article.md-preview td,article.md-preview th{border:1px solid #ddd;padding:2px 6px}
 details.warnings summary{color:#8a6d00;cursor:pointer}
 @media (max-width:760px){.layout{display:block}nav.sidebar{position:static;height:auto;max-height:35vh;border-right:0;border-bottom:1px solid #ccc}}
+.repo-ribbon{position:fixed;top:2.6em;right:-4.4em;z-index:5;width:16em;padding:.4em 0;transform:rotate(45deg);background:#24292f;color:#fff;font:600 .8em/1.1 system-ui,sans-serif;white-space:nowrap;text-align:center;text-decoration:none;box-shadow:0 1px 4px rgba(0,0,0,.35);border-top:1px dashed rgba(255,255,255,.45);border-bottom:1px dashed rgba(255,255,255,.45)}
+.repo-ribbon:hover,.repo-ribbon:focus-visible{background:#0969da;color:#fff}
+.topbar{padding-right:5.5em}
+body.embed .repo-ribbon{font-size:.65em}
+@media (max-width:760px){.repo-ribbon{font-size:.65em}.topbar{padding-right:4.5em}nav.sidebar{padding-right:4.5em}}
+@media print{.repo-ribbon{display:none}}
+@media (prefers-color-scheme:dark){
+body{background:#16181c;color:#e6e6e6}a{color:#8ab4f8}
+nav.tabs button,.button,button{background:#23262b;border-color:#555;color:#8ab4f8}
+button.primary{background:#8ab4f8;border-color:#8ab4f8;color:#111}
+nav.tabs button.current{background:#e6e6e6;color:#111;border-color:#e6e6e6}nav.tabs button:disabled{color:#777}
+.topbar{background:#16181c;border-color:#444}nav.sidebar{background:#1d2025;border-color:#444}
+nav.sidebar li button{color:#8ab4f8}nav.sidebar li button:hover{background:#2a2e34}
+nav.sidebar li button[aria-current]{background:#e6e6e6;color:#111}
+pre,kbd,.share{background:#23262b;color:#e6e6e6;border-color:#444}pre.error,p.error{background:#3b1f1f}
+.meta,.pos,figcaption,table.facts th{color:#aaa}.welcome{color:#ddd}
+.dropzone{background:#1d2128;border-color:#777}.privacy{background:#1c2a1d}
+.status,.hint{background:#3a3214;border-color:#8a7420}#help .box{background:#23262b}
+input,select,textarea{background:#23262b;color:#e6e6e6;border:1px solid #555}
+.repo-ribbon{background:#e6e6e6;color:#111;border-color:rgba(0,0,0,.3)}.repo-ribbon:hover,.repo-ribbon:focus-visible{background:#8ab4f8;color:#111}
+}

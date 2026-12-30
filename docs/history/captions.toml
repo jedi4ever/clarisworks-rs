@@ -1,0 +1,134 @@
+# The caption under the timelapse's clock: the latest of these at each moment (first-parent
+# merge subjects on `main`, shortened). Times are UTC.
+
+[[caption]]
+at = "2026-12-29 09:36"
+text = "First slice: header, text, CLI, WebAssembly"
+
+[[caption]]
+at = "2026-12-29 10:38"
+text = "Pictures: painting bitmaps, embedded EPS"
+
+[[caption]]
+at = "2026-12-29 10:45"
+text = "Spreadsheets and databases as CSV"
+
+[[caption]]
+at = "2026-12-29 10:50"
+text = "A native PDF renderer"
+
+[[caption]]
+at = "2026-12-29 10:53"
+text = "Page setup, fonts, encodings, rulers"
+
+[[caption]]
+at = "2026-12-29 11:49"
+text = "HTML writer"
+
+[[caption]]
+at = "2026-12-29 11:53"
+text = "cwk serve: the viewer in the CLI"
+
+[[caption]]
+at = "2026-12-29 11:55"
+text = "macOS and Linux builds"
+
+[[caption]]
+at = "2026-12-29 11:59"
+text = "Ruler 2: AppleWorks's saved thumbnails"
+
+[[caption]]
+at = "2026-12-29 12:08"
+text = "Graphics: shapes, lines, groups"
+
+[[caption]]
+at = "2026-12-29 12:58"
+text = "Picture placement, QuickTime pictures"
+
+[[caption]]
+at = "2026-12-29 13:28"
+text = "libmwaw parity inventory: 64 features"
+
+[[caption]]
+at = "2026-12-29 13:57"
+text = "Mac font metrics, columns, text wrap"
+
+[[caption]]
+at = "2026-12-29 14:20"
+text = "Markdown writer"
+
+[[caption]]
+at = "2026-12-29 14:36"
+text = "libmwaw parity: cell formats, lists"
+
+[[caption]]
+at = "2026-12-29 16:17"
+text = "Page fields, footnotes, sub/superscript"
+
+[[caption]]
+at = "2026-12-29 17:16"
+text = "Static web viewer, all in the browser"
+
+[[caption]]
+at = "2026-12-29 17:35"
+text = "Page breaks from the saved columns"
+
+[[caption]]
+at = "2026-12-29 19:57"
+text = "Privacy audit over the whole history"
+
+[[caption]]
+at = "2026-12-29 20:26"
+text = "Conventional CLI help, licences"
+
+[[caption]]
+at = "2026-12-29 21:24"
+text = "SDK docs for Rust and JavaScript"
+
+[[caption]]
+at = "2026-12-29 21:50"
+text = "Ruler 3: AppleWorks 6 prints in an emulator"
+
+[[caption]]
+at = "2026-12-29 23:44"
+text = "A natural library API"
+
+[[caption]]
+at = "2026-12-30 00:49"
+text = "AppleWorks gets 320 MB: every file prints"
+
+[[caption]]
+at = "2026-12-30 02:06"
+text = "Fix the ruler: words 77.5 % → 97.8 %"
+
+[[caption]]
+at = "2026-12-30 07:23"
+text = "Desktop app: macOS, Linux, Windows"
+
+[[caption]]
+at = "2026-12-30 08:10"
+text = "Word processing: whole-point widths"
+
+[[caption]]
+at = "2026-12-30 08:20"
+text = "Spreadsheets: saved print settings"
+
+[[caption]]
+at = "2026-12-30 08:24"
+text = "Drawings: the whole page grid"
+
+[[caption]]
+at = "2026-12-30 10:04"
+text = "Databases: the current layout"
+
+[[caption]]
+at = "2026-12-30 11:07"
+text = "MIT licence"
+
+[[caption]]
+at = "2026-12-30 11:14"
+text = "Embedded sheets and charts"
+
+[[caption]]
+at = "2026-12-30 11:25"
+text = "PDF pictures drawn everywhere"

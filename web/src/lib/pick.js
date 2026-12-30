@@ -50,6 +50,24 @@ export async function entriesFromDrop(dataTransfer) {
   return out;
 }
 
+/** Drag and drop anywhere on the page: the overlay while dragging, `onEntries` on a drop. */
+export function installDrop(doc, onEntries) {
+  doc.addEventListener("dragover", (event) => {
+    event.preventDefault();
+    doc.body.classList.add("dragging");
+  });
+  doc.addEventListener("dragleave", (event) => {
+    if (!event.relatedTarget) {
+      doc.body.classList.remove("dragging");
+    }
+  });
+  doc.addEventListener("drop", async (event) => {
+    event.preventDefault();
+    doc.body.classList.remove("dragging");
+    onEntries(await entriesFromDrop(event.dataTransfer));
+  });
+}
+
 /** The first 8 bytes of a file (for the BOBO check). */
 export async function fileHead(file) {
   return new Uint8Array(await file.slice(0, 8).arrayBuffer());

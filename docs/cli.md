@@ -231,9 +231,9 @@ Examples:
 ```text
 cwk svg: Write one SVG per page
 
-Draws each laid-out page (shapes, text, pictures) as an SVG file; useful for
-drawings and page layouts. Text wraps with estimated glyph widths, so pdf and html
-are more faithful for text.
+Draws each page as an SVG file: the same laid-out pages as pdf and html (text,
+tables, shapes, pictures), text as real <text> spread to the PDF's widths. Date and time
+fields show the conversion time (CWK_NOW).
 
 Usage: cwk svg [--out DIR] [--encoding NAME] <file>
 

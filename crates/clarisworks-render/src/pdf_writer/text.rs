@@ -12,14 +12,14 @@ use krilla::surface::Surface;
 use krilla::text::{GlyphId, KrillaGlyph};
 
 /// Underline offset below the baseline and bar thickness, in ems (typical Mac values).
-const UNDERLINE_OFFSET: f32 = 0.12;
-const BAR_THICKNESS: f32 = 0.05;
+pub(crate) const UNDERLINE_OFFSET: f32 = 0.12;
+pub(crate) const BAR_THICKNESS: f32 = 0.05;
 /// Strike-through height above the baseline, in ems.
-const STRIKE_HEIGHT: f32 = 0.3;
+pub(crate) const STRIKE_HEIGHT: f32 = 0.3;
 /// Pen of hollow letters and the shadow's offset, in ems (QuickDraw: one pixel at 12 pt,
 /// i.e. about 1/12 em for the shadow and a thinner pen for a crisp outline).
-const OUTLINE_WIDTH: f32 = 0.04;
-const SHADOW_OFFSET: f32 = 0.08;
+pub(crate) const OUTLINE_WIDTH: f32 = 0.04;
+pub(crate) const SHADOW_OFFSET: f32 = 0.08;
 
 /// Draws every line of `block`.
 pub fn draw_text_block(
@@ -55,7 +55,7 @@ fn draw_segment(
         return;
     };
     let face = fonts.face(style);
-    let glyphs = run_glyphs(segment, face);
+    let glyphs = run_glyphs(segment, face, fonts);
     // Narrow fonts: squeeze the glyphs horizontally around the segment's start.
     let squeezed = (style.width - 1.0).abs() > f32::EPSILON;
     if squeezed {
@@ -108,35 +108,22 @@ fn draw_segment(
     }
 }
 
-/// The segment's glyphs, spread evenly to the width layout gave it (whole-point QuickDraw
-/// advances, ADR 0040), as the printer driver's `ashow` spreads AppleWorks's runs: each glyph keeps
-/// its own outline width plus an equal share of the difference.
-fn run_glyphs(segment: &TextSegment, face: &FontFace) -> Vec<KrillaGlyph> {
+/// The segment's glyphs, spread evenly to the width layout gave it
+/// ([`crate::text_spread::spread_per_glyph`]): each glyph keeps its own outline width plus an
+/// equal share of the difference.
+fn run_glyphs(segment: &TextSegment, face: &FontFace, fonts: &FontSet) -> Vec<KrillaGlyph> {
     let style = &segment.style;
     let em = (style.size * style.width).max(f32::EPSILON);
-    // Letter spacing in ems of the drawn (possibly squeezed) glyphs.
-    let spacing = style.letter_spacing / em;
-    let ids: Vec<u16> = segment
-        .text
-        .chars()
-        .map(|ch| face.glyph(ch).unwrap_or(NOTDEF))
-        .collect();
-    let natural: f32 = ids.iter().map(|&g| face.advance(g) + spacing).sum();
-    #[allow(clippy::cast_precision_loss)] // a segment holds far fewer than 2^24 glyphs
-    let count = ids.len().max(1) as f32;
-    let extra = if segment.width > 0.0 {
-        (segment.width / em - natural) / count
-    } else {
-        0.0
-    };
+    // The share in ems of the drawn (possibly squeezed) glyphs.
+    let share = crate::text_spread::spread_per_glyph(segment, fonts) / em;
     segment
         .text
         .char_indices()
-        .zip(ids)
-        .map(|((at, ch), glyph)| {
+        .map(|(at, ch)| {
+            let glyph = face.glyph(ch).unwrap_or(NOTDEF);
             KrillaGlyph::new(
                 GlyphId::new(u32::from(glyph)),
-                face.advance(glyph) + spacing + extra,
+                face.advance(glyph) + share,
                 0.0,
                 0.0,
                 0.0,

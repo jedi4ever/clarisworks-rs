@@ -2,14 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src blob: data:; object-src blob:; frame-src blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https:; style-src 'self' 'unsafe-inline'; img-src blob: data:; object-src blob:; frame-src blob:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Open old ClarisWorks and AppleWorks documents in your browser. The file never leaves your computer.">
 <title>ClarisWorks viewer</title>
 <link rel="stylesheet" href="style.css">
 <script type="module" src="app.js"></script>
 </head>
 <body>
+<a class="repo-ribbon" href="https://github.com/jedi4ever/clarisworks-rs" target="_blank" rel="noopener" title="clarisworks-rs on GitHub: source, CLI and desktop app" aria-label="clarisworks-rs on GitHub">View on GitHub</a>
 <div class="layout">
 <nav class="sidebar" aria-label="files">
 <div class="pickers">
@@ -34,18 +37,34 @@
 <option value="shift-jis">Shift JIS</option>
 </select></label>
 <a href="#help" id="help-link">? keys</a>
+<button type="button" id="share" aria-controls="share-panel" aria-expanded="false" hidden>share / embed</button>
+<span id="embed-bar" class="embed-bar" hidden><a id="embed-full" target="_blank" rel="noopener" hidden>open in full viewer ↗</a>
+<a id="embed-download" hidden>download</a></span>
 </div>
+<section id="share-panel" class="share" aria-label="share or embed this file" hidden></section>
 <div id="status" class="status" hidden><span id="status-text"></span> <button type="button" id="cancel">cancel</button></div>
 </div>
 <div id="content">
-<section class="welcome">
-<h2>Drop ClarisWorks or AppleWorks files here</h2>
-<p>Documents, spreadsheets, databases, drawings and paintings (ClarisWorks and AppleWorks up to version 6:
-<code>.cwk</code>, <code>.cws</code>, <code>.cwd</code>, or Mac files without extension).
-Drop single files or whole folders, or use <em>open files…</em> / <em>open folder…</em>.</p>
-<p><strong>Nothing is uploaded.</strong> The files are read and converted in this browser tab,
-by the clarisworks-rs parser compiled to WebAssembly; the page makes no network requests after it
-has loaded.</p>
+<section class="welcome" aria-labelledby="welcome-title">
+<h2 id="welcome-title">Open old ClarisWorks and AppleWorks files in your browser</h2>
+<p class="more">ClarisWorks (1991) and AppleWorks 5 and 6 (until 2007) kept word processing, drawings,
+paintings, spreadsheets and databases in one Mac and Windows file format that nothing current
+opens. This page reads them and shows the pages, text, tables and pictures, with PDF, HTML,
+CSV and Markdown downloads.</p>
+<div class="dropzone">
+<p><strong>Drop a <code>.cwk</code>, <code>.cws</code> or <code>.cwd</code> file here</strong>
+(or a whole folder; Mac files without extension work too)</p>
+<p><button type="button" id="choose" class="primary">choose a file…</button>
+<button type="button" id="try-sample">try a sample</button></p>
+</div>
+<p class="privacy"><strong>Your file never leaves your browser:</strong> no upload, no analytics, no cookies.</p>
+<p class="more">It is the open-source <a href="https://github.com/jedi4ever/clarisworks-rs" target="_blank" rel="noopener">clarisworks-rs</a>
+parser compiled to WebAssembly, running in this tab. For many files or offline use, get the desktop app or
+the <code>cwk</code> command line from <a href="https://github.com/jedi4ever/clarisworks-rs/releases" target="_blank" rel="noopener">GitHub
+Releases</a>. To show a document on your own site, see
+<a href="https://github.com/jedi4ever/clarisworks-rs/blob/main/docs/embedding.md" target="_blank" rel="noopener">embedding</a>.
+The sample is a synthetic file made by the project's test builder.</p>
+<p class="embed-only">Drop a ClarisWorks file here; nothing is uploaded.</p>
 <noscript><p class="error">This viewer needs JavaScript and WebAssembly (module workers).</p></noscript>
 </section>
 </div>
