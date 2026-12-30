@@ -116,7 +116,7 @@ the WebAssembly module: building, loading in a browser, worker or Node, every ex
 ## Status
 
 <!-- capabilities:start -->
-47 of 50 capabilities done (✅ done, 🟡 partial; the same list as the [timelapse](docs/HISTORY.md), from [docs/history/capabilities.toml](docs/history/capabilities.toml)).
+48 of 50 capabilities done (✅ done, 🟡 partial; the same list as the [timelapse](docs/HISTORY.md), from [docs/history/capabilities.toml](docs/history/capabilities.toml)).
 
 | Read the file | Pictures | Layout & print | Outputs & apps | Proof |
 |---|---|---|---|---|
@@ -131,10 +131,10 @@ the WebAssembly module: building, loading in a browser, worker or Node, every ex
 |  |  | ✅ Drawing page grid | ✅ Markdown | ✅ AppleWorks oracle |
 |  |  | ✅ Database layouts | ✅ Static web viewer | ✅ MIT licence |
 |  |  | ✅ Sheets in drawings | ✅ Desktop app |  |
-|  |  | 🟡 Charts | ✅ Windows |  |
+|  |  | ✅ Charts | ✅ Windows |  |
 <!-- capabilities:end -->
 
-Not yet: AppleWorks 6 presentations; chart plots (bars, lines, wedges) are being decoded.
+Not yet: AppleWorks 6 presentations; pictograms print as plain bars.
 Feature-by-feature comparison with libmwaw (65 features, with usage counts): [docs/learnings/libmwaw-parity.md](docs/learnings/libmwaw-parity.md).
 Plans: [docs/specs/roadmap.md](docs/specs/roadmap.md).
 

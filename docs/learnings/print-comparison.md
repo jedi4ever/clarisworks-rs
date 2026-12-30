@@ -341,7 +341,45 @@ spreadsheet frame, chart or turned picture that moves a score). After merging ma
 layout 0.160, words 0.955) and the other kinds as above; all 341: same page count 337, layout
 0.144, words 0.952.
 
-What is left: chart plots (`docs/format/charts.md`, "What is missing"); `Business Plan`
+What is left: chart plots (done since ADR 0051, "Chart plots" below); `Business Plan`
 prints its pages numbered from 0 and no stored field for that was found (its `DocInfo`,
 `DocHeader`, section records and page-number token were compared with documents numbered
 from 1: `Function Lesson`, `Flash Card`, `Newsletter 3`).
+
+## Chart plots (ADR 0051)
+
+Public, 341 documents, base main c3ae2b6 and this branch scored the same day (`score.sh`, hard
+links to the goldens, `--cpus=6`). Mean layout difference per scored page and words found in
+order, by kind (same page count unchanged in every kind):
+
+| Render | Drawings | Word processing | Spreadsheets | Databases | All 341 |
+|---|---|---|---|---|---|
+| main c3ae2b6 | 95, 0.063, 0.980 | 148, 0.136, 0.976 | 49, 0.210, 0.823 | 44, 0.160, 0.955 | 337, 0.144, 0.952 |
+| + chart plots, labels, legends; objects past a print range left out | 95, 0.062, 0.980 | 148, 0.135, 0.977 | 49, 0.205, 0.827 | 44, 0.160, 0.955 | 337, 0.143, 0.953 |
+
+Per chart document (layout, words; base → branch): `Memo 1` 0.467 → 0.068, 0.693 → 0.771;
+`Mortgage Analyzer` 0.369 → 0.050, 0.950 → 0.966; `Lease vs Purchase` 0.566 → 0.322,
+0.875 → 0.938; `Olympic Project` 0.498 → 0.339, 0.687 → 0.867; `Event Budget` 0.792 → 0.744,
+0.528 → 0.867; `Lab Report` 0.240 → 0.195, 0.638 → 0.752; `Newsletter 2` 0.203 → 0.143;
+`Annual Report` 0.227 → 0.185; `Investment Tracker` 0.159 → 0.124, 0.955 → 0.985;
+`Function Lesson` 0.091 → 0.080, 0.928 → 0.971; `Home Budget` 0.294 → 0.293 (its pies do
+not print). No document got worse on page count, layout or words (threshold 0.005).
+`cargo run -p differential` unchanged (text 298/346, pictures 143/0/22, tables 90/92,
+pages 341/345).
+
+How it was found: each chart's page, AppleWorks above ours, cropped and compared by eye; the
+goldens' word positions (`page-NNN.words.tsv`) give the labels' exact baselines and fonts
+(`Annual Report`: value labels 18 points apart, Helvetica 12, right-aligned at 272; title
+baseline 25 points under the chart's top). The word score also counts order: AppleWorks prints
+the value labels top down, then the axis titles, then the category labels, and we write them
+in that order. Rejected along the way: the first reading of the block (1,260-byte header; its
+"records" were shifted by two, so colours came from the wrong series); a fixed 4-point 3D
+depth (too shallow for `Lease vs Purchase`); bars whose fronts sit on the value line (their
+backs do); a shadow on every 3D chart's boxes (only bit 15 at 820 says so); drawing objects
+right of a saved print range (`Home Budget`).
+
+What is left: pictogram pictures (drawn as bars), bold/italic of chart texts, data labels,
+the exact 3D depth and pie tilt, other gallery codes. Remaining word misses on chart pages were
+not all traced; one known source is `Memo 1`'s legend, whose white names AppleWorks prints
+invisibly (we print them white too, but where they fall in reading order may differ).
+

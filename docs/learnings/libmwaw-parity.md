@@ -21,9 +21,9 @@ formats, cell alignment, cell fonts, column widths, row heights, list labels, pl
 time fields; then ADR 0027: superscript / subscript, tab leaders; page-number fields in flowing
 text and footnotes at the page bottom completed; ADR 0030 completed cell wrap, double
 underline and condensed / extended spacing, and added pattern tiles, rotation and PDF
-pictures), **5 partial** (model only or simplified: charts, character styles, record order,
+pictures), **4 partial** (model only or simplified: character styles, record order,
 sections in the layout work, wallpapers as their mean colour), **6 missing**,
-**2 ours better**, **8 n/a** (libmwaw reads and drops them), 4 handled in the parallel graphics
+**3 ours better** (charts since ADR 0051), **8 n/a** (libmwaw reads and drops them), 4 handled in the parallel graphics
 and layout work.
 
 Measured with the parity work (public corpus; private set of 1367 AppleWorks 6 files):
@@ -97,7 +97,7 @@ Measured with the parity work (public corpus; private set of 1367 AppleWorks 6 f
 | column widths | `SpreadsheetCol` (256 bytes in the zone) | emit non-default widths: 92 / 7 | **done**: `Spreadsheet.column_widths` (equal to libmwaw in 50 / 50), PDF/HTML | – |
 | row heights | `readRowHeightZone` | emit non-default heights: 42 / 0 | **done**: `Spreadsheet.row_heights` (49 / 50 equal, 1 hidden-row difference), PDF/HTML, hidden rows left out | – |
 | `SpreadsheetZone1` (row/column pairs), `SpreadsheetZone2` | read, meaning unknown | read: 43 / 0, 65 / 7 | n/a | – |
-| charts | `readChartData`: skipped ("not implemented") | read: 11 / 0 | ours: placeholder frames; shapes in graphics2 | L |
+| charts | `readChartData`: skipped ("not implemented") | read: 11 / 0 | **ours better** (ADR 0051): series, scale, styles, title, legend decoded; bar, stacked, line, scatter and pie plots drawn in every writer (pictograms as bars) | – |
 
 ## Databases (`ClarisWksDatabase`, `ClarisWksDbaseContent`)
 

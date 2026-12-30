@@ -151,7 +151,7 @@ bounds and the word at +4 of the type-specific part (0 for the first, 1 for the 
 position is stored there. Public corpus: 11 frames in 6 drawings, 9 in 8 word-processing
 documents, 3 empty ones in a spreadsheet.
 
-A chart object (type 9) prints its own rectangle and its title (`charts.md`).
+A chart object (type 9) prints its own rectangle, its plot, title and legend (`charts.md`).
 
 ## Data after the zone
 
