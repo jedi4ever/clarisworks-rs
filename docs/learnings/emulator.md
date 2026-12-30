@@ -170,3 +170,12 @@ printed Letter (`%%BeginFeature: *PageSize Letter`, one with a foreign imageable
 the 40-document sample printed the same paper (34 A4, 6 Letter) with both defaults. So
 their stored print record says Letter while the page size we read says A4: a parser
 question (which of the two the file's page size comes from), not a printer setting.
+
+Answer (ADR 0039): AppleWorks prints on the print record's paper (`rPaper`) and lays the
+`DocHeader` page (margins, text area) out from that sheet's top-left corner. Of 64 private
+documents whose `DocHeader` and record disagree, 63 printed the record's paper; the one
+exception carries another driver's record, which LaserWriter replaced by its defaults.
+Public: three teacurran files with a portrait `DocHeader` and a landscape record print
+landscape. The saved 128 px thumbnails cannot confirm it: none of 800 private (53 public)
+shows a page edge (the light page area touches all four sides). Re-scored numbers:
+`print-comparison.md`.
