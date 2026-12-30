@@ -13,4 +13,5 @@ Facts gathered while building this, with sources and dates.
 | [visual-checks.md](visual-checks.md) | saved preview thumbnails vs our renders: method, limits, findings |
 | [print-comparison.md](print-comparison.md) | AppleWorks's printed pages vs ours: word-order method, miss causes, numbers |
 | [libmwaw-parity.md](libmwaw-parity.md) | every ClarisWorks feature libmwaw reads or emits vs ours, with corpus usage counts; what is next |
+| [writer-parity.md](writer-parity.md) | our HTML and SVG pages against our PDF pages: gaps, the `make writer-parity` check, numbers |
 | [demand.md](demand.md) | what users and archives ask for, other tools, what it means for the roadmap |

@@ -47,3 +47,4 @@
 | 0045 | [Spreadsheet frames, charts, page edges and turned pictures print as AppleWorks prints them](0045-spreadsheet-frames-charts-and-turned-pictures.md) | accepted |
 | 0047 | [QuickTime 'PDF ' pictures drawn as pixels with hayro outside the PDF](0047-pdf-pictures-rasterized-with-hayro.md) | accepted |
 | 0048 | [MIT licence only](0048-mit-licence-only.md) | accepted |
+| 0049 | [One drawing for every page writer: PDF as the reference, HTML and SVG measured against it](0049-one-drawing-for-every-page-writer.md) | accepted |

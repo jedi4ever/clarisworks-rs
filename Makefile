@@ -1,7 +1,7 @@
 # One entry point for every gate. `make check` is what the hooks run.
 PYTHON ?= /usr/bin/python3
 
-.PHONY: check fmt lint lint-md lint-python lint-shell lint-web test-web doc web image-oracle oracle test test-python file-size wasm wasm-smoke corpus differential coverage fuzz pdf-smoke page-oracle cli-docs history-chart history-timelapse
+.PHONY: check fmt lint lint-md lint-python lint-shell lint-web test-web doc web image-oracle oracle test test-python file-size wasm wasm-smoke corpus differential coverage fuzz pdf-smoke page-oracle cli-docs history-chart history-timelapse writer-parity
 
 check: fmt lint lint-md lint-python lint-shell lint-web file-size doc test test-python test-web
 
@@ -18,7 +18,7 @@ lint-python:
 	uvx --quiet ruff format --check tools scripts
 
 lint-shell:
-	shellcheck .githooks/pre-commit .githooks/pre-push scripts/*.sh tools/visual/run.sh tools/emulator/*.sh
+	shellcheck .githooks/pre-commit .githooks/pre-push scripts/*.sh tools/visual/run.sh tools/parity/run.sh tools/emulator/*.sh
 	node --check tools/wasm/smoke.cjs
 	node --check crates/cwk-cli/src/serve/app.js
 
@@ -37,6 +37,7 @@ test-python:
 	cd scripts && $(PYTHON) -m unittest -q test_check_file_size
 	cd tools/coverage && $(PYTHON) -m unittest -q test_ascii_dump
 	cd tools/visual && $(PYTHON) -m unittest -q test_report test_score
+	cd tools/parity && $(PYTHON) -m unittest -q test_metrics test_report
 	cd tools/emulator && $(PYTHON) -m unittest -q test_compare_pages test_print_time test_size_resource test_word_misses test_words
 
 file-size:
@@ -159,3 +160,14 @@ history-chart:
 # docs/media/timelapse.{mp4,gif,png}: the capability checklist over the git history (needs ffmpeg).
 history-timelapse:
 	uv run -q --with matplotlib tools/history/timelapse.py docs/media
+
+# Writer parity (docs/learnings/writer-parity.md): our HTML and SVG pages against our PDF
+# pages, rendered by headless Chromium and poppler in the cwk-parity image (needs Docker;
+# not part of `make check`). PARITY_CORPUS / PARITY_WORK pick the input and the output.
+PARITY_CORPUS ?= corpus/files
+PARITY_WORK ?= $(or $(TMPDIR),/tmp)/writer-parity
+writer-parity:
+	cargo build --release -p cwk-cli
+	cargo build --release -p clarisworks-render --example writer_census
+	tools/parity/run.sh target/release/cwk $(PARITY_CORPUS) $(PARITY_WORK) --public \
+	  --census target/release/examples/writer_census

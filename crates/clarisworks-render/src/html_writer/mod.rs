@@ -9,15 +9,15 @@
 //! works offline and stays inert even if a document's text tries to inject markup (all
 //! text is escaped).
 
-mod escape;
+pub(crate) mod escape;
 pub(crate) mod image;
 mod image_scale;
 mod links;
-mod svg;
+pub(crate) mod svg;
 mod svg_gradient;
-mod svg_pattern;
+pub(crate) mod svg_pattern;
 mod table_cell;
-mod text;
+pub(crate) mod text;
 mod vector_run;
 
 use crate::metadata::DocumentInfo;
@@ -37,14 +37,14 @@ pub const HTML_CONTENT_SECURITY_POLICY: &str = "default-src 'none'; img-src data
 const STYLE: &str = "body{margin:0;padding:16pt 0;background:#e6e6e6}\
 .page{position:relative;overflow:hidden;background:#fff;margin:0 auto 16pt;\
 box-shadow:0 1pt 4pt rgba(0,0,0,.35)}\
-.t{position:absolute;line-height:0;white-space:pre}\
+.t{position:absolute;line-height:0;white-space:pre;font-kerning:none;font-variant-ligatures:none}\
 .t::after{content:\"\";display:inline-block;height:1em}\
 .serif{font-family:\"Liberation Serif\",\"Times New Roman\",Tinos,Times,serif}\
 .sans{font-family:\"Liberation Sans\",Arial,Arimo,Helvetica,sans-serif}\
 .mono{font-family:\"Liberation Mono\",\"Courier New\",Cousine,Courier,monospace}\
 .b{font-weight:bold}.i{font-style:italic}\
 .g{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}\
-.p{position:absolute}.pc{position:absolute;left:0;top:0;width:100%;height:100%}\
+.p{position:absolute}.sc{position:absolute;left:0;top:0;transform-origin:0 0}.pc{position:absolute;left:0;top:0;width:100%;height:100%}\
 .clip{position:absolute;overflow:hidden}.clip>.cell{position:absolute}\
 @media print{body{padding:0;background:none}.page{margin:0;box-shadow:none;break-after:page}}";
 
@@ -99,8 +99,10 @@ pub fn write_html_with_info(
         escape(title)
     );
     let mut links = links::HtmlLinks::new(&info.links, pages);
+    // Reduce or Enlarge: the page box is the sheet, its content scaled onto it (ADR 0049).
+    let scale = info.print_scale.map_or(1.0, |s| s.0);
     for (index, page) in pages.iter().enumerate() {
-        write_page(&mut out, page, index + 1, images, &mut links);
+        write_page(&mut out, page, index + 1, (images, scale), &mut links);
     }
     out.push_str("</body></html>\n");
     out
@@ -111,15 +113,25 @@ fn write_page(
     out: &mut String,
     page: &RenderPage,
     number: usize,
-    images: HtmlImages,
+    (images, scale): (HtmlImages, f32),
     links: &mut links::HtmlLinks,
 ) {
     let _ = write!(
         out,
         "<section class=\"page\" aria-label=\"Page {number}\" style=\"width:{}pt;height:{}pt\">",
-        num(page.size.width),
-        num(page.size.height)
+        num(page.size.width * scale),
+        num(page.size.height * scale)
     );
+    let scaled = (scale - 1.0).abs() > f32::EPSILON;
+    if scaled {
+        let _ = write!(
+            out,
+            "<div class=\"sc\" style=\"width:{}pt;height:{}pt;transform:scale({})\">",
+            num(page.size.width),
+            num(page.size.height),
+            num(scale)
+        );
+    }
     // A page that shows only part of itself cuts its items in a full-page box.
     if let Some(r) = page.clip {
         let _ = write!(
@@ -174,6 +186,9 @@ fn write_page(
     }
     vectors.close(out);
     if page.clip.is_some() {
+        out.push_str("</div>");
+    }
+    if scaled {
         out.push_str("</div>");
     }
     out.push_str("</section>\n");

@@ -60,3 +60,9 @@ stdout logs) gave the same SHA-256 for every file.
   change.
 - Both points were settled by ADR 0038: the building blocks moved behind a hidden
   `internals` module and the error enums are `#[non_exhaustive]`.
+
+## Addendum: SVG pages
+
+Since ADR 0049, `render_svg` writes the laid-out pages (`build_pages`) instead of
+`Document::layout()`, with `render_svg_with` (render options) and `write_svg` (pages) beside it;
+it still returns no `Result` (empty only if the bundled fonts fail to parse).

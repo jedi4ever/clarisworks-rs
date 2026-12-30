@@ -7,7 +7,7 @@ mod links;
 mod outline;
 mod pattern;
 mod shape;
-mod text;
+pub(crate) mod text;
 
 use crate::fonts::{font_index, FontSet, BUNDLED_FONTS};
 use crate::metadata::DocumentInfo;
