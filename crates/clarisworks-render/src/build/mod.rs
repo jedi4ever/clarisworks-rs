@@ -6,7 +6,7 @@
 
 mod arrows;
 mod bitmaps;
-mod chart_items;
+mod chart;
 mod db_clip;
 mod db_field;
 mod db_items;

@@ -56,7 +56,7 @@ pub fn read_group_data(reader: &ByteReader, start: usize, records: &mut [Record]
                     return;
                 };
                 if let ObjectKind::Chart(chart) = &mut record.object.kind {
-                    *chart = parse_chart(first.body, Some(second.body)).map(Box::new);
+                    *chart = parse_chart(first.body, Some(second.body), generation).map(Box::new);
                 }
                 at = second.next;
             }

@@ -72,30 +72,41 @@ pub fn objects_extent(items: &[PlacedItem], origin: (f32, f32)) -> Option<(f32, 
 }
 
 /// The first page's objects moved onto the page whose part of the sheet holds their top-left
-/// corner (objects on later pages, or outside every page, stay where they are).
+/// corner. Objects on later pages stay where they are, and so do objects outside every page.
+/// With a saved print range `range_width` points wide, objects starting right of it are left
+/// out, as AppleWorks does (public `Home Budget`: its two pies right of the range A–E never
+/// print, though the page's text area reaches over them).
 #[must_use]
-pub fn place_on_pages(items: Vec<PlacedItem>, pages: &[SheetPage], origin: (f32, f32)) -> Vec<PlacedItem> {
+pub fn place_on_pages(
+    items: Vec<PlacedItem>,
+    pages: &[SheetPage],
+    origin: (f32, f32),
+    range_width: Option<f32>,
+) -> Vec<PlacedItem> {
     items
         .into_iter()
-        .map(|placed| {
+        .filter_map(|placed| {
             let Some(rect) = item_box(&placed.item).filter(|_| placed.page == 0) else {
-                return placed;
+                return Some(placed);
             };
             let (x, y) = ((rect.x - origin.0).max(0.0), (rect.y - origin.1).max(0.0));
+            if range_width.is_some_and(|width| x >= width) {
+                return None;
+            }
             let inside = |page: &&SheetPage| {
                 let s = page.sheet;
                 x >= s.x && x < s.right().max(s.x + 0.01) && y >= s.y && y < s.bottom().max(s.y + 0.01)
             };
             match pages.iter().find(inside) {
-                Some(page) => PlacedItem {
+                Some(page) => Some(PlacedItem {
                     page: page.page,
                     item: translated(
                         &placed.item,
                         page.cells.0 - page.sheet.x - origin.0,
                         page.cells.1 - page.sheet.y - origin.1,
                     ),
-                },
-                None => placed,
+                }),
+                None => Some(placed),
             }
         })
         .collect()
@@ -120,7 +131,19 @@ pub fn table_with_objects(
     };
     let (mut items, pages) = grid_layout(&grid, page.content, 0, measure);
     if grid.print.is_some() {
-        items.extend(place_on_pages(std::mem::take(placed), &pages, origin));
+        let ranged = doc
+            .spreadsheets
+            .iter()
+            .find(|sheet| sheet.zone_id == 1)
+            .and_then(|sheet| sheet.print.as_ref())
+            .is_some_and(|print| print.range.is_some());
+        let range_width = ranged.then(|| grid.column_widths.iter().sum::<f32>());
+        items.extend(place_on_pages(
+            std::mem::take(placed),
+            &pages,
+            origin,
+            range_width,
+        ));
     }
     items
 }

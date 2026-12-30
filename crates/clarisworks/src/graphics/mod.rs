@@ -16,7 +16,8 @@ mod wrap_and_fill;
 mod zone;
 mod zone_header;
 
-pub use chart::Chart;
+pub(crate) use chart::resolve_chart_fonts;
+pub use chart::{Chart, ChartAxis, ChartSeries, ChartText};
 pub use geometry::{Point, Rect};
 pub use object::{GraphicObject, ObjectKind, PolygonPoint, ZoneKind};
 pub(crate) use pattern::pattern_coverage;

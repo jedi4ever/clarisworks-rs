@@ -3,7 +3,7 @@
 //! the text of linked frame chains (`linked_frames`), on top. Backs hooks 7–9.
 
 use super::arrows::arrow_items;
-use super::chart_items::chart_items;
+use super::chart::chart_items;
 use super::frame_items::{frame_backdrop, render_item, ItemContext};
 use super::linked_frames::{flow_through_frames, flow_through_frames_with_notes, pages_with_text};
 use super::shapes::bounds_rect;

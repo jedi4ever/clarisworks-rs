@@ -86,10 +86,11 @@ pub fn parse_with(bytes: &[u8], limits: &Limits) -> Result<Document, LimitedPars
         LimitKind::QuickTimePixels,
         usize::try_from(largest_image.unwrap_or(0)).unwrap_or(usize::MAX),
     )?;
-    let graphics = find_graphics_zones(&reader, header.generation, &text_frames, limits)?;
+    let mut graphics = find_graphics_zones(&reader, header.generation, &text_frames, limits)?;
     let (mut spreadsheets, mut databases) = crate::table::find_tables(&reader, header.generation_byte);
     let styles = crate::style::parse_styles(&reader, bytes.len(), header.generation);
     crate::table::resolve_cell_styles(&mut spreadsheets, &styles, header.generation_byte);
+    crate::graphics::resolve_chart_fonts(&mut graphics, &styles);
     for db in databases.iter_mut().filter(|db| !db.layouts.is_empty()) {
         db.layout_fields = crate::table::read_layout_fields(&reader, &graphics, header.generation);
         crate::table::resolve_layout_fields(&mut db.layout_fields, &styles);
