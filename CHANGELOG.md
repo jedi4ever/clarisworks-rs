@@ -2,6 +2,24 @@
 
 ## 0.1.0 (unreleased)
 
+- Desktop app (ADR 0043, `docs/desktop.md`): `desktop/` (crate `cwk-desktop`, its own cargo
+  workspace, Tauri 2.13.1) wraps the static web viewer unchanged, still parsing with the wasm
+  module in the web view. File associations (`.cwk`/`.cws`/`.cwd`; on macOS also the type
+  codes `CWWP`/`CWDB`/`CWSS`/`CWGR`/`CWPT` and creator `BOBO`; a MIME type with the `BOBO`
+  magic in the .deb), files from the command line and macOS open events, File > Open… and
+  Save As… menus, drag and drop, and saves through the native save panel. Minimal
+  capabilities: four app commands (read a file the user opened, once; write a path the user
+  picked) and event listening; no fs, shell, http or dialog permission for the page; CSP as
+  the web viewer's. `make desktop-check`, `make desktop`, `make desktop-deny`,
+  `scripts/desktop-docker.sh` (build, tests and a headless start without webkit2gtk).
+  `release.yml` builds and attaches macOS universal `.dmg`/`.app`, Linux `.deb`/AppImage and
+  Windows `.msi`/NSIS installers (ad-hoc signed; hooks for Developer ID signing).
+- Web viewer: the views reach the parser through `web/src/lib/engine.js` (`open`, `tab`,
+  `cancel`), so a native backend could replace the wasm worker later; `native.js` is the
+  desktop adapter (inactive in browsers). `tools/wasm/bench.cjs` times open + PDF in wasm
+  (1.1–1.5x native `cwk pdf` on the largest public files, 1.9x on 100 MB).
+- `tools/licenses/third_party.py --desktop`: the licences of the desktop app's crates.
+
 - Paper from the print record (ADR 0039): PDF, HTML and SVG pages take the size of the print
   record's paper (`PageSetup::paper_size()`, new), which AppleWorks prints on, when it differs
   from the `DocHeader` page size; margins, text area and pagination keep the `DocHeader` page.

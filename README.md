@@ -54,6 +54,7 @@ for f in old-docs/*; do target/release/cwk pdf --out "pdf/$(basename "$f").pdf" 
 | **CLI** `cwk` | ten commands, [below](#commands); `cwk help <command>` for options | [docs/cli.md](docs/cli.md) |
 | **Local web viewer** `cwk serve` | searchable folder tree; per document: page view, info, text, tables, pictures, PDF, JSON, Markdown; keyboard shortcuts (`←`/`→`, `1`–`8`, `/`, `?`) | [docs/viewer.md](docs/viewer.md) |
 | **Browser only, no server** | `make web` → `web/dist/`; drop files on the page; everything runs in the tab, nothing is uploaded | [docs/web-viewer.md](docs/web-viewer.md) |
+| **Desktop app** (macOS, Linux, Windows) | the browser viewer in a Tauri window: double-click `.cwk` files, File > Open, Save As through the native panel; `make desktop` | [docs/desktop.md](docs/desktop.md) |
 | **Rust library** | `clarisworks-render` (`open`, then `to_pdf` / `to_html` / `to_markdown` / `to_svg`; re-exports the parser) or `clarisworks` alone (text, tables, model) as git dependencies | [docs/library.md](docs/library.md) |
 | **WebAssembly / JavaScript** | `make web` (ES module) or `make wasm-smoke` (Node); `parseToJson`, `plainText`, `ViewerDocument` (parse once, every output), one-shot `parseToJson`, `plainText`, `renderPdf`, `renderHtml`, `renderMarkdown`, `renderSvg` | [docs/javascript.md](docs/javascript.md) |
 
@@ -100,6 +101,9 @@ the WebAssembly module: building, loading in a browser, worker or Node, every ex
 - **Ready-made binaries**: each `v*` tag publishes a GitHub Release with a macOS universal
   (Apple Silicon + Intel, macOS 11+) and a static Linux x86_64 archive plus `SHA256SUMS`
   ([docs/building.md](docs/building.md#ci-githubworkflowsreleaseyml)).
+- **Desktop app**: installers for macOS (universal `.dmg`), Linux (`.deb`, AppImage) and
+  Windows (`.msi`, setup `.exe`) are built with each release from the next tag on; unsigned
+  for now, so macOS needs right-click > Open once ([docs/desktop.md](docs/desktop.md)).
 - **Static Linux binary**: `make dist-linux` (musl, into `target/dist/`).
 - **macOS universal binary** from Linux: `make macos` (needs Zig + cargo-zigbuild). On a Mac:
   install rustup and `xcode-select --install`, then `cargo build --release -p cwk-cli`. An
