@@ -1,0 +1,72 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "ClarisWorks Viewer",
+  "mainBinaryName": "cwk-desktop",
+  "identifier": "io.github.jedi4ever.clarisworks-viewer",
+  "build": {
+    "frontendDist": "dist"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": {
+      "csp": {
+        "default-src": "'none'",
+        "script-src": "'self' 'wasm-unsafe-eval'",
+        "worker-src": "'self'",
+        "connect-src": "'self' ipc: http://ipc.localhost",
+        "style-src": "'self' 'unsafe-inline'",
+        "img-src": "blob: data:",
+        "object-src": "blob:",
+        "frame-src": "blob:",
+        "base-uri": "'none'",
+        "form-action": "'none'"
+      },
+      "dangerousDisableAssetCspModification": ["style-src"],
+      "freezePrototype": true,
+      "capabilities": ["default"]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["app", "dmg", "deb", "appimage", "msi", "nsis"],
+    "category": "Productivity",
+    "shortDescription": "View ClarisWorks and AppleWorks documents",
+    "longDescription": "Opens ClarisWorks and AppleWorks 1-6 documents, spreadsheets, databases, drawings and paintings offline and saves them as PDF, HTML, Markdown, CSV and pictures.",
+    "copyright": "Copyright (c) 2026 Patrick Debois and clarisworks-rs contributors. MIT OR Apache-2.0.",
+    "licenseFile": "../LICENSE-MIT",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "fileAssociations": [
+      {
+        "ext": ["cwk", "cws", "cwd"],
+        "name": "ClarisWorks document",
+        "description": "ClarisWorks or AppleWorks document",
+        "mimeType": "application/x-clarisworks",
+        "role": "Viewer",
+        "rank": "Alternate"
+      }
+    ],
+    "macOS": {
+      "minimumSystemVersion": "11.0"
+    },
+    "linux": {
+      "deb": {
+        "section": "graphics",
+        "files": {
+          "/usr/share/mime/packages/cwk-desktop.xml": "linux/cwk-desktop-mime.xml"
+        }
+      }
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    }
+  }
+}

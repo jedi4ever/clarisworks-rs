@@ -7,6 +7,7 @@ check: fmt lint lint-md lint-python lint-shell lint-web file-size doc test test-
 
 fmt:
 	cargo fmt --all -- --check
+	cargo fmt --manifest-path desktop/Cargo.toml -- --check
 
 lint:
 	cargo clippy --workspace --all-targets -- -D warnings
@@ -125,3 +126,28 @@ licenses:
 
 dist-linux:
 	scripts/build-linux-musl.sh
+
+# The desktop app (ADR 0043, docs/desktop.md): Tauri v2 around web/dist, its own workspace in
+# desktop/. Needs `make web` first and webkit2gtk-4.1 on Linux (or scripts/desktop-docker.sh).
+# Not part of `make check`, which must pass without webkit2gtk; rustfmt of desktop/ is.
+.PHONY: desktop desktop-frontend desktop-check desktop-deny desktop-docker
+TAURI_CLI_VERSION := 2.13.1
+TAURI ?= npx --yes @tauri-apps/cli@$(TAURI_CLI_VERSION)
+
+desktop-frontend:
+	scripts/build-desktop-frontend.sh
+
+desktop-check: desktop-frontend
+	cd desktop && cargo fmt -- --check
+	cd desktop && cargo clippy --locked --all-targets -- -D warnings
+	cd desktop && cargo test --locked --quiet
+
+# The installers for this OS into desktop/target/release/bundle/ (TAURI=cargo-tauri works too).
+desktop: desktop-frontend
+	cd desktop && $(TAURI) build
+
+desktop-deny:
+	cargo deny --manifest-path desktop/Cargo.toml check
+
+desktop-docker:
+	scripts/desktop-docker.sh all

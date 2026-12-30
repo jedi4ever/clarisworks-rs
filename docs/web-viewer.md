@@ -145,7 +145,8 @@ The documents are untrusted; the page treats every byte of them as data.
 
 - `make test-web` (in `make check`): `node --test web/test/`: the link allow-list (same cases
   as the Rust `safe_url`), HTML escaping, the sanitizer's allow-lists, file selection
-  (extensions, `BOBO`, hidden paths), sorting, CSV reading, key bindings, tab facts.
+  (extensions, `BOBO`, hidden paths), sorting, CSV reading, key bindings, tab facts, the
+  engine contract (`engine.js`) and the desktop adapter (`native.js`, on and off).
 - `make lint-web` (in `make check`): `node --check` on every script.
 - `cargo test -p clarisworks-wasm`: `ViewerDocument`'s Rust side (`viewer/`), including the
   markdown preview policy and a corpus spreadsheet and drawing when the corpus is present.
@@ -156,6 +157,14 @@ The documents are untrusted; the page treats every byte of them as data.
   stationery (21 pictures), 38 files from a folder (every tab, no errors), a 100 MB file,
   a non-ClarisWorks file (error shown), cancel, downloads (CSV, PDF, full HTML), no CSP
   violation.
+
+## Desktop app
+
+`desktop/` wraps `web/dist` in a Tauri window ([desktop.md](desktop.md), ADR 0043). The page
+is the same; two modules make that possible without touching the views:
+`web/src/lib/engine.js` is the views' one door to the parser (`open`, `tab`, `cancel`; the
+wasm worker today), and `web/src/lib/native.js` routes opened files and saves through the app
+when `window.__TAURI__` exists and does nothing in a browser.
 
 ## Hosting
 

@@ -20,18 +20,26 @@ export function el(tag, attrs, ...children) {
 export class BlobUrls {
   constructor() {
     this.urls = [];
+    this.blobs = new Map();
   }
 
   make(data, mime) {
     const blob = data instanceof Blob ? data : new Blob([data], { type: mime });
     const url = URL.createObjectURL(blob);
     this.urls.push(url);
+    this.blobs.set(url, blob);
     return url;
+  }
+
+  /** The Blob behind a URL this made (the desktop app saves it natively), or null. */
+  blobFor(url) {
+    return this.blobs.get(url) || null;
   }
 
   revokeAll() {
     this.urls.forEach((url) => URL.revokeObjectURL(url));
     this.urls = [];
+    this.blobs.clear();
   }
 }
 

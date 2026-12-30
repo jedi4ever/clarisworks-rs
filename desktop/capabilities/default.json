@@ -1,0 +1,14 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The viewer window: listen to the app's two events and call its four narrow commands. No fs, shell, http, dialog or opener permission (ADR 0043).",
+  "windows": ["main"],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-take-opened",
+    "allow-read-opened",
+    "allow-save-as",
+    "allow-report"
+  ]
+}

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Installed by the .deb into /usr/share/mime/packages (dpkg's trigger runs
+     update-mime-database): .cwk/.cws/.cwd files and files with ClarisWorks's BOBO signature at
+     byte 4 get the type the desktop file claims. docs/desktop.md. -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-clarisworks">
+    <comment>ClarisWorks or AppleWorks document</comment>
+    <glob pattern="*.cwk"/>
+    <glob pattern="*.cws"/>
+    <glob pattern="*.cwd"/>
+    <magic priority="50">
+      <match type="string" value="BOBO" offset="4"/>
+    </magic>
+  </mime-type>
+</mime-info>

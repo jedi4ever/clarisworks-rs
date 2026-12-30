@@ -3,7 +3,8 @@
 # minutes count ten times Linux minutes.
 #
 # A `v*` tag (v0.1.0, or v0.1.0-rc.1 for a pre-release) builds the macOS universal and the
-# static Linux binaries, tests them, and publishes a GitHub Release with both archives and
+# static Linux binaries and the desktop app (ADR 0043: macOS .dmg/.app, Linux .deb/AppImage,
+# Windows .msi/setup .exe), tests them, and publishes a GitHub Release with every file and
 # SHA256SUMS. Run by hand (workflow_dispatch) it only builds and keeps the archives as
 # workflow artifacts; nothing is published.
 name: release
@@ -110,10 +111,138 @@ jobs:
           path: target/dist/*.tar.gz
           if-no-files-found: error
 
+  web:
+    # The static viewer, once: the desktop app on every OS wraps this web/dist (ADR 0043).
+    needs: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup target add wasm32-unknown-unknown
+      - name: wasm-bindgen-cli at the Cargo.lock version
+        run: |
+          version=$(sed -n '/^name = "wasm-bindgen"$/{n;s/^version = "\(.*\)"$/\1/p;}' Cargo.lock)
+          cargo install --locked wasm-bindgen-cli --version "$version"
+      - name: Binaryen wasm-opt (checksum pinned)
+        run: |
+          v=version_134.a; t=binaryen-$v-x86_64-linux.tar.gz
+          curl -fsSLO "https://github.com/WebAssembly/binaryen/releases/download/$v/$t"
+          echo "1d36402f83ccef82f7d53ed5cc4a1f55b73b4e9e141e469397cdcdc33d46f6dd  $t" | sha256sum -c
+          mkdir -p "$RUNNER_TEMP/binaryen" && tar xzf "$t" -C "$RUNNER_TEMP/binaryen"
+          echo "$RUNNER_TEMP/binaryen/binaryen-$v/bin" >> "$GITHUB_PATH"
+      - name: Page tests and build
+        run: make lint-web test-web web
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-dist
+          path: web/dist
+          if-no-files-found: error
+
+  desktop:
+    # Tauri v2 around web/dist (docs/desktop.md). The macOS app is ad-hoc signed unless the
+    # Developer ID secrets below exist; Windows installers are unsigned.
+    needs: web
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            args: --target universal-apple-darwin --bundles app,dmg
+          # The oldest supported Ubuntu runner: the AppImage and .deb then run on older glibc.
+          - os: ubuntu-22.04
+            args: --bundles deb,appimage
+          - os: windows-latest
+            args: --bundles msi,nsis
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      TAURI_CLI_VERSION: "2.13.1"
+      PYTHON: python3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-dist
+          path: web/dist
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Toolchain
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy,rustfmt
+          if [ "$RUNNER_OS" = macOS ]; then rustup target add aarch64-apple-darwin x86_64-apple-darwin; fi
+      - name: Linux libraries (webkit2gtk 4.1)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf xvfb
+      - name: Frontend (web/dist into desktop/dist)
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then export PYTHON=python; fi
+          scripts/build-desktop-frontend.sh
+      - name: Lint and unit tests
+        working-directory: desktop
+        run: |
+          cargo fmt -- --check
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo test --locked --quiet
+      - name: Signing (Developer ID when the secrets exist, else ad hoc)
+        if: runner.os == 'macOS'
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          # The Tauri CLI signs with APPLE_CERTIFICATE (base64 .p12) + APPLE_SIGNING_IDENTITY
+          # and notarizes when APPLE_ID, APPLE_PASSWORD (app-specific) and APPLE_TEAM_ID are set.
+          if [ -n "$APPLE_CERTIFICATE" ]; then
+            for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+              if [ -n "${!name}" ]; then echo "$name=${!name}" >> "$GITHUB_ENV"; fi
+            done
+            echo "Developer ID signing"
+          else
+            echo "APPLE_SIGNING_IDENTITY=-" >> "$GITHUB_ENV"
+            echo "no APPLE_CERTIFICATE secret: ad-hoc signature (Gatekeeper: right-click > Open)"
+          fi
+      - name: Build the installers
+        working-directory: desktop
+        run: npx --yes "@tauri-apps/cli@$TAURI_CLI_VERSION" build --ci ${{ matrix.args }}
+      - name: Smoke test (starts, loads the wasm module, opens a file)
+        # Gating on Linux (Xvfb); on the macOS and Windows runners a GUI start is best effort.
+        continue-on-error: ${{ runner.os != 'Linux' }}
+        run: |
+          sample=crates/clarisworks/tests/fixtures/hello.cwk
+          case "$RUNNER_OS" in
+            Linux) CWK_DESKTOP_SMOKE=1 xvfb-run -a desktop/target/release/cwk-desktop "$sample" ;;
+            macOS)
+              app=$(ls -d desktop/target/universal-apple-darwin/release/bundle/macos/*.app)
+              codesign --verify --deep --verbose "$app"
+              lipo -info "$app/Contents/MacOS/cwk-desktop"
+              CWK_DESKTOP_SMOKE=1 "$app/Contents/MacOS/cwk-desktop" "$sample" ;;
+            Windows) CWK_DESKTOP_SMOKE=1 desktop/target/release/cwk-desktop.exe "$sample" ;;
+          esac
+      - name: Collect
+        run: scripts/collect-desktop-bundles.sh "$GITHUB_REF_NAME" target/desktop-dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cwk-desktop-${{ runner.os }}
+          path: target/desktop-dist/*
+          if-no-files-found: error
+
   publish:
-    # Tags only: one GitHub Release with both archives and their checksums.
+    # Tags only: one GitHub Release with the archives, the desktop installers and checksums.
+    # The only job that may write to the repository.
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [macos, linux]
+    needs: [macos, linux, desktop]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -123,13 +252,14 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: dist
+          pattern: cwk-*
           merge-multiple: true
       - name: Checksums
-        run: cd dist && sha256sum ./*.tar.gz | tee SHA256SUMS
+        run: cd dist && sha256sum ./* | tee SHA256SUMS
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           flags=(--title "cwk $GITHUB_REF_NAME" --generate-notes --verify-tag)
           case "$GITHUB_REF_NAME" in *-*) flags+=(--prerelease) ;; esac
-          gh release create "$GITHUB_REF_NAME" dist/*.tar.gz dist/SHA256SUMS "${flags[@]}"
+          gh release create "$GITHUB_REF_NAME" dist/* "${flags[@]}"
