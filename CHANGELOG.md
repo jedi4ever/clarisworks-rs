@@ -2,6 +2,21 @@
 
 ## 0.1.0 (unreleased)
 
+- The static viewer goes on GitHub Pages and can be embedded (ADR 0050,
+  `docs/embedding.md`): `.github/workflows/web.yml` builds `web/dist` and deploys it to
+  <https://jedi4ever.github.io/clarisworks-rs/> after each merge to `main` that touches it
+  (no longer on tags; never on branch pushes or pull requests). The landing state is a drop
+  zone (what the files are, *choose a file…*, *try a sample*, "the file never leaves your
+  browser", links to the repository and releases), light and dark. *Try a sample* opens
+  `sample.cwk`, a synthetic document made by the test builder (`fixture_test.rs`). New URL
+  parameters: `?src=` (an `https:` file, fetched without credentials or referrer, 512 MiB
+  cap, a clear message when the host sends no CORS header), `view=`, `page=` (PDF view) and
+  `embed=1` (minimal chrome with *open in full viewer* and *download*). In an iframe the
+  viewer takes files over postMessage (`clarisworks:open`, shape checked exactly) and
+  answers only `{kind, pages}`. `web/src/embed.js` defines `<clarisworks-viewer src view
+  height>`; files opened from `?src=` get a *share / embed* panel. The meta CSP gains
+  `connect-src https:`; the desktop app keeps no network access.
+
 - Release builds use whole-program LTO, one codegen unit and stripped symbols
   (`[profile.release]`): the Linux `cwk` binary goes from 22.0 MB to 15.9 MB with conversions
   no slower.
