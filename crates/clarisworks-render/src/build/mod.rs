@@ -61,7 +61,7 @@ pub use pictures::{decode_pict, decode_picture, fitted_size, image_or_placeholde
 pub use reading_order::{page_notes, reading_order, reading_order_for_pages, FlowBlock, FlowDoc, MediaBlock};
 pub use ruler_format::{format_from_ruler, ruler_at};
 pub use run_style::run_style;
-pub use section_running::{running_by_page, Running};
+pub use section_running::{running_by_page, running_rect, Running};
 pub use text_runs::{frame_paragraphs, frame_paragraphs_for_layout, frame_paragraphs_on_page};
 
 use crate::layout::{lay_out_block, PageCursor, PageNotes, TextMeasure};
@@ -161,8 +161,9 @@ fn lay_out_pages(doc: &Document, encoding: Encoding, measure: &dyn TextMeasure) 
             page: index + 1,
             count,
         };
-        let boxes = [(header, header_rect), (footer, footer_rect)];
-        for (frame, rect) in boxes.into_iter().filter_map(|(frame, rect)| Some((frame?, rect))) {
+        let boxes = [(header, header_rect, true), (footer, footer_rect, false)];
+        for (frame, fallback, top) in boxes.into_iter().filter_map(|(f, r, t)| Some((f?, r, t))) {
+            let rect = running_rect(doc, frame, top, geometry.content, fallback);
             let paragraphs = frame_paragraphs_on_page(doc, frame, encoding, Some(numbers));
             page.items
                 .push(RenderItem::TextBlock(lay_out_block(rect, &paragraphs, measure)));

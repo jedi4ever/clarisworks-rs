@@ -7,7 +7,8 @@
 //! section without zones, or a zone id that names no header or footer frame, keeps the
 //! document's own (`running_frames`).
 
-use clarisworks::{Document, FramePosition, TextFrame, TextSection};
+use crate::model::Rect;
+use clarisworks::{Document, DocumentKind, FramePosition, TextFrame, TextSection};
 
 /// The header and footer frames of one page.
 pub type Running<'a> = (Option<&'a TextFrame>, Option<&'a TextFrame>);
@@ -70,6 +71,29 @@ pub fn running_by_page<'a>(doc: &'a Document, default: Running<'a>, count: usize
         page = page.max(last);
     }
     pages
+}
+
+/// The box a word-processing header or footer frame prints in: as tall as the frame's stored
+/// page box, at the top (header) or bottom (footer) of the text area inside the margins, as
+/// AppleWorks prints them (public `Homework To Do List`: a 72-point header from y 72, its
+/// 36-point title on baseline 100; a 15-point footer ending at the bottom margin, baseline
+/// 716). `fallback` when the frame stored no box, or outside word processing.
+#[must_use]
+pub fn running_rect(doc: &Document, frame: &TextFrame, header: bool, content: Rect, fallback: Rect) -> Rect {
+    let stored = frame.stored_columns.first().map(|c| f32::from(c.height));
+    match stored.filter(|h| *h > 0.0 && doc.header.kind == DocumentKind::WordProcessing) {
+        Some(height) if header => Rect {
+            y: content.y,
+            height,
+            ..content
+        },
+        Some(height) => Rect {
+            y: content.bottom() - height,
+            height,
+            ..content
+        },
+        None => fallback,
+    }
 }
 
 fn first_page(section: &TextSection) -> usize {
