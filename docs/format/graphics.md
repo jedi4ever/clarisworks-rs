@@ -33,7 +33,7 @@ Generation 1 drops the high pattern bytes, so its fields after byte 23 shift by 
 | 1 | 1 | bits 0–1 text wrap (none, regular, irregular); bits 2.. fill kind (1 = wallpaper) | libmwaw |
 | 2 | 1 | zone type: bit 0 line direction / closed polygon, bit 4 gradient fill, bit 6/7 arrows; low nibble 4 = header/footer, 0xa = master page | libmwaw |
 | 4 | 16 | two corners, y then x, 32-bit fixed point (value / 256 points); either order | libmwaw; corpus |
-| 20 | 1 | line width (points, signed) | libmwaw |
+| 20 | 2 | line width, 8.8 fixed point (a hairline stores 4/256 point) | libmwaw reads the high byte only; public `Job Application`: lines storing `00 04` print with `.016 lw` |
 | 22 | 1 | line colour index | libmwaw |
 | 23 | 1 | fill colour index | libmwaw |
 | 25 / 27 | 1 / 1 | line / fill pattern (1 none, 2 solid; gen 1: 24 / 25) | libmwaw |
@@ -78,7 +78,11 @@ rotation word: the last word of the record (generation 6: six bytes before its e
 `readShape`). The stored bounds are the unrotated shape; libmwaw turns it by the negated
 angle about the centre of those bounds, so the stored angle is counter-clockwise on the page.
 The renderer turns the whole shape (and its arrow heads) so (`ShapeItem.rotation`). No public
-or private file has a rotated shape; other objects store no rotation in libmwaw's layout.
+or private file has a rotated shape. Frames and pictures store the same word (libmwaw ignores
+it): 30 text frames in 13 public drawings, 7 in a database and a spreadsheet, 2 pictures;
+`For Your Information` (270) prints its title upright along the left edge, `Newsletter 1`
+turns two pull quotes by 16. Text boxes turn with their frame (`TextBlock.rotation`; PDF
+and HTML, not the SVG writer); pictures are not turned yet.
 
 ### Gradients
 
@@ -115,6 +119,14 @@ Zone-type bits 0x40 and 0x80 put an arrow head at a line's start and end
 (`GraphicStyle::arrows`; libmwaw `readGroupDef` uses a generic plain arrow). The file
 stores no head size: the renderer draws a filled triangle 5 + 3 × pen width points long
 and about half as wide, in the line colour (private set: 11 to 60 arrows per chart).
+
+### Frames
+
+A frame object (text box, spreadsheet, painting) has the same style fields as a shape: its
+fill and border are drawn behind what it shows (`build/frame_items.rs`, `frame_backdrop`).
+Public `Job Application`: the blue bars are text frames with a solid blue fill (AppleWorks
+prints them as a fill under the white text); `Business Plan`: label frames with a white
+fill and a border that cover a bar behind them.
 
 ## Data after the zone
 
@@ -158,3 +170,14 @@ record (zone type 0xa, at the origin of zone 1) gives the page height when it li
 half and all of the printable height; a smaller one is not the page height (corpus: one
 master record is only 36 points high). Both rules change only how objects are paginated
 (`layout/pages.rs`), never `Document.page`, so they stay in the layout code.
+
+### Drawing pages
+
+A drawing document prints its `DocInfo` page grid (pages across × down), row by row; each
+page is a cell of the canvas as wide as the text area and as high as the page height above.
+Every cell prints, empty ones too, and an object goes to the cell holding its centre
+(`layout/drawing_grid.rs`, ADR 0041; the bottom-edge rule above stays for the other kinds).
+**Corpus:** AppleWorks 6 printed exactly the grid for all 95 public drawings (slide templates
+1 × 4 whose later pages show only the master page; `Newsletter 3`, 2 × 1, whose second page's
+objects start at x = 468, the text width). The header and footer print in their frames on the
+master page (zone-type 4), inside the text area (`Function Lesson`: footer line at 711 pt).

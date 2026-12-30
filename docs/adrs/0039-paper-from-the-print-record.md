@@ -63,5 +63,16 @@ thumbnails the light page area touches all four edges (a window crop, no page ed
 - A document whose text area is taller than the paper prints its last lines off the sheet,
   as AppleWorks clips them.
 - libmwaw finding (upstream-issues L15): it uses the `DocHeader` size for the page.
-- Open: reduced/enlarged print records (we write the logical, unscaled sheet; AppleWorks
-  scales it onto the physical one), records LaserWriter replaces with its defaults.
+- Open: records LaserWriter replaces with its defaults.
+
+## Addendum (2026-12-30): Reduce or Enlarge
+
+A LaserWriter 8 record (`wDev` 0x0367) whose paper is the sheet in its style record
+(`prStl`, 1/120 inch) times one factor on both sides is a reduced or enlarged print: the
+PDF page is the sheet and the page is drawn scaled by that factor
+(`PrintRecord::print_scale`, `DocumentInfo::print_scale`; `docs/format/page-setup.md`).
+Layout, margins and pagination stay on the stored (scaled) paper. Public teacurran
+`alice_N%` (37 to 90 %): AppleWorks printed all of them on Letter. A factor outside
+LaserWriter 8's 25–400 % range (`alice_10%`) keeps the stored sheet: AppleWorks printed
+that one unscaled, a few full-size words per page. HTML and SVG keep the
+logical page; numbers in `docs/learnings/print-comparison.md`.

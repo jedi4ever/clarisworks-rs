@@ -39,3 +39,4 @@
 | 0037 | [Library API shape: one root call per format, PNG and SVG in the render crate](0037-library-api-shape.md) | accepted |
 | 0038 | [A natural flow for library users: `open`, methods on `Document`, a `Converter`](0038-natural-library-flow.md) | accepted |
 | 0039 | [Print on the print record's paper, lay out on the DocHeader page](0039-paper-from-the-print-record.md) | accepted |
+| 0041 | [A drawing prints its page grid, each page a cell of the canvas](0041-drawing-page-grid.md) | accepted |

@@ -108,3 +108,53 @@ What is left on the private set after these fixes (words, share per page):
 Rejected: none of the measured changes made a set worse; sorting both sides by position
 (line, then x) instead of drawing order scored lower (private 0.842, public word processing
 0.916) and was not kept.
+
+## Drawings
+
+Public drawings, 95 documents, before this work (main b2ce4e2, same measurement): same page
+count 68, 119 pages scored, mean layout 0.158, words 0.911.
+
+| Cause (base) | Documents | Pages / words |
+|---|---|---|
+| page count: AppleWorks prints the whole `DocInfo` grid, we stopped at the last object (slide and style templates 1 × 4 whose pages 2–4 show only the master page) | 23 | 65 pages missing |
+| page count: second page across not laid out (`Newsletter 3`, 2 × 1) | 1 | 1 page |
+| page count: we printed more (crop marks a few points past the edge; group bounds) | 3 | 3 pages |
+| page size: a print record of another driver (A4-like 594 × 840) printed on Letter | 1 | 1 page |
+| layout: frame fills and borders not drawn (blue bars, boxed labels, framed text) | 21 changed | the largest layout gains below |
+| layout: hairlines (8.8 fixed-point width `00 04`, read as 0) not drawn | 45 docs with lines | form lines, tables |
+| layout: header and footer in the margins instead of their master-page frames | 2 | `Function Lesson` 0.76 → 0.07 |
+| layout: rotated frames drawn upright | 13 | 30 frames |
+| layout: linked-text overflow printed on a new page over the canvas | 1 | `Newsletter 1` |
+| still open: embedded spreadsheet frames not drawn | 6 | 11 frames (`Business Plan`, `Annual Report`, `Car For Sale Sign`) |
+| still open: printed dates (AppleWorks's print day, `12/29/26`) | 24 | one word per slide page |
+| still open: charts (2), rotated pictures (2), page numbers starting at 0 (`Business Plan`), text metrics in linked newsletter columns | — | — |
+
+Each change, measured on all 95 drawings (`compare.sh` re-render, no reprint; 185 pages
+from the grid change on):
+
+| Render | Same page count | Mean layout | Words |
+|---|---|---|---|
+| main | 68 | 0.158 (119 pages) | 0.911 |
+| + page grid (ADR 0041) | 94 | 0.124 | 0.885 |
+| + hairline widths | 94 | 0.121 | 0.885 |
+| + frame fills and borders (drawings only) | 94 | 0.097 | 0.885 |
+| + header/footer frames, nothing past the grid | 95 | 0.091 | 0.885 |
+| + rotated text frames, chain overflow dropped | 95 | 0.084 | 0.885 |
+
+On the 119 page pairs scored before and after: layout 0.158 → 0.092, words 0.911 → 0.926.
+The page mean of words drops because the new slide pages hold five words of which one is the
+printed date (0.80 each). Remaining word misses (final render, 14,574 AppleWorks words on 179
+pages): neighbour page 682 (`Newsletter 1` linked columns, our serif runs wider), split
+differently 417, missing 363 (dates, embedded spreadsheets, charts), out of order 127.
+
+Rejected: frame fills and borders in all kinds. Word processing, spreadsheet and database
+frames store opaque white fills that AppleWorks does not paint over the page: database
+layouts and a letterhead header vanished (database layout 0.690 → 0.743, public
+`Letterhead 3` 0.053 → 0.562); kept for drawings only.
+
+Other kinds with the final render (all 341 documents): word processing pages of another size
+357 → 4 (Reduce or Enlarge, ADR 0039 addendum; layout 0.150 and words 0.971 unchanged: the
+comparison already resized our pages), spreadsheets unchanged (35 same, 0.594, 0.256),
+databases 0.690 → 0.691 (six documents +0.005: hairlines of their layouts are now drawn),
+painting unchanged. All: same page count 260 → 287, layout 0.271 → 0.258, words 0.789 → 0.791,
+pages of another size 364 → 11.
