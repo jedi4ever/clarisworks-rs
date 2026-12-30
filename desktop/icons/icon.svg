@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- The app icon source (ADR 0043): a page with a folded corner and a ruled column, drawn
+       for this project. `npx @tauri-apps/cli icon icons/icon.svg` makes the bundle icons. -->
+  <rect x="64" y="64" width="896" height="896" rx="200" fill="#2d5f8b"/>
+  <path d="M300 190 H620 L760 330 V834 H300 Z" fill="#fdfcf7"/>
+  <path d="M620 190 V330 H760 Z" fill="#c9d6e2"/>
+  <g fill="#2d5f8b">
+    <rect x="360" y="400" width="340" height="34" rx="12"/>
+    <rect x="360" y="480" width="300" height="34" rx="12"/>
+    <rect x="360" y="560" width="340" height="34" rx="12"/>
+    <rect x="360" y="640" width="220" height="34" rx="12"/>
+  </g>
+  <rect x="360" y="250" width="200" height="90" rx="14" fill="#e8a33d"/>
+</svg>

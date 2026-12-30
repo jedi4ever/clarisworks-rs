@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Merged into the app's Info.plist by the Tauri bundler (macOS). Replaces the document
+     types generated from tauri.conf.json's fileAssociations so that files without an
+     extension open too: classic Mac type codes (word processing, database, spreadsheet,
+     drawing, painting) and ClarisWorks's creator code BOBO. docs/desktop.md, ADR 0043. -->
+<plist version="1.0">
+<dict>
+  <key>CFBundleSignature</key>
+  <string>BOBO</string>
+  <key>CFBundleDocumentTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>ClarisWorks document</string>
+      <key>CFBundleTypeRole</key>
+      <string>Viewer</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>CFBundleTypeExtensions</key>
+      <array>
+        <string>cwk</string>
+        <string>cws</string>
+        <string>cwd</string>
+      </array>
+      <key>CFBundleTypeOSTypes</key>
+      <array>
+        <string>CWWP</string>
+        <string>CWDB</string>
+        <string>CWSS</string>
+        <string>CWGR</string>
+        <string>CWPT</string>
+      </array>
+    </dict>
+  </array>
+</dict>
+</plist>
