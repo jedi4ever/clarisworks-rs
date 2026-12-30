@@ -13,7 +13,7 @@
 //! ```
 
 use crate::model::RgbaImage;
-use crate::pict::decode_picture;
+use crate::pict::{decode_picture, rasterize_pdf, PdfResolution};
 use crate::RenderError;
 use clarisworks::{Bitmap, Picture};
 
@@ -27,15 +27,21 @@ pub fn encode_png(image: &RgbaImage) -> Result<Vec<u8>, RenderError> {
 }
 
 /// Decodes `picture` ([`decode_picture`]) and encodes it as PNG ([`encode_png`]): what
-/// `cwk images` writes for a PICT.
+/// `cwk images` writes for a PICT. A QuickTime `'PDF '` picture is its first page drawn at
+/// full resolution (300 dpi, or finer for a finer image, ADR 0047).
 ///
 /// # Errors
 ///
-/// [`RenderError::UndecodablePicture`] when the picture does not decode or its QuickTime
-/// codec has no decoder; [`RenderError::Png`] as [`encode_png`].
+/// [`RenderError::UndecodablePicture`] when the picture does not decode (or its PDF page does
+/// not draw) or its QuickTime codec has no decoder; [`RenderError::Png`] as [`encode_png`].
 pub fn picture_png(picture: &Picture) -> Result<Vec<u8>, RenderError> {
     let image = decode_picture(picture).ok_or(RenderError::UndecodablePicture)?;
-    encode_png(&image)
+    match &image.pdf {
+        Some(pdf) => {
+            encode_png(&rasterize_pdf(pdf, PdfResolution::Full).ok_or(RenderError::UndecodablePicture)?)
+        }
+        None => encode_png(&image),
+    }
 }
 
 /// A painting bitmap ([`Bitmap::to_rgba`]) as PNG.

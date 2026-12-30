@@ -75,11 +75,20 @@ pub fn render_pictures(
     rendered
 }
 
-/// The bytes, extension and note for one picture: a `QTIM` JPEG as `.jpg`, any
-/// other `QTIM` image as its raw data (`.pdf` for `'PDF '`, else `.bin`), a PICT as PNG or `.pct`. A
-/// QuickTime codec without a decoder is never drawn (it would come out black).
+/// The bytes, extension and note for one picture: a `QTIM` JPEG as `.jpg`, a `'PDF '` record
+/// as its stored `.pdf` (its page drawn as PNG with `--format png`), any other `QTIM` image as
+/// its raw data (`.bin`), a PICT as PNG or `.pct`. A QuickTime codec without a decoder is never
+/// drawn (it would come out black).
 fn render_one(picture: &Picture, format: ImageFormat) -> (Vec<u8>, &'static str, String) {
-    let undecoded = (picture.quicktime.as_ref()).filter(|_| !clarisworks_render::has_decoder(picture));
+    let is_pdf = picture.format == PictureFormat::QuickTimeRecord
+        && picture.quicktime.as_ref().is_some_and(|q| q.codec == "PDF ");
+    if format == ImageFormat::Png && is_pdf {
+        if let Ok(png) = picture_png(picture) {
+            return (png, "png", describe(picture));
+        }
+    }
+    let undecoded =
+        (picture.quicktime.as_ref()).filter(|_| is_pdf || !clarisworks_render::has_decoder(picture));
     let warning = |image: &QuickTimeImage| {
         format!(
             "{}; QuickTime '{}' image has no decoder, kept as stored",
@@ -92,7 +101,7 @@ fn render_one(picture: &Picture, format: ImageFormat) -> (Vec<u8>, &'static str,
         return match undecoded {
             None => (payload, "jpg", describe(picture)),
             // AppleWorks 6 also stores pasted PDF this way (2 private files).
-            Some(image) if image.codec == "PDF " => (payload, "pdf", warning(image)),
+            Some(_) if is_pdf => (payload, "pdf", format!("{}; the stored PDF", describe(picture))),
             Some(image) => (payload, "bin", warning(image)),
         };
     }

@@ -2,6 +2,14 @@
 
 ## 0.1.0 (unreleased)
 
+- QuickTime `'PDF '` pictures are drawn as pixels outside the PDF (ADR 0047): page 1 of the
+  stored PDF rendered with `hayro` 0.10 (pure Rust, MIT OR Apache-2.0), honouring `/Rotate`
+  and the crop box, in HTML (300 dpi, or two pixels per frame point in the viewer's screen
+  mode), Markdown media, SVG and `cwk images --format png`; they were a blank grey box. At
+  most 40 Mpx; a document that does not draw keeps the grey stand-in. `cwk images` without
+  `--format` and the viewers' downloads still write the stored `.pdf`. Both private files
+  match poppler's rendering of their payload (mean difference 0.005 and 0.025); `cwk` grows
+  by 8.7 MB, the wasm module by 4.3 MB.
 - Licence: MIT only (ADR 0048, supersedes ADR 0006). `LICENSE-MIT` is now `LICENSE`;
   `LICENSE-APACHE` is removed; every crate, the desktop app and `web/package.json` say `MIT`.
 - Embedded objects printed as AppleWorks 6 prints them (ADR 0045): spreadsheet frames in

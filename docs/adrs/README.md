@@ -45,4 +45,5 @@
 | 0043 | [Desktop app: Tauri around the static viewer](0043-desktop-app-tauri-around-the-static-viewer.md) | accepted |
 | 0044 | [Print databases in their current layout](0044-print-databases-in-their-current-layout.md) | accepted |
 | 0045 | [Spreadsheet frames, charts, page edges and turned pictures print as AppleWorks prints them](0045-spreadsheet-frames-charts-and-turned-pictures.md) | accepted |
+| 0047 | [QuickTime 'PDF ' pictures drawn as pixels with hayro outside the PDF](0047-pdf-pictures-rasterized-with-hayro.md) | accepted |
 | 0048 | [MIT licence only](0048-mit-licence-only.md) | accepted |

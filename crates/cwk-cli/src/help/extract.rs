@@ -18,7 +18,7 @@ Pictures that cannot be decoded are kept in their original form with a note.",
         ),
         (
             "--format png|pict",
-            "png decodes pictures (default); pict keeps the original .pct",
+            "png also draws PDF pictures as PNG (default: PDF kept); pict keeps .pct",
         ),
         ("--no-preview", "Skip the saved thumbnail (<stem>-preview.png)"),
     ],
