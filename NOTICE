@@ -28,6 +28,10 @@ Bundled and derived material
 - The Mac OS Symbol character table (crates/clarisworks/src/style/symbol_charset.rs) follows
   Apple's mapping published at unicode.org (MAPPINGS/VENDORS/APPLE/SYMBOL.TXT,
   (c) 1994-2005 Apple Computer, Inc.); it is a table of character correspondences.
+- The Mac font metrics table (crates/clarisworks-render/src/fonts/mac_metrics/measured.bin)
+  holds whole-point glyph advances and line heights measured on AppleWorks's prints of our
+  own synthetic documents (docs/adrs/0046-mac-font-metrics-measured-in-the-emulator.md):
+  numbers only, no glyph outlines, hinting or other data from Apple's or Microsoft's fonts.
 - Third-party Rust crates compiled into the binaries are all under permissive licences
   (MIT, Apache-2.0, BSD, Zlib, ISC, Unicode-3.0; checked by `make deny`). Their licence
   texts ship with every release archive and web build as THIRD-PARTY-LICENSES.md

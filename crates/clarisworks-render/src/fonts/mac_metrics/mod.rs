@@ -1,16 +1,23 @@
-//! Line metrics of the classic Mac fonts, so lines advance as they did in AppleWorks.
+//! The Mac fonts whose QuickDraw metrics are known, so text lays out as it did in AppleWorks.
 //!
-//! The bundled Liberation faces draw the text, but their lines are taller than the Mac
-//! fonts' (Times 12: 13.8 points against 12). QuickDraw's `GetFontInfo` gives a font's
-//! ascent, descent and leading in whole points (Inside Macintosh: Text, "Font Manager");
-//! a line advances by their sum. The values for the built-in families below are the
-//! Mac OS 9.0 measurements published with the `systemless` project
-//! (`docs/specs/pdf-rendering.md`, ADR 0023): one rule per family and field, with
-//! exceptions at 9 and 10 points where the bitmap strikes differ.
+//! The bundled Liberation faces draw the text, but the Mac's own fonts measure differently:
+//! their lines are shorter (Times 12: 12 points a line against Liberation's 13.8) and, with
+//! fractional widths off, each glyph advances by the Mac's hinted whole-point width, which
+//! from 11 points on differs from the rounded outline width for some glyphs. Two sources:
+//!
+//! - the classic families' `GetFontInfo` rules (`classic.rs`, ADR 0023): ascent, descent and
+//!   leading at any size;
+//! - glyph advances and line heights measured on AppleWorks's own prints of synthetic
+//!   documents in the emulator (`measured.rs`, ADR 0046), per font, size and style.
+
+mod classic;
+mod measured;
+
+pub use measured::{measured_face, MeasuredFace};
 
 use crate::layout::LineMetrics;
 
-/// A classic Mac font family whose `GetFontInfo` metrics are known.
+/// A Mac font family whose QuickDraw metrics are known (by rule or measured).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum MacFont {
     /// Chicago (the classic system font).
@@ -31,11 +38,25 @@ pub enum MacFont {
     Courier,
     /// Symbol.
     Symbol,
+    /// Times New Roman (TrueType: measured only).
+    TimesNewRoman,
+    /// Arial (TrueType: measured only).
+    Arial,
+    /// Courier New (TrueType: measured only).
+    CourierNew,
+    /// Georgia (TrueType: measured only).
+    Georgia,
+    /// Verdana (TrueType: measured only).
+    Verdana,
+    /// Trebuchet MS (TrueType: measured only).
+    TrebuchetMs,
+    /// Comic Sans MS (TrueType: measured only).
+    ComicSansMs,
 }
 
 impl MacFont {
     /// The family a font name stands for: the exact Mac family name (case and spaces
-    /// ignored). "Times New Roman", "Arial" and other TrueType names are not classic fonts.
+    /// ignored), so "Arial Narrow" or "Helvetica Neue" are none of these.
     #[must_use]
     pub fn from_name(name: &str) -> Option<MacFont> {
         let key: String = name
@@ -53,68 +74,46 @@ impl MacFont {
             "helvetica" => MacFont::Helvetica,
             "courier" => MacFont::Courier,
             "symbol" => MacFont::Symbol,
+            "timesnewroman" => MacFont::TimesNewRoman,
+            "arial" => MacFont::Arial,
+            "couriernew" => MacFont::CourierNew,
+            "georgia" => MacFont::Georgia,
+            "verdana" => MacFont::Verdana,
+            "trebuchetms" => MacFont::TrebuchetMs,
+            "comicsansms" => MacFont::ComicSansMs,
             _ => return None,
         })
     }
 
-    /// Ascent, descent and leading in whole points at `size` points (0 means 12).
+    /// Whether this is one of the classic bitmap-era families with a `GetFontInfo` rule.
     #[must_use]
-    pub fn line_metrics(self, size: u16) -> LineMetrics {
+    pub fn is_classic(self) -> bool {
+        use MacFont::{Chicago, Courier, Geneva, Helvetica, Monaco, NewYork, Palatino, Symbol, Times};
+        matches!(
+            self,
+            Chicago | NewYork | Geneva | Monaco | Palatino | Times | Helvetica | Courier | Symbol
+        )
+    }
+
+    /// Ascent, descent and leading in whole points at `size` points (0 means 12) by the
+    /// classic family rule; `None` for the TrueType families, whose face metrics or measured
+    /// line heights apply.
+    #[must_use]
+    pub fn line_metrics(self, size: u16) -> Option<LineMetrics> {
+        if !self.is_classic() {
+            return None;
+        }
         let size = if size == 0 { 12 } else { i32::from(size.min(2000)) };
-        let [ascent, descent, leading] = self.strike_exception(size).unwrap_or_else(|| self.rule(size));
+        let [ascent, descent, leading] = classic::metrics(self, size);
         #[allow(clippy::cast_precision_loss)] // small whole numbers
-        LineMetrics {
+        Some(LineMetrics {
             ascent: ascent as f32,
             descent: descent as f32,
             leading: leading as f32,
-        }
-    }
-
-    /// The sizes whose bitmap strikes break the family rule.
-    fn strike_exception(self, size: i32) -> Option<[i32; 3]> {
-        use MacFont::{Courier, Geneva, Helvetica, Monaco, NewYork, Palatino, Symbol, Times};
-        Some(match (self, size) {
-            (NewYork | Geneva, 9) | (NewYork, 10) => [10, 2, 0],
-            (Geneva, 10) => [10, 2, 1],
-            (Monaco, 9) | (Symbol, 10) => [9, 2, 0],
-            (Palatino, 10) => [9, 3, 0],
-            (Times | Helvetica | Courier, 9) => [8, 2, 1],
-            (Times | Helvetica | Courier, 10) => [9, 2, 1],
-            (Symbol, 9) => [10, 3, 0],
-            _ => return None,
         })
     }
-
-    /// The family rule: [ascent, descent, leading].
-    fn rule(self, size: i32) -> [i32; 3] {
-        match self {
-            // Bitmap-style designs: ascent = size, descent a quarter, leading a twelfth.
-            MacFont::Chicago | MacFont::NewYork | MacFont::Geneva | MacFont::Monaco => {
-                [size, ratio_half_down(size, 1, 4), ratio_half_up(size, 1, 12)]
-            }
-            MacFont::Palatino => [ratio_half_up(size, 51, 62), ratio_half_down(size, 5, 18), 0],
-            MacFont::Times | MacFont::Courier => below_rest(size, ratio_half_up(size, 3, 4)),
-            MacFont::Helvetica => below_rest(size, ratio_half_up(size, 10, 13)),
-            MacFont::Symbol => below_rest(size, ratio_half_up(size, 7, 10)),
-        }
-    }
-}
-
-/// Outline-style designs: the descent is what the ascent leaves of the size, no leading.
-fn below_rest(size: i32, ascent: i32) -> [i32; 3] {
-    [ascent, size - ascent, 0]
-}
-
-/// `size × num / den`, halves rounded up.
-fn ratio_half_up(size: i32, num: i32, den: i32) -> i32 {
-    (2 * size * num + den).div_euclid(2 * den)
-}
-
-/// `size × num / den`, halves rounded down.
-fn ratio_half_down(size: i32, num: i32, den: i32) -> i32 {
-    (2 * size * num + den - 1).div_euclid(2 * den)
 }
 
 #[cfg(test)]
-#[path = "mac_metrics_test.rs"]
+#[path = "mod_test.rs"]
 mod tests;

@@ -1,7 +1,7 @@
 use super::MacFont;
 
 fn sum(font: MacFont, size: u16) -> [f32; 3] {
-    let m = font.line_metrics(size);
+    let m = font.line_metrics(size).expect("a classic family");
     [m.ascent, m.descent, m.leading]
 }
 
@@ -37,22 +37,26 @@ fn reproduces_the_published_get_font_info_values() {
         assert_eq!(sum(font, size), expected, "{font:?} {size}");
     }
     assert_eq!(sum(MacFont::Times, 0), sum(MacFont::Times, 12), "size 0 is 12");
-    let huge = MacFont::Geneva.line_metrics(u16::MAX);
+    let huge = MacFont::Geneva.line_metrics(u16::MAX).unwrap();
     assert!(huge.ascent.is_finite() && huge.ascent > 0.0);
+    assert_eq!(MacFont::Arial.line_metrics(12), None, "TrueType: no rule");
 }
 
 #[test]
-fn only_classic_family_names_are_mac_fonts() {
+fn only_exact_family_names_are_mac_fonts() {
     for (name, font) in [
         ("Times", Some(MacFont::Times)),
         ("New York", Some(MacFont::NewYork)),
         ("GENEVA", Some(MacFont::Geneva)),
         ("Helvetica", Some(MacFont::Helvetica)),
-        ("Times New Roman", None),
-        ("Arial", None),
+        ("Times New Roman", Some(MacFont::TimesNewRoman)),
+        ("Arial", Some(MacFont::Arial)),
+        ("Trebuchet MS", Some(MacFont::TrebuchetMs)),
+        ("Arial Narrow", None),
         ("Helvetica Neue", None),
         ("", None),
     ] {
         assert_eq!(MacFont::from_name(name), font, "{name}");
     }
+    assert!(MacFont::Times.is_classic() && !MacFont::TimesNewRoman.is_classic());
 }

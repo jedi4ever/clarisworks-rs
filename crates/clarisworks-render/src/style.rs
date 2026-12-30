@@ -153,6 +153,9 @@ pub struct Paragraph {
     pub column_break_before: bool,
     /// Style for an empty paragraph's line height (the style at its position).
     pub empty_style: TextStyle,
+    /// The style of the paragraph mark (the return ending it), when it has one: it counts
+    /// for the height of the paragraph's last line.
+    pub mark_style: Option<TextStyle>,
     /// The section this paragraph starts, when it starts one.
     pub section: Option<SectionStart>,
     /// Where AppleWorks' saved layout starts a page or column in this paragraph (ADR 0029).

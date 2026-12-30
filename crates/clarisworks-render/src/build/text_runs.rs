@@ -168,6 +168,8 @@ fn paragraph(context: &Context, range: std::ops::Range<usize>, page_break_before
         page_break_before,
         column_break_before: false,
         empty_style: style_at(doc, frame, range.start),
+        mark_style: (frame.text.get(range.end) == Some(&PARAGRAPH_END))
+            .then(|| style_at(doc, frame, range.end)),
         section: section_start(&frame.sections, range.start),
         stored: StoredBreak::default(),
     }

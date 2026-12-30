@@ -102,7 +102,10 @@ impl<'a> LineBreaker<'a> {
         let indent = wanted.min((width - room - format.right_indent).max(0.0));
         let available = (width - format.right_indent - indent).max(room);
         let (end, next) = find_break(paragraph, &chars[start..], indent, available, measure);
-        let mut line = build_line(paragraph, &chars[start..start + end], indent, measure);
+        let ends_paragraph = start + next >= chars.len();
+        let mark = paragraph.mark_style.as_ref().filter(|_| ends_paragraph);
+        let tail = &chars[start + end..(start + next).max(start + end)];
+        let mut line = build_line(paragraph, &chars[start..start + end], tail, mark, indent, measure);
         let last = (start + next >= chars.len() && !paragraph.stored.continues) || next > end;
         if format.alignment == Alignment::Justify && !last {
             justify(&mut line, available, measure);
