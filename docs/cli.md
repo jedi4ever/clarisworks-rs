@@ -139,7 +139,7 @@ Lays the pages out with the document's page size, margins, fonts (bundled Libera
 fonts), columns, text wrap, pictures and shapes, breaking pages where AppleWorks did.
 No external programs are needed.
 
-Usage: cwk pdf [--out FILE] [--encoding NAME] <file>
+Usage: cwk pdf [--out FILE] [--encoding NAME] [--slide-notes] <file>
 
 Arguments:
   <file>  A ClarisWorks or AppleWorks document (.cwk, .cws, or none)
@@ -148,6 +148,8 @@ Options:
       --out FILE       Write the PDF to FILE (default: <stem>.pdf in the current folder)
       --encoding NAME  Text encoding: auto, mac-roman, windows-1252 or shift-jis
                        (default: auto, detected per document)
+      --slide-notes    Presentations: each slide's notes page after it (AppleWorks prints
+                       the slides only)
   -h, --help           Print this help
 
 Output:
@@ -170,7 +172,7 @@ cwk html: Render the pages to one self-contained HTML file
 The same page layout as pdf, as one HTML file with real, selectable text, pictures
 embedded at full resolution and no scripts. It uses the browser's fonts.
 
-Usage: cwk html [--out FILE] [--encoding NAME] <file>
+Usage: cwk html [--out FILE] [--encoding NAME] [--slide-notes] <file>
 
 Arguments:
   <file>  A ClarisWorks or AppleWorks document (.cwk, .cws, or none)
@@ -179,6 +181,8 @@ Options:
       --out FILE       Write the HTML to FILE (default: <stem>.html in the current folder)
       --encoding NAME  Text encoding: auto, mac-roman, windows-1252 or shift-jis
                        (default: auto, detected per document)
+      --slide-notes    Presentations: each slide's notes page after it (AppleWorks prints
+                       the slides only)
   -h, --help           Print this help
 
 Output:
@@ -241,7 +245,7 @@ Draws each page as an SVG file: the same laid-out pages as pdf and html (text,
 tables, shapes, pictures), text as real <text> spread to the PDF's widths. Date and time
 fields show the conversion time (CWK_NOW).
 
-Usage: cwk svg [--out DIR] [--encoding NAME] <file>
+Usage: cwk svg [--out DIR] [--encoding NAME] [--slide-notes] <file>
 
 Arguments:
   <file>  A ClarisWorks or AppleWorks document (.cwk, .cws, or none)
@@ -250,6 +254,8 @@ Options:
       --out DIR        Folder for the pages, created if needed (default: current folder)
       --encoding NAME  Text encoding: auto, mac-roman, windows-1252 or shift-jis
                        (default: auto, detected per document)
+      --slide-notes    Presentations: each slide's notes page after it (AppleWorks prints
+                       the slides only)
   -h, --help           Print this help
 
 Output:

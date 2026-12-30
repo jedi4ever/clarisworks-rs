@@ -118,6 +118,10 @@ name = "Database layouts"
 steps = [{ at = "2026-12-30 10:04", state = "done" }]
 
 [[group.capability]]
+name = "Presentations"
+steps = [{ at = "2026-12-30 20:45", state = "done" }]
+
+[[group.capability]]
 name = "Sheets in drawings"
 steps = [{ at = "2026-12-30 11:14", state = "done" }]
 

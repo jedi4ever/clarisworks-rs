@@ -104,6 +104,9 @@ pub fn parse_with(bytes: &[u8], limits: &Limits) -> Result<Document, LimitedPars
     crate::style::resolve_run_fonts(&mut text_frames, &styles, header.generation);
     let marks = crate::marks::parse_marks(&reader, bytes.len(), header.generation);
     limits.check(LimitKind::Marks, marks.len())?;
+    let presentation = (header.kind == crate::DocumentKind::Presentation)
+        .then(|| crate::presentation::parse_presentation(&reader, limits.max_slides))
+        .flatten();
     Ok(Document {
         header,
         spreadsheets,
@@ -125,5 +128,6 @@ pub fn parse_with(bytes: &[u8], limits: &Limits) -> Result<Document, LimitedPars
         } else {
             Vec::new()
         },
+        presentation,
     })
 }

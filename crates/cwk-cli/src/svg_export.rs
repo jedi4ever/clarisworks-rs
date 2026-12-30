@@ -4,15 +4,17 @@
 use clarisworks::{Document, Encoding};
 use std::path::Path;
 
-/// Writes `<stem>-page-<n>.svg` for every page; returns the file names.
+/// Writes `<stem>-page-<n>.svg` for every page (with notes pages when `slide_notes`);
+/// returns the file names.
 pub fn write_pages(
     doc: &Document,
     stem: &str,
     out_dir: &Path,
     encoding: Encoding,
+    slide_notes: bool,
 ) -> Result<Vec<String>, String> {
     std::fs::create_dir_all(out_dir).map_err(|e| format!("{}: {e}", out_dir.display()))?;
-    let options = crate::clock::render_options()?;
+    let options = crate::clock::render_options()?.slide_notes(slide_notes);
     let mut names = Vec::new();
     for (number, svg) in (1..).zip(clarisworks_render::render_svg_with(doc, encoding, &options)) {
         let name = format!("{stem}-page-{number}.svg");

@@ -17,7 +17,7 @@ pub fn build_pages(doc: &Document, encoding: Encoding) -> Result<Vec<RenderPage>
     build_pages_with_options(doc, encoding, &RenderOptions::default())
 }
 
-/// Like [`build_pages`], with `options` (the moment date and time fields show).
+/// Like [`build_pages`], with `options` (the moment date and time fields show, slide notes).
 ///
 /// # Errors
 ///
@@ -28,9 +28,21 @@ pub fn build_pages_with_options(
     options: &RenderOptions,
 ) -> Result<Vec<RenderPage>, RenderError> {
     let fonts = FontSet::bundled().ok_or(RenderError::Fonts)?;
+    let with_notes = with_slide_notes(doc, options);
+    let doc = with_notes.as_ref().unwrap_or(doc);
     Ok(build::field_clock::with_clock(options.now, || {
         build::build_pages_with(doc, encoding, &fonts)
     }))
+}
+
+/// A copy of a presentation that lays out its notes pages, when `options` asks for them.
+fn with_slide_notes(doc: &Document, options: &RenderOptions) -> Option<Document> {
+    doc.presentation.as_ref().filter(|_| options.slide_notes)?;
+    let mut copy = doc.clone();
+    if let Some(show) = copy.presentation.as_mut() {
+        show.notes_pages = true;
+    }
+    Some(copy)
 }
 
 /// Writes laid-out pages as PDF.

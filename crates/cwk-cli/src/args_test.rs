@@ -115,3 +115,18 @@ fn parses_markdown_options() {
     );
     assert!(parse(&strings(&["md", "--images"])).is_err());
 }
+
+#[test]
+fn slide_notes_is_off_unless_asked() {
+    assert!(!parse(&strings(&["pdf", "a.cwk"])).unwrap().slide_notes);
+    assert!(
+        parse(&strings(&["pdf", "--slide-notes", "a.cwk"]))
+            .unwrap()
+            .slide_notes
+    );
+    assert!(
+        parse(&strings(&["svg", "a.cwk", "--slide-notes"]))
+            .unwrap()
+            .slide_notes
+    );
+}

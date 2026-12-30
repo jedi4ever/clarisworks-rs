@@ -16,7 +16,7 @@ it, or no file uses it). Effort: S (hours), M (a day), L (days).
 
 ## Status at a glance
 
-65 features: **51 done** (9 of them added by the parity work: document summary, cell number
+65 features: **52 done** (9 of them added by the parity work: document summary, cell number
 formats, cell alignment, cell fonts, column widths, row heights, list labels, plus date and
 time fields; then ADR 0027: superscript / subscript, tab leaders; page-number fields in flowing
 text and footnotes at the page bottom completed; ADR 0030 completed cell wrap, double
@@ -24,11 +24,12 @@ underline and condensed / extended spacing, and added pattern tiles, rotation an
 pictures; ADR 0052 completed character styles, sections, record order, `KSEN`, and added
 database pictures, Zapf Dingbats / Wingdings and AppleWorks 6 tables; the graphics work's
 cell borders, cell fills, arrows and gradients, checked against the code and tests in the
-table-parity work), **1 partial** (wallpapers as their mean colour, by decision), **2
-missing** (presentations, outline collapse: reasons in their rows), **4 ours better** (saved
-preview, bookmarks and links, embedded drawings and sheets laid out in place, charts since ADR
-0051), **7 n/a** (libmwaw reads and drops them). No file uses the partial or missing
-features. Before ADR 0052: 40 done, 5 partial, 5 missing, 8 n/a.
+table-parity work; ADR 0059 added presentations), **1 partial** (wallpapers as their mean
+colour, by decision), **1 missing** (outline collapse: libmwaw does not emit it either; reason
+in its row), **4 ours better** (saved preview, bookmarks and links, embedded drawings and
+sheets laid out in place, charts since ADR 0051), **7 n/a** (libmwaw reads and drops them). No
+file uses the partial or missing features. Before ADR 0052: 40 done, 5 partial, 5 missing,
+8 n/a.
 
 Spreadsheet and database text: every remaining difference from libmwaw's text is a libmwaw
 bug, reviewed file by file against AppleWorks's own prints
@@ -67,7 +68,7 @@ Measured with the parity work (public corpus; private set of 1367 AppleWorks 6 f
 | sections: columns, first page, title page, header/footer per section | `readTextSection`, `getMainSection`, `updatePageSpanList` | emit columns: 4 / 741; several sections: 4 / 713; several page spans: 2 / 412 | **done**: columns and section page breaks in the layout, section page numbers; title pages print no header/footer and each section's pages use its own header and footer zones, left-page zones on even pages (ADR 0052) | – |
 | headers / footers | emit `openHeader` / `openFooter` | emit: 11 / 473 header; 32 / 0 footer | done | – |
 | bitmap (painting) documents | `ClarisWksBMParser`, `sendBitmap` | read: 75 / 0 | done (`Document.bitmaps`, PNG) | – |
-| presentations: slides, master, notes, titles | `ClarisWksPRParser`, `ClarisWksPresentation` (`readZone1/2`, `sendZone`, `insertSlideNote`) | read `PresentationDef`: 0 / 0 | missing: no corpus file; the emulator now makes an empty one (AppleScript `make new document … presentation document`: `PresentationDef`, slide-name lists, a notes text box), but AppleScript cannot add slides or slide text (`slides of document` fails), so slide content needs GUI-driven generation first (DEAD-ENDS) | L |
+| presentations: slides, master, notes, titles | `ClarisWksPRParser`, `ClarisWksPresentation` (`readZone1/2`, `sendZone`, `insertSlideNote`) | read `PresentationDef`: 0 / 0 in the corpora; AppleWorks 6's 6 presentation templates (15 slides, decoded on the emulator host, not committed) and 9 synthetic documents made in AppleWorks 6 by GUI driving (`guest/make-slides.applescript` + `make_slides.py`) | **done** (ADR 0059, `docs/format/presentations.md`): `Document::presentation` (background and master zones, master slides, slides in show order with names, notes pages); one page per slide with the background underneath, clipped to the slide as AppleWorks prints (print comparison: templates 15 of 15 pages, layout 0.131, words 0.985; synthetic 11 of 11 pages, layout 0.007, words 1.000); notes pages behind `--slide-notes`; text equal to `mwaw2text` on all templates and synthetic documents (its `##### Page N #####` lines aside); Markdown `## Slide N: name` per slide. Not read: transitions, the notes page's slide thumbnail | – |
 
 ## Text (`ClarisWksText`)
 
@@ -144,6 +145,5 @@ Ranked by files that use the feature (public + private) and are still missing or
 |---|---|---|
 | file-defined fill patterns (`PatternList`, ids 65+) | not counted | `readPatternList` appends them to the 64 defaults; they draw as their plain colour |
 | rotated text boxes and pictures | 0 / 0 rotated shapes | libmwaw reads a rotation for shapes only; no evidence of one elsewhere |
-| presentations | 0 / 0 (one synthetic, empty) | slides and their text can only be added through the GUI; generator not written |
 | outline collapse | 0 / 0 | no file; libmwaw does not emit it |
 | wallpaper textures | 0 / 0 | the application's artwork; mean colours only (by decision) |

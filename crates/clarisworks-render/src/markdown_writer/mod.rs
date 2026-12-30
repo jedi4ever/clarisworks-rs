@@ -7,7 +7,8 @@
 //! Headers and footers are left out unless asked for; footnotes become `[^n]` with their
 //! definitions at the end. Spreadsheet and database documents are pipe tables. Pictures go
 //! where an inline token shows them, page-anchored ones between the body paragraphs around
-//! them, the others after the text; see [`MediaMode`]. Links and bookmarks: ADR 0028.
+//! them, the others after the text; see [`MediaMode`]. A presentation is a `##` heading per
+//! slide with its text boxes and notes. Links and bookmarks: ADR 0028.
 //!
 //! The entry points are re-exported at the crate root: [`crate::render_markdown`] and
 //! [`crate::render_markdown_with`].
@@ -34,6 +35,7 @@ pub mod paragraphs;
 pub mod pictures;
 pub mod pieces;
 pub mod placement;
+mod slides;
 pub mod tables;
 mod writer;
 

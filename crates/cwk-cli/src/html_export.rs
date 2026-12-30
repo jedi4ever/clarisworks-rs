@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 /// Renders `doc` and writes it to `--out` or `<stem>.html`; returns the message to print.
 pub fn export_html(doc: &Document, command: &Command) -> Result<String, String> {
     let encoding = command.encoding.resolve(doc);
-    let options = crate::clock::render_options()?;
+    let options = crate::clock::render_options()?.slide_notes(command.slide_notes);
     let pages =
         clarisworks_render::build_pages_with_options(doc, encoding, &options).map_err(|e| e.to_string())?;
     let stem = file_stem(Path::new(&command.path));

@@ -50,6 +50,8 @@ pub struct Command {
     pub out_file: Option<String>,
     /// `cwk md` switches.
     pub md: crate::md_args::MdFlags,
+    /// `--slide-notes`: a presentation's notes page after each slide (`pdf`, `html`, `svg`).
+    pub slide_notes: bool,
 }
 
 pub fn parse(args: &[String]) -> Result<Command, String> {
@@ -76,6 +78,7 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
         include_preview: true,
         out_file: None,
         md: crate::md_args::MdFlags::default(),
+        slide_notes: false,
     };
     let mut iter = rest.iter();
     while let Some(arg) = iter.next() {
@@ -93,6 +96,7 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
             }
             "--format" => command.image_format = image_format(&value("--format")?)?,
             "--no-preview" => command.include_preview = false,
+            "--slide-notes" => command.slide_notes = true,
             flag if crate::md_args::apply(flag, &mut command.md, &mut value)? => {}
             _ if command.path.is_empty() && !arg.starts_with("--") => command.path.clone_from(arg),
             _ if arg.starts_with('-') => return Err(format!("unknown option '{arg}'")),

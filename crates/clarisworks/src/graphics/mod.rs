@@ -25,6 +25,7 @@ pub use pattern::{is_two_colour_pattern, pattern_rows};
 pub use style::{FillKind, GraphicStyle, Wrap};
 pub use wallpaper::wallpaper_colour;
 pub use zone::GraphicsZone;
+pub(crate) use zone_header::parse_zone_header;
 
 use crate::byte_reader::ByteReader;
 use crate::limits::{LimitExceeded, LimitKind, Limits};

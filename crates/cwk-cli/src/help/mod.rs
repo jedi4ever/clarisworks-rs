@@ -43,6 +43,11 @@ pub const ENCODING: (&str, &str) = (
     "Text encoding: auto, mac-roman, windows-1252 or shift-jis\n(default: auto, detected per document)",
 );
 
+pub const SLIDE_NOTES: (&str, &str) = (
+    "--slide-notes",
+    "Presentations: each slide's notes page after it (AppleWorks prints\nthe slides only)",
+);
+
 const HELP: (&str, &str) = ("-h, --help", "Print this help");
 
 /// The overview's groups, in order.

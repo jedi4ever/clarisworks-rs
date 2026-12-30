@@ -30,6 +30,9 @@ pub struct Limits {
     pub max_quicktime_pixels: usize,
     /// Most marks (bookmarks and links) kept. Default 4096.
     pub max_marks: usize,
+    /// Most entries in one presentation slide list (masters, slides, notes pages); a
+    /// longer list is not read. Default 4096.
+    pub max_slides: usize,
 }
 
 impl Default for Limits {
@@ -42,6 +45,7 @@ impl Default for Limits {
             max_graphic_objects: 1 << 18,
             max_quicktime_pixels: 1 << 28,
             max_marks: 4096,
+            max_slides: 4096,
         }
     }
 }
@@ -58,6 +62,7 @@ impl Limits {
             max_graphic_objects: usize::MAX,
             max_quicktime_pixels: usize::MAX,
             max_marks: usize::MAX,
+            max_slides: usize::MAX,
         }
     }
 
