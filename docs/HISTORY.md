@@ -12,6 +12,74 @@ Two sets of documents keep coming back:
 - the **private set**: about 1,368 of the maintainer's own AppleWorks 6 documents, which never
   leave the test machine. Only counts are ever reported about them.
 
+## The timeline
+
+Every row is a merge into `main` (or the first commit), with the measurement of that moment.
+Times are UTC.
+
+| When | What landed | The number at that moment |
+|---|---|---|
+| **29 Dec** | ***Morning: read the file*** | |
+| 09:36 | First slice: header, text frames, character runs, CLI, WebAssembly | text like libmwaw's: 159 of 346 files |
+| 10:38 | Pictures, painting bitmaps, embedded EPS | pictures: 143 found by both, 22 only by us |
+| 10:45 | Spreadsheets and databases as CSV | tables like libmwaw's: 90 of 92 |
+| 10:50 | Native PDF renderer | |
+| 10:53 | Page setup, fonts, encodings, rulers, styles | text: 249 of 346 |
+| 11:49 | HTML writer | |
+| 11:53 | `cwk serve`, the web viewer | |
+| 11:55 | macOS and Linux builds | |
+| | ***Midday: look like the original*** | |
+| 12:08 | Graphics: shapes, lines, groups | |
+| 12:58 | Picture placement, QuickTime pictures | page 1 like the saved preview (private): 363 → 1,128 of 1,364 |
+| 13:43 | More of libmwaw's text features | text: **298 of 346**, where it still stands |
+| 13:57 | QuickDraw font metrics, section columns, text wrap | preview: 1,199 |
+| 14:36 | libmwaw parity: summary, cell formats, list labels, fields | |
+| | ***Afternoon: pages*** | |
+| 16:17 | Page fields, footnotes, sub- and superscript | preview: 1,210; page counts as stored: 1,202 |
+| 17:16 | Static web viewer: everything in the browser | |
+| 17:35 | Page breaks from the saved columns; graphics round 3 | preview: **1,226 (89.9 %)**; page counts: 1,355 of 1,360 |
+| | ***Evening: grown-up tooling*** | |
+| 20:26 | Conventional CLI help; NOTICE, licences, release CI | |
+| 21:24 | SDK docs for Rust and JavaScript | |
+| 21:50 | AppleWorks 6 in an emulator: real prints as ground truth | public words in order: WP 97 %, drawings 65 %, sheets 22 %, databases 23 % |
+| 23:44 | A natural library API: `open`, `text`, `to_pdf` | |
+| **30 Dec** | ***Night: fix the ruler*** | |
+| 00:49 | AppleWorks asked Mac OS for 5 MB; now 320 MB | 40 of 40 failed documents print |
+| 02:06 | Paper from the print record; words read in drawing order | private words: **77.5 % → 97.8 %**; odd-sized pages 369 → 5 |
+| | ***Morning: four kinds in parallel*** | |
+| 07:23 | Desktop app for macOS, Linux and Windows | |
+| 08:10 | Word processing: whole-point widths, print-time dates | private layout 0.087 → 0.076; page counts 797 → 799 of 800 |
+| 08:20 | Spreadsheets: their saved print settings | page counts 35 → **49 of 50**; words 22 → 82 % |
+| 08:24 | Drawings: the whole page grid | page counts 68 → **95 of 95** |
+| 10:04 | Databases: the current layout | page counts 8 → **44 of 44**; words 23 → 95.5 % |
+
+### Two curves
+
+Private set, page 1 like AppleWorks's saved preview (of 1,364 documents):
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fdf"}}}}%%
+xychart-beta
+    title "Page 1 like the saved preview (private set)"
+    x-axis ["first", "placement", "frames", "QuickTime", "metrics", "footnotes", "columns", "round 3"]
+    y-axis "documents" 0 --> 1364
+    line [363, 994, 1117, 1128, 1199, 1210, 1222, 1226]
+```
+
+Words found in the same order as AppleWorks's own print: the first emulator score (orange
+line) and now (blue bars), in percent, for the public corpus by kind and the 800 private
+documents:
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f6fdf, #e8590c"}}}}%%
+xychart-beta
+    title "Words in place: first emulator score and now"
+    x-axis ["word processing", "drawings", "spreadsheets", "databases", "private"]
+    y-axis "percent" 0 --> 100
+    bar [97.3, 96.3, 82.2, 95.5, 98.0]
+    line [97, 65, 22, 23, 77.5]
+```
+
 ## Act 1: copying the homework (libmwaw as the reference)
 
 The first ruler was [libmwaw](https://sourceforge.net/projects/libmwaw/), the import library
