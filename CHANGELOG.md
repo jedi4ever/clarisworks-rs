@@ -2,6 +2,13 @@
 
 ## 0.1.0 (unreleased)
 
+- Code coverage (ADR 0054, `docs/testing.md`): `make code-coverage` measures lines and regions
+  per crate with cargo-llvm-cov and fails when a crate drops below
+  `reports/code-coverage-baseline.txt`; CI runs it after a merge to main. New tests raise line
+  coverage of `clarisworks` from 95.6 % to 98.9 % and of `clarisworks-render` from 93.4 % to
+  98.3 % (PDF tables, images and text faces checked as drawn pixels, picture files, Markdown
+  media, chart variants, AppleWorks 6 tables, formulas, damaged cell tables, encodings). The
+  unused `build::frame_block` is gone.
 - Web viewer: the keyboard help closes again (close link, Esc, `?`, backdrop); it was
   opened with a `#help` link whose `:target` style stayed on after closing.
 - Mac font metrics measured in the emulator (ADR 0046, `docs/format/text-measure.md`):
