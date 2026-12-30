@@ -8,12 +8,13 @@ import { fileStem } from "./lib/files.js";
 import { installShortcuts } from "./lib/shortcuts.js";
 import { Sidebar } from "./lib/sidebar.js";
 import { TABS, cacheKey, emptyTabs } from "./lib/tabs.js";
-import { WorkerClient } from "./lib/worker-client.js";
+import { wasmEngine } from "./lib/engine.js";
+import { desktopApi, installDesktop } from "./lib/native.js";
 import { documentView, pdfView, picturesView, tablesView } from "./lib/views-files.js";
 import { infoView, jsonView, markdownView, textView } from "./lib/views-text.js";
 
 const $ = (id) => document.getElementById(id);
-const client = new WorkerClient(new URL("worker.js", import.meta.url), new URL("pkg/clarisworks_wasm_bg.wasm", import.meta.url));
+const engine = wasmEngine(new URL("worker.js", import.meta.url), new URL("pkg/clarisworks_wasm_bg.wasm", import.meta.url));
 const urls = new BlobUrls();
 const state = { index: -1, tab: "document", summary: null, cache: new Map(), token: 0, empty: [], failed: false };
 const sidebar = new Sidebar($("files"), $("count"), $("q"), (index) => select(index));
@@ -67,8 +68,10 @@ async function select(index) {
   renderTabs();
   started = 0;
   try {
-    state.summary = await client.open(index, entry().file, (p) => token === state.token && status(p));
+    state.summary = await engine.open(index, entry().file, (p) => token === state.token && status(p));
+    window.dispatchEvent(new CustomEvent("cwk:opened", { detail: { path: entry().path } }));
   } catch (error) {
+    window.dispatchEvent(new CustomEvent("cwk:opened", { detail: { path: entry().path, error: error.message } }));
     if (token === state.token) {
       status(null);
       state.failed = true;
@@ -92,8 +95,8 @@ async function select(index) {
 async function result(tab, onProgress) {
   const key = cacheKey(state.index, tab, encoding());
   if (!state.cache.has(key)) {
-    await client.open(state.index, entry().file, onProgress);
-    state.cache.set(key, tab === "info" ? state.summary : await client.tab(tab, encoding(), onProgress));
+    await engine.open(state.index, entry().file, onProgress);
+    state.cache.set(key, tab === "info" ? state.summary : await engine.tab(tab, encoding(), onProgress));
   }
   return state.cache.get(key);
 }
@@ -147,6 +150,10 @@ async function download() {
   saveTab(urls, state.tab, value, fileStem(entry().path));
 }
 
+function saveCurrent() {
+  return download().catch((error) => $("content").prepend(errorBox(`download: ${error.message}`)));
+}
+
 async function addFiles(raw) {
   const first = await sidebar.add(raw);
   if (state.index < 0 && first >= 0) {
@@ -164,7 +171,7 @@ for (const id of ["pick-files", "pick-folder"]) {
 }
 $("enc").addEventListener("change", () => showTab(state.tab));
 $("cancel").addEventListener("click", () => {
-  client.restart("cancelled");
+  engine.cancel("cancelled");
   status(null);
 });
 document.addEventListener("dragover", (event) => {
@@ -186,10 +193,13 @@ installShortcuts({
   tab: (id) => showTab(id),
   search: () => $("q").focus(),
   open: () => $("pick-files").click(),
-  download: () => download().catch((error) => $("content").prepend(errorBox(`download: ${error.message}`))),
+  download: saveCurrent,
 });
 renderTabs();
-client.start();
-client.module.catch((error) => $("content").prepend(errorBox(`the WebAssembly module did not load: ${error.message}`)));
+engine.ready.catch((error) => $("content").prepend(errorBox(`the WebAssembly module did not load: ${error.message}`)));
+const desktop = desktopApi(window);
+if (desktop) {
+  installDesktop(desktop, { addFiles, download: saveCurrent, urls, ready: engine.ready }, (text) => $("content").prepend(errorBox(text)));
+}
 // For tests and scripting: window.cwkViewer.addFiles([{path, file, fromFolder}]).
 window.cwkViewer = { addFiles };
