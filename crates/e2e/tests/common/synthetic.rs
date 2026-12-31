@@ -77,11 +77,14 @@ pub async fn upload(browser: &e2e::Browser, paths: &[PathBuf]) {
     input.send_keys(list.join("\n")).await.expect("pick the files");
 }
 
-/// Waits until the viewer shows `name` with its tabs enabled.
+/// Waits until the viewer has opened `name`: its title and tabs show at once, but only an
+/// enabled info button says the worker has read it (the grid and pane work, the empty tabs
+/// are known).
 pub async fn wait_opened(browser: &e2e::Browser, name: &str) {
     let script = format!(
         r#"return document.getElementById("title").textContent === {name:?}
-            && !document.querySelector('#tabs button[data-tab="document"]').disabled"#
+            && !document.querySelector('#tabs button[data-tab="document"]').disabled
+            && !document.getElementById("info-button").disabled"#
     );
     browser.wait_js(&script, &format!("{name} to open")).await;
 }

@@ -141,9 +141,13 @@ impl Browser {
     ///
     /// # Panics
     ///
-    /// When there is no such element or it cannot be clicked. An element the page replaced
-    /// between finding and clicking (the tab bar re-renders) is found again, up to 5 times.
+    /// When there is no such element, it stays disabled for [`WAIT`] (`WebDriver` clicks a
+    /// disabled button without effect, so a test would wait in vain for what it opens) or it
+    /// cannot be clicked. An element the page replaced between finding and clicking (the tab
+    /// bar re-renders) is found again, up to 5 times.
     pub async fn click(&self, css: &str) {
+        let script = format!("const e = document.querySelector({css:?}); return e !== null && !e.disabled");
+        self.wait_js(&script, &format!("{css} to be enabled")).await;
         for _ in 0..5 {
             let element = self
                 .client()
