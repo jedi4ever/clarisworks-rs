@@ -2,6 +2,8 @@
 
 ## 0.1.0 (unreleased)
 
+- History up to the 31 Dec 03:18 merge: timeline rows for the viewer grid, spreadsheets as printed and text wrap; current scores; a "Text wrap" tile (57 capabilities); timelapse and progress chart re-rendered.
+
 - Web viewer: page grid, info pane and the page in the address (ADR 0060). Key `g` / *pages
   grid* shows every page (every slide of a presentation) as a thumbnail with its number; click
   or `Enter` opens it, arrows move, `Esc` or `g` goes back. Key `i` / *info pane* opens a side

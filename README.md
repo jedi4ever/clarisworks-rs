@@ -144,7 +144,7 @@ the WebAssembly module: building, loading in a browser, worker or Node, every ex
 ## Status
 
 <!-- capabilities:start -->
-56 of 56 capabilities done (✅ done, 🟡 partial; the same list as the [timelapse](docs/HISTORY.md), from [docs/history/capabilities.toml](docs/history/capabilities.toml)).
+57 of 57 capabilities done (✅ done, 🟡 partial; the same list as the [timelapse](docs/HISTORY.md), from [docs/history/capabilities.toml](docs/history/capabilities.toml)).
 
 | Read the file | Pictures | Layout & print | Outputs & apps | Proof |
 |---|---|---|---|---|
@@ -160,7 +160,7 @@ the WebAssembly module: building, loading in a browser, worker or Node, every ex
 | ✅ Line spacing |  | ✅ Database layouts | ✅ Static web viewer | ✅ MIT licence |
 | ✅ Presentations |  | ✅ Sheets in drawings | ✅ Desktop app | ✅ Browser tests |
 |  |  | ✅ Charts | ✅ Windows | ✅ Code coverage |
-|  |  |  | ✅ Install & packages |  |
+|  |  | ✅ Text wrap | ✅ Install & packages |  |
 <!-- capabilities:end -->
 
 Not yet: pictograms print as plain bars.

@@ -140,6 +140,10 @@ steps = [
   { at = "2026-12-30 16:41", state = "done" },
 ]
 
+[[group.capability]]
+name = "Text wrap"
+steps = [{ at = "2026-12-31 03:18", state = "done" }]
+
 [[group]]
 title = "Outputs & apps"
 
