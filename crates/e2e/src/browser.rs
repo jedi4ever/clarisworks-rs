@@ -43,12 +43,23 @@ impl Browser {
             );
             tokio::time::sleep(Duration::from_millis(50)).await;
         }
-        let caps = Capabilities::from(capabilities(setup, &downloads));
-        let client = WebDriver::new(format!("http://127.0.0.1:{port}"), caps)
-            .await
-            .unwrap_or_else(|e| {
-                panic!("WebDriver session (Chrome and chromedriver versions must match): {e}")
-            });
+        // A loaded machine sometimes drops the first session request ("error sending
+        // request"); a version mismatch fails every attempt, so three tries keep that loud.
+        let mut attempt = 0;
+        let client = loop {
+            let caps = Capabilities::from(capabilities(setup, &downloads));
+            match WebDriver::new(format!("http://127.0.0.1:{port}"), caps).await {
+                Ok(client) => break client,
+                Err(e) if attempt < 2 => {
+                    attempt += 1;
+                    eprintln!("WebDriver session attempt {attempt} failed, retrying: {e}");
+                    tokio::time::sleep(Duration::from_millis(500)).await;
+                }
+                Err(e) => {
+                    panic!("WebDriver session (Chrome and chromedriver versions must match): {e}")
+                }
+            }
+        };
         Self {
             client: Some(client),
             driver,
