@@ -82,11 +82,12 @@ words):
 Better by the bar (layout −0.02 or words +0.01): `Resumé 2` 0.186 → 0.034, `Disaster
 Recovery Plan` 0.157 → 0.033, `Fax Cover Sheet 3` 0.130 → 0.068 (words 0.975 → 1.000), `Parent
 Letter`, `Resumé 1`, `Brochure`, `ESL Project` 0.061 → 0.036, `Gradebook` 0.086 → 0.065. None
-worse; the largest rises are `Dark Side` 0.050 → 0.062 (the printer offset above) and `Price
+worse; the largest rises are `Dark Side` 0.050 → 0.055 and `Clients` 0.048 → 0.052 (the
+printer offsets above) and `Price
 List` 0.042 → 0.050 (its 33 lines now all on AppleWorks's baselines; the rise is not
-explained). Private (800 printed, all word processing): 39 PDFs change (the tab rule),
-0.083 → 0.064 on those, words 0.990 → 0.991, 13 better, none worse; the other 761 are byte for
-byte the same (`CWK_NOW` fixed). Differential: 321 of 362 files match libmwaw's text (was
+explained). Private: 93 of the 1,368 files' PDFs change (`CWK_NOW` fixed), 39 of them among the
+800 AppleWorks printed (all word processing, the tab rule): 0.083 → 0.064 on those, words
+0.990 → 0.991, 13 better, none worse; the other 761 printed ones are byte for byte the same. Differential: 321 of 362 files match libmwaw's text (was
 320), 357 with the reviewed quirks (was 356); tables, pictures and pages unchanged.
 
 Libraries (ADR 0073's open item): ClarisWorks 5.0 in the emulator made a library entry from

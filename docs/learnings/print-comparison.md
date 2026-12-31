@@ -716,7 +716,7 @@ changed scored with both.
 | Database (44) | 44, 0.041, 0.996 | 44, **0.036**, 0.996 |
 | Word processing whose PDF changed (16) | 16, 0.164, 0.901 | 16, **0.149**, 0.901 |
 | Drawings whose PDF changed (6) | 6, 0.054, 0.934 | 6, **0.047**, 0.935 |
-| Private whose PDF changed (39 of 800) | 39, 0.083, 0.990 | 39, **0.064**, 0.991 |
+| Private printed whose PDF changed (39 of 800; 93 of 1,368 files) | 39, 0.083, 0.990 | 39, **0.064**, 0.991 |
 
 Page-weighted layout gap: spreadsheets 12.2 → 11.6, databases 20.1 → 17.5 (`Medical CW2DBase`
 14.1 → 11.5: all 10,731 matched lines now on AppleWorks's baseline and line start). Public
