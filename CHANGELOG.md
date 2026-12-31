@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- History up to the 31 Dec 16:00 merge: the third afternoon in the timeline (CI fix, survey of other readers, survey gaps, chain overflow and linkable frames, underline line heights, clip-art libraries), current scores re-measured on merged `main`, 64 capabilities (Creator & PRONOM, Underline line heights; Charts moved to the Pictures column so no column passes 13 tiles); timelapse and progress chart re-rendered.
+
 - Small gaps from the survey of other readers (ADR 0072). `make corpus` fetches a fourth
   source, LibreOffice's MPL-2.0 libmwaw import tests (16 ClarisWorks files pinned by commit and
   sha256, BinHex decoded to the data fork; libmwaw's own regression set and fuzzing seeds stay
