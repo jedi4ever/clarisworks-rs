@@ -97,6 +97,9 @@ module is fetched and compiled once per page load.
   the PDF (`#page=N`); a page past the end shows the last page and a notice saying so. The
   document frame runs no script, so scrolling inside it does not change the page number; the
   pager, the grid, the pane and the keys do.
+- `cwk serve` has the same grid, pane, pager and `?page=N` (ADR 0065): its file page loads
+  these modules (`web/src/lib/page-nav.js` and what it imports, plus `pages.css`) from the
+  binary and feeds them from server routes instead of the worker.
 - **Page grid** (*pages grid* button, key `g`): every page as a thumbnail with its number
   under it, over the tab's content (presentations: one cell per slide). Click or `Enter`
   opens that page in the document view (in the PDF when that is the tab); arrows, `Home`,
