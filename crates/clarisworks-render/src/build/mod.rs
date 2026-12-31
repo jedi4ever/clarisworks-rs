@@ -37,6 +37,7 @@ mod paragraph_ranges;
 mod picture_cache;
 mod picture_text;
 mod pictures;
+mod print_clip;
 mod reading_order;
 mod ruler_format;
 mod run_font;
@@ -158,8 +159,7 @@ fn lay_out_pages(doc: &Document, encoding: Encoding, measure: &dyn TextMeasure) 
         .map(|_| RenderPage {
             size: geometry.paper,
             items: Vec::new(),
-            // A drawing's grid cell and a slide print only what lies inside the content area.
-            clip: (grid.is_some() || doc.presentation.is_some()).then_some(geometry.content),
+            clip: print_clip::page_clip(doc, geometry.content, grid.is_some()),
         })
         .collect();
     for PlacedItem { page, item } in placed {
