@@ -2,6 +2,27 @@
 
 Approaches tried that did not work, with the evidence. Newest first.
 
+## Database page breaks from a repaired print record (2026-12-31)
+
+- **Tried:** using the horizontal resolution when a print record stores 0 dpi vertically
+  (three public databases) for the page geometry itself, so the content area starts at the
+  printer's imageable area (ADR 0063).
+- **Observed:** `Ladies.db` 0.242 → 0.089, but `notsort.db` 0.151 → 0.299 (words 1.000 →
+  0.862): with 31 points off top and bottom one record a page fewer fits, while AppleWorks
+  prints 27 a page.
+- **Why:** AppleWorks breaks those pages by the stored margins and only clips to the
+  imageable area. Now the repaired record gives the clip only (`imageable_area`); both
+  documents improve (0.024, 0.025).
+
+## Database field faces from the field object (2026-12-31)
+
+- **Tried:** for `Medical CW2DBase` (ADR 0063), Helvetica 12 in each field object's own face.
+- **Observed:** 6,454 of the 9,047 printed values in the right face; the face of the field
+  drawn before (8,928), with styled values plain (8,985), fits AppleWorks's print.
+- **Why:** AppleWorks's PostScript selects each value's font one value late in these files;
+  a missing Bookman font (it is not installed in the emulator) does not explain it either:
+  18-point field objects still print at 12.
+
 ## fantoccini as the e2e WebDriver client (2026-12-30)
 
 - **Tried:** driving chromedriver from the browser tests (`crates/e2e`, ADR 0053) with

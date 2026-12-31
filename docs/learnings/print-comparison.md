@@ -334,8 +334,7 @@ Private 800 (word processing, re-measured with the same word count): same page c
 Databases: `Medical CW2DBase` (361 of the 486 database pages, 84 % of the remaining layout
 gap) prints its field values in Helvetica and some bold where its generation 2 field font
 number (14, Bookman) says otherwise, while its labels (numbers 20 and 21) print in Times;
-neither the file nor libmwaw names the fonts, so the faces stay as stored (open). Without it
-the public databases' layout is 0.073.
+solved by ADR 0063 (below, "Database field fonts and page clip").
 
 What is left on spreadsheets: `Timesheet` (portrait print); heading labels letter-spaced by
 AppleWorks (`1 0`); text boxes' own text layout in sheets (`Gradebook`); pictograms; the 1-point
@@ -375,7 +374,41 @@ words 0: its notes layout is a PICT of text, which AppleWorks prints and we do n
 top margin; a records-start-at-imageable-area rule changed nothing and was dropped), the
 introduction layouts (about 0.2 each: the tool icons are inline pictures inside their text
 frames, which this path does not lift yet), fonts AppleWorks's emulator replaced (Bookman →
-Helvetica in `Medical CW2DBase`).
+Helvetica in `Medical CW2DBase`; ADR 0063 found the real rule, next section).
+
+## Database field fonts and page clip (ADR 0063)
+
+Rescored on tatoine against the same goldens, all 341 public documents (score dirs with hard
+links to the goldens, `compare.sh` capped at 6 CPUs):
+
+| Kind | Before: same pages, layout, words | After |
+|---|---|---|
+| Database (44) | 44, 0.148, 0.956 | 44, **0.045**, **0.993** |
+| Drawing (95) | 95, 0.055, 0.983 | unchanged |
+| Spreadsheet (50) | 49, 0.080, 0.989 | unchanged |
+| Word processing (151) | 150, 0.083, 0.981 | unchanged |
+| Painting (1) | 1, 0.000, 1.000 | unchanged |
+
+Per document (layout, words): `Medical CW2DBase` 0.174 → 0.039, 0.951 → 1.000 (field fonts,
+clipped long values); `Ladies.db` 0.242 → 0.024 and `notsort.db` 0.152 → 0.025 (page clip
+at the imageable area of a print record with 0 vertical dpi); `ClarisWorks AppleEvents
+List` words 0.957 → 0.965; `Making a Presentation` 0.092 → 0.106, words 0.920 → 0.982 (its
+last page: AppleWorks prints that record smaller so its long value fits; ours now shows the
+clipped lines; under the +0.02 bar). No other public document changed. Private 800 (all word
+processing): our PDFs are byte for byte the same as before for all 800 (`CWK_NOW` fixed),
+so their scores cannot move.
+
+How the rule was found: the PostScript's font selections per value, matched to field boxes
+through `words.tsv` (9,047 values), and patched copies of public databases printed in the
+emulator (field font number, size, face; with and without styled values). Method notes:
+compare faces per printed value in drawing order, not per field (the face lags one value
+behind); `print_batch.sh` with four variants per boot takes about six minutes.
+
+Left on databases, worst first: `Dark Side` (0.255) and `Collection` (0.17 a page): the
+emulator's LaserWriter replaced their print records (stored insets 18–20 points, printed
+30/31), which moves `Dark Side`'s records 11 points down and cuts `Collection`'s title:
+printer-dependent, not in the file; `差込データ` (0.741), `Family and Friends List` (0.593,
+a PICT of text), the introduction layouts' tool icons (about 0.05 each).
 
 ## Drawings
 

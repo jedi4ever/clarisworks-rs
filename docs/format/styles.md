@@ -62,6 +62,10 @@ Character runs store a font id ([text-frames.md](text-frames.md)).
 libmwaw writes Times as "Times New Roman" in its output. That is a renaming on output, not
 what the file stores.
 
+A stored font number is not always what AppleWorks 6 prints: in a generation 2–3 database
+holding styled values, field values print in Helvetica 12 whatever their field object's
+number (14, Bookman, in `Medical CW2DBase`); see `database.md`, "Field fonts" (ADR 0063).
+
 ### Font encodings
 
 Text bytes are in the encoding of the run's font. `Document::font_encoding_hint(font_id)`
