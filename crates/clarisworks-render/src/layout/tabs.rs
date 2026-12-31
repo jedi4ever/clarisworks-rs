@@ -15,11 +15,22 @@ pub struct TabTarget {
 
 /// The first tab stop strictly right of `position` (both measured from the block's left
 /// edge): an explicit stop if one is left, else the next multiple of the default interval
-/// (a left stop).
+/// (a left stop). Text left of the left indent (a hanging first line) tabs to the indent
+/// when no explicit stop comes first (public `Gradebook`'s list paragraphs, ADR 0075).
 #[must_use]
 pub fn next_tab(format: &ParagraphFormat, position: f32) -> TabTarget {
     const EPSILON: f32 = 0.01;
-    if let Some(stop) = format.tabs.iter().find(|t| t.position > position + EPSILON) {
+    let explicit = format.tabs.iter().find(|t| t.position > position + EPSILON);
+    let indent = format.left_indent;
+    if position + EPSILON < indent && explicit.is_none_or(|stop| stop.position > indent) {
+        return TabTarget {
+            position: indent,
+            alignment: TabAlignment::Left,
+            decimal: '.',
+            leader: None,
+        };
+    }
+    if let Some(stop) = explicit {
         return TabTarget {
             position: stop.position,
             alignment: stop.alignment,
@@ -103,5 +114,28 @@ mod tests {
         };
         assert!((next_tab_stop(&format, 10.0) - 100.0).abs() < 0.001);
         assert!((next_tab_stop(&format, 100.0) - 108.0).abs() < 0.001);
+    }
+
+    /// Public `Gradebook`: its list paragraphs (left indent 18, first line -11) print
+    /// `1.<tab>Drag…` with the text at the left indent, not at the half-inch stop.
+    #[test]
+    fn the_left_indent_is_a_stop_for_text_left_of_it() {
+        let hanging = ParagraphFormat {
+            left_indent: 18.0,
+            first_line_indent: -11.0,
+            ..ParagraphFormat::default()
+        };
+        assert!((next_tab_stop(&hanging, 12.0) - 18.0).abs() < 0.001);
+        assert!((next_tab_stop(&hanging, 18.0) - 36.0).abs() < 0.001);
+        let with_stop = ParagraphFormat {
+            tabs: vec![TabStop {
+                position: 15.0,
+                alignment: TabAlignment::Left,
+                decimal: '.',
+                leader: None,
+            }],
+            ..hanging
+        };
+        assert!((next_tab_stop(&with_stop, 12.0) - 15.0).abs() < 0.001);
     }
 }
