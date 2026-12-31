@@ -162,6 +162,20 @@ multiplication: 22); a lead for inline graphics, not changed here. f0252's page 
 and, printing, fits one more paragraph on page 1 than the saved column start
 (`stored_columns`) that we follow.
 
+ADR 0061 (word-processing layout: wrap, inline graphics, stale columns, script lines, large
+Geneva and Palatino) against main a7ec4bc: public word processing 148 → 150 same pages, layout
+0.116 → 0.102, words 0.979 → 0.981; drawings 0.056 → 0.055; spreadsheets and databases
+unchanged; public documents better / worse (layout 0.02 or words 0.01) 23 / 0; baselines within
+half a point (public) 56.0 % → 59.4 %, first line of a page 70.6 % → 74.1 %. f0219 (press
+release) 0.245 → 0.068 (20 of 27 lines within half a point, was 5); f0149's inline radio
+buttons step 23 as AppleWorks's; f0252 0.268 → 0.042 (page 2 starts where AppleWorks's does).
+Private (800 AppleWorks 6 word-processing documents, same pages 799 → 799, layout 0.058 →
+0.058, words 0.987 → 0.987): 8 documents changed, all by less than 0.01 (none better or worse
+by the 0.02 / 0.01 bar); baselines within half a point 90.0 % → 90.1 %, "1 pt less" jumps
+770 → 764. A first full run with the stale-columns rule for every version scored words 0.982
+there: 5 documents worse and none better, all from re-flowing AppleWorks 6's own saved
+columns, so the rule is now kept to files saved before AppleWorks 6 (`docs/DEAD-ENDS.md`).
+
 The ADR 0046 rows were scored on the current golden words (regenerated 09:06, 2026-12-30),
 main 485d84e re-scored the same way: private 799, 0.076, 0.980; public word processing 148,
 0.139, 0.973; drawings 0.083/0.963, spreadsheets 0.211/0.822, databases 0.691/0.259. Per line

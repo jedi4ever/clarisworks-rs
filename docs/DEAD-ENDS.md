@@ -478,3 +478,33 @@ Approaches tried that did not work, with the evidence. Newest first.
   instead of moving to the next cell, so every sample's text sits in A1. Paragraph spacing
   has no dictionary terms either, but its raw codes (`«class pSpa»`, `pSpB`, `pSpA`) work
   (ADR 0057, `docs/learnings/emulator.md`).
+
+## Wrap gutter above and below an object (2026-12-31)
+
+- **Tried:** growing a wrap object's keep-out box by its gutter on all four sides (ADR 0061).
+- **Observed:** public "Business Card 1" (f0049): AppleWorks prints a line 3 pt under a label
+  box with a 5 pt gutter at the margin; with the gutter below, ours moved it aside (layout
+  0.060 → 0.085). Gutter only left and right, the pen all round: 0.060, and no other wrap
+  document changed by more than 0.01.
+- **Why:** AppleWorks seems to use the gutter only beside the object; above and below, its
+  pen is the limit (`build/wrap_objects.rs` `keep_out`).
+
+## Re-flowing stale saved columns of bodies with inline graphics (2026-12-31)
+
+- **Tried:** dropping a body's saved column starts whenever a saved column's line count is not
+  ours (ADR 0061), also for bodies with inline graphics.
+- **Observed:** a public body with inline pictures lost its page breaks: our inline heights
+  are less sure than AppleWorks's saved columns, so a count off by one there is ours.
+- **Why:** kept out: bodies with inline graphics follow their saved columns
+  (`build/stale_columns.rs`).
+
+## Re-flowing stale saved columns of AppleWorks 6 files (2026-12-31)
+
+- **Tried:** dropping a body's saved column starts whenever a full saved column's line count
+  is not ours (ADR 0061), for files of every version.
+- **Observed:** private set (800 AppleWorks 6 word-processing documents): 6 changed by the
+  rule, 5 clearly worse (layout up 0.03–0.14, words down to 0.535 in one), none better;
+  words 0.987 → 0.982. All 14 public documents it helps were saved by older versions.
+- **Why:** AppleWorks 6 saved the layout it prints itself, so a line count that differs is
+  our line break that is off, not the saved column; the rule now skips AppleWorks 6 files
+  (`columns_may_be_stale`): public unchanged, private back to main's numbers.

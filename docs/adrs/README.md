@@ -59,3 +59,4 @@
 | 0057 | [Line spacing as AppleWorks prints it](0057-line-spacing-as-appleworks-prints-it.md) | accepted |
 | 0058 | [Docker image and Homebrew tap](0058-docker-image-and-homebrew-tap.md) | accepted |
 | 0059 | [Presentations: one page per slide, the master underneath](0059-presentations.md) | accepted |
+| 0061 | [Word-processing layout as AppleWorks prints it: wrap, inline graphics, stale columns](0061-word-processing-layout-as-appleworks-prints-it.md) | accepted |
