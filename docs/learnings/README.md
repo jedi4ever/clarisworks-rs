@@ -7,6 +7,7 @@ Facts gathered while building this, with sources and dates.
 | [prior-art.md](prior-art.md) | existing parsers, specs and tools; what each covers and lacks |
 | [corpus.md](corpus.md) | where the sample files come from and what they contain |
 | [reference-tools.md](reference-tools.md) | libmwaw tools and the full-debug dump used as references |
+| [other-parsers.md](other-parsers.md) | every other ClarisWorks reader and converter: licences, how we may use each, comparison numbers, new sample files, ranked gaps |
 | [other-repos.md](other-repos.md) | ideas from other decoders and Rust parsers, with sources; ranked improvements |
 | [oxideav-pict-bug.md](oxideav-pict-bug.md) | why 7 PICTs do not decode: `fontName` length; upstream issue draft (not filed) |
 | [upstream-issues.md](upstream-issues.md) | bugs found in libmwaw, oxideav-pict, fmptools: evidence and status, to report upstream |

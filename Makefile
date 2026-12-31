@@ -19,7 +19,7 @@ lint-python:
 	python3 tools/history/readme_matrix.py --check README.md
 
 lint-shell:
-	shellcheck .githooks/pre-commit .githooks/pre-push scripts/*.sh tools/visual/run.sh tools/parity/run.sh tools/emulator/*.sh
+	shellcheck .githooks/pre-commit .githooks/pre-push scripts/*.sh tools/visual/run.sh tools/parity/run.sh tools/emulator/*.sh tools/other-parsers/*.sh
 	node --check tools/wasm/smoke.cjs
 	node --check crates/cwk-cli/src/serve/app.js
 	node --input-type=module --check < crates/cwk-cli/src/serve/pages.js

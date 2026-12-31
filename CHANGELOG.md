@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Survey of other ClarisWorks/AppleWorks readers (`docs/learnings/other-parsers.md`): 21
+  inventory rows (about 30 projects, services and tools) with their licences and how each may be used; teacurran's parser,
+  AbiWord's plugin, libmwaw, Siegfried, file and Tika run on the public corpus and 38 new public
+  samples (LibreOffice's and libmwaw's test files, Info-Mac stationery, two AppleWorks 6
+  presentations); ranked gaps (clip-art libraries `CWLi`, empty dates in generation 1 and 4
+  databases, creating version and platform in `cwk info`, PRONOM ids); format facts checked
+  (teacurran's "document type at 0x80" and 69-byte font records are wrong; Windows files write
+  `LOM!` as `!MOL`). Scripts: `tools/other-parsers/` (oracle runner, word comparison, BinHex
+  data fork).
 - History up to the 31 Dec 10:38 merge: the morning of 1.0.0 in the timeline (cwk serve grid, database fonts, irregular wrap, coverage, the release, drawing wrap, database leads), current scores, 61 capabilities (Database fonts, Text in pictures, Wrap around shapes, Release 1.0.0); timelapse and progress chart re-rendered, the chart's end labels on white with their leaders ending at the label.
 
 - Pictures: a QuickDraw `FontName` opcode whose name is longer than the opcode no longer
