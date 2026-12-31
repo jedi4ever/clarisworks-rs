@@ -35,6 +35,17 @@ module: `style/page_setup.rs`, `style/print_info.rs`. Model: `Document.page`
 - The parser keeps the stored margins. libmwaw cuts 50 pt from the right and bottom margins
   when it writes the page (`getFinalPageSpan`).
 
+### Date format
+
+Preferences > Text > Date Format, which every date field of the document prints in: one byte
+in the header area, offset 296 in generation 5 files and 348 in AppleWorks 6 (0 `12/29/26`,
+1 `Dec 29, 2026`, 2 `December 29, 2026`, 3 `Tue, Dec 29, 2026`, 4 `Tuesday, December 29, 2026`:
+the order of the cell date formats). Found by corpus experiment: the byte separates the printed
+date of all 36 public generation 5 prints with a date field (31 numeric, 2 long month, 1 short
+month, 2 long weekday) and of 80 of 82 private AppleWorks 6 prints (the other two also hold a
+typed date). Other generations and values: `None` (printed `m/d/yy`). Model:
+`PageSetup::date_format` (`style/date_preference.rs`, ADR 0062).
+
 ## Print record
 
 A zero word, a size word (at least 0x78), then the Mac `TPrint` record (Inside Macintosh:

@@ -266,6 +266,67 @@ copies; we draw the text once and do not copy the repetition, which would duplic
 text. Other misses: 689 words not in our document (charts, which we do not draw), 703
 punctuation. Layout: the four landscape files printed portrait (0.4–0.8 each), charts.
 
+## Spreadsheet fidelity (ADR 0062)
+
+Main a7ec4bc re-scored first (hard links to the goldens, `--cpus=6`), then each step on the
+50 public spreadsheets, then all kinds. The 50 spreadsheets ranked by their share of the gap
+(pages × layout, missed words): `Home Inventory` (28 pages, every second one scored 1.0: the
+footer in the margin with `12/29/26` where AppleWorks prints `December 29, 2026` inside the
+text area), `Sales and Marketing Budget` (32), `Launch Schedule` (20), `Financial Statement
+Analysis` (18), `Event Budget`, `Weekly Planner`, `Writing Styles Matrix`, `Home Budget`. The
+causes, by eye on AppleWorks's page above ours and from the PostScript (clip rectangles, line
+widths), are in ADR 0062's table.
+
+**Measurement first.** 26 % of AppleWorks's spreadsheet words are copies (spilling text is
+drawn once per cell it covers, txtwrite lists each) and text continued from the previous
+band's columns is drawn left of the page; neither is visible. `aw_words.py` counts a word at
+the same place once and drops words wholly off the page (DEAD-ENDS: judging "off" by the page
+size broke scaled pages). Main re-measured: spreadsheets 0.827 → 0.925 words, drawings 0.982 →
+0.983, the other kinds unchanged.
+
+| Render (public spreadsheets, 50) | Same pages | Layout | Words |
+|---|---|---|---|
+| main a7ec4bc, words as before | 49 | 0.204 | 0.827 |
+| main a7ec4bc, words as printed | 49 | 0.204 | 0.925 |
+| + spill across bands, header/footer in the text area, date format, print-range objects, times | 49 | 0.138 | 0.967 |
+| + 1-point slack, last stored cell | 49 | 0.120 | 0.989 |
+| + hairline borders, raised headings | 49 | 0.085 | 0.988 |
+| + objects on one strip, text-box borders (and inline paint frames) | 49 | 0.081 | 0.989 |
+
+(The second and third rows were scored with intermediate versions of the word filter; the
+first, second and last rows are the same tools as the all-kinds table below.)
+
+All public kinds (documents; same page count, mean layout, words), main re-scored with the
+final word count → this branch:
+
+| Kind | main a7ec4bc | ADR 0062 |
+|---|---|---|
+| Spreadsheet (50) | 49, 0.204, 0.925 | 49, 0.081, 0.989 |
+| Database (44) | 44, 0.154, 0.956 | 44, 0.148, 0.956 |
+| Word processing (151) | 148, 0.116, 0.979 | 148, 0.097, 0.979 |
+| Drawing (95) | 95, 0.056, 0.983 | 95, 0.056, 0.983 |
+| All 341 | 337, 0.131, 0.967 | 337, 0.104, 0.975 |
+
+73 public documents better (layout −0.02 or words +0.01), one worse: `Timesheet` 0.623 →
+0.645 (hairline borders), a landscape stationery AppleWorks prints portrait (ADR 0039), so its
+page is not comparable anyway. Word processing gains from the paint frames inline in text:
+the twelve web page templates (`Business`, `Personal` and `School` × Classic, Elegant, Hip,
+Pro Web Page) 0.55–0.74 → 0.12–0.29 per document; and from the date format (`Letterhead 4`,
+`Letterhead 5`, `Resumé Cover Letter`; the database `Names and Addresses` words to 1.000). The one-page
+stationery database introductions 0.17–0.19 → about 0.05 (their toolbar icons).
+Private 800 (word processing, re-measured with the same word count): same page count 799 →
+799, layout 0.0577 → 0.0576, words 0.9877 → 0.9881; 23 documents better, none worse.
+
+Databases: `Medical CW2DBase` (361 of the 486 database pages, 84 % of the remaining layout
+gap) prints its field values in Helvetica and some bold where its generation 2 field font
+number (14, Bookman) says otherwise, while its labels (numbers 20 and 21) print in Times;
+neither the file nor libmwaw names the fonts, so the faces stay as stored (open). Without it
+the public databases' layout is 0.073.
+
+What is left on spreadsheets: `Timesheet` (portrait print); heading labels letter-spaced by
+AppleWorks (`1 0`); text boxes' own text layout in sheets (`Gradebook`); pictograms; the 1-point
+cell origin inside the text area.
+
 ## Databases
 
 44 public databases. AppleWorks prints a database in its current layout, record after record

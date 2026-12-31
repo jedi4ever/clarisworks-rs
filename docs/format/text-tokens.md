@@ -106,17 +106,19 @@ keeps page fields empty.
 ## Date and time fields
 
 The control bytes 0x04 (date) and 0x05 (time) in a frame's text are fields without a token:
-the file stores no value and no format we can decode. ClarisWorks shows the current date or
+the file stores no value; the date's format is the document's (Preferences > Text > Date
+Format, `page-setup.md`, "Date format"). ClarisWorks shows the current date or
 time. Source: libmwaw `ClarisWksText::sendText` (it sends a date field, and a time field with
 `%H:%M`); corpus: date fields in 18 public and 98 private files, time fields in none (libmwaw
 census).
 
 - Plain text (`Document::plain_text`, `cwk text`): nothing, as libmwaw's text output.
 - PDF and HTML: the moment of conversion passed in `RenderOptions::now` (ADR 0024): the date
-  as `m/d/yy` (`7/3/26`), the time as `HH:MM`; empty without one. `cwk pdf`, `cwk html` and
+  in the document's date format, `m/d/yy` (`7/3/26`) when it has none, the time as `HH:MM`;
+  empty without one. `cwk pdf`, `cwk html` and
   `cwk serve` pass the local time, or `CWK_NOW` (`2026-07-03T09:05:00`) when set.
 - What AppleWorks prints (ADR 0040, emulator prints, counts only): the moment of printing,
   never a saved date. Of 79 private documents with a date field, 56 printed the print date as
   `m/d/yy` (US system short date) and 18 as `Month d, yyyy`; public 31 and 5 of 47 (one more
-  `Mon d, yyyy`). The long forms must come from a per-field or per-document setting not decoded
-  yet. No printed document has a time field.
+  `Mon d, yyyy`). The long forms come from the document's date format byte (ADR 0062). No
+  printed document has a time field.
