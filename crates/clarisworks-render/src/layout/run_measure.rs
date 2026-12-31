@@ -25,11 +25,20 @@ pub fn run_metrics(paragraph: &Paragraph, run: usize, measure: &dyn TextMeasure)
             leading: 0.0,
         };
     }
-    let metrics = measure.metrics(&text.style);
-    let rise = text.style.rise;
+    style_metrics(&text.style, measure)
+}
+
+/// Metrics of text in `style`: a raised (superscript) run makes the line taller above by its
+/// shift plus a point, a lowered (subscript) one deeper below (AppleWorks 6, Helvetica 9-36,
+/// `tools/emulator/inline_specs.py`: 10 points, shift 2, line 3 points taller; 36, shift 7,
+/// 8 points), an empty raised paragraph too (public "Press Release": the empty superscript
+/// line above the title; ADR 0061).
+pub fn style_metrics(style: &crate::style::TextStyle, measure: &dyn TextMeasure) -> LineMetrics {
+    let metrics = measure.metrics(style);
+    let extra = |shift: f32| if shift > 0.0 { shift + 1.0 } else { 0.0 };
     LineMetrics {
-        ascent: metrics.ascent + rise.max(0.0),
-        descent: metrics.descent + (-rise).max(0.0),
+        ascent: metrics.ascent + extra(style.rise),
+        descent: metrics.descent + extra(-style.rise),
         ..metrics
     }
 }

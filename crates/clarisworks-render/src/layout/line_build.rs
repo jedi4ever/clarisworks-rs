@@ -57,7 +57,10 @@ pub fn build_line(
         }
     }
     if metrics.is_empty() {
-        metrics.push(measure.metrics(&empty_style(paragraph)));
+        metrics.push(super::run_measure::style_metrics(
+            &empty_style(paragraph),
+            measure,
+        ));
     }
     let mut tail_runs: Vec<usize> = tail.iter().map(|&(_, run)| run).collect();
     tail_runs.dedup();
