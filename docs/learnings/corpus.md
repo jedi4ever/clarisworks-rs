@@ -10,6 +10,11 @@ Fetched by `make corpus` into `corpus/files/<source>/`; never committed (ADR 000
 
 libmwaw converts 346 of the 349 to text (the 3 failures are blank spreadsheets).
 
+The same zip holds ClarisWorks 5.0's 54 clip-art libraries (`ClarisWorks Libraries/`, signature
+`CWLi`, 1,173 entries). `make corpus` keeps them apart in `corpus/libraries/infinite-mac/`, so
+the document tests, the differential and the oracles never see them; `library_corpus_test.rs`
+checks them (`docs/format/libraries.md`, ADR 0073).
+
 The original ClarisWorks 5.0 runs in the browser at [Infinite Mac](https://infinitemac.org)
 (System 7–9 emulation, Apache-2.0); its shared "Outside World" folder moves files in and out.
 That is the planned way to generate new single-feature test files.

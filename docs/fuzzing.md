@@ -4,7 +4,8 @@ Two layers (ADR 0015):
 
 - `make check` runs `crates/clarisworks/tests/mutation_test.rs` on stable Rust: 2000 seeded
   mutations of a synthetic document holding a text frame, two PICTs, a bitmap, an EPS program
-  and a preview, plus 8 mutations each of four corpus files when `corpus/` is present. Every
+  and a preview, 2000 of a synthetic clip-art library, plus 8 mutations each of four corpus
+  files when `corpus/` is present. Every
   parsed model is also exercised (`plain_text`, picture sizes, `to_rgba`, `bounding_box`).
 - `make fuzz` runs the cargo-fuzz target `parse` (`fuzz/fuzz_targets/parse.rs`) for
   `FUZZ_SECONDS` (default 300). Needs nightly and cargo-fuzz:
@@ -30,3 +31,4 @@ seeded with 301 corpus files under 100 KB plus three files with bitmaps and EPS.
 |---|---|---|---|
 | 2026-12-29 | stopped early | out-of-memory: `malloc(4211081226)` in `parse_text_frame` | a mutated text-zone character count (~4 GB) sized the text buffer before the chunks were checked; now the buffer is sized from the chunks read. Regression: `a_huge_character_count_does_not_reserve_memory` |
 | 2026-12-29 | 300 s | clean: 18 458 runs, no crash, no leak, no timeout | — |
+| 2026-12-31 | 300 s | clean: 4 074 runs seeded with the 54 public clip-art libraries and the builder library; the target now also lays out a library's contact sheet (ADR 0073) | — |

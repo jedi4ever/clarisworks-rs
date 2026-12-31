@@ -26,8 +26,8 @@ database pictures, Zapf Dingbats / Wingdings and AppleWorks 6 tables; the graphi
 cell borders, cell fills, arrows and gradients, checked against the code and tests in the
 table-parity work; ADR 0059 added presentations), **1 partial** (wallpapers as their mean
 colour, by decision), **1 missing** (outline collapse: libmwaw does not emit it either; reason
-in its row), **4 ours better** (saved preview, bookmarks and links, embedded drawings and
-sheets laid out in place, charts since ADR 0051), **7 n/a** (libmwaw reads and drops them). No
+in its row), **5 ours better** (saved preview, bookmarks and links, embedded drawings and
+sheets laid out in place, charts since ADR 0051, clip-art libraries since ADR 0073), **7 n/a** (libmwaw reads and drops them). No
 file uses the partial or missing features. Before ADR 0052: 40 done, 5 partial, 5 missing,
 8 n/a.
 
@@ -56,6 +56,7 @@ Measured with the parity work (public corpus; private set of 1367 AppleWorks 6 f
 | document summary: title, category, description, author, version, keywords | `readDSUM` (in the header for v4–6, `DSUM` entry otherwise); emit `setDocumentMetaData` | emit any: 281 / 132; title 259 / 0; author 131 / 132; keywords 72 / 0 | **done**: `Document.summary` in 281 / 132 files (the same as libmwaw); `cwk info`, PDF info, HTML `<head>` | – |
 | end table (`ETBL`), zone list | `readEndTable`, `readZone` | read: 332 / 1367 | done | – |
 | saved preview (`SNAP`) | `readSNAP` (debug picture) | read: 55 / 1367 | ours better (`Picture::Preview`, used by tools/visual) | – |
+| clip-art libraries (`CWLi`, File > Library) | not read: `checkHeader` refuses them (0 of 54 open) | 54 public files, 1,173 entries / 0 private | **ours better** (ADR 0073, `docs/format/libraries.md`): `Document.library` with named entries in all 54; contact-sheet PDF/HTML/SVG, one SVG per entry, names and text in `cwk text`, Markdown gallery. Not in the differential (no libmwaw output) | – |
 | `CPRT` (plist copyright/print data), `TNAM`, `MCRO`, `WMBT`, `oBlN`, `BBAR`, `HDNI` | read and skipped (`readCPRT`, `readTNAM`, `readStructZone`) | read: 55–332 / 1367 | n/a (skipped like libmwaw) | – |
 | bookmarks (`MARK` `LDOC`) and URL marks (`LURL`) | `readMARKList`, `readBookmark`, `readURL`: read, not emitted (v5: header only) | read: bookmark 36 / 0; url 12 / 0 | **ours better**: `Document.marks` in 49 / 0 files (53 bookmarks, 24 URL links, 361 document links, 54 of them in-document); PDF link annotations, named destinations and outline, HTML `<a href>` / `id`, Markdown `[text](url)` (ADR 0028) | – |
 | data links (`DataLink`) | `readDataLinkList`: read, not emitted | read: 327 / 1367 (mostly empty) | n/a | – |

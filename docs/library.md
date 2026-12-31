@@ -167,6 +167,35 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
   with their line and fill, text boxes with estimated wrapping, pictures as PNG. A quick view
   of the objects; for real fonts use PDF or HTML.
 
+### Clip-art libraries
+
+```rust,no_run
+use clarisworks::FileKind;
+use clarisworks_render::prelude::*;
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let bytes = std::fs::read("Animals")?; // ClarisWorks 5 libraries have no extension
+    if clarisworks::probe_kind(&bytes) == Some(FileKind::Library) {
+        let doc = open_bytes(&bytes)?;
+        let library = doc.library.as_ref().expect("a library");
+        for (index, entry) in library.entries.iter().enumerate() {
+            println!("{}: {} ({})", index + 1, entry.name_text(doc.encoding()), entry.kind.name());
+            let svg = clarisworks_render::library_entry_svg(&doc, index, doc.encoding());
+            std::fs::write(format!("animals-{}.svg", index + 1), svg.unwrap_or_default())?;
+        }
+        std::fs::write("animals.pdf", doc.to_pdf()?)?; // a contact sheet
+    }
+    Ok(())
+}
+```
+
+A ClarisWorks 5 library (`CWLi`, File > Library) opens like a document: `doc.is_library()`,
+`doc.library` holds the entries in palette order (name, `LibraryEntryKind`, bounds, the drawing
+object), `doc.library_entry_objects(i)` an entry's objects placed from its corner. PDF, HTML
+and SVG draw a contact sheet (entries at their own size, each over its name), `text()` lists
+the names and the entries' text, Markdown is a gallery, `picture_files` adds one SVG per entry
+(`docs/format/libraries.md`, ADR 0073).
+
 ## Options
 
 `doc.convert()` (or `Converter::new(&doc)`) starts from the defaults; set only what differs,
@@ -329,6 +358,7 @@ are not breaking).
 | `bitmaps`, `postscript` | painting bitmaps (`Bitmap::to_rgba`) and embedded EPS programs |
 | `graphics: Vec<GraphicsZone>` | drawing objects: `GraphicObject { bounds, kind: ObjectKind, style, z_order, rotation, .. }` |
 | `layout()` | `Vec<PageLayout>`: the graphics placed on pages (`PlacedObject`), the input of the page layout (a presentation: one page per slide) |
+| `library: Option<Library>` | ClarisWorks 5 clip-art libraries: `entries` in palette order (`name`, `kind`, `bounds`, `object`), `creator`, `shown`; `library_entry_objects(i)`, `library_entry_text(i, encoding)`, `library_entry(i)` (a copy holding one entry), `library_sheet()` (the contact sheet's cells) |
 | `presentation: Option<Presentation>` | AppleWorks 6 presentations: `slides` in show order (`entry.name`, `entry.zone_id`, `notes_zone`), `masters`, `background_zone`, `master_zone`; `slide_text_zones(zone)` lists a slide's text boxes. Notes pages print with `RenderOptions::default().slide_notes(true)` |
 | `page: Option<PageSetup>` | paper size, margins, header/footer zones, print record |
 | `marks: Vec<Mark>` | bookmarks and links (`MarkKind::Bookmark`, `Url`, `DocumentLink`) and where they sit |
@@ -351,6 +381,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let header = parse_header(&bytes)?; // reads the first 279 bytes at most
         println!("{:?}, {:?}", header.generation, header.kind);
     }
+    // A document of some kind, or a ClarisWorks 5 clip-art library:
+    println!("{:?}", clarisworks::probe_kind(&bytes));
     Ok(())
 }
 ```

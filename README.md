@@ -144,7 +144,7 @@ the WebAssembly module: building, loading in a browser, worker or Node, every ex
 ## Status
 
 <!-- capabilities:start -->
-61 of 61 capabilities done (✅ done, 🟡 partial; the same list as the [timelapse](docs/HISTORY.md), from [docs/history/capabilities.toml](docs/history/capabilities.toml)).
+62 of 62 capabilities done (✅ done, 🟡 partial; the same list as the [timelapse](docs/HISTORY.md), from [docs/history/capabilities.toml](docs/history/capabilities.toml)).
 
 | Read the file | Pictures | Layout & print | Outputs & apps | Proof |
 |---|---|---|---|---|
@@ -158,7 +158,7 @@ the WebAssembly module: building, loading in a browser, worker or Node, every ex
 | ✅ Links, bookmarks | ✅ Turned & mirrored | ✅ Sheet print setup | ✅ SVG | ✅ SDK docs |
 | ✅ Mac font metrics | ✅ Text in pictures | ✅ Drawing page grid | ✅ Markdown | ✅ AppleWorks oracle |
 | ✅ Line spacing | ✅ Wrap around shapes | ✅ Database layouts | ✅ Static web viewer | ✅ MIT licence |
-| ✅ Presentations |  | ✅ Sheets in drawings | ✅ Desktop app | ✅ Browser tests |
+| ✅ Presentations | ✅ Clip-art libraries | ✅ Sheets in drawings | ✅ Desktop app | ✅ Browser tests |
 | ✅ Database fonts |  | ✅ Charts | ✅ Windows | ✅ Code coverage |
 |  |  | ✅ Text wrap | ✅ Install & packages | ✅ Release 1.0.0 |
 <!-- capabilities:end -->
