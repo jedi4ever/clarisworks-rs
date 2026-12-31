@@ -98,7 +98,9 @@ pub use layout::{body_reading_order, text_reading_order, DrawingGrid, PageLayout
 pub use limits::{LimitExceeded, LimitKind, Limits};
 pub use marks::{Mark, MarkAnchor, MarkKind};
 pub use open::{open, open_bytes, open_with, Error};
-pub use picture::{Frame, Picture, PictureFormat, PictureKind, QuickTimeImage};
+pub use picture::{
+    pict_text, Frame, PictText, PictTextRun, Picture, PictureFormat, PictureKind, QuickTimeImage,
+};
 pub use picture_source::{at_source_resolution, source_frame};
 pub use postscript::PostScript;
 pub use presentation::{Presentation, Slide, SlideEntry};
