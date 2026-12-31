@@ -17,6 +17,19 @@
   tab; the HTML writer gives every page `id="page-N"` and `clarisworks_render::write_svg_page`
   writes one page with a picture mode. The desktop app gets it too (same `web/dist`);
   `cwk serve` only gets the page anchors.
+- Spreadsheets printed closer to AppleWorks (ADR 0062, `docs/format/tables.md` "Print
+  settings"): spilling cell text stops at the page's last column and goes on over the next
+  column band's page; a spreadsheet's header and footer print inside the text area with the
+  cells below the header; date fields print in the document's date format (Preferences > Text,
+  `PageSetup::date_format`, every kind); cell borders and the print frame are hairlines and the
+  headings raised grey buttons, as AppleWorks strokes them; a row may end 1 point above the
+  bottom; a sheet without a print range prints to its last stored cell; printed times lose the
+  hour's leading zero and codes 10–11 print as 12-hour times; objects of a print range are
+  placed from its first cell (those outside it left out) and objects below the first page
+  print at their place in the sheet; text boxes in spreadsheets print their border; paint
+  frames inline in text print (the stationery databases' toolbar icons). The print comparison
+  now counts a word AppleWorks draws again at the same place once and leaves out words wholly
+  off the page (`tools/emulator/aw_words.py`). Numbers: `docs/learnings/print-comparison.md`.
 - History brought up to the 30 Dec 20:51 merge: `docs/HISTORY.md` gains the second afternoon
   and evening in its timeline, an "Act 6: parity, then shipping" and current scores; the
   checklist grows to 56 capabilities (Mac font metrics, line spacing, install & packages,

@@ -7,6 +7,7 @@
 //! thread-local), so the text hooks deep in the layout can read it without a parameter on
 //! every function between.
 
+use clarisworks::DateFormat;
 use std::cell::Cell;
 
 /// A local calendar date and wall-clock time.
@@ -51,19 +52,16 @@ pub fn with_clock<T>(now: Option<ConversionTime>, build: impl FnOnce() -> T) -> 
 }
 
 /// The text a date or time field byte shows in the current build; `None` for other bytes
-/// or without a clock. The file stores no field format we can decode, so the date is written
-/// as AppleWorks prints it on a US system by default, `m/d/yy` (ADR 0040: 56 of 79 private and
-/// 31 of 47 public prints with a date field), and the time `HH:MM` (libmwaw's pattern).
+/// or without a clock. The date prints in the document's date format (`PageSetup::date_format`,
+/// Preferences > Text), else as AppleWorks prints it on a US system by default, `m/d/yy`
+/// (ADR 0040); the time `HH:MM` (libmwaw's pattern).
 #[must_use]
-pub fn field_text(byte: u8) -> Option<String> {
+pub fn field_text(byte: u8, date_format: Option<DateFormat>) -> Option<String> {
     let now = NOW.with(Cell::get)?;
     match byte {
-        DATE_FIELD => Some(format!(
-            "{}/{}/{:02}",
-            now.month,
-            now.day,
-            now.year.rem_euclid(100)
-        )),
+        DATE_FIELD => date_format
+            .unwrap_or(DateFormat::Numeric)
+            .print_day(now.year, now.month, now.day),
         TIME_FIELD => Some(format!("{:02}:{:02}", now.hour, now.minute)),
         _ => None,
     }
@@ -72,6 +70,7 @@ pub fn field_text(byte: u8) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::{field_text, with_clock, ConversionTime};
+    use clarisworks::DateFormat;
 
     const NEW_YEAR: ConversionTime = ConversionTime {
         year: 2027,
@@ -84,16 +83,24 @@ mod tests {
 
     #[test]
     fn fields_show_the_clock_only_inside_a_build() {
-        assert_eq!(field_text(4), None);
-        let inside = with_clock(Some(NEW_YEAR), || (field_text(4), field_text(5), field_text(6)));
+        assert_eq!(field_text(4, None), None);
+        let inside = with_clock(Some(NEW_YEAR), || {
+            (field_text(4, None), field_text(5, None), field_text(6, None))
+        });
         assert_eq!(inside, (Some("1/1/27".into()), Some("00:30".into()), None));
-        assert_eq!(field_text(5), None);
+        assert_eq!(field_text(5, None), None);
+    }
+
+    #[test]
+    fn a_date_prints_in_the_documents_date_format() {
+        let long = with_clock(Some(NEW_YEAR), || field_text(4, Some(DateFormat::Weekday)));
+        assert_eq!(long.as_deref(), Some("Friday, January 1, 2027"));
     }
 
     #[test]
     fn a_panicking_build_still_restores_the_clock() {
         let result = std::panic::catch_unwind(|| with_clock(Some(NEW_YEAR), || panic!("boom")));
         assert!(result.is_err());
-        assert_eq!(field_text(4), None);
+        assert_eq!(field_text(4, None), None);
     }
 }

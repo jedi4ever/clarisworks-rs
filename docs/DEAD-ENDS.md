@@ -478,3 +478,15 @@ Approaches tried that did not work, with the evidence. Newest first.
   instead of moving to the next cell, so every sample's text sits in A1. Paragraph spacing
   has no dictionary terms either, but its raw codes (`«class pSpa»`, `pSpB`, `pSpA`) work
   (ADR 0057, `docs/learnings/emulator.md`).
+
+## AppleWorks words off the page judged by the printed page's size (2026-12-31)
+
+- **Tried:** leaving out of the print comparison every AppleWorks word whose `words.tsv` box
+  lies outside the printed page (`page-NNN.png` size at 150 dpi), to drop spreadsheet text
+  continued from the previous page's columns, which txtwrite lists at negative x.
+- **Observed:** public word processing fell from 0.979 to 0.915 words found: `alice_N%` and
+  other pages printed with Reduce or Enlarge list their words in the unscaled layout (baselines
+  down to 7,195 on a 792-point page), so most of their words counted as off the page.
+- **Why:** txtwrite gives the coordinates before the print scale. `aw_words.py` now drops only
+  words left of or above the page, and right of it only when no word lies below the page's
+  bottom (an unscaled page): word processing stays at 0.979 (ADR 0062).

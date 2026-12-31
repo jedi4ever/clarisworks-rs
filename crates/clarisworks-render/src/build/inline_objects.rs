@@ -1,8 +1,8 @@
 //! Inline graphics: the graphics zone a `Graphic` token shows (`TextFrame.tokens`), drawn as
 //! one [`InlineObject`] that sits in the text line at the token's position. Its size is the
 //! union of the zone's object bounds (a picture's frame as placed, which may scale the
-//! PICT); pictures, shapes, nested groups, text boxes and AppleWorks 6 tables are drawn (text
-//! boxes are laid out when the object is lifted onto its page).
+//! PICT); pictures, paint frames, shapes, nested groups, text boxes and AppleWorks 6 tables
+//! are drawn (text boxes are laid out when the object is lifted onto its page).
 
 use super::arrows::arrow_items;
 use super::aw6_table_items::{table_items, table_text_boxes};
@@ -180,6 +180,13 @@ fn draw_zone(
                         .extend(table_text_boxes(doc, table, corner, encoding));
                 }
             }
+            ObjectKind::Zone {
+                zone_id: paint,
+                kind: ZoneKind::Painting,
+                ..
+            } => drawn
+                .items
+                .extend(super::bitmaps::paint_frame_item(doc, paint, bounds_rect(&placed))),
             ObjectKind::Zone { .. } => {}
             _ => {
                 drawn.items.extend(shape_item(doc, &placed));

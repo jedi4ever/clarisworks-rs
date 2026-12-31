@@ -190,21 +190,36 @@ spreadsheets (emulator, ADR 0031):
 
 Cell borders: `CELL` byte 13, bits left 1, top 2, right 4, bottom 8 (`CellFormat::borders`);
 Break-Even Analysis's row 12 (top on every cell, left on A, right on O) and its ruled total
-rows print 1-point lines on exactly those sides. 43 public spreadsheets have bordered cells.
+rows print hairlines on exactly those sides. 43 public spreadsheets have bordered cells.
 
 How AppleWorks lays the printed sheet out (PostScript of the same prints): the column heading
-band on top and the row heading band left, both grey; cells from the text area's corner plus
-the headings; text on the row's bottom (baseline = bottom − font descent); pages across first
-(page 2 = the next columns of the same rows); a row starts a new page when it would end less
-than 2 points above the text area's bottom; drawn objects (charts, text boxes) print on the
-page whose part of the sheet holds them, and the print area reaches as far as they do
-(Mortgage Analyzer: 2 pages, the help box and chart on page 2). Spilling text is drawn once
-per cell it covers, each clipped to that cell.
+band on top and the row heading band left, both grey, each heading cell a raised button (1-point
+white top and left edges, 0.533 grey bottom and right edges, black 1-point lines between the
+cells); cells from the text area's corner plus the headings, below the header and above the
+footer, which print inside the text area as in word processing (`Event Budget`: an 80-point
+header, the cells from 72 + 80); text on the row's bottom (baseline = bottom − font descent);
+pages across first (page 2 = the next columns of the same rows); a row starts a new page when
+it would end past the text area's bottom less 1 point (the cells start 1 point inside it:
+`JIAN Invoice`'s page 1 ends 719 points down a 720-point area); without a print range the sheet
+prints to its last stored cell (blank formatted cells count) within the document size, not to
+the cell table's recorded extent (`Fin Ratio Analysis` records row 128 and prints rows 1–66);
+drawn objects (charts, text boxes) print on the page whose part of the sheet holds them, and
+the print area reaches as far as they do (Mortgage Analyzer: 2 pages, the help box and chart on
+page 2; `Event Budget`'s chart 431 points below A1 prints on page 2 under the rows page 1 did
+not hold); with a print range they are placed from its first cell and left out when their
+centre lies outside it (`Weekly Planner`: range from row 5, its title box does not print).
+Spilling text is drawn once per cell it covers, each clipped to that cell: it stops at the
+page's last column and goes on over the next band's first columns on the following page
+(`Sales and Marketing Budget`). Cell borders and the frame around the printed area are
+hairlines (`.008 lw`); a text box prints its border but not its fill (ADR 0062).
 
 Printed numbers (`Cell::shown_text`, PDF/HTML/Markdown; CSV unchanged): a general-format
 number takes thousands separators when its format asks (`3,350`, Break-Even Analysis); dates
 print as `8/2/01`, `Jul 7, 1997`, `July 7, 1997`, `Mon, Jul 7, 1997`, `Monday, July 7, 1997`
-(codes 5–9; 5, 6 and 9 seen in the prints, 7 and 8 follow the same pattern).
+(codes 5–9; 5, 6 and 9 seen in the prints, 7 and 8 follow the same pattern). Times print
+without a leading zero on the hour (380 printed times in the public prints, none padded), and
+codes 10 and 11, which libmwaw does not name, are 12-hour times: `Weekly Planner` prints its
+code 10 cells `7:00 AM`, `12:00 PM`, `6:00 PM` and its code 12 cells `7:30`, `12:30`, `1:00`.
 
 ### Spreadsheet frames in other documents
 

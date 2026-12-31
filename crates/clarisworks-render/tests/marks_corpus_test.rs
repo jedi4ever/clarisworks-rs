@@ -84,7 +84,12 @@ fn the_web_page_links_in_markdown_html_and_pdf() {
         .values()
         .map(|&page| pdf.get_page_annotations(page).unwrap_or_default().len())
         .sum();
-    assert_eq!(annotations, 7, "two URL links and five links to bookmarks");
+    // One annotation per line a link covers: with its picture lines drawn (ADR 0062) one of
+    // the bookmark links runs over two lines, as in the HTML.
+    assert_eq!(
+        annotations, 8,
+        "two URL links and five links to bookmarks, one on two lines"
+    );
 }
 
 #[test]

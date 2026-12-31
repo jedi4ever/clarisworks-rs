@@ -7,7 +7,9 @@ Inputs per document folder OUT_DIR/<id>/ (made by print_docs.sh and compare.sh):
 Per page pair (up to the smaller page count): `layout` = tools/visual/score.py's
 layout_difference of the full pages' 32x32 darkness maps (0 same, 1 disjoint) after scaling
 ours to AppleWorks's pixel size; `words` = share of AppleWorks's words found in the same
-order on our page (difflib; both sides in drawing order: txtwrite and pdftotext -raw);
+order on our page (difflib; both sides in drawing order: txtwrite and pdftotext -raw; a
+word AppleWorks draws again at the same place counts once, one wholly off the page not at
+all, ``aw_page_words``);
 `size_match` = same page size within 2 %, after turning a page LaserWriter printed
 turned (`turned`, see ``orientation``).
 Writes OUT_DIR/compare.jsonl (one line per document) and prints a summary.
@@ -26,6 +28,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "visual"))
+from aw_words import aw_page_words  # noqa: E402
 from score import layout_difference  # noqa: E402
 
 DPI = 150
@@ -126,7 +129,9 @@ def compare_document(folder: Path) -> dict:
     pages = []
     for number, (aw_png, our_png) in enumerate(zip(aw_pages, ours, strict=False), 1):
         tsv = folder / f"page-{number:03d}.words.tsv"
-        aw_words = [row.split("\t", 1)[0] for row in tsv.read_text().splitlines()] if tsv.exists() else []
+        with Image.open(aw_png) as image:
+            points = (image.width * 72 / DPI, image.height * 72 / DPI)
+        aw_words = aw_page_words(tsv.read_text().splitlines(), points) if tsv.exists() else []
         pages.append(compare_page(aw_png, our_png, aw_words, our_words(folder, number)))
     return {
         "id": folder.name,

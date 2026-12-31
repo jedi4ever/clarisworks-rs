@@ -23,9 +23,11 @@ use crate::model::{Rect, RenderItem};
 /// Narrowest and widest column, in points.
 pub const MIN_COLUMN: f32 = 24.0;
 pub const MAX_COLUMN: f32 = 144.0;
-/// Points a printed spreadsheet page keeps free below its last row (AppleWorks breaks a
-/// page before a row that would end within them: emulator prints of the public stationery).
-const PRINT_SLACK: f32 = 2.0;
+/// Points a printed spreadsheet page keeps free below its last row: AppleWorks starts the
+/// cells one point inside the text area and breaks a page before a row that would end past
+/// its bottom (emulator prints: `JIAN Invoice`'s page 1 ends 1 point above the bottom,
+/// `Home Budget`'s last page holds the 191 points of rows this leaves).
+const PRINT_SLACK: f32 = 1.0;
 
 /// Lays `grid` out in `area` from page `first_page` on (the items of [`grid_layout`]).
 #[cfg(test)]
@@ -169,3 +171,7 @@ mod tests;
 #[cfg(test)]
 #[path = "table_print_test.rs"]
 mod print_tests;
+
+#[cfg(test)]
+#[path = "table_spill_test.rs"]
+mod spill_tests;
