@@ -70,6 +70,51 @@ fn a_pattern_fill_is_a_tiling_pattern() {
 }
 
 #[test]
+fn a_pattern_fill_lies_on_its_background_colour() {
+    // Viewers anti-alias each tile on its own, so the seams between tiles let what lies
+    // under the shape show through as a grid (public slide templates' notes over their
+    // backgrounds). AppleWorks's pattern is opaque: the background colour is painted first.
+    let checkerboard = PatternFill {
+        rows: [0xaa, 0x55, 0xaa, 0x55, 0xaa, 0x55, 0xaa, 0x55],
+        foreground: RED,
+        background: Rgb::WHITE,
+    };
+    let (_, content) = inspect(&write_pdf(&[page(Some(checkerboard), None)]).unwrap());
+    let solid = content.find("1 1 1 rg").expect("the background is filled");
+    let pattern = content.find("/Pattern cs").expect("then the pattern");
+    assert!(solid < pattern, "{content}");
+}
+
+#[test]
+#[allow(clippy::cast_precision_loss)] // matrix entries are small numbers
+fn a_pattern_starts_at_the_shape_corner() {
+    // AppleWorks prints a pattern as an image of the shape's box, its first pixel the
+    // pattern's first (synthetic `ds_pat_phase`, ADR 0077): the tile grid starts at x = 10.
+    let checkerboard = PatternFill {
+        rows: [0xaa, 0x55, 0xaa, 0x55, 0xaa, 0x55, 0xaa, 0x55],
+        foreground: RED,
+        background: Rgb::WHITE,
+    };
+    let pdf = write_pdf(&[page(Some(checkerboard), None)]).unwrap();
+    let doc = lopdf::Document::load_mem(&pdf).expect("PDF parses");
+    let matrix: Vec<f32> = doc
+        .objects
+        .values()
+        .find_map(|object| match object {
+            lopdf::Object::Stream(s) if s.dict.get(b"PatternType").is_ok() => {
+                s.dict.get(b"Matrix").ok()?.as_array().ok().cloned()
+            }
+            _ => None,
+        })
+        .expect("a pattern matrix")
+        .iter()
+        .filter_map(|v| v.as_float().ok().or_else(|| v.as_i64().ok().map(|i| i as f32)))
+        .collect();
+    assert_eq!(matrix.len(), 6, "{matrix:?}");
+    assert!((matrix[4] - 10.0).abs() < 1e-3, "{matrix:?}");
+}
+
+#[test]
 fn a_rotated_shape_is_drawn_under_a_rotation_matrix() {
     let (_, turned) = inspect(&write_pdf(&[page(None, Rotation::about(90.0, (60.0, 120.0)))]).unwrap());
     let (_, straight) = inspect(&write_pdf(&[page(None, None)]).unwrap());

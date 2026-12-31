@@ -6,9 +6,9 @@ use krilla::geom::{PathBuilder, Rect, Transform};
 use krilla::paint::{Paint, Pattern};
 use krilla::surface::Surface;
 
-/// The paint that tiles `pattern` over whatever it fills or strokes, aligned to the page
-/// (krilla writes equal tiles once).
-pub fn pattern_paint(surface: &mut Surface, pattern: &PatternFill) -> Paint {
+/// The paint that tiles `pattern` over whatever it fills or strokes, its first tile at
+/// `origin` (the shape's corner, `ShapeItem::pattern_origin`; krilla writes equal tiles once).
+pub fn pattern_paint(surface: &mut Surface, pattern: &PatternFill, origin: (f32, f32)) -> Paint {
     let mut builder = surface.stream_builder();
     let mut tile = builder.surface();
     let mut background = PathBuilder::new();
@@ -32,7 +32,7 @@ pub fn pattern_paint(surface: &mut Surface, pattern: &PatternFill) -> Paint {
     tile.finish();
     Pattern {
         stream: builder.finish(),
-        transform: Transform::identity(),
+        transform: Transform::from_translate(origin.0, origin.1),
         width: PATTERN_TILE,
         height: PATTERN_TILE,
     }

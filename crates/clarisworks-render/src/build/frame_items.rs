@@ -3,13 +3,14 @@
 
 use super::frames::{flowing_frame, shown_text, Chain};
 use super::picture_text::{pixels_without_text, placed_picture_text};
-use super::shapes::{bounds_rect, object_rotation, shape_item};
+use super::shapes::print_grid::{applies, printed_rect};
+use super::shapes::{bounds_rect, object_rotation, printed_shape_item, shape_item};
 use super::stored_lines::room_for_stored_lines;
 use super::wrap_objects::obstacles_in_front;
 use super::{frame_paragraphs_on_page, image_or_placeholder, picture_item, PageNumbers};
 use crate::layout::{lay_out_block_around, TextMeasure};
 use crate::model::{Rect, RenderItem};
-use clarisworks::{Document, DocumentKind, Encoding, ObjectKind, PlacedObject, ZoneKind};
+use clarisworks::{Document, DocumentKind, Encoding, FramePosition, ObjectKind, PlacedObject, ZoneKind};
 use std::collections::BTreeMap;
 
 /// What drawing one placed object needs besides the object.
@@ -30,7 +31,12 @@ pub fn render_item(doc: &Document, placed: &PlacedObject, context: &ItemContext)
         measure,
         in_front,
     } = *context;
-    let rect = bounds_rect(placed);
+    let printed = applies(doc);
+    let rect = if printed {
+        printed_rect(placed)
+    } else {
+        bounds_rect(placed)
+    };
     match placed.object.kind {
         ObjectKind::TextFrame { zone_id, .. } => {
             let chain = chains.get(&zone_id)?;
@@ -40,7 +46,9 @@ pub fn render_item(doc: &Document, placed: &PlacedObject, context: &ItemContext)
             let frame = shown_text(doc, zone_id)?;
             let paragraphs = frame_paragraphs_on_page(doc, frame, encoding, Some(numbers));
             let obstacles = obstacles_in_front(doc, zone_id, in_front);
-            let mut room = text_room(rect);
+            // Text keeps its stored bounds: frame text is laid out by `layout` (ADR 0077 left
+            // it on fractional points; whole points moved public newsletter columns).
+            let mut room = text_room(bounds_rect(placed));
             if obstacles.is_empty() {
                 room = room_for_stored_lines(&frame.stored_columns, &paragraphs, room, measure);
             }
@@ -63,6 +71,7 @@ pub fn render_item(doc: &Document, placed: &PlacedObject, context: &ItemContext)
         } if doc.header.kind != DocumentKind::Painting => {
             super::paint_frame::paint_frame_item(doc, zone_id, rect)
         }
+        _ if printed => printed_shape_item(doc, placed),
         _ => shape_item(doc, placed),
     }
 }
@@ -90,7 +99,9 @@ fn turned(mut item: RenderItem, placed: &PlacedObject) -> RenderItem {
 /// exception: AppleWorks paints their fill in every kind (public `Memo 1`: a white frame over
 /// its black shadow), and their border after the cells (`sheet_frame`), so only the fill here.
 /// A spreadsheet document's text boxes print their border, not their fill (public `Event
-/// Budget`'s yellow and `Gradebook`'s blue note boxes).
+/// Budget`'s yellow and `Gradebook`'s blue note boxes). A word-processing document's text
+/// boxes (free-standing frames, not its body, header or footer) print both (synthetic
+/// `ds_box_wp`, ADR 0077).
 pub fn frame_backdrop(doc: &Document, placed: &PlacedObject) -> Option<RenderItem> {
     if shows_sheet(doc, placed) {
         return frame_rectangle(doc, placed, FramePaint::Fill);
@@ -98,6 +109,9 @@ pub fn frame_backdrop(doc: &Document, placed: &PlacedObject) -> Option<RenderIte
     let text_box = matches!(placed.object.kind, ObjectKind::TextFrame { .. });
     if doc.header.kind == DocumentKind::Spreadsheet && text_box {
         return frame_rectangle(doc, placed, FramePaint::Border);
+    }
+    if doc.header.kind == DocumentKind::WordProcessing && free_text_box(doc, placed) {
+        return frame_rectangle(doc, placed, FramePaint::Both);
     }
     if doc.header.kind != DocumentKind::Drawing
         || !matches!(
@@ -108,6 +122,16 @@ pub fn frame_backdrop(doc: &Document, placed: &PlacedObject) -> Option<RenderIte
         return None;
     }
     frame_rectangle(doc, placed, FramePaint::Both)
+}
+
+/// Whether `placed` shows a free-standing text box (not a body, header, footer or footnote).
+fn free_text_box(doc: &Document, placed: &PlacedObject) -> bool {
+    let ObjectKind::TextFrame { zone_id, .. } = placed.object.kind else {
+        return false;
+    };
+    doc.text_frames
+        .iter()
+        .any(|frame| frame.zone_id == zone_id && frame.position == FramePosition::Frame)
 }
 
 /// Which part of a frame's rectangle to draw.
@@ -122,7 +146,12 @@ pub enum FramePaint {
 pub fn frame_rectangle(doc: &Document, placed: &PlacedObject, paint: FramePaint) -> Option<RenderItem> {
     let mut rectangle = placed.clone();
     rectangle.object.kind = ObjectKind::Rectangle;
-    let RenderItem::Shape(mut shape) = shape_item(doc, &rectangle)? else {
+    let item = if applies(doc) {
+        printed_shape_item(doc, &rectangle)
+    } else {
+        shape_item(doc, &rectangle)
+    };
+    let RenderItem::Shape(mut shape) = item? else {
         return None;
     };
     match paint {

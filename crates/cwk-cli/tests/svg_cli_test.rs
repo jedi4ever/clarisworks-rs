@@ -69,11 +69,12 @@ fn writes_one_svg_per_page_with_the_shapes() {
     );
     let svg = std::fs::read_to_string(out.join("Shapes-page-1.svg")).unwrap();
     assert!(
-        svg.contains("<rect x=\"56\" y=\"46\" width=\"60\" height=\"40\""),
+        // Pen 1 hangs half a point up and left of the whole-point edge (ADR 0077).
+        svg.contains("<rect x=\"55.5\" y=\"45.5\" width=\"60\" height=\"40\""),
         "{svg}"
     );
     assert!(
-        svg.contains("<ellipse cx=\"56\" cy=\"46\" rx=\"20\" ry=\"10\""),
+        svg.contains("<ellipse cx=\"55.5\" cy=\"45.5\" rx=\"20\" ry=\"10\""),
         "{svg}"
     );
     assert!(svg.contains("stroke=\"#000000\""));

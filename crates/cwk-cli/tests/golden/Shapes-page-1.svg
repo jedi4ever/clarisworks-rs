@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="612pt" height="792pt" viewBox="0 0 612 792">
 <rect width="612" height="792" fill="#ffffff"/>
-<rect x="56" y="46" width="60" height="40" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<rect x="55.5" y="45.5" width="60" height="40" fill="#ffffff" stroke="#000000" stroke-width="1"/>
 <ellipse cx="56" cy="46" rx="20" ry="10" fill="#ffff00" stroke="#555555" stroke-width="2"/>
-<line x1="46" y1="96" x2="106" y2="126" fill="#ffffff" stroke="#777777" stroke-width="1"/>
-<rect x="136" y="136" width="80" height="40" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+<polygon points="45,95 46,95 106,125 106,126 105,126 45,96" fill="#777777"/>
+<rect x="135.5" y="135.5" width="80" height="40" fill="#ffffff" stroke="#000000" stroke-width="1"/>
 </svg>

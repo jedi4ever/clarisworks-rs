@@ -9,6 +9,12 @@ use super::gradient_fill::{gradient_fill, mean_colour};
 use crate::model::{PatternFill, Rect, RenderItem, Rotation, ShapeGeometry, ShapeItem};
 use crate::style::Rgb;
 use clarisworks::{Document, FillKind, ObjectKind, PlacedObject, Point, PolygonPoint};
+use print_grid::{as_printed, placed_point, printed_rect};
+
+#[path = "print_grid.rs"]
+pub(super) mod print_grid;
+#[path = "print_pen.rs"]
+pub(super) mod print_pen;
 
 /// Samples per Bézier segment of a smoothed polygon and per 90° of an arc.
 const CURVE_STEPS: usize = 8;
@@ -17,6 +23,17 @@ const CURVE_STEPS: usize = 8;
 /// groups, pictures) or paints nothing.
 #[must_use]
 pub fn shape_item(doc: &Document, placed: &PlacedObject) -> Option<RenderItem> {
+    shape_item_on(doc, placed, false)
+}
+
+/// [`shape_item`] where AppleWorks prints it: on whole points, an odd pen half a point up
+/// and left (`print_grid`, ADR 0077).
+#[must_use]
+pub fn printed_shape_item(doc: &Document, placed: &PlacedObject) -> Option<RenderItem> {
+    shape_item_on(doc, placed, true)
+}
+
+fn shape_item_on(doc: &Document, placed: &PlacedObject, printed: bool) -> Option<RenderItem> {
     let style = &placed.object.style;
     let gradient = (style.fill_kind == FillKind::Gradient)
         .then(|| doc.gradient(style.fill_pattern))
@@ -34,7 +51,7 @@ pub fn shape_item(doc: &Document, placed: &PlacedObject) -> Option<RenderItem> {
         .then(|| style.line_paint())
         .flatten()
         .map(pdf_rgb);
-    let geometry = geometry(placed, fill.is_some())?;
+    let geometry = geometry(placed, fill.is_some(), printed)?;
     if fill.is_none() && stroke.is_none() {
         return None;
     }
@@ -45,7 +62,7 @@ pub fn shape_item(doc: &Document, placed: &PlacedObject) -> Option<RenderItem> {
             background: Rgb::WHITE,
         })
     };
-    Some(RenderItem::Shape(ShapeItem {
+    let shape = ShapeItem {
         geometry,
         fill,
         stroke,
@@ -54,7 +71,8 @@ pub fn shape_item(doc: &Document, placed: &PlacedObject) -> Option<RenderItem> {
         fill_pattern: fill.and_then(|_| pattern(style.fill_pattern_rows(), style.fill_color)),
         stroke_pattern: stroke.and_then(|_| pattern(style.line_pattern_rows(), style.line_color)),
         rotation: object_rotation(placed),
-    }))
+    };
+    Some(RenderItem::Shape(if printed { as_printed(shape) } else { shape }))
 }
 
 /// The object's stored rotation about the centre of its (unrotated) bounds.
@@ -87,9 +105,13 @@ pub(super) fn pdf_rgb(color: clarisworks::Rgb) -> Rgb {
     }
 }
 
-pub(super) fn geometry(placed: &PlacedObject, filled: bool) -> Option<ShapeGeometry> {
-    let rect = bounds_rect(placed);
-    let moved = |p: Point| (p.x + placed.offset.0, p.y + placed.offset.1);
+pub(super) fn geometry(placed: &PlacedObject, filled: bool, printed: bool) -> Option<ShapeGeometry> {
+    let rect = if printed {
+        printed_rect(placed)
+    } else {
+        bounds_rect(placed)
+    };
+    let moved = |p: Point| placed_point(placed, p, printed);
     Some(match &placed.object.kind {
         ObjectKind::Rectangle => ShapeGeometry::Rectangle(rect),
         ObjectKind::RoundRect {

@@ -74,7 +74,7 @@ pub fn shape_element(shape: &ShapeItem) -> Option<String> {
         defs.push_str(&definition);
         fill = format!("url(#{id})");
     } else if let (Some(pattern), Some(_)) = (&shape.fill_pattern, shape.fill) {
-        let (id, definition) = pattern_definition(pattern);
+        let (id, definition) = pattern_definition(pattern, shape.pattern_origin());
         defs.push_str(&definition);
         fill = format!("url(#{id})");
     }
@@ -83,7 +83,7 @@ pub fn shape_element(shape: &ShapeItem) -> Option<String> {
     if let Some(stroke) = shape.stroke {
         let paint = match &shape.stroke_pattern {
             Some(pattern) => {
-                let (id, definition) = pattern_definition(pattern);
+                let (id, definition) = pattern_definition(pattern, shape.pattern_origin());
                 out.insert_str(0, &definition);
                 format!("url(#{id})")
             }
@@ -96,6 +96,10 @@ pub fn shape_element(shape: &ShapeItem) -> Option<String> {
             None => stroke_width(shape.stroke_width),
         };
         let _ = write!(out, " stroke=\"{paint}\"{width}");
+        if matches!(shape.geometry, ShapeGeometry::Line { .. }) {
+            // QuickDraw's square pen covers half its width past the ends (ADR 0077).
+            out.push_str(" stroke-linecap=\"square\"");
+        }
     }
     out.push_str(&rotation_attribute(shape.rotation.as_ref()));
     out.push_str("/>");

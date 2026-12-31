@@ -8,6 +8,7 @@ use super::frame_items::{frame_backdrop, render_item, ItemContext};
 use super::linked_frames::{flow_through_frames_with_notes, pages_with_text};
 use super::picture_text::picture_text_item;
 use super::shapes::bounds_rect;
+use super::shapes::print_grid::applies;
 use super::sheet_frame::sheet_frame_items;
 use super::{frame_paragraphs_for_layout, notes_items, page_notes, PageNumbers, PlacedItem};
 use crate::layout::{PageNotes, TextMeasure};
@@ -58,7 +59,7 @@ pub fn layout_items(
             let cells = sheet_frame_items(doc, placed, encoding, measure).into_iter();
             let chart = chart_items(doc, placed, encoding, measure).into_iter();
             items.extend(cells.chain(chart).map(|item| PlacedItem { page: index, item }));
-            let heads = arrow_items(placed).into_iter();
+            let heads = arrow_items(placed, applies(doc)).into_iter();
             items.extend(heads.map(|item| PlacedItem { page: index, item }));
         }
     }

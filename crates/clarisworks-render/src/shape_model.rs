@@ -55,6 +55,39 @@ pub struct ShapeItem {
     pub rotation: Option<Rotation>,
 }
 
+impl ShapeItem {
+    /// Where the shape's pattern tiles start: the top-left corner of what its paint covers,
+    /// the outline's box grown by half the pen. AppleWorks prints a patterned fill as an
+    /// image of that box whose first pixel is the pattern's first (synthetic `ds_pat_phase`:
+    /// a checkerboard and a diagonal at x offsets 0, 3 and 5 all start at their own corner;
+    /// ADR 0077).
+    #[must_use]
+    pub fn pattern_origin(&self) -> (f32, f32) {
+        let (x, y) = match &self.geometry {
+            ShapeGeometry::Line { from, to } => (from.0.min(to.0), from.1.min(to.1)),
+            ShapeGeometry::Rectangle(rect)
+            | ShapeGeometry::Oval(rect)
+            | ShapeGeometry::RoundRect { rect, .. } => (rect.x, rect.y),
+            ShapeGeometry::Polyline { points, .. } => {
+                points.iter().fold((f32::INFINITY, f32::INFINITY), |(x, y), p| {
+                    (x.min(p.0), y.min(p.1))
+                })
+            }
+        };
+        let half = if self.stroke.is_some() {
+            self.stroke_width / 2.0
+        } else {
+            0.0
+        };
+        let (x, y) = (x - half, y - half);
+        if x.is_finite() && y.is_finite() {
+            (x, y)
+        } else {
+            (0.0, 0.0)
+        }
+    }
+}
+
 /// A gradient fill in absolute page coordinates; stops are (offset 0..=1, colour),
 /// ascending, and the end colours carry on beyond the geometry.
 #[derive(Debug, Clone, PartialEq)]
