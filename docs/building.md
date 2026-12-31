@@ -86,7 +86,7 @@ binary cannot be run on Linux; that check needs a Mac (or the CI job below).
 ## On a Mac: installing a downloaded binary
 
 ```sh
-tar xzf cwk-1.0.0-macos-universal.tar.gz && cd cwk-1.0.0-macos-universal
+tar xzf cwk-1.1.0-macos-universal.tar.gz && cd cwk-1.1.0-macos-universal
 xattr -d com.apple.quarantine cwk   # downloaded files are quarantined; Gatekeeper blocks unsigned tools
 ./cwk --help                        # prints the usage
 ```
@@ -109,7 +109,7 @@ and deploys it to GitHub Pages (ADR 0050).
 Pushing a `v*` tag publishes a release:
 
 ```sh
-git tag v1.0.0 && git push origin v1.0.0     # or v1.0.0-rc.1: marked as a pre-release
+git tag v1.1.0 && git push origin v1.1.0     # or v1.1.0-rc.1: marked as a pre-release
 ```
 
 1. `version` checks the tag matches `version` in `Cargo.toml` (a `-suffix` is allowed).

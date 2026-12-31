@@ -5,7 +5,7 @@
 name = "cwk-desktop"
 description = "Desktop viewer for ClarisWorks and AppleWorks files (Tauri around the web viewer)"
 # Keep equal to the workspace version in ../Cargo.toml (a unit test checks it).
-version = "1.0.0"
+version = "1.1.0"
 edition = "2021"
 license = "MIT"
 repository = "https://github.com/jedi4ever/clarisworks-rs"

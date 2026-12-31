@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 (2026-12-31)
 
 - History up to the 31 Dec 16:00 merge: the third afternoon in the timeline (CI fix, survey of other readers, survey gaps, chain overflow and linkable frames, underline line heights, clip-art libraries), current scores re-measured on merged `main`, 64 capabilities (Creator & PRONOM, Underline line heights; Charts moved to the Pictures column so no column passes 13 tiles); timelapse and progress chart re-rendered.
 
