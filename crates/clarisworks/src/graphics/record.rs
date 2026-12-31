@@ -107,12 +107,22 @@ pub fn parse_record(
         kind,
         z_order: 0,
         page: None,
-        style: GraphicStyle::from_bytes(&raw, generation),
+        style: GraphicStyle {
+            wrap_gutter: wrap_gutter(&rec, generation),
+            ..GraphicStyle::from_bytes(&raw, generation)
+        },
         rotation: rotation(&rec, size, generation, record_type).unwrap_or(0),
         zone_type,
         ordering: rec.i16_at(ordering)?,
     };
     Some(Record { object, record_type })
+}
+
+/// The wrap gutter byte of a ClarisWorks 5 or AppleWorks 6 record (`docs/format/graphics.md`).
+fn wrap_gutter(rec: &ByteReader, generation: Generation) -> Option<u8> {
+    matches!(generation, Generation::ClarisWorks5 | Generation::AppleWorks6)
+        .then(|| rec.u8_at(39))
+        .flatten()
 }
 
 fn decode_kind(

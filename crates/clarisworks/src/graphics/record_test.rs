@@ -65,3 +65,27 @@ fn zone_kind_bytes() {
         ]
     );
 }
+
+#[test]
+fn the_wrap_gutter_is_byte_39_from_claris_works_5_on() {
+    // AppleScript set `wrap gutter` 5 and 12 on rectangles in AppleWorks 6 (`guest/
+    // wrap-documents.applescript`): only byte 39 changed; ClarisWorks 5 files store 5 there
+    // for 292 of 295 regular-wrap objects (public corpus), byte 38 being a flag.
+    let mut bytes = vec![0u8; 50];
+    bytes[0] = 3;
+    (bytes[38], bytes[39]) = (1, 12);
+    let gutter = |generation| {
+        parse_record(&ByteReader::new(&bytes), 0, bytes.len(), generation)
+            .unwrap()
+            .object
+            .style
+            .wrap_gutter
+    };
+    assert_eq!(gutter(Generation::AppleWorks6), Some(12));
+    assert_eq!(gutter(Generation::ClarisWorks5), Some(12));
+    assert_eq!(
+        gutter(Generation::ClarisWorks4),
+        None,
+        "not known before ClarisWorks 5"
+    );
+}

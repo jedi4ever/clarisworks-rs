@@ -39,6 +39,7 @@ Generation 1 drops the high pattern bytes, so its fields after byte 23 shift by 
 | 25 / 27 | 1 / 1 | line / fill pattern (1 none, 2 solid; gen 1: 24 / 25) | libmwaw |
 | 28 | 2 | ordering (gen 1: 26) | libmwaw |
 | 30 | … | type-specific (gen 1: 28) | libmwaw `readShape` |
+| 39 | 1 | text wrap gutter in points (ClarisWorks 5 and AppleWorks 6; byte 38 is a flag byte) | AppleScript `wrap gutter` (`pGtr`) set to 5 and 12 changed only this byte (`tools/emulator/guest/wrap-documents.applescript`); public ClarisWorks 5 files: 5 in 292 of 295 regular-wrap objects, 0 in 2 (ADR 0061) |
 
 Type-specific bytes: zone frame: +2 zone id, +6 link index (linked text frames count up);
 round rectangle: corner diameters (width, then height after one word), radius = half,
