@@ -25,6 +25,9 @@ enum Part {
 }
 
 pub fn write(doc: &Document, encoding: Encoding, options: &MarkdownOptions) -> MarkdownDocument {
+    if let Some(gallery) = super::library::library_markdown(doc, encoding, options) {
+        return gallery;
+    }
     let parts = parts(doc, encoding, options);
     let all: Vec<&MdParagraph> = parts
         .iter()

@@ -47,10 +47,39 @@ impl fmt::Display for LimitedParseError {
 
 impl std::error::Error for LimitedParseError {}
 
-/// True when the bytes start with a ClarisWorks/AppleWorks header. Reads at most 279 bytes.
+/// True when the bytes start with a ClarisWorks/AppleWorks header (a document or a
+/// ClarisWorks 5 clip-art library). Reads at most 279 bytes.
 #[must_use]
 pub fn probe(bytes: &[u8]) -> bool {
     parse_header(bytes).is_ok()
+}
+
+/// What a file is, from its header alone: a document of some kind, or a clip-art library.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum FileKind {
+    /// A document (word processing, drawing, …).
+    Document(crate::DocumentKind),
+    /// A ClarisWorks 5 clip-art library (signature `CWLi`, File > Library).
+    Library,
+}
+
+/// [`probe`] that also says what the file is; `None` when it is not ours. Reads at most
+/// 279 bytes.
+///
+/// ```
+/// let bytes = include_bytes!("../tests/fixtures/hello.cwk");
+/// let kind = clarisworks::probe_kind(bytes);
+/// assert_eq!(kind, Some(clarisworks::FileKind::Document(clarisworks::DocumentKind::WordProcessing)));
+/// ```
+#[must_use]
+pub fn probe_kind(bytes: &[u8]) -> Option<FileKind> {
+    let header = parse_header(bytes).ok()?;
+    Some(if crate::header::has_library_signature(bytes) {
+        FileKind::Library
+    } else {
+        FileKind::Document(header.kind)
+    })
 }
 
 /// The one parsing pipeline ([`crate::parse`] calls it with [`Limits::unlimited`]). Refuses input that passes a cap in `limits` instead of
@@ -63,6 +92,7 @@ pub fn probe(bytes: &[u8]) -> bool {
 pub fn parse_with(bytes: &[u8], limits: &Limits) -> Result<Document, LimitedParseError> {
     limits.check(LimitKind::FileBytes, bytes.len())?;
     let header = parse_header(bytes)?;
+    let is_library = crate::header::has_library_signature(bytes);
     let reader = ByteReader::new(bytes);
     let mut text_frames: Vec<crate::TextFrame> = Vec::new();
     let mut text_bytes = 0usize;
@@ -90,7 +120,7 @@ pub fn parse_with(bytes: &[u8], limits: &Limits) -> Result<Document, LimitedPars
     )?;
     let mut graphics = find_graphics_zones(&reader, header.generation, &text_frames, limits)?;
     let (mut spreadsheets, mut databases) = crate::table::find_tables(&reader, header.generation_byte);
-    let styles = crate::style::parse_styles(&reader, bytes.len(), header.generation);
+    let styles = crate::style::parse_styles(&reader, bytes.len(), header.generation, is_library);
     crate::table::resolve_cell_styles(&mut spreadsheets, &styles, header.generation_byte);
     crate::graphics::resolve_chart_fonts(&mut graphics, &styles);
     for db in &mut databases {
@@ -107,8 +137,14 @@ pub fn parse_with(bytes: &[u8], limits: &Limits) -> Result<Document, LimitedPars
     let presentation = (header.kind == crate::DocumentKind::Presentation)
         .then(|| crate::presentation::parse_presentation(&reader, limits.max_slides))
         .flatten();
+    let library = if is_library {
+        crate::library::parse_library(&reader, &graphics, limits)?
+    } else {
+        None
+    };
     Ok(Document {
         header,
+        library,
         spreadsheets,
         databases,
         page: styles.page,
@@ -121,7 +157,9 @@ pub fn parse_with(bytes: &[u8], limits: &Limits) -> Result<Document, LimitedPars
         graphics,
         bitmaps: find_bitmaps(&reader, header.generation),
         postscript: find_postscript(&reader, bytes),
-        summary: crate::summary::parse_summary(&reader, header.generation),
+        summary: (!is_library)
+            .then(|| crate::summary::parse_summary(&reader, header.generation))
+            .flatten(),
         marks,
         aw6_tables: if header.generation == crate::Generation::AppleWorks6 {
             crate::aw6_table::find_aw6_tables(&reader)

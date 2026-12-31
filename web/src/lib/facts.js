@@ -62,11 +62,12 @@ export function factRows(summary, info, file) {
   const counts = (summary && summary.counts) || {};
   const facts = info || {};
   const rows = [
-    ["kind", kindName(summary && summary.kind)],
+    ["kind", summary && summary.library ? "clip-art library" : kindName(summary && summary.kind)],
     ["saved by", facts.version || (summary && summary.generation)],
     ["created by", facts.created_by],
     ["PRONOM", facts.pronom],
     ["pages", Number.isInteger(facts.pages) ? facts.pages : null],
+    ["library entries", Number.isInteger(facts.entries) ? facts.entries : null],
     ["slides", Number.isInteger(facts.slides) ? `${facts.slides}${facts.masters ? ` (${plural(facts.masters, "master", "masters")})` : ""}` : null],
     ["page size", pageSize(summary && summary.page)],
     ["margins", margins(summary && summary.page)],

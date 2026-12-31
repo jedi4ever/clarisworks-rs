@@ -112,13 +112,13 @@ files): byte 0 `05`, bytes 1–3 a 5.0 build code, `CWLi` at 4–7, creator `BOB
 document (`DSET`, `STYL` with `CHAR`/`RULR`/`FNTM`/`NAME`/`LKUP`/`HASH`/`GRPH`/`CELL`), item
 names as Pascal strings, and a `MARK` (`MRKS`/`MOBJ`) block at the end instead of the `ETBL`
 end marker. 10 of 54 hold PICT v2 data. Neither we nor libmwaw (0 of 54) nor any other tool
-opens them.
+opens them. Since ADR 0073 we do (`docs/format/libraries.md`).
 
 ## Ranked gaps (where another tool or sample shows something we don't do)
 
 | # | Gap | Evidence | Who has it | Effort |
 |---|---|---|---|---|
-| 1 | **Read clip-art libraries (`CWLi`)**: list items with names, draw each as a drawing / extract its pictures | 54 public files we download and drop; nobody reads them | nobody | M–L |
+| 1 | **Read clip-art libraries (`CWLi`)**: list items with names, draw each as a drawing / extract its pictures | 54 public files; nobody else reads them | **done** (ADR 0073, `docs/format/libraries.md`): all 54 open, 1,173 named entries | M–L |
 | 2 | **Dates and times in gen 1 and gen 4 databases come out empty** in text and CSV | LibreOffice `ClarisWorks_DB_2.0` (generation byte 1) and `_DB_4.0`: ours leaves 10 of their 12 date/time values empty (gen 1: all 6; gen 4: the 3 dates and 1 time), libmwaw prints `01/01/2004`, `03:00:00`, …; the documents' own notes list the values. Both of us print `00:00:00` for the two other gen-4 times, which the note gives as 3:00 and 4:00 (L19). The gen 5 and 6 copies of the same database come out right in both | libmwaw | S–M |
 | 3 | Add the 36 new samples to `make corpus` (LibreOffice MPL-2.0 files first; ask about the unlabelled libmwaw sets) and decode `.hqx` there | 2 AW6 presentations (our corpora had 0 outside the emulator's templates and synthetic files; ours already prints libmwaw's words and 2 and 3 slides where libmwaw has 2 and 3 pages), 1 AW6 Insert Table file, 16 Info-Mac stationery, 4 paintings | – | S |
 | 4 | `cwk info`: creating version and platform (bytes 8–11, byte 2, `!MOL`), "converted from ClarisWorks 5.0 (Windows)" | 11 Windows-made public files | teacurran prints raw version; wemigrate names the version | S |

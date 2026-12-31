@@ -98,6 +98,10 @@ steps = [{ at = "2026-12-31 10:38", state = "done" }]
 name = "Wrap around shapes"
 steps = [{ at = "2026-12-31 07:50", state = "partial" }, { at = "2026-12-31 10:31", state = "done" }]
 
+[[group.capability]]
+name = "Clip-art libraries"
+steps = [{ at = "2026-12-31 15:00", state = "done" }] # TODO lead: merge time
+
 [[group]]
 title = "Layout & print"
 

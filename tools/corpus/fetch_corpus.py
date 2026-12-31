@@ -37,6 +37,11 @@ def is_clarisworks(data: bytes) -> bool:
     return len(data) > 8 and data[4:8] == b"BOBO"
 
 
+def is_library(data: bytes) -> bool:
+    """A ClarisWorks 5 clip-art library (`CWLi`): kept apart in corpus/libraries/."""
+    return len(data) > 8 and data[4:8] == b"CWLi"
+
+
 def safe_name(name: str) -> str:
     return name.replace("/", "__").replace("*", "_")
 
@@ -69,7 +74,9 @@ def fetch_dexvert(target: Path) -> int:
 
 def fetch_infinite_mac(target: Path) -> int:
     archive = zipfile.ZipFile(io.BytesIO(fetch(INFINITE_MAC_ZIP)))
-    count = 0
+    libraries = target.parent.parent / "libraries" / "infinite-mac"
+    libraries.mkdir(parents=True, exist_ok=True)
+    count = kept = 0
     for info in archive.infolist():
         if info.is_dir() or "/.finf/" in f"/{info.filename}" or "/.rsrc/" in f"/{info.filename}":
             continue
@@ -77,6 +84,10 @@ def fetch_infinite_mac(target: Path) -> int:
         if is_clarisworks(data):
             (target / safe_name(info.filename)).write_bytes(data)
             count += 1
+        elif is_library(data):
+            (libraries / safe_name(info.filename)).write_bytes(data)
+            kept += 1
+    print(f"infinite-mac libraries: {kept} files in {libraries}")
     return count
 
 

@@ -43,7 +43,7 @@ pub fn read_style_zone<'a>(
     file_len: usize,
     generation: Generation,
 ) -> StyleZone<'a> {
-    let mut zone = StyleZone::default();
+    let zone = StyleZone::default();
     let first_list = match generation {
         Generation::ClarisWorks1 | Generation::ClarisWorks2To3 => return zone,
         Generation::ClarisWorks4 => 4,
@@ -55,7 +55,21 @@ pub fn read_style_zone<'a>(
     if reader.slice(start, 4) != Some(b"STYL") {
         return zone;
     }
-    let mut offset = start + first_list;
+    read_lists(reader, start + first_list, end)
+}
+
+/// The style lists of a clip-art library: from the end of its header to the end of its
+/// `FNTM` list (no `STYL` wrapper, no end table); empty when the chain does not validate.
+pub fn read_library_style_zone<'a>(reader: &ByteReader<'a>) -> StyleZone<'a> {
+    match crate::library::library_lists(reader) {
+        Some(lists) => read_lists(reader, crate::library::HEADER_LEN, lists.style_end),
+        None => StyleZone::default(),
+    }
+}
+
+/// The lists chained from `offset` up to `end`.
+fn read_lists<'a>(reader: &ByteReader<'a>, mut offset: usize, end: usize) -> StyleZone<'a> {
+    let mut zone = StyleZone::default();
     while offset < end {
         let Some(size) = reader.u32_at(offset).map(|s| s as usize) else {
             break;

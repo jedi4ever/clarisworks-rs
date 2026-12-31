@@ -16,6 +16,14 @@
   ClarisWorks 1–3) reads as libmwaw reads it (`R` is ℝ), and the PDF draws such letters with
   the plain letter when the font has none. The differential compares libmwaw's two-digit CSV
   years within the century.
+- Clip-art libraries (ADR 0073, `docs/format/libraries.md`): ClarisWorks 5 libraries (`CWLi`,
+  File > Library), which no other tool reads, open like documents. `Document::library` lists
+  the entries in palette order (name, kind, bounds, drawing object), `probe_kind` tells a
+  library from a document, `Limits::max_library_entries` caps them. PDF, HTML, SVG and the
+  viewers draw a contact sheet (every entry at its own size over its name); `cwk text` lists
+  the names and the entries' text, `cwk info` the entries, `cwk images` writes one SVG per
+  entry, Markdown is a gallery. All 54 public libraries (1,173 entries) open; `make corpus`
+  now keeps them in `corpus/libraries/`.
 - Survey of other ClarisWorks/AppleWorks readers (`docs/learnings/other-parsers.md`): 21
   inventory rows (about 30 projects, services and tools) with their licences and how each may be used; teacurran's parser,
   AbiWord's plugin, libmwaw, Siegfried, file and Tika run on the public corpus and 38 new public

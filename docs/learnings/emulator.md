@@ -353,3 +353,20 @@ performs them with keys and mouse gestures (`make_docs.sh JOB OUT make_slides.py
   their PostScript says `%%DocumentMedia: (Default) 792 612` (no `PageSize` feature), so they
   count as "page size differs"; the synthetic documents' pages came out on US Letter. Check
   the paper there before reading a layout difference as a renderer fault.
+
+## ClarisWorks 5 clip-art libraries (ADR 0073)
+
+- AppleWorks 6 has no libraries (its Clippings are folders of EPS, JPEG and PICT files), so
+  `tools/emulator/fetch_clarisworks5.py` takes ClarisWorks 5.0 from Infinite Mac's public
+  `ClarisWorks.zip` (pinned SHA-256) and writes it as MacBinary (`macbinary.py`);
+  `make_docs.sh` copies `*.bin` inputs with `hcopy -m`, keeping the resource fork. It runs
+  from `Work:in:` on the ready image without an installer and opens on the New Document
+  dialog (Down, Return: a drawing).
+- ClarisWorks 5 cannot script libraries, so `make_libraries.py` drives the palette by hand
+  (`guest/make-libraries.applescript` starts the app and copies `CWLi` files out). Facts:
+  File > Library > New opens a palette with its own File and Edit menus; Add puts the
+  current selection in as "Object N"; the disclosure triangle opens a Name field and a
+  Rename button (select the field's text with Backspace: Command-A selects the drawing);
+  the palette's File > Save As saves into the folder of the application.
+- Menus are sticky: choose an item in the same QMP session that opened the menu (a later
+  session's click is ignored). Quitting asks to save the drawing; Command-D is Don't Save.

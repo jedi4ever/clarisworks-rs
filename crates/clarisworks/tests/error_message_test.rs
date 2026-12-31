@@ -38,6 +38,7 @@ fn every_limit_names_its_resource_the_cap_and_the_value_reached() {
         (LimitKind::GraphicObjects, "too many graphic objects"),
         (LimitKind::QuickTimePixels, "QuickTime image too large"),
         (LimitKind::Marks, "too many marks"),
+        (LimitKind::LibraryEntries, "too many library entries"),
     ];
     for (kind, what) in cases {
         let err = none.check(kind, 7).unwrap_err();
@@ -54,6 +55,7 @@ fn zero_limits() -> Limits {
     limits.max_graphic_objects = 0;
     limits.max_quicktime_pixels = 0;
     limits.max_marks = 0;
+    limits.max_library_entries = 0;
     limits
 }
 

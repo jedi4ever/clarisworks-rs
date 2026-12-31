@@ -9,7 +9,8 @@
 #   final-screen.png (synthetic documents only: no private content ever runs here).
 # Env: CWK_EMU_HOME (default ~/cwk-emu), CWK_EMU_READY (default $CWK_EMU_HOME/cache/ready.img),
 #      CWK_EMU_NAME (container name), CWK_EMU_TIMEOUT (seconds, default 600),
-#      CWK_EMU_INPUT (a folder whose files are copied raw into Work:in: for the job).
+#      CWK_EMU_INPUT (a folder whose files are copied raw into Work:in: for the job; *.bin
+#      files are MacBinary, copied with their resource fork: fetch_clarisworks5.py).
 set -euo pipefail
 
 job=$(realpath "${1:?usage: make_docs.sh JOB OUT_DIR [DRIVER]}")
@@ -39,7 +40,12 @@ python3 "$here/apm.py" "$(dirname "$ready")/all-drivers.hda" blank 200 "$run/dat
 offline 'hformat -l Work /work/data.img 1 >/dev/null
   hmkdir :in; hmkdir :out
   hcopy -t /work/job.applescript :job.applescript
-  for f in /work/input/*; do [ -e "$f" ] && hcopy -r "$f" ":in:$(basename "$f")"; done; humount
+  for f in /work/input/*; do
+    case "$f" in
+      *.bin) hcopy -m "$f" ":in:" ;;  # MacBinary: an application with its resource fork
+      *) [ -e "$f" ] && hcopy -r "$f" ":in:$(basename "$f")" ;;
+    esac
+  done; humount
   qemu-img create -q -f qcow2 -F raw -b "/cache/'"$(basename "$ready")"'" /work/system.qcow2'
 
 start=$(date +%s)

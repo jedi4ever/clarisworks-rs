@@ -9,6 +9,7 @@ pub mod cell_format;
 pub mod gradients;
 pub mod graphics;
 pub mod layout;
+pub mod library;
 pub mod marks;
 pub mod pict;
 pub mod presentation;

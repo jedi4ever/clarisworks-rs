@@ -26,6 +26,7 @@ mod gradient_fill;
 pub mod hooks;
 mod inline_extent;
 mod inline_objects;
+mod library_sheet;
 mod line_flow;
 mod linked_frames;
 mod list_labels;
@@ -102,10 +103,9 @@ pub fn build_pages_with(doc: &Document, encoding: Encoding, measure: &dyn TextMe
 
 fn lay_out_pages(doc: &Document, encoding: Encoding, measure: &dyn TextMeasure) -> Vec<RenderPage> {
     let geometry = hooks::page_geometry(doc);
-    // A spreadsheet or database document's table comes first; text that flows (frames no
-    // layout places yet) continues after it.
-    // Placed frames and shapes go first: page-anchored graphics sit behind the body text
-    // (a printed spreadsheet takes its objects onto its pages, after the cells).
+    // Placed frames and shapes go first: page-anchored graphics sit behind the body text (a
+    // printed spreadsheet takes its objects onto its pages, after the cells); a table comes
+    // before the text that flows.
     let mut placed = hooks::placed_items(doc, encoding, &geometry, measure);
     let tables = hooks::table_items(doc, encoding, &geometry, measure, &mut placed);
     let table_pages = tables.iter().map(|p| p.page + 1).max().unwrap_or(0);
@@ -116,8 +116,7 @@ fn lay_out_pages(doc: &Document, encoding: Encoding, measure: &dyn TextMeasure) 
     let blocks = reading_order_for_pages(doc, encoding).blocks;
     let mut flowed = flow_blocks(blocks, measure, &mut cursor, &mut notes);
     flowed.extend(notes_items(&notes, geometry.content));
-    // A body laid out in its frames (AppleWorks 6 columns): what still flows (pictures,
-    // notes) starts after the pages its text fills (none for an empty body).
+    // A body in its frames (AppleWorks 6 columns): what still flows starts after its pages.
     let after_frames = if doc.main_text_frame().is_some() && hooks::body_frames(doc).is_empty() {
         frames::body_chain_pages(doc, encoding, geometry.content, measure)
     } else {
@@ -185,6 +184,7 @@ fn lay_out_pages(doc: &Document, encoding: Encoding, measure: &dyn TextMeasure) 
                 .push(RenderItem::TextBlock(lay_out_block(rect, &paragraphs, measure)));
         }
     }
+    library_sheet::finish_library_pages(doc, encoding, &mut pages, measure);
     crate::run_field::fill_page_fields(&mut pages, measure);
     crate::inline_object::lift_inline_objects(&mut pages, measure);
     pages

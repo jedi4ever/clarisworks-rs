@@ -19,4 +19,8 @@ fuzz_target!(|bytes: &[u8]| {
     for program in &doc.postscript {
         let _ = program.bounding_box();
     }
+    // A clip-art library (`CWLi`): its contact sheet places every entry's objects.
+    if doc.is_library() {
+        let _ = doc.layout();
+    }
 });

@@ -50,6 +50,8 @@ pub struct Document {
     pub presentation: Option<crate::Presentation>,
     /// The versions that saved and created the file and its platform (`docs/format/header.md`).
     pub origin: crate::Origin,
+    /// A ClarisWorks 5 clip-art library's entries (files with the `CWLi` signature).
+    pub library: Option<crate::Library>,
 }
 
 /// Parses a whole file. Unknown or damaged zones are skipped, never guessed.
@@ -135,6 +137,9 @@ impl Document {
     /// kinds: the body, or every frame no token shows.
     #[must_use]
     pub fn plain_text(&self, encoding: Encoding) -> String {
+        if let Some(library) = &self.library {
+            return crate::library::library_text(self, library, encoding);
+        }
         if let Some(table) = self.main_table_text(encoding) {
             return table;
         }

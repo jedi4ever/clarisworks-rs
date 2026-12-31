@@ -61,7 +61,8 @@ cwk info: Show what a document holds: kind, version, page, fonts, pictures
 Prints a report of the parsed document: its kind and AppleWorks generation, the
 versions that saved and created it (with the platform, Mac or Windows) and its PRONOM
 format id, the text frames, spreadsheets and databases, page size and margins, fonts,
-styles, document summary, and every picture, bitmap and EPS with its size.
+styles, document summary, and every picture, bitmap and EPS with its size. A ClarisWorks 5
+clip-art library also lists its entries in palette order: name, kind and size.
 
 Usage: cwk info <file>
 
@@ -86,7 +87,8 @@ Examples:
 cwk text: Print the plain text in reading order
 
 Prints the document's text in reading order, without formatting.
-Date and time fields are left empty.
+Date and time fields are left empty. A clip-art library: each entry's name, then the
+text of its text boxes.
 
 Usage: cwk text [--encoding NAME] <file>
 
@@ -139,7 +141,8 @@ cwk pdf: Render the pages to PDF
 
 Lays the pages out with the document's page size, margins, fonts (bundled Liberation
 fonts), columns, text wrap, pictures and shapes, breaking pages where AppleWorks did.
-No external programs are needed.
+No external programs are needed. A clip-art library becomes a contact sheet: every entry
+at its own size with its name under it.
 
 Usage: cwk pdf [--out FILE] [--encoding NAME] [--slide-notes] <file>
 
@@ -203,7 +206,8 @@ cwk md: Convert to Markdown (CommonMark + GFM) in reading order
 
 Writes headings, emphasis, lists, footnotes, tables, links and pictures in reading
 order. Pictures are written as files and linked, embedded as data: URIs, or left as
-placeholders. Spec: docs/specs/markdown.md.
+placeholders. A clip-art library is a gallery: a heading per entry, its picture (an SVG
+file) and its text. Spec: docs/specs/markdown.md.
 
 Usage: cwk md [--out FILE|DIR] [--images DIR|--no-images|--embed] [options] <file>
 Also: cwk markdown
@@ -275,7 +279,8 @@ cwk images: Save every picture, painting and EPS at full resolution
 
 Writes each picture in the document as a file: QuickDraw pictures as PNG, stored
 JPEGs as .jpg, paintings as PNG, EPS copied as is, and the thumbnail AppleWorks saved.
-Pictures that cannot be decoded are kept in their original form with a note.
+Pictures that cannot be decoded are kept in their original form with a note. A clip-art
+library also writes each entry as <stem>-entry-N.svg, cut to its art.
 
 Usage: cwk images [--out DIR] [--format png|pict] [--no-preview] <file>
 

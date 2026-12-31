@@ -1,4 +1,5 @@
-//! The fixed file header: generation byte, `BOBO` signature, document kind.
+//! The fixed file header: generation byte, `BOBO` signature, document kind. A ClarisWorks 5
+//! clip-art library has `CWLi` where documents have `BOBO` (`docs/format/libraries.md`).
 
 use crate::byte_reader::ByteReader;
 use crate::ParseError;
@@ -97,19 +98,37 @@ pub struct Header {
 pub fn parse_header(bytes: &[u8]) -> Result<Header, ParseError> {
     let reader = ByteReader::new(bytes);
     let signature = reader.slice(4, 4).ok_or(truncated(8, bytes.len()))?;
-    if signature != b"BOBO" {
+    let library = signature == LIBRARY_SIGNATURE;
+    if signature != b"BOBO" && !library {
         return Err(ParseError::NotClarisWorks);
     }
     let generation_byte = bytes[0];
     let generation =
         Generation::from_byte(generation_byte).ok_or(ParseError::UnknownGeneration(generation_byte))?;
+    if library && generation != Generation::ClarisWorks5 {
+        return Err(ParseError::NotClarisWorks);
+    }
     let offset = generation.kind_offset();
     let kind_byte = reader.u8_at(offset).ok_or(truncated(offset + 1, bytes.len()))?;
     Ok(Header {
         generation,
         generation_byte,
-        kind: DocumentKind::from_byte(kind_byte),
+        // A library's entries are drawing objects; its kind byte lies in the header's name
+        // buffer (0 in all 54 public libraries, but not a kind).
+        kind: if library {
+            DocumentKind::Drawing
+        } else {
+            DocumentKind::from_byte(kind_byte)
+        },
     })
+}
+
+/// Bytes 4–7 of a clip-art library (ClarisWorks 5 File > Library).
+pub(crate) const LIBRARY_SIGNATURE: &[u8] = b"CWLi";
+
+/// True when `bytes` carry the library signature (whether or not the header is usable).
+pub(crate) fn has_library_signature(bytes: &[u8]) -> bool {
+    bytes.get(4..8) == Some(LIBRARY_SIGNATURE)
 }
 
 fn truncated(needed: usize, available: usize) -> ParseError {
