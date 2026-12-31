@@ -64,7 +64,16 @@ def draw(ax, series, until: datetime | None) -> None:
             fontweight="bold",
             fontsize=8.5,
             annotation_clip=False,
-            arrowprops={"arrowstyle": "-", "color": colour, "linewidth": 0.6, "shrinkA": 0, "shrinkB": 2},
+            bbox={"boxstyle": "square,pad=0.1", "facecolor": "white", "edgecolor": "none"},
+            arrowprops={
+                "arrowstyle": "-",
+                "color": colour,
+                "linewidth": 0.6,
+                "shrinkA": 0,
+                "shrinkB": 0,
+                # The leader ends at the label's left middle, so it never runs through other labels.
+                "relpos": (0, 0.5),
+            },
         )
 
 

@@ -188,3 +188,31 @@ text = "Spreadsheets as printed: layout 0.20 → 0.08"
 [[caption]]
 at = "2026-12-31 03:18"
 text = "Text wraps around frames; 150 of 151 page counts"
+
+[[caption]]
+at = "2026-12-31 06:05"
+text = "cwk serve: page grid and info pane too"
+
+[[caption]]
+at = "2026-12-31 07:40"
+text = "Database fonts as AppleWorks prints them"
+
+[[caption]]
+at = "2026-12-31 07:50"
+text = "Irregular wrap follows the shape"
+
+[[caption]]
+at = "2026-12-31 08:38"
+text = "Coverage back above its gate"
+
+[[caption]]
+at = "2026-12-31 09:04"
+text = "Released: clarisworks-rs 1.0.0"
+
+[[caption]]
+at = "2026-12-31 10:31"
+text = "Drawings wrap text as AppleWorks 6 does"
+
+[[caption]]
+at = "2026-12-31 10:38"
+text = "Database headers, text in pictures, tool icons"

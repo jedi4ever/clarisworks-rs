@@ -51,6 +51,10 @@ steps = [{ at = "2026-12-30 20:51", state = "done" }]
 name = "Presentations"
 steps = [{ at = "2026-12-30 20:47", state = "done" }]
 
+[[group.capability]]
+name = "Database fonts"
+steps = [{ at = "2026-12-31 07:40", state = "done" }]
+
 [[group]]
 title = "Pictures"
 
@@ -85,6 +89,14 @@ steps = [{ at = "2026-12-29 17:35", state = "partial" }, { at = "2026-12-30 11:2
 [[group.capability]]
 name = "Turned & mirrored"
 steps = [{ at = "2026-12-30 11:14", state = "done" }]
+
+[[group.capability]]
+name = "Text in pictures"
+steps = [{ at = "2026-12-31 10:38", state = "done" }]
+
+[[group.capability]]
+name = "Wrap around shapes"
+steps = [{ at = "2026-12-31 07:50", state = "partial" }, { at = "2026-12-31 10:31", state = "done" }]
 
 [[group]]
 title = "Layout & print"
@@ -249,3 +261,7 @@ steps = [{ at = "2026-12-30 18:18", state = "done" }]
 [[group.capability]]
 name = "Code coverage"
 steps = [{ at = "2026-12-30 18:19", state = "done" }]
+
+[[group.capability]]
+name = "Release 1.0.0"
+steps = [{ at = "2026-12-31 09:04", state = "done" }]
