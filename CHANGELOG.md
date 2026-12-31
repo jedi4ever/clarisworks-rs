@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Pictures: a QuickDraw `FontName` opcode whose name is longer than the opcode no longer
+  takes the bytes of the opcodes after it as the font's name; it names no font.
+- Browser tests: a file counts as opened only once its grid and info buttons work, and a
+  click waits for its element to be enabled. The narrow-screen test clicked the info button
+  while CI's runner was still opening the file (a disabled button, so nothing happened) and
+  timed out waiting for the pane, which kept the Pages site from deploying.
 - Release: the container image also gets a plain `X.Y.Z` tag (`ghcr.io/jedi4ever/clarisworks-rs:1.0.1`), next to `vX.Y.Z`, `X.Y` and `latest`.
 - Text wrap in drawings as AppleWorks 6 prints it (ADR 0067). A text frame wraps round the
   wrap objects in front of it only in a document that has linked text frames, and there a
