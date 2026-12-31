@@ -107,7 +107,20 @@ whole points (Times 12: about 8 per style); those are stored as unmeasured.
 The paragraph mark: AppleWorks makes a paragraph's last line as tall as the style of the
 return that ends it needs (a return in a larger size makes the last line taller). With
 `Paragraph::mark_style` the private "1 pt less" jumps fell from 1,159 to 770 (main: 1,152;
-with the table and the mark: 765). The rest is not explained yet.
+with the table and the mark: 765).
+
+Underline, outline and shadow (ADR 0070): AppleWorks makes a line deeper below its baseline
+for an underlined run (1 point), an outlined one (1) and a shadowed one (2), added up when a
+run has several (all three: 4), and a point taller above it for outline or shadow (1 in
+all). Every font and size measured: 63 synthetic documents in Times New Roman, Arial,
+Helvetica, Times, Geneva, Palatino and Courier at 9–14, 16, 18 and 24 points (whole
+paragraphs and single words) and 24 with the faces together (`underline_specs.py`, the
+inline-graphics job; `underline_lines.py` reads the steps). It is what most of the remaining
+"1 pt less" jumps were: 438 of the 764 private ones followed a line that LaserWriter
+underlines (`uNNN :p` before the run, the rule drawn as `w F`; private Times New Roman 12: 16
+instead of 15), against 99 underlined lines with no jump. 102 more are two private
+documents (f1232, f1233) in Arial Narrow, which the emulator does not have: AppleWorks
+printed them in Helvetica with Helvetica's line height (not a rule of the format).
 
 ## Line spacing (ADR 0057)
 
