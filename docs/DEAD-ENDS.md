@@ -593,3 +593,32 @@ Approaches tried that did not work, with the evidence. Newest first.
   stretch); layout 0.045 → 0.092 there.
 - **Why:** QuickDraw's pen hangs right and below its point: only the right and lower reach
   gets the extra point (`wrap_outline::Reach::Square`); with that 7 → 0 lines differ.
+
+## Sheet row numbers spread as LaserWriter prints them (2026-12-31)
+
+- **Tried:** row heading labels of two or more digits drawn with LaserWriter's spread
+  (`3.589(10)A`: each digit advanced so the last ends at AppleWorks's laid-out width).
+- **Observed:** the glyphs sat exactly where AppleWorks's do, but the public spreadsheets'
+  words fell from 0.990 to 0.762: every spread number read back from our PDF as two or three
+  words (`1 0`), as `pdftotext` splits glyphs that far apart (AppleWorks's own print reads as
+  `10` because its PostScript is converted with a different word-gap rule).
+- **Why:** the text must stay one word; the digits keep their own advance, centred on the
+  span AppleWorks spreads them over (`heading_labels.rs`, ADR 0070).
+
+## Face extras for every laid-out line, cells included (2026-12-31)
+
+- **Tried:** the underline/outline/shadow line heights (ADR 0070) applied wherever a
+  paragraph is laid out.
+- **Observed:** `Balance Sheet` lost its underlined `Prepaid Expenses` amounts (words 0.973 →
+  0.883 on page 1): a spreadsheet cell gets the row's plain line height, the deeper
+  underlined line no longer fitted and the layout dropped it.
+- **Why:** AppleWorks keeps a cell's text in its stored row; a cell's single line is now
+  never dropped, only clipped to the cell.
+
+## The Arial Narrow documents' "1 pt less" lines (2026-12-31)
+
+- **Tried:** finding a line-height rule behind the 102 private "1 pt less" jumps of f1232 and
+  f1233 (`line_offsets.py` calls them Helvetica 12 → 11).
+- **Observed:** both are set in Arial Narrow, which the emulator's Mac OS 9 does not have:
+  AppleWorks substituted Helvetica and laid the lines out with Helvetica's heights.
+- **Why:** an artefact of the emulator's fonts, not of the format; nothing to change.

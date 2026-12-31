@@ -25,6 +25,13 @@
   (teacurran's "document type at 0x80" and 69-byte font records are wrong; Windows files write
   `LOM!` as `!MOL`). Scripts: `tools/other-parsers/` (oracle runner, word comparison, BinHex
   data fork).
+- Word processing and spreadsheets as AppleWorks 6 prints them (ADR 0070): an underlined,
+  outlined or shadowed run makes its line deeper (underline 1 point, outline 1, shadow 2,
+  added up) and outline or shadow a point taller; spreadsheet headings drawn as AppleWorks
+  draws them, labels centred by its widths; a word-processing page whose margins reach
+  outside the printer's imageable area is cut to it (teacurran `alice_N%`); a printed
+  spreadsheet no longer adds a page for its chart pictograms (`Lease vs Purchase`).
+
 - History up to the 31 Dec 10:38 merge: the morning of 1.0.0 in the timeline (cwk serve grid, database fonts, irregular wrap, coverage, the release, drawing wrap, database leads), current scores, 61 capabilities (Database fonts, Text in pictures, Wrap around shapes, Release 1.0.0); timelapse and progress chart re-rendered, the chart's end labels on white with their leaders ending at the label.
 
 - Text frames wrap as AppleWorks decides it (ADR 0069): a frame wraps round the wrap objects in

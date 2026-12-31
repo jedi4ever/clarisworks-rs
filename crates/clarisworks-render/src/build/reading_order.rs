@@ -11,7 +11,7 @@ use super::text_runs::{frame_paragraphs, frame_paragraphs_for_layout};
 use super::tokens::note_number;
 use crate::model::RgbaImage;
 use crate::style::{Paragraph, StyledText};
-use clarisworks::{Document, Encoding, FramePosition, Picture};
+use clarisworks::{Document, DocumentKind, Encoding, FramePosition, Picture};
 
 /// The document in reading order.
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -53,9 +53,16 @@ pub fn reading_order(doc: &Document, encoding: Encoding) -> FlowDoc {
 /// Like [`reading_order`], for the page layout: page fields are placeholders the pages fill
 /// and footnote marks carry their note ([`frame_paragraphs_for_layout`]); the notes of
 /// marks go to the page bottom ([`page_notes`]), only notes no mark cites stay at the end.
+/// A printed spreadsheet shows its cells and drawn objects only: pictures no object places
+/// there are its charts' pictograms, which AppleWorks does not print (public `Lease vs
+/// Purchase`, ADR 0070).
 #[must_use]
 pub fn reading_order_for_pages(doc: &Document, encoding: Encoding) -> FlowDoc {
-    order(doc, encoding, frame_paragraphs_for_layout, true)
+    let mut flow = order(doc, encoding, frame_paragraphs_for_layout, true);
+    if doc.header.kind == DocumentKind::Spreadsheet {
+        flow.blocks.retain(|block| !matches!(block, FlowBlock::Media(_)));
+    }
+    flow
 }
 
 /// The notes the body's marks cite, by mark number, each starting with its mark.

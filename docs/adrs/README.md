@@ -69,4 +69,5 @@
 | 0067 | [Text frames wrap only in documents with linked frames; thick lines keep a point more](0067-text-frames-wrap-in-documents-with-linked-frames.md) | accepted; rule 1 replaced by 0069 |
 | 0068 | [Database headers, picture text, paint frames and value sizes as AppleWorks prints them](0068-database-headers-picture-text-and-paint-frames.md) | accepted |
 | 0069 | [Chain overflow prints nothing; text frames wrap when their zone is linkable](0069-chain-overflow-and-linkable-frames.md) | accepted |
+| 0070 | [Face line heights, sheet heading labels, page clip and sheet pictograms as AppleWorks prints them](0070-face-line-heights-sheet-headings-and-page-clip.md) | accepted |
 | 0072 | [`cwk info` names the creator, platform and PRONOM id; small gaps from the survey](0072-info-origin-pronom-and-survey-gaps.md) | accepted |

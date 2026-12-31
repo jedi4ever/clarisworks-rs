@@ -45,15 +45,16 @@ pub fn cell_block(cell: &GridCell, place: &CellPlace, measure: &dyn TextMeasure)
     let pad = PADDING.min(((row_height - line) / 2.0).max(0.0));
     let paragraph = cell_paragraph(cell);
     let inner = room - 2.0 * PADDING;
+    let plain_height = (row_height - 2.0 * pad).max(line);
     let mut rect = Rect {
         x: x + PADDING,
         y: top + pad,
         width: inner,
-        height: (row_height - 2.0 * pad).max(line),
+        // Every line laid out, none dropped: the clip below cuts the text to the row (an
+        // underlined, outlined or shadowed face makes a line deeper than the row's plain one).
+        height: UNBOUNDED,
     };
-    if cell.wrap {
-        rect.height = UNBOUNDED;
-    } else {
+    if !cell.wrap {
         let single = text_width(cell, measure) + 1.0;
         if single > inner {
             rect.width = single;
@@ -71,6 +72,9 @@ pub fn cell_block(cell: &GridCell, place: &CellPlace, measure: &dyn TextMeasure)
         height: row_height,
     };
     let mut block = lay_out_block(rect, &[paragraph], measure);
+    if !cell.wrap {
+        block.rect.height = plain_height;
+    }
     if bottom_aligned && !cell.wrap {
         let descent = measure.metrics(&grid_cell_style(cell)).descent;
         if let Some(first) = block.lines.first() {

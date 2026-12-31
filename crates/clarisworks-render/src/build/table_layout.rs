@@ -111,7 +111,7 @@ pub fn grid_layout(
             },
             cells: (cells_area.x, cells_area.y + header_height),
         });
-        let headings = heading_items(&frame, &cells, measure);
+        let headings = heading_items(&frame, &cells);
         items.extend(headings.into_iter().map(|item| PlacedItem { page, item }));
         let (item, fills) = table_item(grid, &rows, &sizes, band.clone(), cells_area, measure);
         items.extend(fills.into_iter().map(|fill| PlacedItem { page, item: fill }));

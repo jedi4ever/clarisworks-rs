@@ -213,6 +213,24 @@ page's last column and goes on over the next band's first columns on the followi
 (`Sales and Marketing Budget`). Cell borders and the frame around the printed area are
 hairlines (`.008 lw`); a text box prints its border but not its fill (ADR 0062).
 
+The heading drawing point by point (ADR 0070; `Cashflow Statement`, `Launch Schedule`,
+`Gradebook`, every public print with headings the same), with `o` the text area's corner,
+`w` × `h` the stored heading sizes and the cells' inside starting at `o + (w + 1, h + 1)`
+(a point further in than the cell borders, which sit on `o + (w, h)`): the corner fill at
+`o + (2, 1)`, `w − 1` × `h`; the column band from `o.x + w`, `o.y + 1`, `h` high; the row
+band from `o.x + 2`, `o.y + h`, `w − 1` wide. Each heading cell's inside gets 1-point lines
+(QuickDraw's pen hangs right of and below its coordinates): white along its top and left,
+0.533 grey along its bottom (from one point in) and right, then the black 1-point line just
+past its far edge. After the column labels a black line runs along the band's top (`o.y +
+1` to `+ 2`, over the white tops), after the row labels one along the row band's outer left
+(`o.x + 1` to `+ 2`); the hairline frame (`.016 lw`) is the rectangle from `o + 0.5`, `w +`
+the columns' width by `h +` the rows' height. Labels are laid out in the 9-point Geneva bold
+AppleWorks shows them in (digits 7 points wide, `A`, `M`, `W` 8, `I` 4, other letters 6),
+centred in the cell rounding down, with the baseline 4 points above the cell's bottom
+edge; LaserWriter prints them in Helvetica-Bold 9.36 and spreads a number of `n` digits so
+its last glyph ends at that width (`3.589(10)A`, `2.692(100)A`: 5,577 row and 1,030 column
+labels in the public prints).
+
 Printed numbers (`Cell::shown_text`, PDF/HTML/Markdown; CSV unchanged): a general-format
 number takes thousands separators when its format asks (`3,350`, Break-Even Analysis); dates
 print as `8/2/01`, `Jul 7, 1997`, `July 7, 1997`, `Mon, Jul 7, 1997`, `Monday, July 7, 1997`

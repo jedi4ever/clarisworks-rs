@@ -153,6 +153,20 @@ itself, from AppleScript, and prints them with the normal print loop:
   print is the end-to-end check, and four of them are test fixtures
   (`crates/clarisworks-render/tests/fixtures/line-spacing/`).
 
+## Synthetic underline documents (ADR 0070)
+
+- No new job: `underline_specs.py OUT [FONTS [SIZES]] [--combos]` writes specs for the
+  inline-graphics job (`guest/inline-documents.applescript`), whose `S paragraph word style`
+  lines take any `on styles` list (`underline`, `outline`, `shadow`, `bold, underline`). The
+  whole body goes in as one AppleScript string, so it stays under 250 characters (fourteen
+  one-line paragraphs). `print_docs.sh` with `CWK_EMU_JOB` and `CWK_EMU_KEEP_SAVED=1`, 2
+  emulators, batches of 16: 63 documents in 24 minutes, the 24 combinations in 12.
+- `underline_lines.py` reads each paragraph's baseline straight from the PostScript (the
+  `x y :M` before its marker word), no rasterising needed. The saved documents map to the
+  specs by batch order: `batches/bNNN.list` line `k` is `batches/bNNN/saved/d00k`.
+- LaserWriter 8 draws an underlined run as `f sf size uNNN :p` before the text and the rule
+  as `width F :m` after it (`/uNNN fXX :v fD`).
+
 ## Demo video
 
 `record.sh CWK DOCUMENT [OUT_DIR]` prints one document while `capture.py` takes a QMP

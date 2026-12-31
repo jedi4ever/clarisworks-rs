@@ -32,13 +32,26 @@ pub fn run_metrics(paragraph: &Paragraph, run: usize, measure: &dyn TextMeasure)
 /// shift plus a point, a lowered (subscript) one deeper below (AppleWorks 6, Helvetica 9-36,
 /// `tools/emulator/inline_specs.py`: 10 points, shift 2, line 3 points taller; 36, shift 7,
 /// 8 points), an empty raised paragraph too (public "Press Release": the empty superscript
-/// line above the title; ADR 0061).
+/// line above the title; ADR 0061). Underlined, outlined and shadowed text reaches further
+/// (QuickDraw's style extras, ADR 0070): `face_extra`.
 pub fn style_metrics(style: &crate::style::TextStyle, measure: &dyn TextMeasure) -> LineMetrics {
     let metrics = measure.metrics(style);
     let extra = |shift: f32| if shift > 0.0 { shift + 1.0 } else { 0.0 };
+    let (above, below) = face_extra(style);
     LineMetrics {
-        ascent: metrics.ascent + extra(style.rise),
-        descent: metrics.descent + extra(-style.rise),
+        ascent: metrics.ascent + extra(style.rise) + above,
+        descent: metrics.descent + extra(-style.rise) + below,
         ..metrics
     }
+}
+
+/// Points a line grows above and below its baseline for the run's face, as AppleWorks 6
+/// prints it (synthetic documents in seven families at 9 to 24 points and the faces
+/// together, `tools/emulator/underline_specs.py`): outline and shadow one above (one in all);
+/// below, underline one, outline one and shadow two, added up (all three: four).
+fn face_extra(style: &crate::style::TextStyle) -> (f32, f32) {
+    let points = |on: bool, value: f32| if on { value } else { 0.0 };
+    let above = points(style.outline || style.shadow, 1.0);
+    let below = points(style.underline, 1.0) + points(style.outline, 1.0) + points(style.shadow, 2.0);
+    (above, below)
 }

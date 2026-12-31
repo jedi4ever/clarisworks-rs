@@ -117,6 +117,18 @@ unscaled copy. `PrintRecord::print_scale()` (`style/print_scale.rs`) gives the f
 the PDF writer draws each page scaled by it onto the sheet (`DocumentInfo::print_scale`).
 HTML and SVG keep the logical page.
 
+### Page clip
+
+AppleWorks clips every printed page to the record's imageable area (`gS 0 0 W H rC`, the
+first clip after `%%EndPageSetup`, is the record's page rectangle in every public print). A
+word-processing document whose stored margins reach outside that area prints cut there:
+the teacurran `alice_N%` and `alice_landscape` files store zero side margins (and
+`alice_landscape` zero top and bottom ones), lay their text out from the paper's edge and
+print the first 18 to 20 points of every line, and the lines past the bottom, cut off. The
+renderer cuts a word-processing page to the area in that case only (`build/print_clip.rs`,
+ADR 0070); with margins inside it nothing can cross, so the page stays uncut. Drawings cut
+to their grid cell (ADR 0045) and databases their records' text (ADR 0063).
+
 ## DocInfo
 
 | Generation | Size |

@@ -108,8 +108,10 @@ fn headings_label_the_printed_columns_and_rows_and_move_the_cells() {
     };
     assert_eq!(
         lines(true),
-        2 + 1 + 2 + 1 + 4,
-        "column and row separators, edges, frame"
+        2 + 1 + 2 + 1 + 3 + 1 + 2 + 1 + 4,
+        "corner side and tick, column band bottom, column separators, band top edge, row band \
+         top (before and after its fill) and tick, row band side, row separators, band left \
+         edge, frame"
     );
     // AppleWorks's raised heading cells: a white top and left edge, a grey bottom and right
     // edge, on the corner, both columns and both rows.
