@@ -73,7 +73,7 @@ fn next_line(
             continue;
         }
         match fit_line(breaker, &obstacles, cursor.y(), left_now, width_now) {
-            Ok((line, next, x)) => {
+            Ok((line, next)) => {
                 let marks = note_marks(&line);
                 if !fits_with_notes(&line, &marks, cursor, notes.as_deref()) {
                     cursor.next_column();
@@ -82,7 +82,7 @@ fn next_line(
                 let (page, top) = cursor.reserve(line.height());
                 breaker.commit(next);
                 place_notes(&marks, page, top + line.height(), cursor, notes);
-                return (page, to_text_line(&line, x, top));
+                return (page, to_text_line(&line, left_now, top));
             }
             Err(below) => cursor.skip_to(below),
         }

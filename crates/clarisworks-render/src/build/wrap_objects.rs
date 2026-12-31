@@ -1,5 +1,6 @@
 //! The page objects text wraps around (`GraphicStyle.wrap` Regular or Irregular; both by
-//! the bounding box, ADR 0023), for the body flow and for text boxes.
+//! the bounding box, ADR 0023), for the body flow and for text boxes, as keep-out boxes: the
+//! object's bounds grown by its pen and, sideways, its wrap gutter (ADR 0061).
 
 use super::shapes::bounds_rect;
 use crate::model::Rect;
@@ -16,7 +17,7 @@ pub fn body_obstacles(doc: &Document) -> Vec<(usize, Rect)> {
             page.objects
                 .iter()
                 .filter(|placed| wraps_text(doc, placed))
-                .map(move |placed| (index, bounds_rect(placed)))
+                .map(move |placed| (index, keep_out(placed)))
         })
         .collect()
 }
@@ -27,8 +28,29 @@ pub fn obstacles_in_front(doc: &Document, in_front: &[PlacedObject]) -> Vec<Rect
     in_front
         .iter()
         .filter(|placed| wraps_text(doc, placed))
-        .map(bounds_rect)
+        .map(keep_out)
         .collect()
+}
+
+/// AppleWorks's wrap gutter for objects that store none (before ClarisWorks 5).
+const DEFAULT_GUTTER: f32 = 5.0;
+
+/// The box text keeps out of: the object's bounds grown by its pen width, and left and right
+/// by its gutter too (public "Press Release": a spreadsheet frame at x 125-441 with a 2-point
+/// pen and a 5-point gutter; AppleWorks starts the text right of it at 448 and stops it left
+/// of it before 118; public "Business Card 1": lines 3 points below a label box are not
+/// pushed aside, so the gutter does not count above and below).
+fn keep_out(placed: &PlacedObject) -> Rect {
+    let style = &placed.object.style;
+    let pen = if style.has_line() { style.line_width } else { 0.0 };
+    let gutter = style.wrap_gutter.map_or(DEFAULT_GUTTER, f32::from) + pen;
+    let bounds = bounds_rect(placed);
+    Rect {
+        x: bounds.x - gutter,
+        y: bounds.y - pen,
+        width: bounds.width + 2.0 * gutter,
+        height: bounds.height + 2.0 * pen,
+    }
 }
 
 /// Whether text flows around `placed`: wrap is set and it is not a frame of the body,

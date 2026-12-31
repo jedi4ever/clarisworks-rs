@@ -29,8 +29,8 @@ pub fn lay_out_block(rect: Rect, paragraphs: &[Paragraph], measure: &dyn TextMea
     lay_out_block_around(rect, paragraphs, measure, &[])
 }
 
-/// Like [`lay_out_block`], with the lines wrapping around `obstacles` (page objects with
-/// text wrap, in the same coordinates as `rect`).
+/// Like [`lay_out_block`], with the lines wrapping around `obstacles` (the keep-out boxes of
+/// page objects with text wrap, in the same coordinates as `rect`).
 #[must_use]
 pub fn lay_out_block_around(
     rect: Rect,
@@ -47,7 +47,7 @@ pub fn lay_out_block_around(
         }
         let mut breaker = LineBreaker::new(paragraph, measure);
         while !breaker.is_done() {
-            let (line, next, x) = match fit_line(&breaker, obstacles, y, rect.x, rect.width) {
+            let (line, next) = match fit_line(&breaker, obstacles, y, rect.x, rect.width) {
                 Ok(fitted) => fitted,
                 Err(below) => {
                     y = below;
@@ -61,7 +61,7 @@ pub fn lay_out_block_around(
                 break 'paragraphs;
             }
             breaker.commit(next);
-            lines.push(to_text_line(&line, x, y));
+            lines.push(to_text_line(&line, rect.x, y));
             y += line.height();
         }
         y += paragraph.format.space_after;
@@ -125,8 +125,8 @@ mod tests {
             width: 100.0,
             height: 100.0,
         };
-        // An object over the left half of the first 10 points: the first line goes beside
-        // it, the next line below it is full width again.
+        // A keep-out box over the left half of the first 5 points: the first line goes
+        // beside it, the next line below it is full width again.
         let object = Rect {
             x: 0.0,
             y: 0.0,
@@ -141,7 +141,7 @@ mod tests {
             .collect();
         assert_eq!(
             starts,
-            [(50.0, "aaaa bbbb "), (0.0, "cccc"), (0.0, "aaaa bbbb cccc")]
+            [(47.0, "aaaa bbbb "), (0.0, "cccc"), (0.0, "aaaa bbbb cccc")]
         );
     }
 }

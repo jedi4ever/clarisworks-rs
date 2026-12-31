@@ -92,7 +92,15 @@ fn flow_chain(
         return items;
     }
     let mut notes = PageNotes::new(page_notes(doc, encoding), content, measure);
-    let mut items = flow_through_frames_with_notes(&paragraphs, &rects, content, measure, Some(&mut notes));
+    let obstacles = super::wrap_objects::body_obstacles(doc);
+    let mut items = flow_through_frames_with_notes(
+        &paragraphs,
+        &rects,
+        content,
+        measure,
+        Some(&mut notes),
+        &obstacles,
+    );
     items.extend(notes_items(&notes, content));
     items
 }

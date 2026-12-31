@@ -54,11 +54,11 @@ pub fn break_paragraph(paragraph: &Paragraph, width: f32, measure: &dyn TextMeas
 /// Breaks a paragraph one line at a time, each line for its own width (text wrapping
 /// around objects gives lines different room).
 pub struct LineBreaker<'a> {
-    paragraph: &'a Paragraph,
+    pub(super) paragraph: &'a Paragraph,
     measure: &'a dyn TextMeasure,
-    chars: Vec<(char, usize)>,
-    start: usize,
-    lines: usize,
+    pub(super) chars: Vec<(char, usize)>,
+    pub(super) start: usize,
+    pub(super) lines: usize,
 }
 
 impl<'a> LineBreaker<'a> {
@@ -90,8 +90,7 @@ impl<'a> LineBreaker<'a> {
     /// to [`Self::commit`] to keep the line).
     #[must_use]
     pub fn peek(&self, width: f32) -> (BrokenLine, usize) {
-        let (paragraph, measure, chars, start) = (self.paragraph, self.measure, &self.chars, self.start);
-        let format = &paragraph.format;
+        let format = &self.paragraph.format;
         let first = if self.lines == 0 {
             format.first_line_indent
         } else {
@@ -101,7 +100,24 @@ impl<'a> LineBreaker<'a> {
         let room = (width / 4.0).min(MIN_ROOM);
         let indent = wanted.min((width - room - format.right_indent).max(0.0));
         let available = (width - format.right_indent - indent).max(room);
+        self.line_at(self.start, indent, available, false)
+    }
+
+    /// The line from character `start` on, `indent` from the block's left edge and `available`
+    /// wide, and where the next starts; with `whole_words`, an empty line (next = `start`)
+    /// when the first word does not fit, instead of one broken inside the word.
+    pub(super) fn line_at(
+        &self,
+        start: usize,
+        indent: f32,
+        available: f32,
+        whole_words: bool,
+    ) -> (BrokenLine, usize) {
+        let (paragraph, measure, chars) = (self.paragraph, self.measure, &self.chars);
+        let format = &paragraph.format;
         let (end, next) = find_break(paragraph, &chars[start..], indent, available, measure);
+        let skip = whole_words && end == next && !fits_whole(&chars[start..], end);
+        let (end, next) = if skip { (0, 0) } else { (end, next) };
         let ends_paragraph = start + next >= chars.len();
         let mark = paragraph.mark_style.as_ref().filter(|_| ends_paragraph);
         let tail = &chars[start + end..(start + next).max(start + end)];
@@ -155,6 +171,14 @@ fn find_break(
         }
     }
     (chars.len(), chars.len())
+}
+
+/// Whether a line of `chars` cut after `end` characters ends at a word's end: the text's end,
+/// or a space, hyphen or inline object before the cut, or a space after it.
+fn fits_whole(chars: &[(char, usize)], end: usize) -> bool {
+    end == chars.len()
+        || (end > 0 && matches!(chars[end - 1].0, ' ' | '-' | '\u{fffc}'))
+        || matches!(chars[end].0, ' ' | '\u{fffc}')
 }
 
 /// A hyphen with a non-space before and a letter or digit after: AppleWorks may break the line
