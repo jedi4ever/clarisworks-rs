@@ -93,7 +93,9 @@ also used for character colours; generation 1 has its own 81 colours there, see
 `readGroupDef` sets the pattern's second colour to the line or surface colour); the coverage
 (set pixels / 64) blends the colour on white (`Rgb::on_white`) for a mean colour. The PDF and
 HTML renderer tile two-colour patterns (ids 3–64 that are neither empty nor solid) as 8×8
-point tiles aligned to the page, for fills and lines (ADR 0030). Public corpus: 121 patterned
+point tiles for fills and lines (ADR 0030), the first tile at the shape's corner less half its
+pen, over the pattern's background colour: AppleWorks prints a patterned area as an image of
+that box whose first pixel is the pattern's first (synthetic `ds_pat_phase`, ADR 0077). Public corpus: 121 patterned
 fills in 51 files, 53 patterned lines in 22; private set: 36 fills in 14 files. The private
 visual score is the same with the tiles as with the mean colour (1,210 of 1,364).
 
@@ -160,7 +162,9 @@ and about half as wide, in the line colour (private set: 11 to 60 arrows per cha
 ### Frames
 
 A frame object (text box, spreadsheet, painting) has the same style fields as a shape: its
-fill and border are drawn behind what it shows (`build/frame_items.rs`, `frame_backdrop`).
+fill and border are drawn behind what it shows (`build/frame_items.rs`, `frame_backdrop`) in
+drawings, and for free-standing text boxes in word processing too (synthetic `ds_box_wp`: a
+yellow, blue-bordered box prints both; ADR 0077).
 Public `Job Application`: the blue bars are text frames with a solid blue fill (AppleWorks
 prints them as a fill under the white text); `Business Plan`: label frames with a white
 fill and a border that cover a bar behind them.
@@ -227,6 +231,22 @@ half and all of the printable height; a smaller one is not the page height (corp
 master record is only 36 points high). Both rules change only how objects are paginated
 (`layout/pages.rs`), never `Document.page`, so they stay in the layout code.
 
+### Whole points (ADR 0077)
+
+AppleWorks prints through QuickDraw, which draws on whole points: every edge, line end and
+polygon vertex is truncated to the whole point at or before it (`floor`), and a group moves
+its members by its own corner truncated the same way. The pen of width `p` is a square
+covering `[x − ⌈p/2⌉, x − ⌈p/2⌉ + p]` round an outline point `x`: an odd pen's centre line
+hangs half a point up and left of the edge, an even pen is centred, a hairline (`00 04`)
+draws one point inside (its centre half a point down and right). A line covers the hull its
+square pen sweeps from end to end; a rounded rectangle's border runs at the corner radius
+less half the pen. Evidence: synthetic `ds_frac_*` (objects at 100, 100.25, 100.5, 100.75
+print identically: `99.5 119.5 100 50 rS` for a pen-1 frame of `[100, 120, 200, 170]`) and
+`ds_lines` (`203 98 159.5 @c` for pen 3 from 100 to 300 at 160; `347 183 -6 6 453 207 6 347
+177 @a` for pen 6 from (350, 180) to (450, 210)). We apply it to shapes, pictures and painting
+frames in every kind but databases (`build/print_grid.rs`, `build/print_pen.rs`); frame text
+keeps its stored bounds.
+
 ### Drawing pages
 
 A drawing document prints its `DocInfo` page grid (pages across × down), row by row; each
@@ -244,3 +264,7 @@ neighbouring cell prints there too, moved by the cell's offset and cut at the ed
 is the room they were laid out in). Public corpus: 15 drawings have an object more than a
 point past its cell (crop marks of business cards, a background bar past the page's foot in
 `Flyer 2`, frames past the edge in `Memo 4` and `Newsletter 4`).
+
+The master page (the zone a zone-1 object of zone type `0xa` shows, `layout/roles.rs`) prints
+once on every page at the page's origin; the grid pass skips its placeholder object, which
+had placed the master a second time on the page holding the placeholder's centre (ADR 0077).

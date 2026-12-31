@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- Drawn objects print where AppleWorks prints them (ADR 0077): on QuickDraw's whole points
+  (edges, line ends, vertices and group offsets truncated; the pen hung half a point up and
+  left for odd widths), lines as the area their square pen sweeps, rounded-rectangle borders
+  at the radius less half the pen, pattern tiles starting at the shape's corner over their
+  background colour (no seams showing the page through), a drawing's master page once per
+  page, and word-processing text boxes with their fill and border. Proven with synthetic
+  documents the emulator made and printed (`tools/emulator/draw_style_specs.py`; the
+  wrap-shapes AppleScript job sets any property by its term). Public: 218 documents change, 8
+  better, 1 worse (`Income Statement`, explained in the ADR); drawings' layout 0.0595 → 0.0541
+  over the changed ones; private word processing 0.0569 → 0.0544 (599 of 800 changed, none
+  worse).
+
 ## 1.1.0 (2026-12-31)
 
 - History up to the 31 Dec 16:00 merge: the third afternoon in the timeline (CI fix, survey of other readers, survey gaps, chain overflow and linkable frames, underline line heights, clip-art libraries), current scores re-measured on merged `main`, 64 capabilities (Creator & PRONOM, Underline line heights; Charts moved to the Pictures column so no column passes 13 tiles); timelapse and progress chart re-rendered.
