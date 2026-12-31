@@ -52,6 +52,10 @@ pub enum MacFont {
     TrebuchetMs,
     /// Comic Sans MS (TrueType: measured only).
     ComicSansMs,
+    /// A font the Mac does not have, which QuickDraw lays out in the application font: Geneva's
+    /// line rule and Geneva's advances measured on AppleWorks's prints (table name "Missing
+    /// Geneva", kept apart from Geneva's own runs, ADR 0046; ClarisWorks 1–3 files, ADR 0074).
+    MissingGeneva,
 }
 
 impl MacFont {
@@ -81,6 +85,7 @@ impl MacFont {
             "verdana" => MacFont::Verdana,
             "trebuchetms" => MacFont::TrebuchetMs,
             "comicsansms" => MacFont::ComicSansMs,
+            "missinggeneva" => MacFont::MissingGeneva,
             _ => return None,
         })
     }
@@ -88,10 +93,21 @@ impl MacFont {
     /// Whether this is one of the classic bitmap-era families with a `GetFontInfo` rule.
     #[must_use]
     pub fn is_classic(self) -> bool {
-        use MacFont::{Chicago, Courier, Geneva, Helvetica, Monaco, NewYork, Palatino, Symbol, Times};
+        use MacFont::{
+            Chicago, Courier, Geneva, Helvetica, MissingGeneva, Monaco, NewYork, Palatino, Symbol, Times,
+        };
         matches!(
             self,
-            Chicago | NewYork | Geneva | Monaco | Palatino | Times | Helvetica | Courier | Symbol
+            Chicago
+                | NewYork
+                | Geneva
+                | Monaco
+                | Palatino
+                | Times
+                | Helvetica
+                | Courier
+                | Symbol
+                | MissingGeneva
         )
     }
 
@@ -104,7 +120,12 @@ impl MacFont {
             return None;
         }
         let size = if size == 0 { 12 } else { i32::from(size.min(2000)) };
-        let [ascent, descent, leading] = classic::metrics(self, size);
+        let family = if self == MacFont::MissingGeneva {
+            MacFont::Geneva
+        } else {
+            self
+        };
+        let [ascent, descent, leading] = classic::metrics(family, size);
         #[allow(clippy::cast_precision_loss)] // small whole numbers
         Some(LineMetrics {
             ascent: ascent as f32,

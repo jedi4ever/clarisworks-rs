@@ -62,3 +62,15 @@ fn a_malformed_table_is_rejected() {
         "trailing byte"
     );
 }
+
+#[test]
+fn a_missing_font_measures_as_geneva_without_touching_genevas_own_runs() {
+    // ADR 0074: Geneva's advances, measured with the metrics generator, stand in for fonts the
+    // Mac lacks; Geneva's own runs keep the rounded outline widths below 36 points (ADR 0046).
+    let missing = measured_face(MacFont::MissingGeneva, 12, false, false).expect("measured");
+    assert_eq!((missing.ascent, missing.height), (12, 16));
+    assert_eq!(missing.advance('A'), Some(9.0));
+    assert!(measured_face(MacFont::Geneva, 12, false, false).is_none());
+    let line = MacFont::MissingGeneva.line_metrics(14).expect("Geneva's rule");
+    assert_eq!(line.ascent + line.descent + line.leading, 18.0);
+}
