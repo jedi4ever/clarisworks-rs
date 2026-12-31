@@ -20,9 +20,14 @@ STYLES = ("plain", "bold", "italic", "bolditalic")
 TEXT_WIDTH = 440  # points: A4 or Letter with AppleWorks's default one-inch margins, less a bit
 
 
-def repeat_count(size: int) -> int:
-    """How often each character is repeated: the line (count + 2 glyphs of up to 1 em) fits."""
-    return max(4, min(20, TEXT_WIDTH // size - 2))
+WIDE_FONTS = ("Geneva", "Verdana")  # glyphs up to 1.4 em: from 24 points on a line wrapped
+
+
+def repeat_count(size: int, font: str = "") -> int:
+    """How often each character is repeated: the line (count + 2 glyphs of up to 1 em, 1.4 em
+    for the wide fonts from 24 points on) fits."""
+    em = size * 14 // 10 if font in WIDE_FONTS and size >= 24 else size
+    return max(4, min(20, TEXT_WIDTH // em - 2))
 
 
 def sizes_of(text: str) -> list[int]:
@@ -60,7 +65,7 @@ def main() -> None:
             raise SystemExit(f"font names must be ASCII without '_': {font!r}")
         for size in sizes_of(sys.argv[3]):
             for style in styles:
-                line = f"{font}\t{size}\t{style}\t{repeat_count(size)}"
+                line = f"{font}\t{size}\t{style}\t{repeat_count(size, font)}"
                 (out / spec_name(font, size, style)).write_bytes(line.encode("ascii"))
                 count += 1
     print(f"{count} spec file(s) in {out}")
