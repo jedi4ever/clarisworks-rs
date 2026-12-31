@@ -101,7 +101,7 @@ impl State {
                 let channel = |i: usize| reader.u16_at(at + 2 * i).unwrap_or(0);
                 return self.set(|s| s.color = [channel(0), channel(1), channel(2)]);
             }
-            FONT_NAME => return self.set(|s| s.name_font(reader, at)),
+            FONT_NAME => return self.set(|s| s.name_font(reader.slice(at, op.len).unwrap_or(&[]))),
             0x0028 => {
                 let (v, h) = (word(0).map(i32::from), word(2).map(i32::from));
                 self.location = (h.unwrap_or(0), v.unwrap_or(0));
@@ -141,12 +141,14 @@ impl State {
         None
     }
 
-    /// `FontName`: length word, the font number, then its name as a Pascal string.
-    fn name_font(&mut self, reader: &ByteReader, at: usize) {
-        let (Some(id), Some(len)) = (reader.i16_at(at + 2), reader.u8_at(at + 4)) else {
+    /// `FontName` (`data`, the opcode's own bytes): length word, the font number, then its
+    /// name as a Pascal string. A name running past the opcode names nothing.
+    fn name_font(&mut self, data: &[u8]) {
+        let reader = ByteReader::new(data);
+        let (Some(id), Some(len)) = (reader.i16_at(2), reader.u8_at(4)) else {
             return;
         };
-        if let Some(name) = reader.slice(at + 5, usize::from(len)) {
+        if let Some(name) = reader.slice(5, usize::from(len)) {
             let name = crate::Encoding::MacRoman.decode(name);
             self.names.retain(|(known, _)| *known != id);
             self.names.push((id, name));
