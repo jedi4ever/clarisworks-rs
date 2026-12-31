@@ -9,6 +9,8 @@
 //!    libmwaw turns into pictures (see `picture_rules`) are consumed silently;
 //! 3. word processing: the body (zone 1) if not sent yet;
 //! 4. every text zone not reached yet, in id order.
+//!
+//! AppleWorks 6 tables read their cells where the table sits (`table_order`).
 
 use crate::layout::header_footer::{first_span_header_footer, title_page_header_footer, typed_header_footer};
 use crate::layout::pages::{page_count, page_height_for, page_of};
@@ -17,7 +19,7 @@ use crate::layout::picture_rules::{
 };
 use crate::layout::text_pieces::TextPiece;
 use crate::layout::zone_graph::{Role, ZoneGraph, MAIN_ZONE};
-use crate::{Document, DocumentKind, ObjectKind};
+use crate::{Document, DocumentKind, ObjectKind, ZoneKind};
 use std::collections::HashSet;
 
 pub(super) struct Sender<'g, 'a> {
@@ -93,6 +95,13 @@ impl Sender<'_, '_> {
                     self.emit(zone_id);
                 }
             }
+            ObjectKind::Zone {
+                zone_id,
+                kind: ZoneKind::Table,
+                ..
+            } => {
+                self.send_table(zone_id);
+            }
             _ => {}
         }
     }
@@ -165,7 +174,8 @@ pub fn text_reading_order(doc: &Document) -> Vec<TextPiece> {
             sender.send_page_children(master);
         }
     }
-    for &root in &graph.roots {
+    let cell_groups = crate::layout::table_order::cell_groups(&graph);
+    for &root in graph.roots.iter().filter(|r| !cell_groups.contains(r)) {
         sender.send_page_children(root);
     }
     if word_processing {

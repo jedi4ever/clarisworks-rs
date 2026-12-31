@@ -47,6 +47,17 @@ corner, so the second table's cells printed over the first table (ADR 0074). Pag
 leaves such zones out (`layout/table_cells.rs`: a graphics zone whose objects are all text
 boxes of table cells); the text is drawn only inside the cells.
 
+## Reading order
+
+AppleWorks 6's print of the public LibreOffice `writer__ClarisWorks_6.0.cwk` (emulator, ADR
+0075) lays each table out row by row in its cell list's order; it draws the cells' text boxes
+last-typed first (the reverse of their order in the cells' graphics zone, which follows the
+typing: `yellow`, typed last into row 2, has the highest zone id) and the page's own text box
+after the body. Plain text reads a table where it sits in the body, one cell per line in the
+cell list's order, the order libmwaw sends them (`layout/table_order.rs`); the cells'
+graphics zone, which no object links, is no page root. Page text boxes keep their place
+before the body, as for every document.
+
 ## How we draw it
 
 At the inline object's place: cell fills, then the border segments in their style's line

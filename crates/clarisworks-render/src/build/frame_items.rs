@@ -89,15 +89,29 @@ fn turned(mut item: RenderItem, placed: &PlacedObject) -> RenderItem {
 /// database layouts and a letterhead vanished under them). Spreadsheet frames are the
 /// exception: AppleWorks paints their fill in every kind (public `Memo 1`: a white frame over
 /// its black shadow), and their border after the cells (`sheet_frame`), so only the fill here.
-/// A spreadsheet document's text boxes print their border, not their fill (public `Event
-/// Budget`'s yellow and `Gradebook`'s blue note boxes).
+/// A spreadsheet document's text boxes print their border, and their fill only when it is
+/// solid white and the box has a border (public `Gradebook`'s instruction boxes cover the
+/// grid; `Event Budget`'s yellow note box prints its border only; ADR 0075).
 pub fn frame_backdrop(doc: &Document, placed: &PlacedObject) -> Option<RenderItem> {
     if shows_sheet(doc, placed) {
         return frame_rectangle(doc, placed, FramePaint::Fill);
     }
     let text_box = matches!(placed.object.kind, ObjectKind::TextFrame { .. });
     if doc.header.kind == DocumentKind::Spreadsheet && text_box {
-        return frame_rectangle(doc, placed, FramePaint::Border);
+        let style = &placed.object.style;
+        let white = style.fill_pattern == SOLID
+            && style.fill_color
+                == Some(clarisworks::Rgb {
+                    r: 255,
+                    g: 255,
+                    b: 255,
+                });
+        let paint = if white && style.line_width > 0.0 {
+            FramePaint::Both
+        } else {
+            FramePaint::Border
+        };
+        return frame_rectangle(doc, placed, paint);
     }
     if doc.header.kind != DocumentKind::Drawing
         || !matches!(
@@ -109,6 +123,9 @@ pub fn frame_backdrop(doc: &Document, placed: &PlacedObject) -> Option<RenderIte
     }
     frame_rectangle(doc, placed, FramePaint::Both)
 }
+
+/// The solid fill pattern (pattern 1 is none).
+const SOLID: u8 = 2;
 
 /// Which part of a frame's rectangle to draw.
 #[derive(Clone, Copy, PartialEq, Eq)]

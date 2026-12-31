@@ -211,7 +211,13 @@ centre lies outside it (`Weekly Planner`: range from row 5, its title box does n
 Spilling text is drawn once per cell it covers, each clipped to that cell: it stops at the
 page's last column and goes on over the next band's first columns on the following page
 (`Sales and Marketing Budget`). Cell borders and the frame around the printed area are
-hairlines (`.008 lw`); a text box prints its border but not its fill (ADR 0062).
+hairlines (`.008 lw`); a text box prints its border, and its fill only when the fill is
+solid white and the box has a border (ADR 0075: `Gradebook`'s `1 G 53 130 303 378 rF` covers
+the grid; 12 of 12 such public boxes, 0 of 57 with fill pattern 1, 0 of 11 coloured, 7 of 15
+white ones without a border); text a chain of linked boxes cannot hold is not printed.
+Left-aligned cell text starts 3 points right of the cell's left edge, right-aligned text ends
+2 points left of its right edge (`Sales and Marketing Budget`: `397 399 :M (18040)S`, 25
+points of digits ending at 422 in the cell 342–424; ADR 0075).
 
 The heading drawing point by point (ADR 0070; `Cashflow Statement`, `Launch Schedule`,
 `Gradebook`, every public print with headings the same), with `o` the text area's corner,

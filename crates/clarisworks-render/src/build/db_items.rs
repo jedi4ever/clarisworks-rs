@@ -18,6 +18,10 @@ use crate::model::RenderItem;
 use crate::style::Rgb;
 use clarisworks::{Database, DatabaseLayout, Document, DocumentKind, Encoding, ObjectKind, PlacedObject};
 use std::collections::BTreeMap;
+use whole_points::moved_whole;
+
+#[path = "whole_points.rs"]
+mod whole_points;
 
 /// The document's own database and the layout it prints in, when the document is a
 /// database whose layouts were decoded (the saved current layout, else the first).
@@ -104,7 +108,7 @@ pub fn database_items(
             if !spans && home != band.part {
                 continue;
             }
-            let moved = moved(placed, area.x, band.shift);
+            let moved = moved_whole(placed, area.x, band.shift);
             let mut drawn: Vec<RenderItem> = if placed.object.kind == ObjectKind::DatabaseField {
                 field_items(doc, db, &moved, band, &records, &print)
             } else {
@@ -189,12 +193,4 @@ fn part_of(layout: &DatabaseLayout, y: f32) -> usize {
         }
     }
     layout.parts.len().saturating_sub(1)
-}
-
-fn moved(placed: &PlacedObject, dx: f32, dy: f32) -> PlacedObject {
-    PlacedObject {
-        bounds: placed.bounds.translated(dx, dy),
-        offset: (placed.offset.0 + dx, placed.offset.1 + dy),
-        ..placed.clone()
-    }
 }

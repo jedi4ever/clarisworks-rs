@@ -18,7 +18,7 @@ pub struct TabTarget {
 /// (a left stop). Left of a hanging indent the indent is a left stop too, before any default
 /// stop or explicit stop past it (AppleWorks 6 prints: private documents with labels then a
 /// tab in paragraphs indented 23, 37 and 111 points start the text at the indent, not at the
-/// next half inch; ADR 0074).
+/// next half inch; ADR 0074; public `Gradebook`'s list paragraphs, ADR 0075).
 #[must_use]
 pub fn next_tab(format: &ParagraphFormat, position: f32) -> TabTarget {
     const EPSILON: f32 = 0.01;
@@ -145,5 +145,28 @@ mod tests {
         };
         assert!((next_tab_stop(&format, 10.0) - 100.0).abs() < 0.001);
         assert!((next_tab_stop(&format, 100.0) - 108.0).abs() < 0.001);
+    }
+
+    /// Public `Gradebook`: its list paragraphs (left indent 18, first line -11) print
+    /// `1.<tab>Drag…` with the text at the left indent, not at the half-inch stop.
+    #[test]
+    fn the_left_indent_is_a_stop_for_text_left_of_it() {
+        let hanging = ParagraphFormat {
+            left_indent: 18.0,
+            first_line_indent: -11.0,
+            ..ParagraphFormat::default()
+        };
+        assert!((next_tab_stop(&hanging, 12.0) - 18.0).abs() < 0.001);
+        assert!((next_tab_stop(&hanging, 18.0) - 36.0).abs() < 0.001);
+        let with_stop = ParagraphFormat {
+            tabs: vec![TabStop {
+                position: 15.0,
+                alignment: TabAlignment::Left,
+                decimal: '.',
+                leader: None,
+            }],
+            ..hanging
+        };
+        assert!((next_tab_stop(&with_stop, 12.0) - 15.0).abs() < 0.001);
     }
 }

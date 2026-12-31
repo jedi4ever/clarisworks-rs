@@ -31,6 +31,44 @@ fn a_two_by_three_table_has_six_cells_and_seventeen_border_segments() {
     assert!(table.cells[1..].iter().all(|c| c.text_zone.is_none()));
 }
 
+/// Plain text reads a table's cells in its cell list's order (row by row, as AppleWorks lays
+/// them out and libmwaw sends them), not in the order of their text zones or of the text boxes
+/// in the cells' graphics zone (public `writer__ClarisWorks_6.0.cwk`: a cell typed
+/// last has the highest zone id and the last text box).
+#[test]
+fn plain_text_reads_cells_in_the_cell_list_order() {
+    let mut doc = fixture("table-2x3-text.cwk");
+    let first = doc.aw6_tables[0].cells[0].text_zone.expect("A1 has text");
+    let mut later = doc
+        .text_frames
+        .iter()
+        .find(|f| f.zone_id == first)
+        .expect("cell text")
+        .clone();
+    later.zone_id = 900;
+    later.text = b"typed later\r".to_vec();
+    later.runs.truncate(1);
+    later.paragraphs.truncate(1);
+    later.stored_columns.clear();
+    later.tokens.clear();
+    doc.text_frames.push(later);
+    let group = doc
+        .graphics
+        .iter_mut()
+        .find(|g| g.objects.iter().any(|o| o.linked_zone() == Some(first)))
+        .expect("the cells' graphics zone");
+    let mut object = group.objects[0].clone();
+    if let clarisworks::ObjectKind::TextFrame { zone_id, .. } = &mut object.kind {
+        *zone_id = 900;
+    }
+    group.objects.push(object);
+    doc.aw6_tables[0].cells[0].text_zone = Some(900);
+    doc.aw6_tables[0].cells[1].text_zone = Some(first);
+    let text = doc.plain_text(Encoding::MacRoman);
+    let (later_at, first_at) = (text.find("typed later"), text.find("a1"));
+    assert!(later_at.is_some() && later_at < first_at, "{text:?}");
+}
+
 #[test]
 fn rows_and_columns_follow_the_dialog() {
     let three_by_two = fixture("table-3x2-text.cwk");

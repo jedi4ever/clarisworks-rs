@@ -110,6 +110,13 @@ besides the pictures and paintings as usual.
 
 The palette state fields; the handle list; ClarisWorks 4 libraries (none seen: all 54 are
 generation 5, 29 of them first made by ClarisWorks 4 per bytes 12–15; the emulator has
-ClarisWorks 5.0 only). Entries made from pictures and paintings in the emulator: not yet
-(the public files hold 26 and 69 of them). A `CWLi` file with
+ClarisWorks 5.0 only).
+
+Entries made from a painting and a picture in the emulator (`make_library_art.py`, ADR 0075;
+fixtures `cw5-paint`, `cw5-paint-picture`, `library_art_test.rs`): a paint frame with a pencil
+line is a zone-1 object linking a bitmap zone (128 × 83 pixels for a 126 × 81 point frame,
+the line's pixels where they were drawn); a pasted picture is a picture object whose data is a
+32-bit length and the picture byte for byte, here our version 1 PICT with the pad byte it was
+given. That padded picture is not decoded (a version 1 picture must end on its `ff` end
+opcode, `pictures.md`), so its entry draws an empty frame. A `CWLi` file with
 another generation byte is refused (`ParseError::NotClarisWorks`).

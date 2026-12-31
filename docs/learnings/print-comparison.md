@@ -736,3 +736,32 @@ fonts the Mac lacks in ClarisWorks 1–3 files (`DANSE.CWK`: 2 → 3 pages, word
 1.000), the start page number (`Business Plan` `Page 0`), and the Insert Table cell zones
 placed a second time. Not rules: `Rain Forest Project` (landscape, printed portrait by the
 emulator's LaserWriter), the Arial Narrow documents.
+
+## Sheets, databases and AppleWorks 6 tables (ADR 0075)
+
+Main `fb9c3ad` re-scored first on the public spreadsheets and databases (score dirs with hard
+links to the goldens, `compare.sh --cpus 6`), then the branch; the other public documents and
+the 800 private ones rendered with both binaries (`CWK_NOW` fixed) and the ones whose PDF
+changed scored with both.
+
+| Set | Before: same pages, layout, words | After |
+|---|---|---|
+| Spreadsheet (50) | 50, 0.049, 0.993 | 50, **0.047**, 0.993 |
+| Database (44) | 44, 0.041, 0.996 | 44, **0.036**, 0.996 |
+| Word processing whose PDF changed (16) | 16, 0.164, 0.901 | 16, **0.149**, 0.901 |
+| Drawings whose PDF changed (6) | 6, 0.054, 0.934 | 6, **0.047**, 0.935 |
+| Private printed whose PDF changed (39 of 800; 93 of 1,368 files) | 39, 0.083, 0.990 | 39, **0.064**, 0.991 |
+
+Page-weighted layout gap: spreadsheets 12.2 → 11.6, databases 20.1 → 17.5 (`Medical CW2DBase`
+14.1 → 11.5: all 10,731 matched lines now on AppleWorks's baseline and line start). Public
+better by the bar: `Resumé 2` 0.186 → 0.034 (the ADR 0070 "11 points low" lines were its
+hanging-indent tabs), `Disaster Recovery Plan` 0.157 → 0.033, `Fax Cover Sheet 3`, `Parent
+Letter`, `Resumé 1`, `Brochure`, `ESL Project`, `Gradebook`; none worse. Private: 13 better,
+none worse; 761 printed documents byte-identical.
+
+Method notes: the database rule came from the PostScript's `rF` rectangles against the
+layout's bounds with a free offset per document (`rectrule.py` in the branch kit: floor,
+round and ceil scored); landscape prints have txtwrite rows without positions along the line,
+so `line_offsets.py` cannot place their lines: compare such pages by eye with both rotations
+tried. The scorer's floor: an AppleWorks page against itself shifted one pixel scores
+0.022–0.035, so the remaining 0.03–0.05 a page is under half a point.

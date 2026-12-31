@@ -19,6 +19,15 @@
   public drawings words 0.985 → 0.986, spreadsheets 0.993 → 0.997, `Newsletter 1` 0.803 →
   0.889; word processing unchanged. New `line_breaks.py` / `line_break_stats.py` list every
   line AppleWorks breaks at another word than we do.
+- Spreadsheets, databases and AppleWorks 6 tables closer to AppleWorks's print (ADR 0075):
+  database layout objects are drawn at whole points (truncated, as AppleWorks does), so
+  `Medical CW2DBase`'s values and labels sit on AppleWorks's baselines; right-aligned cell text
+  ends 2 points inside the cell; a spreadsheet's linked text boxes no longer continue their
+  overflow on a later page, and bordered white boxes cover the cells behind them; a tab left of
+  a paragraph's left indent stops at the indent (hanging-indent lists, all kinds); `cwk text`
+  reads AppleWorks 6 tables row by row where they sit in the body. Public spreadsheets 0.049 →
+  0.047 layout difference, databases 0.041 → 0.036; the differential matches 321 of 362 files
+  (was 320).
 
 ## 1.1.0 (2026-12-31)
 

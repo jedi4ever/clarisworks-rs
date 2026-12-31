@@ -88,8 +88,9 @@ fn flow_chain(
         let mut items =
             flow_through_frames_with_notes(&paragraphs, &rects, content, measure, None, &obstacles);
         // A drawing prints only its canvas: what the chain cannot hold is not printed (ADR
-        // 0041), where a word-processing document continues it on new pages.
-        if doc.header.kind == DocumentKind::Drawing {
+        // 0041), nor in a spreadsheet's boxes (ADR 0075); word processing continues it on
+        // new pages.
+        if matches!(doc.header.kind, DocumentKind::Drawing | DocumentKind::Spreadsheet) {
             let last = rects.iter().map(|&(page, _)| page).max().unwrap_or(0);
             items.retain(|item| item.page <= last);
         }

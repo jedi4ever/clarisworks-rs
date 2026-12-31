@@ -104,6 +104,12 @@ From the PostScript of the 44 public prints (`docs/learnings/print-comparison.md
 - **Clipping**: each part prints inside its own band; an object reaching into later parts
   prints in each, cut to the band (`Membership Database`'s gradient backdrop shows in the
   header and behind every record; `Sales Report`'s column rules run through every row).
+- **Whole points**: every layout object is drawn with each edge of its stored fixed-point
+  bounds truncated to a whole point (`16.012`–`231.734` fills 16–231): the printed `rF`
+  rectangles match truncation for 32 of 32 objects across and 30 down in `Medical
+  CW2DBase`, 36/35 in `Carnet d'adresses`, 24/24 in `Namen und Adressen` and `Name &
+  Address` (rounding: 7 to 18). Values and labels then start on AppleWorks's baselines (ADR
+  0075).
 - **Field boxes**: the object's fill and border as stored; the value from the box's top-left
   corner (no inset), in the object's font, format and alignment (but see "Field fonts"),
   wrapped inside the box; a value longer than the box prints every line, clipped at the

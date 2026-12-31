@@ -58,6 +58,11 @@ families: Times 12 (public) 2.62 pt off rounded against 7.88 unrounded; Helvetic
 unrounded (11.0 against 15.2: its bitmap widths are not Arial's). At 36 pt and more the classic
 families print exactly the linear widths (no bitmap strike).
 
+Tabs: a tab in text left of the paragraph's left indent (a hanging first line) stops at the
+indent unless an explicit stop comes first; past the indent the explicit stops, then every
+half inch (`layout/tabs.rs`; `Gradebook`'s `1. Drag…` lists, `Resumé 2`, `Disaster
+Recovery Plan`; ADR 0075).
+
 The renderer rounds every glyph advance (`fonts::whole_point_advance`) for line breaking,
 tabs and alignment, and draws each run spread to that width (each glyph keeps its outline
 width plus an equal share of the difference, as `ashow` does).

@@ -654,3 +654,35 @@ Approaches tried that did not work, with the evidence. Newest first.
 - **Why:** the exclusion is lifted; with the measured inline heights (ADR 0061) the re-flow
   made 5 public files closer and two web-page templates a little worse (page 4 starts 10 points
   higher: layout +0.018 and +0.019).
+
+## Printing other drivers' landscape records portrait (2026-12-31)
+
+- **Looked at:** why AppleWorks prints the landscape `Timesheet` stationery portrait (ADR
+  0075): its `DocHeader` and its print record are both landscape (792 × 612).
+- **Observed:** the record comes from another driver (`iPrVersion` 1024, `wDev` 0); the
+  emulator's LaserWriter 8 replaces such records by its defaults (Letter portrait), and
+  AppleWorks draws the landscape sheet unscaled on the portrait page, cut at the right.
+  `Rain Forest Project` (same driver) prints portrait too; all 60 landscape records
+  LaserWriter 8 wrote print landscape.
+- **Why not followed:** the orientation depends on the printer chosen at print time, not on
+  the file; the document asks for landscape and we keep it (as ADR 0068 keeps the paper).
+
+## A fill rule for unbordered sheet text boxes (2026-12-31)
+
+- **Tried:** telling which spreadsheet text boxes with a solid white fill and no border
+  AppleWorks paints (7 of 15 public ones print `1 G … rF`).
+- **Observed:** the 8 unpainted ones are mostly page-wide title boxes (648 × 80, 720 × 14,
+  1029 × 11) but 108 × 44 is not; neither fill pattern, colour, linkable bit nor size
+  separates them.
+- **Why:** no rule found; only bordered solid white boxes paint their fill (12 of 12),
+  unbordered ones stay unpainted (ADR 0075).
+
+## A4 pages one point high (2026-12-31)
+
+- **Looked at:** `Clients Horizons d'Aventures` printing every line 1 point lower than ours
+  once database objects were truncated to whole points (ADR 0075).
+- **Observed:** its LaserWriter 8 A4 record stores the 841.89-point sheet as 841 with the
+  page 30 points down; LaserWriter prints on a 842-point page with the imageable area 31
+  points down. Not a layout fact of the file.
+- **Why not changed:** driver rounding of the A4 sheet; moving every A4 page by a point for
+  one printer's geometry would be guessing.
