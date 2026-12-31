@@ -120,7 +120,17 @@ mod tests {
     fn double_struck_and_letterlike_math_letters_fall_back_to_the_plain_letter() {
         for font in &BUNDLED_FONTS {
             let face = FontFace::new(font.data).unwrap();
-            for (math, plain) in [('ℝ', 'R'), ('ℕ', 'N'), ('ℤ', 'Z'), ('ℂ', 'C'), ('ⅴ', 'v')] {
+            for (math, plain) in [
+                ('ℝ', 'R'),
+                ('ℕ', 'N'),
+                ('ℤ', 'Z'),
+                ('ℂ', 'C'),
+                ('ℯ', 'e'),
+                ('ℎ', 'h'),
+                ('Ⅰ', 'I'),
+                ('Ⅾ', 'D'),
+                ('ⅴ', 'v'),
+            ] {
                 let glyph = face.glyph(math);
                 assert!(glyph.is_some(), "{math}");
                 assert!(

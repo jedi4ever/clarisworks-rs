@@ -102,6 +102,17 @@ fn the_creator_platform_and_pronom_id_are_facts_too() {
     let facts = info(&parse(&header(4, 0, 600)).unwrap());
     assert_eq!(facts["created_by"], serde_json::Value::Null);
     assert_eq!(facts["pronom"], "fmt/738");
+    // A Mac tag, and a file without a tag.
+    bytes[404..408].copy_from_slice(b"LOM!");
+    assert_eq!(
+        info(&parse(&bytes).unwrap())["created_by"],
+        "ClarisWorks 5 or AppleWorks 5, Mac"
+    );
+    bytes[401] = 0x19;
+    assert_eq!(
+        info(&parse(&bytes).unwrap())["created_by"],
+        "ClarisWorks 5 or AppleWorks 5"
+    );
 }
 
 #[test]
