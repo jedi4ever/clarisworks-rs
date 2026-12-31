@@ -439,6 +439,43 @@ emulator's LaserWriter replaced their print records (stored insets 18–20 point
 printer-dependent, not in the file; `差込データ` (0.741), `Family and Friends List` (0.593,
 a PICT of text), the introduction layouts' tool icons (about 0.05 each).
 
+## Face line heights, sheet headings, page clip (ADR 0070)
+
+Rescored on tatoine against the same goldens (base: main `ef535dc`, re-scored first):
+
+| Kind | Before: same pages, layout, words | After |
+|---|---|---|
+| Word processing (151) | 150, 0.079, 0.981 | 150, **0.042**, 0.981 |
+| Spreadsheet (50) | 49, 0.080, 0.990 | **50**, **0.049**, **0.993** |
+| Database (44) | 44, 0.041, 0.996 | unchanged |
+| Drawing (95) | 95, 0.052, 0.982 | unchanged (5 documents ±0.003) |
+| Private (800, word processing) | 799, 0.058, 0.988; 90.1 % of lines within half a point | 799, **0.055**, 0.988; **93.5 %** |
+
+Public: 75 documents changed, none worse by the bar (layout +0.02 or words −0.01); the
+largest rises are `Resumé 2` 0.172 → 0.186, `Business Elegant` 0.085 → 0.088 and `Writing
+an Essay` 0.116 → 0.117. `Resumé 2` and the private f1208 (0.148 → 0.168, exactly the bar)
+are the same case: their faced lines now step like AppleWorks's, which removes a 1- or
+2-point error that used to offset part of an older gap above them (`Resumé 2`: its last
+lines 11 points low as before, no longer 9; f1208: a Helvetica 12 block 4 points low, then 2
+a line; not explained yet). Private: 82 documents changed. Private line jumps: "1 pt less"
+764 → 296, "1 pt more" 267 → 189.
+
+| Document | Layout | Words | Cause |
+|---|---|---|---|
+| ten teacurran `alice_N%`, `alice_4`, `alice_landscape` | 0.080–0.183 → 0.017–0.030 | 1.000 | the page cut to the imageable area (zero stored margins) |
+| 28 spreadsheets with headings (`Financial Statement`, `Cashflow`, `JIAN …`) | about 0.085 → 0.040 | – | headings drawn as AppleWorks draws them, labels at its places |
+| `JIAN Invoice` | 0.085 → 0.041 | 0.916 → 0.981 | the same |
+| `Lease vs Purchase` | 2 pages → 1 | – | its chart pictograms no longer flow onto a page of their own |
+| 28 other word-processing documents (`Resumé 1` 0.103 → 0.057) | – | – | underline, outline and shadow line heights |
+
+Page-weighted layout gap: word processing 82.2 → 44.4, spreadsheets 20.0 → 12.2. Left in
+word processing: `alice_10%` (AppleWorks prints the 10 % sheet unscaled, a few words a page;
+words 0), `alice_chalk` (0.102 × 62), `About the AppleScripts` and `Rain Forest Project`
+(justified lines break elsewhere: font widths), `DANSE.CWK` (a page more), `書中見舞` (no
+Japanese glyphs). Spreadsheets: `Sales and Marketing Budget` (0.046 × 32 pages). Private:
+lines in fonts the emulator lacks (Arial Narrow, f1232/f1233), the "one line more/less"
+jumps (253/158; line breaks).
+
 ## Database headers, picture text, paint frames (ADR 0068)
 
 Rescored on tatoine against the same goldens, all 341 public documents (base: main c1aa313,
