@@ -182,7 +182,7 @@ it; the last frames put its printed page next to ours ([MP4](docs/media/emulator
 | Spreadsheet/database CSV equal to libmwaw's | 90 of 92 tables; the other 2 differ where libmwaw is wrong ([reports/tables.md](reports/tables.md)) |
 | Page size and margins equal to libmwaw's | 341 of 345 |
 | A private set of 1,367 real AppleWorks 6 documents (kept off the repo) | text matches libmwaw in 1,366; page 1 matches AppleWorks' own saved thumbnail in 1,226 of 1,364; page count equals the stored count in 1,355 of 1,360 |
-| Code coverage of the test suite | lines: clarisworks 98.9 %, clarisworks-render 98.3 %, cwk-cli 91.5 % (`make code-coverage`, gated against [a baseline](reports/code-coverage-baseline.txt); [docs/testing.md](docs/testing.md#code-coverage)) |
+| Code coverage of the test suite | lines: clarisworks 99.0 %, clarisworks-render 98.8 %, cwk-cli 92.7 % (`make code-coverage`, gated against [a baseline](reports/code-coverage-baseline.txt); [docs/testing.md](docs/testing.md#code-coverage)) |
 | Fuzzing and limits | cargo-fuzz target, mutation tests, every read bounded ([docs/fuzzing.md](docs/fuzzing.md)) |
 | Reference renders from AppleWorks itself | AppleWorks 6 in an emulator (Mac OS 9 in QEMU) printed 341 of 349 public files (1,973 pages); page counts equal ours for 148 of 151 word-processing documents ([tools/emulator](tools/emulator/README.md), [docs/learnings/emulator.md](docs/learnings/emulator.md), ADR 0031) |
 
