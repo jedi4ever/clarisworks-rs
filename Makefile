@@ -37,6 +37,7 @@ test:
 
 test-python:
 	cd scripts && $(PYTHON) -m unittest -q test_check_file_size test_install_sh test_code_coverage test_homebrew_tap
+	cd tools/corpus && $(PYTHON) -m unittest -q test_binhex4
 	cd tools/coverage && $(PYTHON) -m unittest -q test_ascii_dump
 	cd tools/visual && $(PYTHON) -m unittest -q test_report test_score
 	cd tools/parity && $(PYTHON) -m unittest -q test_metrics test_report
