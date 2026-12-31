@@ -56,6 +56,7 @@ mod tests {
             record_order: Vec::new(),
             layout_fields: Vec::new(),
             record_pictures: vec![Some(7), None, Some(9)],
+            styled_values: Vec::new(),
         }
     }
 
