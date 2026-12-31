@@ -138,4 +138,13 @@ mod tests {
         assert!(same("07/07/97", "07/08/97"));
         assert!(!same("07/07/97", "07/09/97"));
     }
+
+    #[test]
+    fn a_two_digit_year_matches_any_century() {
+        // libmwaw's CSV writes two-digit years: `01/01/04` for 2004 (LibreOffice
+        // `ClarisWorks_DB_5.0`), `12/01/89` for 2089.
+        assert!(same("2004-01-01", "01/01/04"));
+        assert!(same("2089-12-01", "12/01/89"));
+        assert!(!same("2089-12-02", "12/04/89"));
+    }
 }

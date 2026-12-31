@@ -311,7 +311,17 @@ Generations 4–6 prefix a size word. Then a flag word: high bit = an 80-bit num
 (OFV); otherwise the low 12 bits are the text length and the top nibble is 0 (plain text,
 padded to even), 2 (text followed by style runs) or 4 (generation 1 only, corpus: 2 values).
 Dates are days since 1904-01-01 (OFV), times the fraction of a day, checkboxes 0/1, pop-up
-menus and radio buttons the 1-based choice. A number's flag word may also have the high
+menus and radio buttons the 1-based choice. Generations 1–4 store dates and times as an
+*unnormal* 80-bit number: exponent `0x402d`, the integer bit clear, so the 64-bit mantissa is
+the value times 2^17 (`00 00 00 01 1d 5a 00 00` is day 36525, 1 January 2004; `…40 00` is
+0.125, 3:00). The flag word before it has the high bit and other bits that vary (`0x8010`,
+`0x9fff`, `0x96e8`). SANE reads an unnormal number at its plain value, and so does the parser
+(`table/extended.rs`). Evidence: LibreOffice's `ClarisWorks_DB_2.0` (generation byte 1) and
+`_DB_4.0` give the dates and times their own notes list and the generation 5 and 6 copies of
+the same database store as normal numbers (36525, 36555, 67906; 0.125, 0.1667, 0.2083);
+libmwaw prints the same. The two other generation 4 times, which the note gives as 3:00 and
+4:00, are ten zero bytes after the flag word `0x91c0` (both records alike), so they print
+`00:00:00`, as libmwaw's do (L19). A number's flag word may also have the high
 nibble 0xC or 0xD (corpus: 0xC07E, 0xC162, 0xC461, 0xC610, 0xDF00): still an 80-bit number,
 which libmwaw leaves empty (L6). Plain text spells checkboxes `true`/`false` as libmwaw's text
 does, CSV `TRUE`/`FALSE`; multimedia values (picture ids) are left out of text and CSV

@@ -37,7 +37,9 @@ const MONTHS: [&str; 12] = [
     "december",
 ];
 
-/// `YYYY-MM-DD`, `MM/DD/YY(YY)` or `Month D, YYYY` as days since 1904-01-01.
+/// `YYYY-MM-DD`, `MM/DD/YY(YY)` or `Month D, YYYY` as days since 1904-01-01, counted with
+/// the year taken within its century (2000 + year mod 100): libmwaw's CSV writes two-digit
+/// years (`01/01/04` for 2004, `12/01/89` for 2089), so the century cannot be compared.
 pub fn date_days(cell: &str) -> Option<f64> {
     let (year, month, day) = if let Some((y, rest)) = cell.split_once('-').filter(|(y, _)| y.len() == 4) {
         let (m, d) = rest.split_once('-')?;
@@ -52,20 +54,16 @@ pub fn date_days(cell: &str) -> Option<f64> {
     if !(1..=12).contains(&month) || !(1..=31).contains(&day) {
         return None;
     }
+    let year = 2000 + year.rem_euclid(100);
     // Exact: day counts are small whole numbers.
     #[allow(clippy::cast_precision_loss)]
     Some((days_from_civil(year, month, day) - days_from_civil(1904, 1, 1)) as f64)
 }
 
-/// A two-digit year as ClarisWorks reads it (00–03 are 2000s), or a four-digit year.
+/// A two-digit or four-digit year (two digits: only the year within the century counts).
 fn full_year(text: &str) -> Option<i64> {
     let year: i64 = text.parse().ok()?;
-    match text.len() {
-        2 if year < 4 => Some(2000 + year),
-        2 => Some(1900 + year),
-        4 => Some(year),
-        _ => None,
-    }
+    matches!(text.len(), 2 | 4).then_some(year)
 }
 
 /// `July 07, 97`, `January 19, 1998`, `Mon, Jan 19 98`, `Monday, January 19 1998`: an
