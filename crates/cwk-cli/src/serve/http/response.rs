@@ -8,9 +8,11 @@ use std::io::Write;
 pub const HTML_POLICY: &str = "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; \
 frame-src 'self'; object-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'self'";
 /// Content Security Policy of the viewer's own pages (index, file page): the HTML policy plus
-/// the one static script `cwk serve` serves itself (ADR 0022). Never used for `/html`.
-pub const VIEWER_POLICY: &str = "default-src 'none'; script-src 'self'; img-src 'self' data:; \
-style-src 'unsafe-inline'; frame-src 'self'; object-src 'self'; form-action 'self'; base-uri 'none'; \
+/// the static scripts `cwk serve` serves itself (ADR 0022), their requests to this server's
+/// read-only data routes and the page thumbnails they show from `blob:` URLs (ADR 0065).
+/// Never used for `/html`.
+pub const VIEWER_POLICY: &str = "default-src 'none'; script-src 'self'; connect-src 'self'; \
+img-src 'self' data: blob:; style-src 'unsafe-inline'; frame-src 'self'; object-src 'self'; form-action 'self'; base-uri 'none'; \
 frame-ancestors 'self'";
 /// Content Security Policy of everything else.
 pub const OTHER_POLICY: &str = "default-src 'none'; frame-ancestors 'self'";

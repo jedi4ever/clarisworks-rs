@@ -7,7 +7,8 @@ pub const SERVE: CommandHelp = CommandHelp {
     aliases: &[],
     summary: "Browse a folder of documents in a web browser",
     about: "Serves a folder to a browser: a searchable file tree and, per document, the page\n\
-view, info, text, tables, pictures, PDF, JSON and Markdown. Nothing outside --root is\n\
+view, info, text, tables, pictures, PDF, JSON and Markdown, with a pages grid (g), an\n\
+info pane (i) and the page in the address (?page=N). Nothing outside --root is\n\
 reachable. There is no login: keep it on a private address. See docs/viewer.md.",
     usage: "serve [--root DIR] [--host ADDR] [--port N] [options]",
     arguments: &[],

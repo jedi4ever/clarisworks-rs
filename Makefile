@@ -22,6 +22,7 @@ lint-shell:
 	shellcheck .githooks/pre-commit .githooks/pre-push scripts/*.sh tools/visual/run.sh tools/parity/run.sh tools/emulator/*.sh
 	node --check tools/wasm/smoke.cjs
 	node --check crates/cwk-cli/src/serve/app.js
+	node --input-type=module --check < crates/cwk-cli/src/serve/pages.js
 
 # Rustdoc for the workspace with warnings as errors: broken intra-doc links, and with
 # `missing_docs` in the library crates every public item documented (ADR 0036).

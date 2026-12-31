@@ -16,6 +16,9 @@ pub struct FileView {
     pub folder: Vec<String>,
     /// Tabs with nothing to show for this document (`tables`, `pictures`).
     pub empty_tabs: Vec<&'static str>,
+    /// The page asked for with `?page=N` (from 1): the document frame and the PDF open there
+    /// (`pages.js` clamps it once the page count is known, ADR 0065).
+    pub page: Option<usize>,
 }
 
 /// The folder part of `path` (`""` at the top level).
