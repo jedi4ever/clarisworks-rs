@@ -87,7 +87,7 @@ pub(super) fn pdf_rgb(color: clarisworks::Rgb) -> Rgb {
     }
 }
 
-fn geometry(placed: &PlacedObject, filled: bool) -> Option<ShapeGeometry> {
+pub(super) fn geometry(placed: &PlacedObject, filled: bool) -> Option<ShapeGeometry> {
     let rect = bounds_rect(placed);
     let moved = |p: Point| (p.x + placed.offset.0, p.y + placed.offset.1);
     Some(match &placed.object.kind {
