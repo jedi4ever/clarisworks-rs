@@ -92,6 +92,19 @@ fn the_version_names_the_product_that_saved_the_file() {
 }
 
 #[test]
+fn the_creator_platform_and_pronom_id_are_facts_too() {
+    let mut bytes = header(6, 1, 600);
+    bytes[8..12].copy_from_slice(&[5, 2, 0x99, 0]);
+    bytes[400..408].copy_from_slice(&[0, 0x18, 0, 2, b'!', b'M', b'O', b'L']);
+    let facts = info(&parse(&bytes).unwrap());
+    assert_eq!(facts["created_by"], "ClarisWorks 5 or AppleWorks 5, Windows");
+    assert_eq!(facts["pronom"], "fmt/749");
+    let facts = info(&parse(&header(4, 0, 600)).unwrap());
+    assert_eq!(facts["created_by"], serde_json::Value::Null);
+    assert_eq!(facts["pronom"], "fmt/738");
+}
+
+#[test]
 fn blank_font_names_take_the_classic_font_numbers_name_once() {
     let mut doc = letter(6, b"Hello");
     let font = |id: u16, name: &[u8]| FontName {

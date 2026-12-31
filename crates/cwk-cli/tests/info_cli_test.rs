@@ -105,3 +105,35 @@ fn says_when_there_is_no_summary() {
     bytes.resize(400, 0);
     assert!(info("nosummary", &bytes).contains("summary: none\n"));
 }
+
+#[test]
+fn names_the_saving_and_creating_versions_the_platform_and_the_pronom_id() {
+    let mut bytes = document_with_page_setup();
+    bytes[0..4].copy_from_slice(&[6, 7, 0xe1, 0]);
+    bytes[8..12].copy_from_slice(&[5, 2, 0x99, 0]);
+    bytes[300..308].copy_from_slice(&[0, 0x18, 0, 2, b'!', b'M', b'O', b'L']);
+    bytes[278] = 1;
+    let out = info("origin", &bytes);
+    assert!(
+        out.contains("saved by: AppleWorks 6 (version bytes 06 07 e1 00)\n"),
+        "{out}"
+    );
+    assert!(
+        out.contains("created by: ClarisWorks 5 or AppleWorks 5 (version bytes 05 02 99 00), Windows\n"),
+        "{out}"
+    );
+    assert!(out.contains("pronom: fmt/749\n"), "{out}");
+    let mut old = vec![4, 0, 0x9c, 0, b'B', b'O', b'B', b'O', 0, 1, 0, 0x58];
+    old.resize(400, 0);
+    old[256] = 3;
+    let out = info("origin-old", &old);
+    assert!(
+        out.contains("saved by: ClarisWorks 4 (version bytes 04 00 9c 00)\n"),
+        "{out}"
+    );
+    assert!(
+        out.contains("created by: not stored (generation 1-4 file)\n"),
+        "{out}"
+    );
+    assert!(out.contains("pronom: fmt/741\n"), "{out}");
+}

@@ -30,12 +30,11 @@ pub fn run(command: &Command) -> Result<String, String> {
 /// The `cwk info` report.
 pub fn info(doc: &Document) -> String {
     let mut out = format!(
-        "generation: {:?} (byte {})\nkind: {:?}\ntext frames: {}\n",
-        doc.header.generation,
-        doc.header.generation_byte,
-        doc.header.kind,
-        doc.text_frames.len()
+        "generation: {:?} (byte {})\nkind: {:?}\n",
+        doc.header.generation, doc.header.generation_byte, doc.header.kind,
     );
+    out.push_str(&crate::origin_info::origin_lines(doc));
+    let _ = writeln!(out, "text frames: {}", doc.text_frames.len());
     for frame in &doc.text_frames {
         let _ = writeln!(
             out,

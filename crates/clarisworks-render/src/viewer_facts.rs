@@ -3,7 +3,7 @@
 //! viewers show the same facts. The page count comes from the caller's layout
 //! ([`crate::Converter::pages`], laid out once and kept by both viewers).
 
-use clarisworks::{mac_font_name, Document, Encoding, EncodingChoice, Generation, ObjectKind};
+use clarisworks::{mac_font_name, product_name, Document, Encoding, EncodingChoice, ObjectKind, Platform};
 use serde_json::{json, Map, Value};
 
 /// The info tab's summary of `doc` as a JSON object: header (`generation`,
@@ -49,7 +49,9 @@ pub fn viewer_summary_json(doc: &Document) -> String {
 }
 
 /// The info pane's facts beyond the summary as a JSON object: `pages` (the caller's layout's
-/// page count), `version` (the product that saved the file), `fonts` (names in table order,
+/// page count), `version` (the product that saved the file), `created_by` (the product and
+/// platform that created a generation 5–6 file, else `null`), `pronom` (the PRONOM format
+/// id), `fonts` (names in table order,
 /// once each), `words` and `characters` (of the plain text in `encoding`, line breaks not
 /// counted), `charts`, `movies`, `slides` and `masters` (presentations, else `null`).
 #[must_use]
@@ -65,7 +67,9 @@ pub fn viewer_info_json(doc: &Document, encoding: Encoding, pages: usize) -> Str
         .count();
     let facts = json!({
         "pages": pages,
-        "version": version(doc.header.generation, doc.header.generation_byte),
+        "version": product_name(doc.header.generation_byte),
+        "created_by": created_by(doc),
+        "pronom": doc.header.pronom_id(),
         "fonts": font_names(doc),
         "words": text.split_whitespace().count(),
         "characters": text.chars().filter(|c| *c != '\n' && *c != '\r').count(),
@@ -77,17 +81,15 @@ pub fn viewer_info_json(doc: &Document, encoding: Encoding, pages: usize) -> Str
     facts.to_string()
 }
 
-/// The product that saved the file, as people name it (the header's version byte tells
-/// ClarisWorks 2 from 3; version 5 files are ClarisWorks 5 and AppleWorks 5 alike).
-fn version(generation: Generation, byte: u8) -> &'static str {
-    match generation {
-        Generation::ClarisWorks1 => "ClarisWorks 1",
-        Generation::ClarisWorks2To3 if byte == 2 => "ClarisWorks 2",
-        Generation::ClarisWorks2To3 => "ClarisWorks 3",
-        Generation::ClarisWorks4 => "ClarisWorks 4",
-        Generation::ClarisWorks5 => "ClarisWorks 5 or AppleWorks 5",
-        Generation::AppleWorks6 => "AppleWorks 6",
-    }
+/// The product that created a generation 5–6 file and its platform, e.g. `AppleWorks 6, Mac`
+/// (`clarisworks::Origin`); `None` when the file does not store it.
+fn created_by(doc: &Document) -> Option<String> {
+    let product = product_name(doc.origin.created_version?[0])?;
+    Some(match doc.origin.platform {
+        Some(Platform::Windows) => format!("{product}, Windows"),
+        Some(Platform::Mac) => format!("{product}, Mac"),
+        _ => product.to_string(),
+    })
 }
 
 /// The font table's names (Mac Roman; the classic font number's name when blank), once each.
