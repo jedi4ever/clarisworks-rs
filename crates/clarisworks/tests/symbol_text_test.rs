@@ -36,6 +36,22 @@ fn symbol_runs_decode_as_greek_and_math() {
 }
 
 #[test]
+fn math_font_runs_decode_double_struck_letters() {
+    // libmwaw-regression `1.0/dev15-4`: "de R dans R" with each R in Mac font 201 ("Math",
+    // no font table in a generation 1 file), which libmwaw prints as ℝ.
+    let frame = text_frame(&TextFrameSpec::main(1, vec![b"de R dans RNZ\0"]));
+    let mut doc = parse(&document(1, &[frame])).unwrap();
+    doc.text_frames[0].runs = vec![run(0, 20), run(3, 201), run(4, 20), run(10, 201)];
+    assert_eq!(doc.plain_text(Encoding::MacRoman), "de ℝ dans ℝℕℤ");
+    // A font table naming 201 otherwise wins; a font named Math decodes the same.
+    doc.fonts = vec![font(201, b"Times")];
+    assert_eq!(doc.plain_text(Encoding::MacRoman), "de R dans RNZ");
+    doc.fonts = vec![font(5, b"Math")];
+    doc.text_frames[0].runs = vec![run(0, 20), run(10, 5)];
+    assert_eq!(doc.plain_text(Encoding::MacRoman), "de R dans ℝℕℤ");
+}
+
+#[test]
 fn dingbat_runs_decode_as_pictographs() {
     let frame = text_frame(&TextFrameSpec::main(6, vec![b"ok n4 J!\0"]));
     let mut doc = parse(&document(6, &[frame])).unwrap();
