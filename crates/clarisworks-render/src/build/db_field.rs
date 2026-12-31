@@ -1,20 +1,33 @@
 //! One database field object on a printed record (ADR 0044): its box (fill and border as
 //! stored) and the record's value in the object's font, format and alignment; checkboxes
 //! and pop-up menus as AppleWorks draws them (`db_widgets`); multimedia fields show their
-//! record picture.
+//! record picture. Values print in the font `db_field_style` picks; lines below the box
+//! print too, cut at its bottom (`db_value_text`).
 
+use super::db_field_style::FieldFonts;
 use super::db_pages::Band;
+use super::db_value_text::clipped_text;
 use super::db_widgets::{checkbox, popup};
 use super::pictures::picture_item;
 use super::run_style;
 use super::shapes::{bounds_rect, shape_item};
 use super::table_cells::{cell_paragraph, cell_style};
 use super::table_grid::GridCell;
-use crate::layout::{lay_out_block, TextMeasure};
+use crate::layout::TextMeasure;
 use crate::model::{Rect, RenderItem};
 use clarisworks::{
     CellAlignment, Database, Document, Encoding, FieldKind, ObjectKind, Picture, PlacedObject,
 };
+
+/// What every field box of one printed database shares.
+pub struct FieldPrint<'a> {
+    /// The text encoding of the document.
+    pub encoding: Encoding,
+    /// Text measurement.
+    pub measure: &'a dyn TextMeasure,
+    /// The fonts the values print in, in drawing order.
+    pub fonts: FieldFonts,
+}
 
 /// A field box: its frame (fill and border as stored) and, in a body, the record's value.
 pub fn field_items(
@@ -23,9 +36,9 @@ pub fn field_items(
     placed: &PlacedObject,
     band: &Band,
     records: &[usize],
-    encoding: Encoding,
-    measure: &dyn TextMeasure,
+    print: &FieldPrint,
 ) -> Vec<RenderItem> {
+    let (encoding, measure) = (print.encoding, print.measure);
     let mut frame = placed.clone();
     frame.object.kind = ObjectKind::Rectangle;
     let mut items: Vec<RenderItem> = shape_item(doc, &frame).into_iter().collect();
@@ -42,10 +55,6 @@ pub fn field_items(
     let Some(record) = band.record.or_else(|| group.and_then(|g| g.first().copied())) else {
         return items;
     };
-    let style = field
-        .font
-        .as_ref()
-        .map_or_else(|| cell_style(false), |font| run_style(doc, font));
     let rect = bounds_rect(placed);
     let definition = db.fields.get(usize::from(field.field));
     let name = definition.map(|f| encoding.decode(&f.name)).unwrap_or_default();
@@ -57,7 +66,16 @@ pub fn field_items(
         Some(value) => db.printed_number(value, field, encoding),
         None => db.printed_value(record, field, encoding),
     };
-    match definition.map(|f| f.kind) {
+    let kind = definition.map(|f| f.kind);
+    let widget = matches!(
+        kind,
+        Some(FieldKind::Checkbox | FieldKind::PopupMenu | FieldKind::Multimedia)
+    );
+    let style = print
+        .fonts
+        .font(db, field, record, !widget && !text.is_empty())
+        .map_or_else(|| cell_style(false), |font| run_style(doc, &font));
+    match kind {
         Some(FieldKind::Checkbox) => {
             let checked = db.records[record]
                 .get(usize::from(field.field))
@@ -99,7 +117,7 @@ pub fn field_items(
             })
         })
         .collect();
-    items.push(RenderItem::TextBlock(lay_out_block(rect, &paragraphs, measure)));
+    items.push(clipped_text(rect, &paragraphs, measure));
     items
 }
 
