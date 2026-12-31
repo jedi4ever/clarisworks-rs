@@ -72,13 +72,22 @@ pub struct Styles {
 }
 
 /// Reads page setup, font names, rulers and named styles.
-pub fn parse_styles(reader: &ByteReader, file_len: usize, generation: Generation) -> Styles {
+/// A clip-art library (`library`) has no document header and keeps its style lists right
+/// after its own header.
+pub fn parse_styles(reader: &ByteReader, file_len: usize, generation: Generation, library: bool) -> Styles {
     let area = find_header_area(reader, generation);
-    let page = parse_page_setup(reader, &area).map(|page| PageSetup {
-        date_format: date_preference::date_format(reader, generation),
-        ..page
-    });
-    let zone = style_zone::read_style_zone(reader, file_len, generation);
+    let page = (!library)
+        .then(|| parse_page_setup(reader, &area))
+        .flatten()
+        .map(|page| PageSetup {
+            date_format: date_preference::date_format(reader, generation),
+            ..page
+        });
+    let zone = if library {
+        style_zone::read_library_style_zone(reader)
+    } else {
+        style_zone::read_style_zone(reader, file_len, generation)
+    };
     let (fonts, rulers) = match generation {
         Generation::ClarisWorks1 | Generation::ClarisWorks2To3 => (
             font_table::find_zone_font_names(reader),

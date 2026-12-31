@@ -60,6 +60,7 @@ mod graphics;
 mod header;
 mod inline_pictures;
 mod layout;
+mod library;
 mod limits;
 mod marks;
 mod open;
@@ -81,7 +82,7 @@ mod token;
 
 pub use aw6_table::{Aw6Border, Aw6Cell, Aw6Table};
 pub use bitmap::Bitmap;
-pub use bounded_parse::{parse_with, probe, LimitedParseError};
+pub use bounded_parse::{parse_with, probe, probe_kind, FileKind, LimitedParseError};
 pub use char_run::{CharRun, Face};
 pub use document::{parse, Document};
 pub use encoding::Encoding;
@@ -95,6 +96,8 @@ pub use graphics::{
 };
 pub use header::{parse_header, DocumentKind, Generation, Header};
 pub use layout::{body_reading_order, text_reading_order, DrawingGrid, PageLayout, PlacedObject, TextPiece};
+pub use layout::{LibrarySheetCell, LibrarySheetPage};
+pub use library::{Library, LibraryEntry, LibraryEntryKind};
 pub use limits::{LimitExceeded, LimitKind, Limits};
 pub use marks::{Mark, MarkAnchor, MarkKind};
 pub use open::{open, open_bytes, open_with, Error};

@@ -108,6 +108,9 @@ fn exercise(bytes: &[u8]) {
     for program in &doc.postscript {
         let _ = program.bounding_box();
     }
+    if doc.is_library() {
+        let _ = doc.layout();
+    }
 }
 
 fn run_mutations(seed: u64, input: &[u8], rounds: usize) {
@@ -129,6 +132,13 @@ fn mutated_synthetic_documents_never_panic() {
     );
     assert_eq!(found, (1, 3, 1, 1), "every structure is present before mutation");
     run_mutations(0x00c0_ffee, &document, 2000);
+}
+
+#[test]
+fn mutated_libraries_never_panic() {
+    let library = support::library::library(&support::library::three_entries());
+    assert_eq!(parse(&library).unwrap().library.map(|l| l.entries.len()), Some(3));
+    run_mutations(0x0b0b_0c1a, &library, 2000);
 }
 
 #[test]

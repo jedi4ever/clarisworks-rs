@@ -4,6 +4,7 @@
 mod body_order;
 mod drawing_grid;
 mod header_footer;
+mod library_sheet;
 mod pages;
 mod picture_rules;
 mod placement;
@@ -17,6 +18,7 @@ mod zone_graph;
 
 pub use body_order::body_reading_order;
 pub use drawing_grid::{drawing_grid, DrawingGrid};
+pub use library_sheet::{entry_objects, library_sheet, LibrarySheetCell, LibrarySheetPage};
 pub use placement::{layout_pages, zone_objects, PageLayout, PlacedObject};
 pub use reading_order::text_reading_order;
 pub use slide_text::slide_reading_order;

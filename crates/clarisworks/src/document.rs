@@ -48,6 +48,8 @@ pub struct Document {
     pub aw6_tables: Vec<crate::Aw6Table>,
     /// An AppleWorks 6 presentation's slides, master slides and notes pages.
     pub presentation: Option<crate::Presentation>,
+    /// A ClarisWorks 5 clip-art library's entries (files with the `CWLi` signature).
+    pub library: Option<crate::Library>,
 }
 
 /// Parses a whole file. Unknown or damaged zones are skipped, never guessed.
@@ -133,6 +135,9 @@ impl Document {
     /// kinds: the body, or every frame no token shows.
     #[must_use]
     pub fn plain_text(&self, encoding: Encoding) -> String {
+        if let Some(library) = &self.library {
+            return crate::library::library_text(self, library, encoding);
+        }
         if let Some(table) = self.main_table_text(encoding) {
             return table;
         }

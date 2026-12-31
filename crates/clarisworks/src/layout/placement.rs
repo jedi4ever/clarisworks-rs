@@ -44,15 +44,15 @@ pub struct PageLayout {
     pub objects: Vec<PlacedObject>,
 }
 
-struct Placer<'g, 'a> {
-    graph: &'g ZoneGraph<'a>,
-    origin: (f32, f32),
-    page_height: f32,
+pub(super) struct Placer<'g, 'a> {
+    pub(super) graph: &'g ZoneGraph<'a>,
+    pub(super) origin: (f32, f32),
+    pub(super) page_height: f32,
     /// A drawing's page grid: objects go to the cell holding their centre.
-    grid: Option<DrawingGrid>,
+    pub(super) grid: Option<DrawingGrid>,
     /// (page, object) pairs; page 0 means "on every page".
-    placed: Vec<(u16, PlacedObject)>,
-    active: HashSet<u16>,
+    pub(super) placed: Vec<(u16, PlacedObject)>,
+    pub(super) active: HashSet<u16>,
 }
 
 impl Placer<'_, '_> {
@@ -75,7 +75,7 @@ impl Placer<'_, '_> {
         self.active.remove(&id);
     }
 
-    fn place_object(
+    pub(super) fn place_object(
         &mut self,
         zone_id: u16,
         object: &GraphicObject,
@@ -139,6 +139,9 @@ fn sheet_strip(doc: &Document) -> bool {
 pub fn layout_pages(doc: &Document) -> Vec<PageLayout> {
     if let Some(slides) = crate::layout::slides::slide_pages(doc) {
         return slides;
+    }
+    if let Some(sheet) = crate::layout::library_sheet::library_pages(doc) {
+        return sheet;
     }
     let graph = ZoneGraph::new(doc);
     let setup = page_setup(&graph);

@@ -33,6 +33,9 @@ pub struct Limits {
     /// Most entries in one presentation slide list (masters, slides, notes pages); a
     /// longer list is not read. Default 4096.
     pub max_slides: usize,
+    /// Most entries one clip-art library may hold; a longer library is refused. Default
+    /// 4096 (the 54 public libraries hold 3 to 83).
+    pub max_library_entries: usize,
 }
 
 impl Default for Limits {
@@ -46,6 +49,7 @@ impl Default for Limits {
             max_quicktime_pixels: 1 << 28,
             max_marks: 4096,
             max_slides: 4096,
+            max_library_entries: 4096,
         }
     }
 }
@@ -63,6 +67,7 @@ impl Limits {
             max_quicktime_pixels: usize::MAX,
             max_marks: usize::MAX,
             max_slides: usize::MAX,
+            max_library_entries: usize::MAX,
         }
     }
 
@@ -77,6 +82,7 @@ impl Limits {
             LimitKind::GraphicObjects => self.max_graphic_objects,
             LimitKind::QuickTimePixels => self.max_quicktime_pixels,
             LimitKind::Marks => self.max_marks,
+            LimitKind::LibraryEntries => self.max_library_entries,
         }
     }
 
@@ -112,6 +118,8 @@ pub enum LimitKind {
     QuickTimePixels,
     /// Bookmarks and links ([`Limits::max_marks`]).
     Marks,
+    /// Entries of a clip-art library ([`Limits::max_library_entries`]).
+    LibraryEntries,
 }
 
 /// A cap was passed: which one, its value, and the value reached.
@@ -135,6 +143,7 @@ impl fmt::Display for LimitExceeded {
             LimitKind::GraphicObjects => "too many graphic objects",
             LimitKind::QuickTimePixels => "QuickTime image too large",
             LimitKind::Marks => "too many marks",
+            LimitKind::LibraryEntries => "too many library entries",
         };
         write!(f, "{what}: limit {}, reached {}", self.limit, self.reached)
     }
