@@ -54,9 +54,9 @@ export function kindName(kind) {
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 /**
- * [label, value] rows: kind, version, pages or slides, page size, margins, encoding, words,
- * characters, fonts, pictures, tables, charts, movies, the stored summary fields, file size
- * and the file's date. Rows without a value are left out.
+ * [label, value] rows: kind, version, creator, PRONOM id, pages or slides, page size,
+ * margins, encoding, words, characters, fonts, pictures, tables, charts, movies, the stored
+ * summary fields, file size and the file's date. Rows without a value are left out.
  */
 export function factRows(summary, info, file) {
   const counts = (summary && summary.counts) || {};
@@ -64,6 +64,8 @@ export function factRows(summary, info, file) {
   const rows = [
     ["kind", kindName(summary && summary.kind)],
     ["saved by", facts.version || (summary && summary.generation)],
+    ["created by", facts.created_by],
+    ["PRONOM", facts.pronom],
     ["pages", Number.isInteger(facts.pages) ? facts.pages : null],
     ["slides", Number.isInteger(facts.slides) ? `${facts.slides}${facts.masters ? ` (${plural(facts.masters, "master", "masters")})` : ""}` : null],
     ["page size", pageSize(summary && summary.page)],

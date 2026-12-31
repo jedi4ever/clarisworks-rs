@@ -6,9 +6,10 @@ pub const INFO: CommandHelp = CommandHelp {
     name: "info",
     aliases: &[],
     summary: "Show what a document holds: kind, version, page, fonts, pictures",
-    about: "Prints a report of the parsed document: its kind and AppleWorks generation, the text\n\
-frames, spreadsheets and databases, page size and margins, fonts, styles, document\n\
-summary, and every picture, bitmap and EPS with its size.",
+    about: "Prints a report of the parsed document: its kind and AppleWorks generation, the\n\
+versions that saved and created it (with the platform, Mac or Windows) and its PRONOM\n\
+format id, the text frames, spreadsheets and databases, page size and margins, fonts,\n\
+styles, document summary, and every picture, bitmap and EPS with its size.",
     usage: "info <file>",
     arguments: &[FILE],
     options: &[],
@@ -16,6 +17,10 @@ summary, and every picture, bitmap and EPS with its size.",
     examples: &[
         ("cwk info letter.cwk", "Kind, version, pages, fonts, pictures"),
         ("cwk info letter.cwk | grep '^kind'", "Just the document kind"),
+        (
+            "cwk info old.cwk | grep '^created by'",
+            "Which version and platform made it",
+        ),
     ],
 };
 

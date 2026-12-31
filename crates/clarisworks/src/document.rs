@@ -48,6 +48,8 @@ pub struct Document {
     pub aw6_tables: Vec<crate::Aw6Table>,
     /// An AppleWorks 6 presentation's slides, master slides and notes pages.
     pub presentation: Option<crate::Presentation>,
+    /// The versions that saved and created the file and its platform (`docs/format/header.md`).
+    pub origin: crate::Origin,
 }
 
 /// Parses a whole file. Unknown or damaged zones are skipped, never guessed.

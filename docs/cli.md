@@ -58,9 +58,10 @@ Exit codes: 0 success, 1 the conversion failed, 2 a usage error.
 ```text
 cwk info: Show what a document holds: kind, version, page, fonts, pictures
 
-Prints a report of the parsed document: its kind and AppleWorks generation, the text
-frames, spreadsheets and databases, page size and margins, fonts, styles, document
-summary, and every picture, bitmap and EPS with its size.
+Prints a report of the parsed document: its kind and AppleWorks generation, the
+versions that saved and created it (with the platform, Mac or Windows) and its PRONOM
+format id, the text frames, spreadsheets and databases, page size and margins, fonts,
+styles, document summary, and every picture, bitmap and EPS with its size.
 
 Usage: cwk info <file>
 
@@ -74,8 +75,9 @@ Output:
   The report on standard output; nothing is written to disk.
 
 Examples:
-  cwk info letter.cwk                 Kind, version, pages, fonts, pictures
-  cwk info letter.cwk | grep '^kind'  Just the document kind
+  cwk info letter.cwk                    Kind, version, pages, fonts, pictures
+  cwk info letter.cwk | grep '^kind'     Just the document kind
+  cwk info old.cwk | grep '^created by'  Which version and platform made it
 ```
 
 ## `cwk text`

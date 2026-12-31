@@ -134,6 +134,16 @@ have and we lack, apart from gaps 2 and 7. Nothing found for ClarisWorks for Kid
 5 for Windows files specifically (AppleWorks 6 Help lists "ClarisWorks for Kids" as a save
 format; no sample found).
 
+**Closed (ADR 0072):** gap 2 (dates and times: an unnormal 80-bit number; AppleWorks 6's
+print of both databases agrees, and the two `00:00:00` times are zero in the file, so L19 is
+not a libmwaw bug), gap 3 for the LibreOffice files (`make corpus` source `libreoffice`, 16
+files; the libmwaw sets wait for the maintainer), gaps 4, 5 and 9 (`cwk info`: `saved by:`,
+`created by:` with the platform, `pronom:`, and the presentations' own page setup) and gap 7
+(the Math font, font 201 in v1–3 files). Left from those files: the AW6 Insert Table
+document reads its cells in zone order where libmwaw reads them row by row (and a page text
+box first), and two tables anchored in consecutive paragraphs overlap in our layout; the
+presentation's text differs from libmwaw's only by libmwaw's `##### Page N` line.
+
 ## Sources
 
 teacurran: `README.md`, `notes.md`, `test_files/README.md`, `docs/*.adoc` at commit `0afcd60`

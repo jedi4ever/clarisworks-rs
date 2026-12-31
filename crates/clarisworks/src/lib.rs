@@ -63,11 +63,13 @@ mod layout;
 mod limits;
 mod marks;
 mod open;
+mod origin;
 mod picture;
 mod picture_source;
 mod plain_text;
 mod postscript;
 mod presentation;
+mod pronom;
 mod run_decoding;
 mod stored_columns;
 mod style;
@@ -98,6 +100,7 @@ pub use layout::{body_reading_order, text_reading_order, DrawingGrid, PageLayout
 pub use limits::{LimitExceeded, LimitKind, Limits};
 pub use marks::{Mark, MarkAnchor, MarkKind};
 pub use open::{open, open_bytes, open_with, Error};
+pub use origin::{product_name, Origin, Platform};
 pub use picture::{
     pict_text, Frame, PictText, PictTextRun, Picture, PictureFormat, PictureKind, QuickTimeImage,
 };

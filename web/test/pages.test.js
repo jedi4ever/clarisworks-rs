@@ -91,10 +91,12 @@ test("paper names, sizes and margins", () => {
 test("fact rows leave out what is not known and show summary fields as stored", () => {
   const summary = { kind: "Presentation", generation: "AppleWorks6", detected_encoding: "mac-roman",
     counts: { pictures: 2, tables: 0 }, page: null, summary: { title: "Slides", author: "Ann" } };
-  const info = { pages: 3, slides: 3, masters: 1, version: "AppleWorks 6", fonts: ["Helvetica", "Times"], words: 12, characters: 60, charts: 0, movies: 1 };
+  const info = { pages: 3, slides: 3, masters: 1, version: "AppleWorks 6", created_by: "ClarisWorks 5 or AppleWorks 5, Windows", pronom: "fmt/753", fonts: ["Helvetica", "Times"], words: 12, characters: 60, charts: 0, movies: 1 };
   const rows = Object.fromEntries(factRows(summary, info, { size: 2048, lastModified: 0 }));
   assert.equal(rows.kind, "presentation");
   assert.equal(rows["saved by"], "AppleWorks 6");
+  assert.equal(rows["created by"], "ClarisWorks 5 or AppleWorks 5, Windows");
+  assert.equal(rows.PRONOM, "fmt/753");
   assert.equal(rows.pages, 3);
   assert.equal(rows.slides, "3 (1 master)");
   assert.equal(rows.fonts, "Helvetica, Times");

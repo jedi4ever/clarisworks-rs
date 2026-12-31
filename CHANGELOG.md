@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- Small gaps from the survey of other readers (ADR 0072). `make corpus` fetches a fourth
+  source, LibreOffice's MPL-2.0 libmwaw import tests (16 ClarisWorks files pinned by commit and
+  sha256, BinHex decoded to the data fork; libmwaw's own regression set and fuzzing seeds stay
+  out until their licence is settled): the differential now covers 362 files (320 match
+  libmwaw's text, was 306 of 346; tables 98 of 100, was 90 of 92). Dates and times in
+  generation 1 and 4 databases print (they are unnormal 80-bit numbers; AppleWorks 6's print
+  of both LibreOffice databases agrees, words 0.914 → 1.000). `cwk info` shows the version
+  that saved the file, the version and platform (Mac `LOM!` / Windows `!MOL`) that created it
+  and its PRONOM id, and the viewers' info pane shows "created by" and "PRONOM". AppleWorks 6
+  presentations whose slide is wider than their portrait paper (a negative right margin) get
+  their own page setup instead of `page: unknown`. Text in the Math font (Mac font 201 in
+  ClarisWorks 1–3) reads as libmwaw reads it (`R` is ℝ), and the PDF draws such letters with
+  the plain letter when the font has none. The differential compares libmwaw's two-digit CSV
+  years within the century.
 - Survey of other ClarisWorks/AppleWorks readers (`docs/learnings/other-parsers.md`): 21
   inventory rows (about 30 projects, services and tools) with their licences and how each may be used; teacurran's parser,
   AbiWord's plugin, libmwaw, Siegfried, file and Tika run on the public corpus and 38 new public

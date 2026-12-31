@@ -51,8 +51,13 @@ Character runs store a font id ([text-frames.md](text-frames.md)).
   332 files.
 - **v1–3:** the id is a Mac font number. Some files also have a top-level `FNTM` zone: the tag,
   then an exact record list of 72-byte records (number, word 2, two unknown words, Pascal name
-  at +8). Source: libmwaw `readFontNames()`; corpus: 3 files, for example the Japanese
-  `書中見舞`. `Document::font_name` looks there first, then in the classic numbers: 0 Chicago,
+  at +8). Source: libmwaw `readFontNames()`; corpus: 5 of 22 v1–3 files, Mac files as well as
+  Windows ones: the two Japanese Mac files (for example `書中見舞`), LibreOffice's v2
+  `calc/ClarisWorks_2.0` and `draw/ClarisWorks_2.0` (BinHex with Mac type and creator codes) and
+  the v1 `DANSE.CWK` (Arial, script 139, which looks like Windows ClarisWorks 1.0; OFV calls the
+  zone a Windows ClarisWorks 1.0 table, but 10 of the 13 v1–2 files with it in the survey's
+  samples are Mac files, [other-parsers.md](../learnings/other-parsers.md)).
+  `Document::font_name` looks there first, then in the classic numbers: 0 Chicago,
   1 application font (Geneva), 2 New York, 3 Geneva, 4 Monaco, 5 Venice, 6 London, 7 Athens,
   8 San Francisco, 9 Toronto, 11 Cairo, 12 Los Angeles, 13 Zapf Dingbats, 14 Bookman,
   15 Helvetica Narrow, 16 Palatino, 18 Zapf Chancery, 20 Times, 21 Helvetica, 22 Courier,
@@ -78,6 +83,7 @@ returns a `FontEncoding` so text decoding can switch per run (module `style/font
 | name `Symbol` | `Symbol` (Greek and math glyphs) | libmwaw `MWAWFontConverter` |
 | name `Zapf Dingbats` | `ZapfDingbats` | libmwaw `MWAWFontConverter` |
 | name `Wingdings` | `Wingdings` | libmwaw `MWAWFontConverter` |
+| name `Math`, or Mac font number 201 in a v1–3 file whose font table does not name it | the Math table (not a `FontEncoding`: decoded in `decode_runs`) | libmwaw's output (below) |
 | names `Osaka`, `Osaka Tohaba`, `Heisei Mincho`, `Heisei KakuGothic`, `Hiragino …` | `Japanese` | libmwaw `MWAWFontConverter` (Osaka family) |
 | names `APC Courier`, `Baston CYR`, `Latinskij`, `Priamoj`, `Priamoj Prop`, `Sistemnyj` | `Cyrillic` | libmwaw `MWAWFontConverter` |
 | anything else | `Roman` (the document encoding) | |
@@ -93,6 +99,16 @@ the document encoding. Private test set: 7 documents with Symbol runs went from 
 libmwaw's characters (libmwaw decodes Symbol runs the same way). Zapf Dingbats and Wingdings
 runs get their own tables ([character-styles.md](character-styles.md), Dingbat fonts); the
 PDF/HTML text decodes all three per run as plain text does (ADR 0052).
+
+**Math font.** libmwaw-regression `1.0/dev15-4` (a v1 French maths text, no font table) sets
+two `R` in Mac font 201, which `mwaw2raw` names `Math` and `mwaw2text` prints as ℝ. The table
+(`style/math_charset.rs`) is libmwaw's as its output shows it: each byte 0x21–0xfe put in that
+file's first Math run and the file converted with `mwaw2text` (21 bytes differ from Mac Roman:
+`"`/`'` ∪, `(` ∩, `+` ≠, `1`/`9` ⊂, `3` ∧, `6` ⨯, `C` ℂ, `D` Ⅾ, `G` Γ, `I` Ⅰ, `N` ℕ, `R` ℝ, `Z` ℤ,
+`c` ɕ, `d` δ, `e` ℯ, `h` ℎ, `p` ƿ, `v` ⅴ). Only `R` occurs in a real document; the rest is
+unchecked against AppleWorks. The PDF writer draws a letterlike character its font lacks (ℝ, ℕ,
+ℤ, ℂ, …; the Liberation fonts have none) with the plain letter's glyph and keeps the character
+as the text.
 
 ## Colours
 

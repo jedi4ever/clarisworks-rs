@@ -68,3 +68,4 @@
 | 0066 | [Code coverage leaves out the browser-test crate and all wasm-bindgen glue](0066-code-coverage-leaves-out-e2e-and-all-wasm-glue.md) | accepted |
 | 0067 | [Text frames wrap only in documents with linked frames; thick lines keep a point more](0067-text-frames-wrap-in-documents-with-linked-frames.md) | accepted |
 | 0068 | [Database headers, picture text, paint frames and value sizes as AppleWorks prints them](0068-database-headers-picture-text-and-paint-frames.md) | accepted |
+| 0072 | [`cwk info` names the creator, platform and PRONOM id; small gaps from the survey](0072-info-origin-pronom-and-survey-gaps.md) | accepted |
