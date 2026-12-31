@@ -2,6 +2,8 @@
 
 ## 1.0.0 (2026-12-31)
 
+- Viewers: Document Info fields keep the file's order (title, category, description, author, …) in every build; serde_json's `preserve_order` is now on in clarisworks-render itself, not only when the browser-test crate happened to be built with it.
+
 - Databases print closer to AppleWorks (ADR 0063): a generation 2–3 database holding styled
   text values prints its field values in Helvetica 12 with the face carried from the value
   drawn before (`Medical CW2DBase`, AppleWorks's own print); a value longer than its box

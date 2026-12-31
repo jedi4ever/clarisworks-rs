@@ -34,13 +34,12 @@ fn the_summary_keeps_set_fields_on_one_line() {
     let file = file_with_summary(5, [b"Big\rDeal", b"", b"two\nlines", b"Ann", b"", b""]);
     let facts = summary(&parse(&file).unwrap());
     let fields = facts["summary"].as_object().unwrap();
-    // Key order depends on serde_json's `preserve_order` (on in a workspace build): sorted.
-    let mut names: Vec<&str> = fields.keys().map(String::as_str).collect();
-    names.sort_unstable();
+    // In the file's order (serde_json's `preserve_order`, on in clarisworks-render itself).
+    let names: Vec<&str> = fields.keys().map(String::as_str).collect();
     assert_eq!(
         names,
-        ["author", "description", "title"],
-        "empty fields are left out"
+        ["title", "description", "author"],
+        "empty fields are left out, the rest keep the file's order"
     );
     assert_eq!(fields["title"], "Big Deal");
     assert_eq!(fields["description"], "two lines");

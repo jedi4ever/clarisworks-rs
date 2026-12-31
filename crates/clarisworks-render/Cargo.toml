@@ -32,7 +32,8 @@ png = "=0.18.1"
 hayro = { version = "=0.10.0", default-features = false, features = ["embed-fonts"] }
 # The viewers' info facts as JSON (`viewer_summary_json`, `viewer_info_json`, ADR 0065); already
 # in the tree (the parser's tests, the wasm crate and the CLI use it).
-serde_json.workspace = true
+# preserve_order: the viewers list Document Info fields in the file's order (title before author).
+serde_json = { workspace = true, features = ["preserve_order"] }
 
 [dev-dependencies]
 # Pure-Rust PDF reader (MIT) to check that the output parses and holds the text.
