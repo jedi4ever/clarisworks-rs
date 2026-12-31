@@ -3,7 +3,7 @@
 -- it makes a document of the spec's K line: wp-area (a word-processing body, the objects made at
 -- its drawing area, each made, sized, given its text wrap, gutter, pen width and extras, then
 -- the paragraphs pasted into the body), or drawing / drawing-late (a drawing whose pasted text
--- frame is sent to the back: AppleWorks 6 does not wrap a drawing's text frame round them).
+-- frame is sent to the back: a drawing without linked frames does not wrap it, ADR 0067).
 -- Spec lines: "F<TAB>left<TAB>top<TAB>right<TAB>bottom" (the frame), "O<TAB>kind<TAB>left<TAB>
 -- top<TAB>right<TAB>bottom<TAB>wrap<TAB>gutter<TAB>pen<TAB>front[<TAB>key=value...]" (kind
 -- rectangle, oval, rounded, arc, line, polygon, picture or text; wrap none, regular or
@@ -68,13 +68,16 @@ on raw(code)
 end raw
 
 on arrange(itemNames)
+	set failures to ""
 	repeat with itemName in itemNames
 		try
 			tell application "Macintosh HD:AppleWorks 6:AppleWorks 6" to select menu item (itemName as string) of menu "Arrange"
 			return itemName as string
+		on error errorText number errorNumber
+			set failures to failures & " " & errorNumber
 		end try
 	end repeat
-	return "none"
+	return "none" & failures
 end arrange
 
 on aw(stepText)
@@ -144,7 +147,16 @@ on addObject(f, target)
 			paste()
 		else
 			repeat with c in classNames
-				if item 1 of c is objKind then aw("make new " & item 2 of c & " at " & target)
+				-- graphic object 1 is the frontmost; a plain `make ... at` puts the new object at
+				-- the back (a drawing's text frame sent back first then covered it, ADR 0067)
+				if item 1 of c is objKind then
+					try
+						aw("make new " & item 2 of c & " at beginning of " & target)
+						set notes to notes & " at beginning"
+					on error
+						aw("make new " & item 2 of c & " at " & target)
+					end try
+				end if
 			end repeat
 		end if
 		if objKind is "line" then
@@ -221,12 +233,13 @@ on makeDocument(docName, specText)
 	repeat with f in objectSpecs
 		set checks to checks & "; " & addObject(f, target)
 	end repeat
-	if docKind is "drawing" then set checks to checks & "; " & body("x", frameSpec)
+	-- the frame pasted with its text after the objects (text frame 1 is the frontmost frame, so
+	-- a text object made first would take the text if it were pasted into "text frame 1")
+	if docKind is "drawing" then set checks to checks & "; " & body(bodyText, frameSpec)
 	-- the text pasted now, with the objects in place, is laid out around them (a string set
 	-- through AppleScript stops at 255 characters; a paste does not)
 	set textRef to "text body of front document"
-	if docKind is "drawing" then set textRef to "text body of text frame 1 of front document"
-	if docKind is not "drawing-late" then
+	if docKind starts with "wp" then
 		try
 			tell application "Macintosh HD:AppleWorks 6:AppleWorks 6" to set the clipboard to bodyText
 			aw("select " & textRef)

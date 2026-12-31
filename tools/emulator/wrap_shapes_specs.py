@@ -4,7 +4,7 @@ ADR 0064).
 
 Each document is a word-processing body of synthetic paragraphs (each starting with a marker
 word "qN", as `wrap_specs.py`) and objects with text wrap set at its drawing area (bounds from
-the body's top-left; a text frame of a drawing does not wrap round them, `K` line), one
+the body's top-left; a drawing without linked frames does not wrap its text frame, `K` line), one
 thing varied per document: the object's kind (oval, rounded rectangle, arc, line, polygon,
 picture, text frame), its rotation, size, side, gutter, pen and fill. Pictures carry their
 PICT data as hex (`pict=`): a bitmap disc or triangle on white, or a QuickDraw oval. Spec lines

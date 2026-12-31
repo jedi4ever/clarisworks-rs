@@ -254,6 +254,33 @@ shows a page edge (the light page area touches all four sides). Re-scored number
   centre; the drawing area's origin is the body's top-left. A line with pen 8 prints as the
   hexagon its centred square pen sweeps (`@a`).
 
+## Drawing text wrap and thick lines (ADR 0067)
+
+- `drawing_wrap_specs.py OUT [drawings|lines]` writes the specs (`dw_*` drawings, `ln_*` lines
+  at pens 1-12, gutters 0/5); same job and `print_docs.sh` call as above (42 documents in
+  about 20 minutes with 3 emulators). Stretches per line come from the prints' `words.tsv`;
+  a vertical line gives the keep-out's right edge exactly (the right stretch's first word),
+  the left edge only as a bound (the left stretch's last word end).
+- `make new X at front document` puts the new object at the BACK of a drawing (graphic object
+  1 is the frontmost): `make new X at beginning of front document` puts it in front. A text
+  frame made by pasting text is graphic object 1 (front) until moved; "text frame 1" is the
+  frontmost text frame, so paste the body text right after pasting the frame.
+- `guest/resave-print-documents.applescript` (print job, `CWK_EMU_KEEP_SAVED=1`) opens, saves as
+  an AppleWorks 6 file, reopens and prints: a ClarisWorks 5 drawing keeps wrapping after it.
+  `make_docs.sh` cannot open older files: the "previous version" alert blocks the AppleEvent
+  (-1712); the print loop answers it.
+- `guest/modify-print-documents.applescript` adds a rectangle with regular wrap through
+  AppleScript to a public drawing before printing (bounds per batch document in its
+  `newRects`): the cheapest way to ask "does this document's frame wrap" without the GUI.
+- Flipping a bit of an object record's byte 3 (0x10 of a frame, 0x40 of a shape) makes
+  AppleWorks 6 fail to open the file (-1700 at `name of front document`): the byte tells the
+  reader what follows, it is no plain option bit.
+- No group from AppleScript: `select every graphic object of ...` succeeds, `select menu item
+  "Group" of menu "Arrange"` then fails with -10000. AppleWorks 6's dictionary gives polygons
+  no points, so freehand shapes cannot be made either without driving the mouse.
+- Options > Frame Links chosen through `select menu item` works (no error) but changes no
+  wrap, in a drawing with or without linked frames.
+
 ## Making synthetic documents
 
 `make_docs.sh JOB OUT_DIR [DRIVER]` boots once, lets a guest job make and save documents into
