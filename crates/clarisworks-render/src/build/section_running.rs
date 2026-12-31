@@ -73,15 +73,16 @@ pub fn running_by_page<'a>(doc: &'a Document, default: Running<'a>, count: usize
     pages
 }
 
-/// The box a word-processing header or footer frame prints in: as tall as the frame's stored
-/// page box, at the top (header) or bottom (footer) of the text area inside the margins, as
-/// AppleWorks prints them (public `Homework To Do List`: a 72-point header from y 72, its
-/// 36-point title on baseline 100; a 15-point footer ending at the bottom margin, baseline
-/// 716). `fallback` when the frame stored no box, or outside word processing.
+/// The box a word-processing or spreadsheet header or footer frame prints in: as tall as the
+/// frame's stored page box, at the top (header) or bottom (footer) of the text area inside
+/// the margins, as AppleWorks prints them (public `Homework To Do List`: a 72-point header
+/// from y 72, its 36-point title on baseline 100; a 15-point footer ending at the bottom
+/// margin, baseline 716; spreadsheet `Event Budget`: an 80-point header from y 72, the cells
+/// below it). `fallback` when the frame stored no box, or in other kinds.
 #[must_use]
 pub fn running_rect(doc: &Document, frame: &TextFrame, header: bool, content: Rect, fallback: Rect) -> Rect {
-    let stored = frame.stored_columns.first().map(|c| f32::from(c.height));
-    match stored.filter(|h| *h > 0.0 && doc.header.kind == DocumentKind::WordProcessing) {
+    let stored = stored_height(doc, frame);
+    match stored {
         Some(height) if header => Rect {
             y: content.y,
             height,
@@ -94,6 +95,15 @@ pub fn running_rect(doc: &Document, frame: &TextFrame, header: bool, content: Re
         },
         None => fallback,
     }
+}
+
+/// The stored height of a header or footer frame in a word-processing or spreadsheet
+/// document (`None` in other kinds, or when the frame stored no box).
+#[must_use]
+pub fn stored_height(doc: &Document, frame: &TextFrame) -> Option<f32> {
+    let kind = doc.header.kind;
+    let stored = frame.stored_columns.first().map(|c| f32::from(c.height));
+    stored.filter(|h| *h > 0.0 && matches!(kind, DocumentKind::WordProcessing | DocumentKind::Spreadsheet))
 }
 
 fn first_page(section: &TextSection) -> usize {

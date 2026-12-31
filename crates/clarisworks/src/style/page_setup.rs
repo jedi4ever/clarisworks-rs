@@ -2,11 +2,10 @@
 //! the `DocHeader`, header/footer zones and page counts from the `DocInfo`,
 //! the printer's view from the print record.
 //!
-//! - `DocHeader` at offset 8 (v5–6: after 12 more bytes): word 1, a memory
-//!   pointer, 4 zero bytes, page height and width, margins top, left,
-//!   bottom, right (i16 points). libmwaw `ClarisWksDocument::readDocHeader`
-//!   applies the 12-byte prefix to v6 only; corpus: it is present in all
-//!   273 v5 files too.
+//! - `DocHeader` at offset 8 (v5–6: after 12 more bytes): word 1, a memory pointer, 4 zero
+//!   bytes, page height and width, margins top, left, bottom, right (i16 points). libmwaw
+//!   `ClarisWksDocument::readDocHeader` applies the 12-byte prefix to v6 only; corpus: it is
+//!   present in all 273 v5 files too.
 //! - `DocInfo` (352 bytes v1, 372 v2–5, 374 v6) ends where the first `DSET`
 //!   zone starts (corpus: 349 of 349): header zone id at +16, footer zone
 //!   id at +20, pages across and down at +30, +32. libmwaw
@@ -17,6 +16,7 @@
 pub use super::margins::Margins;
 use super::print_info::{find_print_record, FoundPrintRecord, PrintRecord};
 use crate::byte_reader::ByteReader;
+use crate::table::DateFormat;
 use crate::Generation;
 use serde::Serialize;
 
@@ -42,6 +42,8 @@ pub struct PageSetup {
     /// The top and left margin stored a second time (`DocHeader` +22); equal to `margins`
     /// in all but one public file, a database whose AppleWorks print starts there.
     pub margins_again: Option<(f32, f32)>,
+    /// The format date fields print in (Preferences > Text), generations 5–6.
+    pub date_format: Option<DateFormat>,
 }
 
 impl PageSetup {
@@ -76,6 +78,7 @@ impl PageSetup {
             pages_down: None,
             print: None,
             margins_again: None,
+            date_format: None,
         }
     }
 }
@@ -160,6 +163,7 @@ pub fn parse_page_setup(reader: &ByteReader, area: &HeaderArea) -> Option<PageSe
         pages_down: info.map(|i| i.pages_down),
         print: area.print.map(|found| found.record),
         margins_again: Some((f32::from(value(6)?), f32::from(value(7)?))),
+        date_format: None,
     })
 }
 

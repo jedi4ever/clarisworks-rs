@@ -60,3 +60,27 @@ fn a_frame_without_fill_or_line_draws_no_rectangle() {
         .iter()
         .any(|item| matches!(item, RenderItem::Shape(_))));
 }
+
+#[test]
+fn a_spreadsheet_text_frame_draws_its_border_but_not_its_fill() {
+    // Public `Event Budget` and `Gradebook`: their note boxes print a yellow or blue border
+    // around the text; no fill is painted.
+    let mut bytes = document_start(&PageSpec::letter(5));
+    bytes[kind_offset(5)] = 2;
+    let mut frame = RecordSpec::zone_link([10.0, 20.0, 40.0, 220.0], 7, 0);
+    frame.fill_color = 4;
+    frame.line_width = 2;
+    bytes.extend_from_slice(&graphics_zone(5, 1, &[record(5, &frame)]));
+    bytes.extend_from_slice(&text_zone(5, 7, FRAME, b"label"));
+    let pages = build_pages(&parse(&bytes).unwrap(), Encoding::MacRoman).unwrap();
+    let frames: Vec<_> = pages[0]
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            RenderItem::Shape(s) if matches!(s.geometry, ShapeGeometry::Rectangle(_)) => Some(s),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(frames.len(), 1);
+    assert!(frames[0].fill.is_none() && frames[0].stroke.is_some());
+}

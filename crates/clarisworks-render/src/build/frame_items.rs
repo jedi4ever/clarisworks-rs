@@ -7,7 +7,7 @@ use super::stored_lines::room_for_stored_lines;
 use super::wrap_objects::obstacles_in_front;
 use super::{frame_paragraphs_on_page, picture_item, PageNumbers};
 use crate::layout::{lay_out_block_around, TextMeasure};
-use crate::model::{ImageItem, Rect, RenderItem, RgbaImage};
+use crate::model::{Rect, RenderItem};
 use clarisworks::{Document, DocumentKind, Encoding, ObjectKind, PlacedObject, ZoneKind};
 use std::collections::BTreeMap;
 
@@ -56,19 +56,7 @@ pub fn render_item(doc: &Document, placed: &PlacedObject, context: &ItemContext)
             kind: ZoneKind::Painting,
             ..
         } if doc.header.kind != DocumentKind::Painting => {
-            let bitmap = doc.bitmaps.iter().find(|b| b.zone_id == zone_id)?;
-            Some(RenderItem::Image(ImageItem {
-                rect,
-                image: RgbaImage {
-                    width: bitmap.width,
-                    height: bitmap.height,
-                    pixels: bitmap.to_rgba(),
-                    jpeg: None,
-                    pdf: None,
-                },
-                rotation: None,
-                mirrored: false,
-            }))
+            super::bitmaps::paint_frame_item(doc, zone_id, rect)
         }
         _ => shape_item(doc, placed),
     }
@@ -96,9 +84,15 @@ fn turned(mut item: RenderItem, placed: &PlacedObject) -> RenderItem {
 /// database layouts and a letterhead vanished under them). Spreadsheet frames are the
 /// exception: AppleWorks paints their fill in every kind (public `Memo 1`: a white frame over
 /// its black shadow), and their border after the cells (`sheet_frame`), so only the fill here.
+/// A spreadsheet document's text boxes print their border, not their fill (public `Event
+/// Budget`'s yellow and `Gradebook`'s blue note boxes).
 pub fn frame_backdrop(doc: &Document, placed: &PlacedObject) -> Option<RenderItem> {
     if shows_sheet(doc, placed) {
         return frame_rectangle(doc, placed, FramePaint::Fill);
+    }
+    let text_box = matches!(placed.object.kind, ObjectKind::TextFrame { .. });
+    if doc.header.kind == DocumentKind::Spreadsheet && text_box {
+        return frame_rectangle(doc, placed, FramePaint::Border);
     }
     if doc.header.kind != DocumentKind::Drawing
         || !matches!(

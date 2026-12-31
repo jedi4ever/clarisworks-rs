@@ -94,7 +94,8 @@ pub fn token_text(
     encoding: Encoding,
     pages: Option<PageNumbers>,
 ) -> Option<String> {
-    token_string(doc, frame, offset, encoding, pages).or_else(|| super::field_clock::field_text(byte))
+    let dates = doc.page.as_ref().and_then(|page| page.date_format);
+    token_string(doc, frame, offset, encoding, pages).or_else(|| super::field_clock::field_text(byte, dates))
 }
 
 /// HOOK(graphics layout): the frames that flow as body text: the body frame unless

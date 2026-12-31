@@ -43,7 +43,12 @@ fn the_saved_intro_layout_shows_no_record_picture() {
         return;
     };
     assert_eq!(doc.databases[0].current_layout, Some(0));
-    assert_eq!(pictures_in(doc, b"Intro"), vec![]);
+    // Only the introduction text's inline toolbar icons (paint frames, at most 21 points).
+    let pictures = pictures_in(doc, b"Intro");
+    assert!(
+        pictures.iter().all(|(w, h)| *w <= 21.0 && *h <= 21.0),
+        "{pictures:?}"
+    );
 }
 
 #[test]

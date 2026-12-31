@@ -35,6 +35,7 @@ fn setup(width: f32, height: f32, margins: [f32; 4]) -> PageSetup {
         pages_down: None,
         print: None,
         margins_again: None,
+        date_format: None,
     }
 }
 

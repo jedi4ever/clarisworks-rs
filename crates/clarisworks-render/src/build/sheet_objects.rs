@@ -8,6 +8,7 @@
 //! offset from that band's first column), and its print area reaches as far as the objects.
 
 use super::hooks::PageGeometry;
+use super::sheet_print_grid::row_height;
 use super::table_grid::printed_table_grid;
 use super::table_layout::grid_layout;
 use super::PlacedItem;
@@ -71,31 +72,50 @@ pub fn objects_extent(items: &[PlacedItem], origin: (f32, f32)) -> Option<(f32, 
         .reduce(|a, b| (a.0.max(b.0), a.1.max(b.1)))
 }
 
+/// A saved print range: how far its top-left cell lies from A1 (points right and down) and
+/// how wide it is.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SavedRange {
+    /// Points from A1's corner to the range's first column and first row.
+    pub offset: (f32, f32),
+    /// The range's width in points.
+    pub width: f32,
+}
+
 /// The first page's objects moved onto the page whose part of the sheet holds their top-left
 /// corner. Objects on later pages stay where they are, and so do objects outside every page.
-/// With a saved print range `range_width` points wide, objects whose centre lies right of it
-/// are left out, as AppleWorks does (public `Home Budget`: its two pies, starting in column E
-/// of the range A–E and reaching far past it, never print).
+/// With a saved print range, objects are placed from its top-left cell, and those whose
+/// centre lies left of, above or right of it are left out, as AppleWorks does (public `Home
+/// Budget`: its two pies, starting in column E of the range A–E and reaching far past it,
+/// never print; `Weekly Planner`: the range starts at row 5, its title box above does not
+/// print and its "Morning" box prints beside the range's fifth row).
 #[must_use]
 pub fn place_on_pages(
     items: Vec<PlacedItem>,
     pages: &[SheetPage],
     origin: (f32, f32),
-    range_width: Option<f32>,
+    range: Option<SavedRange>,
 ) -> Vec<PlacedItem> {
+    let (dx, dy) = range.map_or((0.0, 0.0), |r| r.offset);
+    let origin = (origin.0 + dx, origin.1 + dy);
     items
         .into_iter()
         .filter_map(|placed| {
             let Some(rect) = item_box(&placed.item) else {
                 return Some(placed);
             };
-            let x = (rect.x - origin.0).max(0.0);
-            if range_width.is_some_and(|width| x + rect.width / 2.0 >= width) {
+            let centre = (
+                rect.x - origin.0 + rect.width / 2.0,
+                rect.y - origin.1 + rect.height / 2.0,
+            );
+            let outside = |r: SavedRange| centre.0 < 0.0 || centre.1 < 0.0 || centre.0 >= r.width;
+            if range.is_some_and(outside) {
                 return None;
             }
             if placed.page != 0 {
                 return Some(placed);
             }
+            let x = (rect.x - origin.0).max(0.0);
             let y = (rect.y - origin.1).max(0.0);
             let inside = |page: &&SheetPage| {
                 let s = page.sheet;
@@ -133,23 +153,32 @@ pub fn table_with_objects(
     let Some(grid) = printed_table_grid(doc, encoding, objects_extent(placed, origin)) else {
         return Vec::new();
     };
-    let (mut items, pages) = grid_layout(&grid, page.content, 0, measure);
+    let area = if grid.print.is_some() {
+        super::sheet_running::cell_area(doc, page.content)
+    } else {
+        page.content
+    };
+    let (mut items, pages) = grid_layout(&grid, area, 0, measure);
     if grid.print.is_some() {
-        let ranged = doc
-            .spreadsheets
-            .iter()
-            .find(|sheet| sheet.zone_id == 1)
-            .and_then(|sheet| sheet.print.as_ref())
-            .is_some_and(|print| print.range.is_some());
-        let range_width = ranged.then(|| grid.column_widths.iter().sum::<f32>());
-        items.extend(place_on_pages(
-            std::mem::take(placed),
-            &pages,
-            origin,
-            range_width,
-        ));
+        let range = saved_range(doc).map(|offset| SavedRange {
+            offset,
+            width: grid.column_widths.iter().sum::<f32>(),
+        });
+        items.extend(place_on_pages(std::mem::take(placed), &pages, origin, range));
     }
     items
+}
+
+/// How far the main sheet's saved print range starts from A1, when it has one.
+fn saved_range(doc: &Document) -> Option<(f32, f32)> {
+    let sheet = doc.spreadsheets.iter().find(|sheet| sheet.zone_id == 1)?;
+    let print = sheet.print?;
+    let range = print.range?;
+    let left: f32 = (0..u32::from(range.left)).map(|c| sheet.column_width(c)).sum();
+    let top: f32 = (0..usize::from(range.top))
+        .map(|r| row_height(sheet, print.default_row_height, r))
+        .sum();
+    Some((left, top))
 }
 
 #[cfg(test)]

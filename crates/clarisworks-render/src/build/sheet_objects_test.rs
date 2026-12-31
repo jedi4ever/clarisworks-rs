@@ -58,12 +58,39 @@ fn an_object_outside_a_saved_print_range_is_left_out() {
     let pages = [page(0, 0.0, 0.0, (36.0, 36.0))];
     let past_range = || vec![image_at(36.0 + 470.0, 36.0 + 10.0)];
     let inside = vec![image_at(36.0 + 400.0, 36.0 + 10.0)];
-    assert_eq!(place_on_pages(inside, &pages, (36.0, 36.0), Some(480.0)).len(), 1);
     assert_eq!(
-        place_on_pages(past_range(), &pages, (36.0, 36.0), Some(480.0)).len(),
+        place_on_pages(inside, &pages, (36.0, 36.0), Some(range(480.0))).len(),
+        1
+    );
+    assert_eq!(
+        place_on_pages(past_range(), &pages, (36.0, 36.0), Some(range(480.0))).len(),
         0
     );
     assert_eq!(place_on_pages(past_range(), &pages, (36.0, 36.0), None).len(), 1);
+}
+
+fn range(width: f32) -> SavedRange {
+    SavedRange {
+        offset: (0.0, 0.0),
+        width,
+    }
+}
+
+#[test]
+fn objects_of_a_range_from_row_5_move_up_and_those_above_it_are_left_out() {
+    // Weekly Planner: the range starts at row 5 (72 points down); its "Morning" box sits
+    // beside row 9 of the sheet and prints beside the range's fifth row, its title above
+    // the range does not print.
+    let pages = [page(0, 0.0, 0.0, (36.0, 36.0))];
+    let saved = SavedRange {
+        offset: (0.0, 72.0),
+        width: 480.0,
+    };
+    let morning = image_at(36.0 + 10.0, 36.0 + 144.0);
+    let title = image_at(36.0 + 10.0, 36.0 + 10.0);
+    let moved = place_on_pages(vec![title, morning], &pages, (36.0, 36.0), Some(saved));
+    assert_eq!(moved.len(), 1);
+    assert_eq!(item_box(&moved[0].item).map(|r| (r.x, r.y)), Some((46.0, 108.0)));
 }
 
 #[test]

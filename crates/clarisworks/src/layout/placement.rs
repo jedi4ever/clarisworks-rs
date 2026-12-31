@@ -126,6 +126,14 @@ pub fn zone_objects(doc: &Document, zone_id: u16) -> Vec<PlacedObject> {
     placer.placed.into_iter().map(|(_, placed)| placed).collect()
 }
 
+/// Whether `doc` is a spreadsheet the renderer prints with its saved settings: its objects lie
+/// on one strip from A1, and the printed pages the cells fill decide where they print
+/// (`sheet_objects`, ADR 0062), not the document's page height.
+fn sheet_strip(doc: &Document) -> bool {
+    doc.header.kind == crate::DocumentKind::Spreadsheet
+        && doc.main_spreadsheet().is_some_and(|sheet| sheet.print.is_some())
+}
+
 /// Lays out every page of `doc`.
 #[must_use]
 pub fn layout_pages(doc: &Document) -> Vec<PageLayout> {
@@ -148,7 +156,11 @@ pub fn layout_pages(doc: &Document) -> Vec<PageLayout> {
     }
     for &root in &graph.roots {
         if let Some(zone) = graph.groups.get(&root) {
-            placer.page_height = page_height_for(&graph, zone);
+            placer.page_height = if sheet_strip(doc) {
+                f32::INFINITY
+            } else {
+                page_height_for(&graph, zone)
+            };
             placer.place_zone(root, (0.0, 0.0), false, 0);
         }
     }

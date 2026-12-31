@@ -55,8 +55,9 @@ pub fn print_grid(
         let (x, y) = objects.unwrap_or_default();
         let width = |c: u16| sheet.column_width(u32::from(c));
         let height = |r: u16| row_height(sheet, print.default_row_height, usize::from(r));
-        let right = reach(sheet.max_column, print.columns.min(256), &width, x);
-        (0, 0, reach(sheet.max_row, print.rows, &height, y), right)
+        let (last_row, last_column) = last_stored_cell(sheet);
+        let right = reach(last_column, print.columns.min(256), &width, x);
+        (0, 0, reach(last_row, print.rows, &height, y), right)
     };
     // A zero document size is not a limit.
     let last = |size: u16| size.checked_sub(1).unwrap_or(u16::MAX);
@@ -112,6 +113,20 @@ pub(super) fn row_height(sheet: &Spreadsheet, default: u16, row: usize) -> f32 {
         None if default > 0 => f32::from(default),
         None => sheet.row_height(row),
     }
+}
+
+/// The last row and column holding a stored cell (blank formatted cells count), within the
+/// cell table's recorded extent: AppleWorks prints to there, not to the extent (public
+/// `Fin Ratio Analysis` records row 128 and prints to its last cell, row 66).
+fn last_stored_cell(sheet: &Spreadsheet) -> (u16, u16) {
+    let last = |of: fn(&clarisworks::Cell) -> u32, recorded: u16| {
+        let stored = sheet.cells.iter().map(of).max().unwrap_or(0);
+        u16::try_from(stored).unwrap_or(u16::MAX).min(recorded)
+    };
+    (
+        last(|c| c.row, sheet.max_row),
+        last(|c| c.column, sheet.max_column),
+    )
 }
 
 /// The last index from `end` on whose cumulative size (`size`, from 0) reaches `to`, below

@@ -93,16 +93,27 @@ fn headings_label_the_printed_columns_and_rows_and_move_the_cells() {
         .unwrap();
     assert!(table.grid);
     assert_eq!((table.rect.x, table.rect.y), (40.0, 34.0));
-    let frame_lines = items
-        .iter()
-        .filter(|placed| placed.page == 0)
-        .filter(|placed| matches!(&placed.item, RenderItem::Shape(shape) if matches!(shape.geometry, ShapeGeometry::Line { .. })))
-        .count();
+    let lines = |black: bool| {
+        items
+            .iter()
+            .filter(|placed| placed.page == 0)
+            .filter(|placed| match &placed.item {
+                RenderItem::Shape(shape) => {
+                    matches!(shape.geometry, ShapeGeometry::Line { .. })
+                        && (shape.stroke.is_some_and(|c| c.red == 0 && c.green == 0) == black)
+                }
+                _ => false,
+            })
+            .count()
+    };
     assert_eq!(
-        frame_lines,
+        lines(true),
         2 + 1 + 2 + 1 + 4,
         "column and row separators, edges, frame"
     );
+    // AppleWorks's raised heading cells: a white top and left edge, a grey bottom and right
+    // edge, on the corner, both columns and both rows.
+    assert_eq!(lines(false), 4 * 5, "bevels");
 }
 
 #[test]
@@ -118,4 +129,25 @@ fn printed_text_sits_on_the_row_bottom_minus_the_descent() {
     // HalfEm: 9 pt cell text, descent 0.2 × 9.
     let baseline = table.cells[0].lines[0].baseline;
     assert!((baseline - (20.0 + 300.0 - 1.8)).abs() < 0.01, "{baseline}");
+}
+
+#[test]
+fn a_row_ending_one_point_above_the_bottom_still_fits() {
+    // JIAN Invoice: its 42nd row ends 719 points below the 720-point text area's top
+    // (14-point headings included) and AppleWorks prints it on page 1.
+    let grid = Grid {
+        rows: vec![vec![cell("a")], vec![cell("b")]],
+        column_widths: vec![100.0],
+        row_heights: vec![349.0, 350.0],
+        print: Some(SheetFrame::default()),
+        ..Grid::default()
+    };
+    let area = Rect {
+        x: 0.0,
+        y: 0.0,
+        width: 500.0,
+        height: 700.0,
+    };
+    let items = grid_items(&grid, area, 0, &HalfEm);
+    assert_eq!(page_texts(&items, 0), ["a", "b"]);
 }

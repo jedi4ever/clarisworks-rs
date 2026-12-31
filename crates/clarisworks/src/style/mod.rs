@@ -4,6 +4,7 @@
 
 mod char_style;
 mod colors;
+mod date_preference;
 mod dingbat_tables;
 mod dingbats;
 mod end_table;
@@ -73,7 +74,10 @@ pub struct Styles {
 /// Reads page setup, font names, rulers and named styles.
 pub fn parse_styles(reader: &ByteReader, file_len: usize, generation: Generation) -> Styles {
     let area = find_header_area(reader, generation);
-    let page = parse_page_setup(reader, &area);
+    let page = parse_page_setup(reader, &area).map(|page| PageSetup {
+        date_format: date_preference::date_format(reader, generation),
+        ..page
+    });
     let zone = style_zone::read_style_zone(reader, file_len, generation);
     let (fonts, rulers) = match generation {
         Generation::ClarisWorks1 | Generation::ClarisWorks2To3 => (
