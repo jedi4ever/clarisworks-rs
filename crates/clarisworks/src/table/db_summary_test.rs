@@ -56,6 +56,7 @@ fn database() -> Database {
         layout_fields: Vec::new(),
         record_pictures: Vec::new(),
         styled_values: Vec::new(),
+        value_runs: Vec::new(),
     }
 }
 

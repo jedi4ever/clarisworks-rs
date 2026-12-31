@@ -4,9 +4,11 @@
 //! Layout: `docs/format/tables.md#database-values`.
 
 use crate::byte_reader::ByteReader;
+use crate::char_run::{entry_size, parse_runs, CharRun};
 use crate::table::cell_table::CellSlot;
 use crate::table::extended::EXTENDED_LEN;
 use crate::table::value::{extended_number, CellValue};
+use crate::Generation;
 
 const NUMBER_FLAG: u16 = 0x8000;
 const LENGTH_MASK: u16 = 0x0fff;
@@ -71,9 +73,41 @@ pub fn has_style_runs(reader: &ByteReader, slot: &CellSlot, generation_byte: u8)
             .is_some_and(|word| word & NUMBER_FLAG == 0 && word >> 12 == STYLED_TEXT)
 }
 
+/// The style runs a generation 4–6 database stores after a styled text value: the text,
+/// a pad byte to an even length, a run count, then the runs as in a text zone (public
+/// `Making a Presentation`: one or two 12-byte runs; AppleWorks prints the value at the
+/// runs' size, `docs/format/database.md`). `None` for other values, older generations, or
+/// runs that do not fill the value's size exactly.
+#[must_use]
+pub fn value_style_runs(reader: &ByteReader, slot: &CellSlot, generation_byte: u8) -> Option<Vec<CharRun>> {
+    let generation = match generation_byte {
+        4 => Generation::ClarisWorks4,
+        5 => Generation::ClarisWorks5,
+        6.. => Generation::AppleWorks6,
+        _ => return None,
+    };
+    let size = usize::from(reader.u16_at(slot.offset)?);
+    let value = reader.slice(slot.offset + 2, size)?;
+    if slot.offset + 2 + size > slot.limit {
+        return None;
+    }
+    let word = u16::from_be_bytes([*value.first()?, *value.get(1)?]);
+    if word & NUMBER_FLAG != 0 || word >> 12 != STYLED_TEXT {
+        return None;
+    }
+    let len = usize::from(word & LENGTH_MASK);
+    let after = 2 + len + len % 2;
+    let count = usize::from(u16::from_be_bytes([*value.get(after)?, *value.get(after + 1)?]));
+    let body = value.get(after + 2..)?;
+    if count == 0 || body.len() != count * entry_size(generation) {
+        return None;
+    }
+    parse_runs(body, generation)
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{has_style_runs, parse_db_value, ByteReader, CellSlot, CellValue};
+    use super::{has_style_runs, parse_db_value, value_style_runs, ByteReader, CellSlot, CellValue};
 
     fn value(bytes: &[u8], generation: u8) -> Option<CellValue> {
         let slot = CellSlot {
@@ -127,6 +161,25 @@ mod tests {
         assert!(has_style_runs(&ByteReader::new(sized), &slot(sized), 5));
         let number = b"\x80\0\x40\x00";
         assert!(!has_style_runs(&ByteReader::new(number), &slot(number), 2));
+    }
+
+    #[test]
+    fn reads_the_runs_after_a_styled_value_of_generation_4_to_6() {
+        let slot = |bytes: &[u8]| CellSlot {
+            column: 0,
+            row: 0,
+            offset: 0,
+            limit: bytes.len(),
+        };
+        // `Making a Presentation`: text of 3, a pad byte, one run (font 20, bold, 16 pt).
+        let value = b"\0\x14\x20\x03abc\xe0\0\x01\0\0\0\0\0\x14\0\x01\x10\x01\0\x08";
+        let runs = value_style_runs(&ByteReader::new(value), &slot(value), 5).expect("runs");
+        assert_eq!(runs.len(), 1);
+        assert_eq!((runs[0].font_id, runs[0].face.0, runs[0].size), (20, 1, 16));
+        assert!(value_style_runs(&ByteReader::new(value), &slot(value), 2).is_none());
+        // A count that does not fill the value.
+        let short = b"\0\x14\x20\x03abc\xe0\0\x02\0\0\0\0\0\x14\0\x01\x10\x01\0\x08";
+        assert!(value_style_runs(&ByteReader::new(short), &slot(short), 5).is_none());
     }
 
     #[test]

@@ -4,13 +4,14 @@
 use crate::byte_reader::ByteReader;
 use crate::table::cell_table::{CellTable, MAX_CELLS};
 use crate::table::db_layout::DatabaseLayout;
-use crate::table::db_value::{has_style_runs, parse_db_value};
+use crate::table::db_value::{has_style_runs, parse_db_value, value_style_runs};
 use crate::table::field::{parse_field_directory, DatabaseField};
 use crate::table::field_defaults::read_field_defaults;
 use crate::table::formula_text::formula_text;
 use crate::table::layout_field::LayoutField;
 use crate::table::render::{csv_line, db_csv_value, db_text_value};
 use crate::table::value::CellValue;
+use crate::CharRun;
 use crate::Encoding;
 use serde::Serialize;
 
@@ -44,6 +45,9 @@ pub struct Database {
     /// Text values stored with their own style runs, as (record, field) in table order
     /// (`docs/format/database.md`, "Field fonts").
     pub styled_values: Vec<(usize, usize)>,
+    /// The style runs stored with styled values in generations 4–6, by (record, field) in
+    /// table order (`docs/format/database.md`, "Field fonts").
+    pub value_runs: Vec<((usize, usize), Vec<CharRun>)>,
 }
 
 impl Database {
@@ -104,6 +108,18 @@ impl Database {
             .filter_map(|slot| Some((record_rows.binary_search(&slot.row).ok()?, slot.column as usize)))
             .collect();
         styled_values.sort_unstable();
+        let mut value_runs: Vec<((usize, usize), Vec<CharRun>)> = table
+            .slots
+            .iter()
+            .filter_map(|slot| {
+                let record = record_rows.binary_search(&slot.row).ok()?;
+                Some((
+                    (record, slot.column as usize),
+                    value_style_runs(reader, slot, generation_byte)?,
+                ))
+            })
+            .collect();
+        value_runs.sort_unstable_by_key(|(at, _)| *at);
         Some(Database {
             offset: table.offset,
             zone_id,
@@ -116,6 +132,7 @@ impl Database {
             layout_fields: Vec::new(),
             record_pictures: Vec::new(),
             styled_values,
+            value_runs,
         })
     }
 
