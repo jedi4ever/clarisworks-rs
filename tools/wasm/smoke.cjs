@@ -31,6 +31,12 @@ assert.deepStrictEqual(viewer.svg("auto"), svg);
 assert.strictEqual(viewer.tables("auto").length, 0);
 assert.strictEqual(viewer.pictures().length, 0);
 assert.throws(() => viewer.text("ebcdic"), /unknown encoding/);
+// The page grid's and info pane's calls (ADR 0060).
+assert.strictEqual(viewer.pageCount("auto"), 1);
+assert.strictEqual(viewer.pageSvg("auto", 1), svg[0]);
+assert.throws(() => viewer.pageSvg("auto", 2), /no page 2/);
+assert.strictEqual(JSON.parse(viewer.documentInfo("auto")).pages, 1);
+assert.throws(() => viewer.documentInfo("ebcdic"), /unknown encoding/);
 assert.throws(() => new cwk.ViewerDocument(new Uint8Array([1, 2, 3]), "x"), /truncated/);
 assert.ok(cwk.ViewerDocument.maxFileBytes() >= 100 * 1024 * 1024);
 viewer.free();
