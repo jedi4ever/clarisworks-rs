@@ -47,6 +47,7 @@ fn doc(left_margin: f32) -> Document {
         }),
         margins_again: None,
         date_format: None,
+        first_page_number: None,
     });
     doc
 }

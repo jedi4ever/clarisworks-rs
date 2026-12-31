@@ -15,9 +15,13 @@
 
 pub use super::margins::Margins;
 use super::print_info::{find_print_record, FoundPrintRecord, PrintRecord};
+#[path = "doc_info.rs"]
+mod doc_info;
+
 use crate::byte_reader::ByteReader;
 use crate::table::DateFormat;
 use crate::Generation;
+use doc_info::read_doc_info;
 use serde::Serialize;
 
 /// The document's page layout.
@@ -44,6 +48,9 @@ pub struct PageSetup {
     pub margins_again: Option<(f32, f32)>,
     /// The format date fields print in (Preferences > Text), generations 5–6.
     pub date_format: Option<DateFormat>,
+    /// The number the first page prints (Format > Document, "Start at page"), generations
+    /// 5–6 (`page_numbering`); `None`: 1.
+    pub first_page_number: Option<u16>,
 }
 
 impl PageSetup {
@@ -79,6 +86,7 @@ impl PageSetup {
             print: None,
             margins_again: None,
             date_format: None,
+            first_page_number: None,
         }
     }
 }
@@ -166,35 +174,6 @@ pub fn parse_page_setup(reader: &ByteReader, area: &HeaderArea) -> Option<PageSe
         print: area.print.map(|found| found.record),
         margins_again: Some((f32::from(value(6)?), f32::from(value(7)?))),
         date_format: None,
-    })
-}
-
-#[derive(Clone, Copy)]
-struct DocInfo {
-    header_zone: Option<u16>,
-    footer_zone: Option<u16>,
-    pages_across: u16,
-    pages_down: u16,
-}
-
-/// Zone ids must not be negative and both page counts at least 1.
-fn read_doc_info(reader: &ByteReader, at: usize) -> Option<DocInfo> {
-    let value = |field: usize| {
-        reader
-            .u16_at(at + field)
-            .map(|v| i16::from_be_bytes(v.to_be_bytes()))
-    };
-    let zone = |id: i16| u16::try_from(id).ok().filter(|id| *id > 0);
-    let (header, footer) = (value(16)?, value(20)?);
-    let pages_across = u16::try_from(value(30)?).ok().filter(|n| *n >= 1)?;
-    let pages_down = u16::try_from(value(32)?).ok().filter(|n| *n >= 1)?;
-    if header < 0 || footer < 0 {
-        return None;
-    }
-    Some(DocInfo {
-        header_zone: zone(header),
-        footer_zone: zone(footer),
-        pages_across,
-        pages_down,
+        first_page_number: None,
     })
 }

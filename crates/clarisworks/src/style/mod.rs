@@ -17,6 +17,7 @@ mod ksen;
 mod list_label;
 mod margins;
 mod math_charset;
+mod page_numbering;
 mod page_setup;
 mod paragraph_run;
 mod print_info;
@@ -83,6 +84,7 @@ pub fn parse_styles(reader: &ByteReader, file_len: usize, generation: Generation
         .flatten()
         .map(|page| PageSetup {
             date_format: date_preference::date_format(reader, generation),
+            first_page_number: page_numbering::first_page_number(reader, generation),
             ..page
         });
     let zone = if library {

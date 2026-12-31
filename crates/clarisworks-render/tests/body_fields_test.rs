@@ -59,6 +59,18 @@ fn body_fields_show_the_page_they_land_on() {
 }
 
 #[test]
+fn page_numbers_start_at_the_documents_start_number() {
+    // Format > Document, "Start at page" 0 (the public `Business Plan` stationery).
+    let mut doc = doc();
+    doc.page = Some(clarisworks::PageSetup {
+        first_page_number: Some(0),
+        ..doc.page.clone().unwrap_or_else(clarisworks::PageSetup::letter)
+    });
+    let pages = build_pages(&doc, Encoding::MacRoman).unwrap();
+    assert_eq!(texts(&pages[1]), ["Page 1 of 2 (1/2)"]);
+}
+
+#[test]
 fn a_section_page_counts_from_the_sections_stored_first_page() {
     let mut doc = doc();
     doc.text_frames[0].sections = vec![TextSection {

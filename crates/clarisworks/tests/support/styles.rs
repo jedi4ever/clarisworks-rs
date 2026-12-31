@@ -66,6 +66,12 @@ pub fn document_start(spec: &PageSpec) -> Vec<u8> {
     };
     out.resize(rulers_at, 0);
     out[kind_offset(g)] = 1;
+    // Format > Document, "Start at page" 1 (`style/page_numbering.rs`).
+    match g {
+        5 => out[96..98].copy_from_slice(&1u16.to_be_bytes()),
+        6 => out[100..102].copy_from_slice(&1u16.to_be_bytes()),
+        _ => {}
+    }
     if let Some(first) = spec.rulers.first() {
         let records: Vec<&[u8]> = spec.rulers.iter().map(Vec::as_slice).collect();
         out.extend_from_slice(&record_list(first.len() as u16, 0, b"", &records));

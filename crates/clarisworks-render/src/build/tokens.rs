@@ -35,11 +35,23 @@ pub fn token_string(
             footnote_number(doc, frame, offset, *zone_id).map(|n| format!("[{n}]"))
         }
         TokenKind::Field { name } => Some(format!("\u{ab}{}\u{bb}", encoding.decode(name))),
-        TokenKind::PageNumber => pages.map(|p| p.page.to_string()),
+        TokenKind::PageNumber => {
+            pages.map(|p| (p.page.saturating_sub(1) + first_page_number(doc)).to_string())
+        }
         TokenKind::PageCount => pages.map(|p| p.count.to_string()),
         TokenKind::SectionNumber => pages.map(|_| section_number(frame, offset).to_string()),
         TokenKind::Graphic { .. } | TokenKind::SectionPageNumber | TokenKind::Unknown(_) => None,
     }
+}
+
+/// The number the document's first page prints (Format > Document, "Start at page"; 1 when
+/// not stored).
+#[must_use]
+pub fn first_page_number(doc: &Document) -> usize {
+    doc.page
+        .as_ref()
+        .and_then(|p| p.first_page_number)
+        .map_or(1, usize::from)
 }
 
 /// In text that flows over pages: the text and field the token at `offset` is laid out
