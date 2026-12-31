@@ -31,25 +31,6 @@ pub fn painting_items(doc: &Document, area: Rect) -> Vec<PlacedItem> {
         .collect()
 }
 
-/// A paint frame (a painting zone shown by a frame in another kind of document, or inline in
-/// text) as an image filling `rect`; `None` when the zone holds no bitmap.
-#[must_use]
-pub fn paint_frame_item(doc: &Document, zone_id: u16, rect: Rect) -> Option<RenderItem> {
-    let bitmap = doc.bitmaps.iter().find(|b| b.zone_id == zone_id)?;
-    Some(RenderItem::Image(ImageItem {
-        rect,
-        image: RgbaImage {
-            width: bitmap.width,
-            height: bitmap.height,
-            pixels: bitmap.to_rgba(),
-            jpeg: None,
-            pdf: None,
-        },
-        rotation: None,
-        mirrored: false,
-    }))
-}
-
 /// The bitmap's pixels, when they are a whole non-empty RGBA picture.
 fn rgba_image(bitmap: &Bitmap) -> Option<RgbaImage> {
     let pixels = bitmap.to_rgba();
