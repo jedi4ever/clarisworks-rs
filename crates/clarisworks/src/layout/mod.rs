@@ -13,6 +13,7 @@ mod roles;
 mod roots;
 mod slide_text;
 mod slides;
+mod table_order;
 mod text_pieces;
 mod zone_graph;
 
