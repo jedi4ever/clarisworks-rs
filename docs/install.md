@@ -107,7 +107,7 @@ The tap `jedi4ever/homebrew-tap` is generated: its files come from
 
 ## 7. Docker (after the first release)
 
-`ghcr.io/jedi4ever/clarisworks-rs` (`linux/amd64`, `linux/arm64`; tags `vX.Y.Z`, `X.Y`,
+`ghcr.io/jedi4ever/clarisworks-rs` (`linux/amd64`, `linux/arm64`; tags `vX.Y.Z`, `X.Y.Z`, `X.Y`,
 `latest`) is the static `cwk` on distroless (no shell), about 10 MB to download (20 MB unpacked), running as an
 unprivileged user in `/data`. Convert a file in the current folder (`--user` so the PDF
 belongs to you, not to the image's user 65532):

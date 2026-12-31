@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Release: the container image also gets a plain `X.Y.Z` tag (`ghcr.io/jedi4ever/clarisworks-rs:1.0.1`), next to `vX.Y.Z`, `X.Y` and `latest`.
+
 ## 1.0.0 (2026-12-31)
 
 - Viewers: Document Info fields keep the file's order (title, category, description, author, …) in every build; serde_json's `preserve_order` is now on in clarisworks-render itself, not only when the browser-test crate happened to be built with it.
