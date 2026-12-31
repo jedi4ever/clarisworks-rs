@@ -17,6 +17,7 @@ fn body(text: &[u8], starts: &[u32]) -> TextFrame {
         offset: 0,
         zone_id: 1,
         position: FramePosition::Main,
+        linkable: false,
         text: text.to_vec(),
         runs: Vec::new(),
         tokens: Vec::new(),

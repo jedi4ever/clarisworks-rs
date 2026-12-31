@@ -1,6 +1,7 @@
 # 0067. Text frames wrap only in documents with linked frames; thick lines keep a point more
 
-Status: accepted (2026-12-31)
+Status: accepted (2026-12-31); rule 1 replaced by ADR 0069 (a frame wraps when its own text
+zone is linkable, whatever else the document holds)
 
 ## Context
 

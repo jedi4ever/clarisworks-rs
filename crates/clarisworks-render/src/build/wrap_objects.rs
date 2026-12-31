@@ -2,12 +2,12 @@
 //! body flow and for text boxes, as keep-out boxes: the object's bounds grown by its pen and,
 //! sideways, its wrap gutter (ADR 0061); an irregular wrap of a shape keeps text out of its
 //! outline instead (`wrap_outline`, ADR 0064). A text frame wraps round the wrap objects in
-//! front of it, alone or linked, in documents with linked text frames (ADR 0067).
+//! front of it, alone or linked, when its text zone is linkable (ADR 0067, ADR 0069).
 
 use super::shapes::{bounds_rect, geometry};
 use super::wrap_outline::outline_slices;
 use crate::model::Rect;
-use clarisworks::{Document, DocumentKind, FramePosition, Generation, ObjectKind, PlacedObject, Wrap};
+use clarisworks::{Document, FramePosition, Generation, ObjectKind, PlacedObject, Wrap};
 
 /// Every wrap object the layout places, with its 0-based page, that the body text flows
 /// around: all of them but the body's own frames and header or footer frames.
@@ -27,10 +27,11 @@ pub fn body_obstacles(doc: &Document) -> Vec<(usize, Rect)> {
         .collect()
 }
 
-/// The wrap objects among `in_front` (the objects drawn after a text box on its page).
+/// The wrap objects among `in_front` (the objects drawn after the text box showing zone
+/// `zone_id` on its page).
 #[must_use]
-pub fn obstacles_in_front(doc: &Document, in_front: &[PlacedObject]) -> Vec<Rect> {
-    if !frames_wrap(doc) {
+pub fn obstacles_in_front(doc: &Document, zone_id: u16, in_front: &[PlacedObject]) -> Vec<Rect> {
+    if !frame_wraps(doc, zone_id) {
         return Vec::new();
     }
     in_front
@@ -46,7 +47,7 @@ pub fn obstacles_in_front(doc: &Document, in_front: &[PlacedObject]) -> Vec<Rect
 #[must_use]
 pub fn chain_obstacles(doc: &Document, zone_id: u16) -> Vec<(usize, Rect)> {
     let mut obstacles = Vec::new();
-    if !frames_wrap(doc) {
+    if !frame_wraps(doc, zone_id) {
         return obstacles;
     }
     for page in doc.layout() {
@@ -65,18 +66,18 @@ pub fn chain_obstacles(doc: &Document, zone_id: u16) -> Vec<(usize, Rect)> {
     obstacles
 }
 
-/// Whether text frames wrap round the wrap objects in front of them. In a word-processing
-/// document always (ADR 0023); in other kinds only when the document has linked text frames
-/// (ADR 0067, measured in AppleWorks 6: public ClarisWorks 5 drawings with linked frames
-/// wrap their lone frames and their chains, also round rectangles a script added to them,
-/// also saved again as AppleWorks 6 files; drawings without (`Holiday Letter`, `Business
-/// Plan`, `Direct Mail`, the drawings AppleWorks 6 made in `drawing_wrap_specs.py`) and the
-/// spreadsheet `Purchase Order` print the lines full width under the object).
-fn frames_wrap(doc: &Document) -> bool {
-    doc.header.kind == DocumentKind::WordProcessing
-        || doc.layout().iter().flat_map(|page| &page.objects).any(
-            |placed| matches!(placed.object.kind, ObjectKind::TextFrame { link_index, .. } if link_index > 0),
-        )
+/// Whether the frames of text zone `zone_id` wrap round the wrap objects in front of them:
+/// when the zone is linkable (made with Options > Frame Links on, ADR 0069), in every kind of
+/// document. Measured in AppleWorks 6: public ClarisWorks 5 drawings wrap their linkable chains
+/// and lone frames (`Annual Report`, `Newsletter 1`, `Newsletter 3`), not their plain frames
+/// beside them (rectangles a script added over `Annual Report` zone 6 and `Newsletter 1` zone
+/// 15); drawings without linkable frames (`Holiday Letter`, `Business Plan`, `Direct Mail`,
+/// the drawings of `drawing_wrap_specs.py`) and plain word-processing text boxes (`wb_*`)
+/// print their lines under the object.
+fn frame_wraps(doc: &Document, zone_id: u16) -> bool {
+    doc.text_frames
+        .iter()
+        .any(|frame| frame.zone_id == zone_id && frame.linkable)
 }
 
 /// AppleWorks's wrap gutter for objects that store none (before ClarisWorks 5).

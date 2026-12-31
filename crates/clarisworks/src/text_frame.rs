@@ -20,6 +20,10 @@ pub struct TextFrame {
     pub zone_id: u16,
     /// Body, header, footer, footnote, text box or table cell.
     pub position: FramePosition,
+    /// Made while Options > Frame Links was on: bit 0x04 of the text-type byte (every frame
+    /// of a linked chain and some lone frames store it). AppleWorks wraps such a frame round
+    /// the wrap objects in front of it, and no other (ADR 0069).
+    pub linkable: bool,
     /// Raw text bytes in the document's (unstored) encoding, final NUL removed.
     pub text: Vec<u8>,
     /// Character runs (font, size, face, colour) by start position.
@@ -47,6 +51,8 @@ mod field {
 }
 
 const ZONE_KIND_TEXT: u8 = 1;
+/// Text-type bit of a frame made with Options > Frame Links on (ADR 0069).
+const LINKABLE: u8 = 0x04;
 /// Paragraph runs, character runs, tokens (then field names, chunk descriptors).
 const BLOCKS_BEFORE_DESCRIPTORS: usize = 3;
 
@@ -62,6 +68,7 @@ pub fn parse_text_frame(reader: &ByteReader, offset: usize, generation: Generati
     let zone_end = at(8)?.checked_add(size)?;
     reader.slice(offset, zone_end - offset)?;
     let zone_id = reader.u16_at(at(field::ZONE_ID)?)?;
+    let text_type = reader.u8_at(at(field::TEXT_TYPE)?)?;
     let char_count = reader.u32_at(at(field::CHAR_COUNT)?)? as usize;
     let chunk_count = usize::from(reader.u16_at(at(field::CHUNK_COUNT)?)?);
 
@@ -87,7 +94,8 @@ pub fn parse_text_frame(reader: &ByteReader, offset: usize, generation: Generati
         stored_columns: parse_stored_columns(reader, offset, zone_end, generation, char_count),
         offset,
         zone_id,
-        position: FramePosition::from_text_type(reader.u8_at(at(field::TEXT_TYPE)?)?, zone_id),
+        position: FramePosition::from_text_type(text_type, zone_id),
+        linkable: text_type & LINKABLE != 0,
         text,
         runs,
         tokens,

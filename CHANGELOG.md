@@ -27,6 +27,16 @@
   data fork).
 - History up to the 31 Dec 10:38 merge: the morning of 1.0.0 in the timeline (cwk serve grid, database fonts, irregular wrap, coverage, the release, drawing wrap, database leads), current scores, 61 capabilities (Database fonts, Text in pictures, Wrap around shapes, Release 1.0.0); timelapse and progress chart re-rendered, the chart's end labels on white with their leaders ending at the label.
 
+- Text frames wrap as AppleWorks decides it (ADR 0069): a frame wraps round the wrap objects in
+  front of it when its own text zone is linkable (made with Options > Frame Links on, bit
+  0x04 of the zone's text type, now `TextFrame::linkable`), in every kind of document; plain
+  frames run under the object, also in documents with linked frames and as word-processing
+  text boxes (measured in the emulator: rectangles added over public frames, synthetic
+  `wb_*` documents). Every public document renders as before.
+- Print comparison: a page counts as printed scaled only when its PostScript says so (page
+  clip larger than the sheet); words wholly below the printable area are left out, as
+  AppleWorks draws a linked chain's overflow there under the frame's clip and none of it
+  prints (`Newsletter 1` words 0.559 → 0.803, public drawings 0.982 → 0.985).
 - Pictures: a QuickDraw `FontName` opcode whose name is longer than the opcode no longer
   takes the bytes of the opcodes after it as the font's name; it names no font.
 - Browser tests: a file counts as opened only once its grid and info buttons work, and a

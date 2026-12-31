@@ -8,8 +8,8 @@ Per page pair (up to the smaller page count): `layout` = tools/visual/score.py's
 layout_difference of the full pages' 32x32 darkness maps (0 same, 1 disjoint) after scaling
 ours to AppleWorks's pixel size; `words` = share of AppleWorks's words found in the same
 order on our page (difflib; both sides in drawing order: txtwrite and pdftotext -raw; a
-word AppleWorks draws again at the same place counts once, one wholly off the page not at
-all, ``aw_page_words``);
+word AppleWorks draws again at the same place counts once, one wholly off the page or below
+the printable area the PostScript names not at all, ``aw_page_words``/``print_area``);
 `size_match` = same page size within 2 %, after turning a page LaserWriter printed
 turned (`turned`, see ``orientation``).
 Writes OUT_DIR/compare.jsonl (one line per document) and prints a summary.
@@ -28,7 +28,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "visual"))
-from aw_words import aw_page_words  # noqa: E402
+from aw_words import aw_page_words, print_area  # noqa: E402
 from score import layout_difference  # noqa: E402
 
 DPI = 150
@@ -126,12 +126,15 @@ def compare_document(folder: Path) -> dict:
     aw_pages = sorted(folder.glob("page-[0-9][0-9][0-9].png"))
     ours = our_pages(folder)
     info = (folder / "ours.info").read_text() if (folder / "ours.info").exists() else ""
+    postscript = folder / f"{folder.name}.ps"
+    area = print_area(postscript.read_bytes().decode("latin-1")) if postscript.exists() else None
     pages = []
     for number, (aw_png, our_png) in enumerate(zip(aw_pages, ours, strict=False), 1):
         tsv = folder / f"page-{number:03d}.words.tsv"
         with Image.open(aw_png) as image:
             points = (image.width * 72 / DPI, image.height * 72 / DPI)
-        aw_words = aw_page_words(tsv.read_text().splitlines(), points) if tsv.exists() else []
+        rows = tsv.read_text().splitlines() if tsv.exists() else []
+        aw_words = aw_page_words(rows, points, area)
         pages.append(compare_page(aw_png, our_png, aw_words, our_words(folder, number)))
     return {
         "id": folder.name,

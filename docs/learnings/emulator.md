@@ -280,6 +280,17 @@ shows a page edge (the light page area touches all four sides). Re-scored number
   no points, so freehand shapes cannot be made either without driving the mouse.
 - Options > Frame Links chosen through `select menu item` works (no error) but changes no
   wrap, in a drawing with or without linked frames.
+- What wraps is the frame's text zone: bit 0x04 of its text-type byte (linkable, ADR 0069).
+  Find candidate frames with `cwk json` plus that byte, then add a rectangle over one through
+  `modify-print-documents.applescript` (several `newRects` entries may name one document) and
+  compare the print's `words.tsv` with the plain golden print (words moved or not).
+- A string pasted into a drawing makes a plain frame (0x82) even after Options > Frame Links
+  was chosen (`L` spec line, `drawing_wrap_specs.py links`); a linkable frame needs the text
+  tool, which AppleScript cannot drive. In a word-processing document `select menu item
+  "Frame Links"` fails (-1700).
+- `wrap-shapes-documents.applescript` makes a word-processing text box by pasting a string
+  with the drawing area selected (`O text ...` in a `wp-area` spec); objects made after it go
+  in front of it.
 
 ## Making synthetic documents
 
