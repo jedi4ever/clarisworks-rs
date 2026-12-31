@@ -104,6 +104,12 @@ already). The defaults are the page setup of the printer chosen at print time (L
 emulator's), not something the file holds, so the renderer keeps the file's record: paper,
 margins and the database page clip as stored.
 
+Orientation follows the same rule: the two public landscape records from another driver
+(`iPrVersion` 1024, `wDev` 0: `Timesheet`, `Rain Forest Project`) print portrait on the
+defaults, the landscape page drawn unscaled from the top-left and cut at the right; the 60
+landscape records LaserWriter 8 wrote (`wDev` 0x0345, 0x0365) print landscape. We keep the
+file's record (ADR 0075).
+
 ### Reduce or Enlarge
 
 Page Setup's scale is not stored as a percentage: the record's paper (`rPaper` at 72 dpi)

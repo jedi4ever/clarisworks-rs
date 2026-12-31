@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- Spreadsheets, databases and AppleWorks 6 tables closer to AppleWorks's print (ADR 0075):
+  database layout objects are drawn at whole points (truncated, as AppleWorks does), so
+  `Medical CW2DBase`'s values and labels sit on AppleWorks's baselines; right-aligned cell text
+  ends 2 points inside the cell; a spreadsheet's linked text boxes no longer continue their
+  overflow on a later page, and bordered white boxes cover the cells behind them; a tab left of
+  a paragraph's left indent stops at the indent (hanging-indent lists, all kinds); `cwk text`
+  reads AppleWorks 6 tables row by row where they sit in the body. Public spreadsheets 0.049 →
+  0.047 layout difference, databases 0.041 → 0.036; the differential matches 321 of 362 files
+  (was 320).
+
 ## 1.1.0 (2026-12-31)
 
 - History up to the 31 Dec 16:00 merge: the third afternoon in the timeline (CI fix, survey of other readers, survey gaps, chain overflow and linkable frames, underline line heights, clip-art libraries), current scores re-measured on merged `main`, 64 capabilities (Creator & PRONOM, Underline line heights; Charts moved to the Pictures column so no column passes 13 tiles); timelapse and progress chart re-rendered.
