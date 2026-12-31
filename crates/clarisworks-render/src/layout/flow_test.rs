@@ -151,3 +151,32 @@ fn a_mark_whose_note_does_not_fit_moves_to_the_next_page() {
     assert_eq!(pages, [0, 0, 1]);
     assert_eq!(notes.pages(), [1], "the note follows its mark");
 }
+
+#[test]
+fn a_line_between_objects_too_close_for_it_stops_searching_after_eight_tries() {
+    // Banners 2 points tall with 1-point gaps: no gap takes a 10-point line, so each try
+    // only moves below the next banner; after eight the line is placed where it got to.
+    let mut cursor = PageCursor::new(Rect {
+        height: 200.0,
+        ..area()
+    });
+    let banners = (0..30u8).map(|i| {
+        let banner = Rect {
+            x: 0.0,
+            y: 72.0 + 3.0 * f32::from(i),
+            width: 400.0,
+            height: 2.0,
+        };
+        (0, banner)
+    });
+    cursor.set_obstacles(banners.collect());
+    let placed = flow_paragraphs(&[line_paragraph("a")], &HalfEm, &mut cursor);
+    assert_eq!(placed[0].0, 0);
+    // Below the eighth banner (72 + 7 * 3 + 2 = 95): baseline 95 + 8.
+    assert!(
+        (placed[0].1.baseline - 103.0).abs() < 0.001,
+        "{}",
+        placed[0].1.baseline
+    );
+    assert_eq!(placed[0].1.segments[0].text, "a");
+}
