@@ -292,6 +292,7 @@ dependencies = [
  "oxideav-pict",
  "png",
  "pulldown-cmark",
+ "serde_json",
  "skrifa 0.42.0",
  "zune-jpeg",
 ]
@@ -411,6 +412,7 @@ version = "0.1.0"
 dependencies = [
  "clarisworks",
  "clarisworks-render",
+ "clarisworks-wasm",
  "flate2",
  "jiff",
  "oxideav-pict",
