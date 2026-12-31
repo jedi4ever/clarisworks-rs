@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 (2026-12-31)
+
+- History up to the 21:09 merge: the third evening in the timeline, releases 1.1.0 and 1.2.0, current scores re-measured on merged `main` (`e7576cb`), README checks table with the print scores; timelapse (90 s) and progress chart re-rendered.
 
 - Word-processing line breaks and page flow closer to AppleWorks 6's print (ADR 0074): a tab
   left of a hanging indent goes to the indent (not the next half inch); ClarisWorks 1–5 bodies

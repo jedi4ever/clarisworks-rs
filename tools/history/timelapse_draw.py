@@ -25,7 +25,7 @@ GAUGES = [
     ("Text like libmwaw's", "346 public files", DAY_ONE[0][2]),
     ("Page 1 like the saved preview", "1,364 private files", DAY_ONE[1][2]),
     ("Words in place in AppleWorks's print", "800 private files", PRINT[0][2]),
-    ("Same page count as AppleWorks", "340 public files", PUBLIC_PAGES),
+    ("Same page count as AppleWorks", "341 public files", PUBLIC_PAGES),
 ]
 
 

@@ -5,7 +5,7 @@ Raw counts first; "libmwaw quirk" counts the differing files whose whole differe
 a reviewed libmwaw bug (`reports/libmwaw-quirks.tsv`, why per file in
 `docs/learnings/table-parity.md`).
 
-**320 of 362 files match libmwaw's text; 356 with the 36 reviewed libmwaw quirks**
+**321 of 362 files match libmwaw's text; 357 with the 36 reviewed libmwaw quirks**
 
 | Kind | Match | Contained | Differs | of which libmwaw quirk | Missing | Parse error |
 |---|---|---|---|---|---|---|
@@ -14,7 +14,7 @@ a reviewed libmwaw bug (`reports/libmwaw-quirks.tsv`, why per file in
 | Painting | 5 | 0 | 0 | 0 | 0 | 0 |
 | Presentation | 0 | 0 | 1 | 0 | 0 | 0 |
 | Spreadsheet | 30 | 0 | 24 | 24 | 0 | 0 |
-| WordProcessing | 156 | 0 | 1 | 0 | 0 | 0 |
+| WordProcessing | 157 | 0 | 0 | 0 | 0 | 0 |
 
 ## Files whose body text differs
 
@@ -57,4 +57,3 @@ a reviewed libmwaw bug (`reports/libmwaw-quirks.tsv`, why per file in
 | infinite-mac/ClarisWorks Stationery__Timecards | Database | Differs | 28% | 14 / 0 | L17 |
 | infinite-mac/ClarisWorks Stationery__Timesheet | Spreadsheet | Differs | 36% | 9 / 21 | L7 L17 |
 | libreoffice/impress__ClarisWorks_6.0.cwk | Presentation | Differs | 22% | 0 / 4 | – |
-| libreoffice/writer__ClarisWorks_6.0.cwk | WordProcessing | Differs | 0% | 0 / 0 | – |

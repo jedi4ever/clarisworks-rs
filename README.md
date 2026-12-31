@@ -160,7 +160,7 @@ the WebAssembly module: building, loading in a browser, worker or Node, every ex
 | ✅ Line spacing | ✅ Wrap around shapes | ✅ Database layouts | ✅ Static web viewer | ✅ MIT licence |
 | ✅ Presentations | ✅ Clip-art libraries | ✅ Sheets in drawings | ✅ Desktop app | ✅ Browser tests |
 | ✅ Database fonts | ✅ Charts | ✅ Text wrap | ✅ Windows | ✅ Code coverage |
-| ✅ Creator & PRONOM |  | ✅ Underline line heights | ✅ Install & packages | ✅ Release 1.0.0 |
+| ✅ Creator & PRONOM |  | ✅ Underlined lines | ✅ Install & packages | ✅ Releases 1.0 to 1.2 |
 <!-- capabilities:end -->
 
 Not yet: pictograms print as plain bars.
@@ -177,14 +177,15 @@ it; the last frames put its printed page next to ours ([MP4](docs/media/emulator
 
 | Check | Result |
 |---|---|
-| Same text as libmwaw on the public 362-file corpus | 320 files; 356 counting the 36 spreadsheets and databases where libmwaw is wrong, checked against AppleWorks's prints ([reports/differential.md](reports/differential.md), [table-parity.md](docs/learnings/table-parity.md)) |
+| Same text as libmwaw on the public 362-file corpus | 321 files; 357 counting the 36 spreadsheets and databases where libmwaw is wrong, checked against AppleWorks's prints ([reports/differential.md](reports/differential.md), [table-parity.md](docs/learnings/table-parity.md)) |
 | Pictures found, compared with libmwaw | 152 by both, 0 missed, 26 that only we find ([reports/images.md](reports/images.md)) |
 | Spreadsheet/database CSV equal to libmwaw's | 98 of 100 tables; the other 2 differ where libmwaw is wrong ([reports/tables.md](reports/tables.md)) |
 | Page size and margins equal to libmwaw's | 352 of 356 |
 | A private set of 1,367 real AppleWorks 6 documents (kept off the repo) | text matches libmwaw in 1,366; page 1 matches AppleWorks' own saved thumbnail in 1,226 of 1,364; page count equals the stored count in 1,355 of 1,360 |
-| Code coverage of the test suite | lines: clarisworks 99.0 %, clarisworks-render 98.8 %, cwk-cli 92.7 % (`make code-coverage`, gated against [a baseline](reports/code-coverage-baseline.txt); [docs/testing.md](docs/testing.md#code-coverage)) |
+| Code coverage of the test suite | lines: clarisworks 99.0 %, clarisworks-render 98.9 %, cwk-cli 94.6 % (`make code-coverage`, gated against [a baseline](reports/code-coverage-baseline.txt); [docs/testing.md](docs/testing.md#code-coverage)) |
+| Scored against AppleWorks's own print (layout difference, 0 = identical; words in place) | word processing 0.039, 98.2 %; spreadsheets 0.047, 99.7 %; databases 0.035, 99.6 %; drawings 0.051, 98.6 %; 800 private documents 0.053, 98.9 %, 95.0 % of their lines within half a point ([docs/HISTORY.md](docs/HISTORY.md#where-it-stands), [print-comparison.md](docs/learnings/print-comparison.md)) |
 | Fuzzing and limits | cargo-fuzz target, mutation tests, every read bounded ([docs/fuzzing.md](docs/fuzzing.md)) |
-| Reference renders from AppleWorks itself | AppleWorks 6 in an emulator (Mac OS 9 in QEMU) printed 341 of 349 public files (1,973 pages); page counts equal ours for 148 of 151 word-processing documents ([tools/emulator](tools/emulator/README.md), [docs/learnings/emulator.md](docs/learnings/emulator.md), ADR 0031) |
+| Reference renders from AppleWorks itself | AppleWorks 6 in an emulator (Mac OS 9 in QEMU) printed 341 of 349 public files (1,973 pages) and 800 private documents; page counts equal ours for all 341 public ones and 799 of 800 private ones ([tools/emulator](tools/emulator/README.md), [docs/learnings/emulator.md](docs/learnings/emulator.md), ADR 0031) |
 
 What did not work, and why: [docs/DEAD-ENDS.md](docs/DEAD-ENDS.md). Bugs found in libmwaw and
 other libraries: [docs/learnings/upstream-issues.md](docs/learnings/upstream-issues.md).

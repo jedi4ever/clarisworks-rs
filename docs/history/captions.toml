@@ -240,3 +240,15 @@ text = "Underlines deepen lines; sheets 50 of 50 pages"
 [[caption]]
 at = "2026-12-31 16:00"
 text = "Clip-art libraries: 54 files nobody read"
+
+[[caption]]
+at = "2026-12-31 17:53"
+text = "Release 1.1.0: libraries, wrap, database fixes"
+
+[[caption]]
+at = "2026-12-31 21:03"
+text = "Line breaks: hanging-indent tabs, missing fonts"
+
+[[caption]]
+at = "2026-12-31 21:09"
+text = "Databases on whole points; tables row by row"

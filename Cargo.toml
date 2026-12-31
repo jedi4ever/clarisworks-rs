@@ -6,7 +6,7 @@ members = ["crates/clarisworks", "crates/clarisworks-render", "crates/cwk-cli", 
 exclude = ["fuzz", "desktop"]
 
 [workspace.package]
-version = "1.1.0"
+version = "1.2.0"
 edition = "2021"
 license = "MIT"
 repository = "https://github.com/jedi4ever/clarisworks-rs"

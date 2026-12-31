@@ -22,7 +22,7 @@ distribution), checks it, and installs `cwk` into `~/.local/bin`.
 
 | Option | Environment | Meaning |
 |---|---|---|
-| `--version v1.1.0` | `CWK_VERSION` | a given release instead of the latest |
+| `--version v1.2.0` | `CWK_VERSION` | a given release instead of the latest |
 | `--dir DIR` | `CWK_INSTALL_DIR` | install into `DIR` (default `~/.local/bin`) |
 | `--sudo` | | use `sudo` for the final copy only, e.g. with `--dir /usr/local/bin` |
 | `--dry-run` | `CWK_DRY_RUN=1` | download and verify, print what would happen, change nothing |
@@ -32,7 +32,7 @@ Options go after `sh -s --`:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/jedi4ever/clarisworks-rs/main/scripts/install.sh \
-  | sh -s -- --version v1.1.0 --dir ~/bin --dry-run
+  | sh -s -- --version v1.2.0 --dir ~/bin --dry-run
 ```
 
 It prints each step, uses HTTPS only (also for redirects), downloads as you, never as root,
@@ -66,9 +66,9 @@ From <https://github.com/jedi4ever/clarisworks-rs/releases>, download the archiv
 `SHA256SUMS`, then:
 
 ```sh
-grep cwk-v1.1.0-linux-x86_64.tar.gz SHA256SUMS | sha256sum -c -   # macOS: shasum -a 256 -c
-tar xzf cwk-v1.1.0-linux-x86_64.tar.gz
-install -m 755 cwk-v1.1.0-linux-x86_64/cwk ~/.local/bin/cwk
+grep cwk-v1.2.0-linux-x86_64.tar.gz SHA256SUMS | sha256sum -c -   # macOS: shasum -a 256 -c
+tar xzf cwk-v1.2.0-linux-x86_64.tar.gz
+install -m 755 cwk-v1.2.0-linux-x86_64/cwk ~/.local/bin/cwk
 ```
 
 On a Mac see [building.md](building.md#on-a-mac-installing-a-downloaded-binary) for the
@@ -132,7 +132,7 @@ network you trust. The server reads files below `--root` only and never writes; 
 the mount read-only as well. `--init` lets Ctrl-C and `docker stop` end it at once.
 `cwk self-update` inside the image only says to `docker pull` the new tag. Build the image
 yourself with `docker build -t cwk .` (compiles `cwk` in the build: about 5 minutes on 8 cores).
-Check where an image came from: `gh attestation verify oci://ghcr.io/jedi4ever/clarisworks-rs:v1.1.0
+Check where an image came from: `gh attestation verify oci://ghcr.io/jedi4ever/clarisworks-rs:v1.2.0
 --repo jedi4ever/clarisworks-rs`.
 
 ## Maintainer: one-time setup for the Docker image and the tap
