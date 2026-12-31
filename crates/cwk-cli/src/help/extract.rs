@@ -8,7 +8,8 @@ pub const IMAGES: CommandHelp = CommandHelp {
     summary: "Save every picture, painting and EPS at full resolution",
     about: "Writes each picture in the document as a file: QuickDraw pictures as PNG, stored\n\
 JPEGs as .jpg, paintings as PNG, EPS copied as is, and the thumbnail AppleWorks saved.\n\
-Pictures that cannot be decoded are kept in their original form with a note.",
+Pictures that cannot be decoded are kept in their original form with a note. A clip-art\n\
+library also writes each entry as <stem>-entry-N.svg, cut to its art.",
     usage: "images [--out DIR] [--format png|pict] [--no-preview] <file>",
     arguments: &[FILE],
     options: &[

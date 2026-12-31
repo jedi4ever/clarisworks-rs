@@ -146,8 +146,11 @@ fn probe_file(real: &Path, version: (u128, u64)) -> Probe {
     if let Ok(file) = std::fs::File::open(real) {
         let _ = file.take(PROBE_BYTES as u64).read_to_end(&mut prefix);
     }
-    let header = prefix.get(4..8) == Some(b"BOBO".as_slice());
+    // A clip-art library has `CWLi` where documents have `BOBO` (ADR 0073).
+    let header = matches!(prefix.get(4..8), Some(b"BOBO" | b"CWLi"));
+    let library = clarisworks::probe_kind(&prefix) == Some(clarisworks::FileKind::Library);
     let label = match parse_header(&prefix) {
+        Ok(header) if library => format!("{:?} \u{b7} clip-art library", header.generation),
         Ok(header) => format!("{:?} \u{b7} {:?}", header.generation, header.kind),
         Err(_) => "no ClarisWorks header".into(),
     };

@@ -8,7 +8,8 @@ pub const INFO: CommandHelp = CommandHelp {
     summary: "Show what a document holds: kind, version, page, fonts, pictures",
     about: "Prints a report of the parsed document: its kind and AppleWorks generation, the text\n\
 frames, spreadsheets and databases, page size and margins, fonts, styles, document\n\
-summary, and every picture, bitmap and EPS with its size.",
+summary, and every picture, bitmap and EPS with its size. A ClarisWorks 5 clip-art library\n\
+also lists its entries in palette order: name, kind and size.",
     usage: "info <file>",
     arguments: &[FILE],
     options: &[],
@@ -24,7 +25,8 @@ pub const TEXT: CommandHelp = CommandHelp {
     aliases: &[],
     summary: "Print the plain text in reading order",
     about: "Prints the document's text in reading order, without formatting.\n\
-Date and time fields are left empty.",
+Date and time fields are left empty. A clip-art library: each entry's name, then the\n\
+text of its text boxes.",
     usage: "text [--encoding NAME] <file>",
     arguments: &[FILE],
     options: &[ENCODING],

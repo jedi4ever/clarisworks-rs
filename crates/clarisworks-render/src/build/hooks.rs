@@ -1,9 +1,6 @@
-//! Extension points where model data from other parser areas plugs into rendering.
-//!
-//! Each function here is the single place one source of document data enters the
-//! renderer. Today they return defaults (US Letter, black text, plain rulers, nothing
-//! placed); when the parser gains the data, only the body of the matching function changes.
-//! The list with the model fields each one waits for is in `docs/specs/pdf-rendering.md`.
+//! Extension points where model data from other parser areas plugs into rendering: each
+//! function is the single place one source of document data enters the renderer, with
+//! defaults where the parser lacks the data (the list: `docs/specs/pdf-rendering.md`).
 
 use super::bitmaps::painting_items;
 use super::page_setup::geometry_from_setup;
@@ -100,7 +97,8 @@ pub fn token_text(
 
 /// HOOK(graphics layout): the frames that flow as body text: the body frame unless
 /// `Document::layout()` shows it in frames (AppleWorks 6 columns); without a body, the
-/// text boxes the layout does not place (drawings place theirs); none for a presentation.
+/// text boxes the layout does not place (drawings place theirs); none for a presentation or
+/// a clip-art library (its pages show only its entries).
 #[must_use]
 pub fn body_frames(doc: &Document) -> Vec<&TextFrame> {
     let placed = super::frames::placed_text_zones(doc);
@@ -114,7 +112,7 @@ pub fn body_frames(doc: &Document) -> Vec<&TextFrame> {
     doc.text_frames
         .iter()
         .filter(|f| matches!(f.position, FramePosition::Frame | FramePosition::Unknown(_)))
-        .filter(|f| !placed.contains(&f.zone_id) && doc.presentation.is_none())
+        .filter(|f| !placed.contains(&f.zone_id) && doc.presentation.is_none() && doc.library.is_none())
         .collect()
 }
 
@@ -124,6 +122,7 @@ pub fn body_frames(doc: &Document) -> Vec<&TextFrame> {
 pub fn flows_after_body(doc: &Document, picture: &Picture) -> bool {
     picture.kind == PictureKind::Embedded
         && doc.presentation.is_none()
+        && doc.library.is_none()
         && super::db_items::printed_layout(doc).is_none() // a database prints its layout only
         && !super::frames::placed_picture_offsets(doc).contains(&picture.offset)
         && !super::inline_objects::inline_picture_offsets(doc).contains(&picture.offset)

@@ -64,6 +64,7 @@ mod error;
 mod html_writer;
 #[doc(hidden)]
 pub mod internals;
+mod library_files;
 pub mod model;
 mod page_breaks;
 mod pdf_writer;
@@ -92,6 +93,7 @@ pub use html_writer::{
     write_html, write_html_titled, write_html_with, write_html_with_info, HtmlImages,
     HTML_CONTENT_SECURITY_POLICY,
 };
+pub use library_files::{library_entry_files, library_entry_svg};
 pub use links::safe_url;
 pub use markdown_writer::{
     render_markdown, render_markdown_with, FrontMatter, MarkdownDocument, MarkdownOptions, MediaLinks,

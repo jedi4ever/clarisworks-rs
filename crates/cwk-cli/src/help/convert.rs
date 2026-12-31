@@ -8,7 +8,8 @@ pub const PDF: CommandHelp = CommandHelp {
     summary: "Render the pages to PDF",
     about: "Lays the pages out with the document's page size, margins, fonts (bundled Liberation\n\
 fonts), columns, text wrap, pictures and shapes, breaking pages where AppleWorks did.\n\
-No external programs are needed.",
+No external programs are needed. A clip-art library becomes a contact sheet: every entry\n\
+at its own size with its name under it.",
     usage: "pdf [--out FILE] [--encoding NAME] [--slide-notes] <file>",
     arguments: &[FILE],
     options: &[
@@ -66,7 +67,8 @@ pub const MD: CommandHelp = CommandHelp {
     summary: "Convert to Markdown (CommonMark + GFM) in reading order",
     about: "Writes headings, emphasis, lists, footnotes, tables, links and pictures in reading\n\
 order. Pictures are written as files and linked, embedded as data: URIs, or left as\n\
-placeholders. Spec: docs/specs/markdown.md.",
+placeholders. A clip-art library is a gallery: a heading per entry, its picture (an SVG\n\
+file) and its text. Spec: docs/specs/markdown.md.",
     usage: "md [--out FILE|DIR] [--images DIR|--no-images|--embed] [options] <file>",
     arguments: &[FILE],
     options: &[

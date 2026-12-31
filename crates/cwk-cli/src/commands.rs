@@ -88,6 +88,7 @@ pub fn info(doc: &Document) -> String {
             program.data.len()
         );
     }
+    out.push_str(&crate::library_info::library_lines(doc, doc.encoding()));
     out
 }
 
@@ -155,6 +156,13 @@ fn images(doc: &Document, command: &Command) -> Result<String, String> {
         command.include_preview,
     )?;
     written.extend(export_bitmaps(&doc.bitmaps, &doc.postscript, &stem, out_dir)?);
+    let entries = clarisworks_render::library_entry_files(doc, &stem, command.encoding.resolve(doc));
+    let entries = entries.into_iter().map(|f| crate::image_export::RenderedImage {
+        file_name: f.name,
+        note: f.note,
+        bytes: f.bytes,
+    });
+    written.extend(crate::image_export::write_all(out_dir, entries.collect())?);
     if written.is_empty() {
         return Ok("no pictures found\n".into());
     }

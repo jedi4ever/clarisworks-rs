@@ -22,7 +22,7 @@ mod text;
 use crate::html_writer::escape::num;
 use crate::html_writer::image::HtmlImages;
 use crate::html_writer::svg::{grid_element, shape_element};
-use crate::model::{RenderItem, RenderPage};
+use crate::model::{Rect, RenderItem, RenderPage};
 use crate::{build_pages_with_options, RenderOptions};
 use clarisworks::{Document, Encoding};
 use std::fmt::Write;
@@ -63,11 +63,33 @@ pub fn write_svg(pages: &[RenderPage]) -> Vec<String> {
 /// on-screen thumbnails only (the web viewer's page grid, ADR 0060).
 #[must_use]
 pub fn write_svg_page(page: &RenderPage, scale: f32, images: HtmlImages) -> String {
-    let (w, h) = (num(page.size.width), num(page.size.height));
-    let (sheet_w, sheet_h) = (num(page.size.width * scale), num(page.size.height * scale));
+    let view = Rect {
+        x: 0.0,
+        y: 0.0,
+        width: page.size.width,
+        height: page.size.height,
+    };
+    write_svg_part(page, scale, images, view)
+}
+
+/// The part `view` of a laid-out page as an SVG document of that size (units: points),
+/// pictures at full resolution: one clip-art library entry cut from its page (ADR 0073).
+#[must_use]
+pub(crate) fn write_svg_view(page: &RenderPage, view: Rect) -> String {
+    write_svg_part(page, 1.0, HtmlImages::Original, view)
+}
+
+fn write_svg_part(page: &RenderPage, scale: f32, images: HtmlImages, view: Rect) -> String {
+    let (x, y, w, h) = (num(view.x), num(view.y), num(view.width), num(view.height));
+    let (sheet_w, sheet_h) = (num(view.width * scale), num(view.height * scale));
+    let at = if x == "0" && y == "0" {
+        String::new()
+    } else {
+        format!(" x=\"{x}\" y=\"{y}\"")
+    };
     let mut out = format!(
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{sheet_w}pt\" height=\"{sheet_h}pt\" viewBox=\"0 0 {w} {h}\">\n\
-         <rect width=\"{w}\" height=\"{h}\" fill=\"#ffffff\"/>\n"
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{sheet_w}pt\" height=\"{sheet_h}pt\" viewBox=\"{x} {y} {w} {h}\">\n\
+         <rect{at} width=\"{w}\" height=\"{h}\" fill=\"#ffffff\"/>\n"
     );
     let mut clips = items::ClipIds::default();
     // A page that shows only part of itself cuts its items to that part.

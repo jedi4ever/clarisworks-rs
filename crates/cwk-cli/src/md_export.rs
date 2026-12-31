@@ -100,7 +100,8 @@ fn write_media(doc: &Document, stem: &str, dir: &Path, prefix: &str) -> Result<M
 }
 
 /// The pictures, bitmaps and EPS as `cwk images` renders them (full resolution), and the
-/// Markdown links to them: `prefix` then the file name.
+/// Markdown links to them: `prefix` then the file name. A clip-art library's gallery shows
+/// its entries' SVG files only (they hold its pictures, ADR 0073).
 ///
 /// # Errors
 ///
@@ -110,6 +111,9 @@ pub fn markdown_media(
     stem: &str,
     prefix: &str,
 ) -> Result<(MediaLinks, Vec<RenderedImage>), String> {
+    if doc.is_library() {
+        return Ok(entry_media(doc, stem, prefix));
+    }
     let pictures = render_pictures(&doc.pictures, stem, ImageFormat::Png, false);
     let mut names = pictures.iter().map(|p| format!("{prefix}{}", p.file_name));
     let picture_links = doc
@@ -127,6 +131,23 @@ pub fn markdown_media(
         .collect();
     let links = MediaLinks::new(picture_links, bitmaps, postscript);
     Ok((links, pictures.into_iter().chain(others).collect()))
+}
+
+/// A library's entries as SVG files and the links to them.
+fn entry_media(doc: &Document, stem: &str, prefix: &str) -> (MediaLinks, Vec<RenderedImage>) {
+    let files: Vec<RenderedImage> = clarisworks_render::library_entry_files(doc, stem, doc.encoding())
+        .into_iter()
+        .map(|f| RenderedImage {
+            file_name: f.name,
+            note: f.note,
+            bytes: f.bytes,
+        })
+        .collect();
+    let links = files
+        .iter()
+        .map(|f| Some(format!("{prefix}{}", f.file_name)))
+        .collect();
+    (MediaLinks::default().entries(links), files)
 }
 
 #[cfg(test)]

@@ -7,7 +7,7 @@
 import { el } from "./dom.js";
 import { factRows } from "./facts.js";
 
-const SHOWN = new Set(["image/png", "image/jpeg"]);
+const SHOWN = new Set(["image/png", "image/jpeg", "image/svg+xml"]);
 const MAX_PAGES = 500;
 
 function factsTable(rows) {
@@ -22,7 +22,7 @@ function factsTable(rows) {
 export function mediaFigures(files, urls) {
   return files.map((file) => {
     const url = file.url || urls.make(file.bytes, file.mime);
-    const label = file.mime.split("/").pop().replace(/^x-/, "").toUpperCase();
+    const label = file.mime.split("/").pop().replace(/^x-/, "").replace(/\+xml$/, "").toUpperCase();
     const preview = SHOWN.has(file.mime)
       ? el("img", { src: url, alt: file.name, loading: "lazy", class: "thumb" })
       : el("span", { class: "no-preview" }, label);

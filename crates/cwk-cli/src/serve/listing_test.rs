@@ -75,3 +75,16 @@ fn probes_are_refreshed_when_the_file_changes() {
     std::fs::write(&path, claris(1)).unwrap();
     assert_eq!(paths(&catalogue), ["Doc"]);
 }
+
+#[test]
+fn a_clip_art_library_is_listed_by_its_header() {
+    let root = TestRoot::new("library");
+    let mut library = vec![0u8; 512];
+    library[0] = 5;
+    library[4..8].copy_from_slice(b"CWLi");
+    root.file("Clip Art/Animals", &library);
+    let catalogue = Catalogue::new(root.path().to_path_buf());
+    let entries = catalogue.documents();
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0].label, "ClarisWorks5 \u{b7} clip-art library");
+}

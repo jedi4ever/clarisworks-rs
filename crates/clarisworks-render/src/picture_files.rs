@@ -48,7 +48,8 @@ pub fn has_decoder(picture: &Picture) -> bool {
 
 /// Every picture (embedded ones numbered from 1, the saved preview as `-preview`), every
 /// painting bitmap and every EPS program of `doc`, in that order, as files named after
-/// `stem`. A bitmap that does not encode is left out.
+/// `stem`, then a clip-art library's entries as SVG ([`crate::library_entry_files`]). A
+/// bitmap that does not encode is left out.
 #[must_use]
 pub fn picture_files(doc: &Document, stem: &str) -> Vec<OutputFile> {
     let mut files = Vec::new();
@@ -75,6 +76,7 @@ pub fn picture_files(doc: &Document, stem: &str) -> Vec<OutputFile> {
             bytes: program.data.clone(),
         });
     }
+    files.extend(crate::library_entry_files(doc, stem, doc.encoding()));
     files
 }
 

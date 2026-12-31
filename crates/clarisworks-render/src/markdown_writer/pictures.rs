@@ -8,7 +8,7 @@
 //! on-screen rendering does that): files and `data:` URIs hold the stored JPEG bytes or a
 //! PNG of every decoded pixel ([`HtmlImages::Original`]).
 
-use super::escape::escape_text;
+use super::media_text::{image, link_or_placeholder, placeholder};
 use crate::build::decode_picture;
 use crate::html_writer::image::{data_uri, png_data_uri, HtmlImages};
 use crate::model::{Rect, RgbaImage};
@@ -30,6 +30,8 @@ pub struct MediaLinks {
     pub bitmaps: Vec<Option<String>>,
     /// One per `Document::postscript` item.
     pub postscript: Vec<Option<String>>,
+    /// One per clip-art library entry (`Library::entries`): its SVG file.
+    pub entries: Vec<Option<String>>,
 }
 
 impl MediaLinks {
@@ -44,7 +46,15 @@ impl MediaLinks {
             pictures,
             bitmaps,
             postscript,
+            entries: Vec::new(),
         }
+    }
+
+    /// The links to a clip-art library's entry files, one per entry.
+    #[must_use]
+    pub fn entries(mut self, entries: Vec<Option<String>>) -> Self {
+        self.entries = entries;
+        self
     }
 }
 
@@ -167,29 +177,6 @@ impl<'a> Media<'a> {
             });
         }
         out
-    }
-}
-
-fn placeholder(label: &str) -> String {
-    escape_text(&format!("[{label}]"))
-}
-
-fn image(label: &str, destination: &str) -> String {
-    format!("![{label}]({destination})")
-}
-
-/// `![label](file)` (or a plain link for files browsers do not show), else a placeholder.
-fn link_or_placeholder(label: &str, file: Option<&Option<String>>, is_image: bool) -> String {
-    let Some(Some(file)) = file else {
-        return placeholder(label);
-    };
-    let destination = link_destination(file);
-    let extension = std::path::Path::new(file).extension().and_then(|e| e.to_str());
-    let shown = extension.is_some_and(|e| !e.eq_ignore_ascii_case("pct") && !e.eq_ignore_ascii_case("bin"));
-    if is_image && shown {
-        image(label, &destination)
-    } else {
-        format!("[{label}]({destination})")
     }
 }
 

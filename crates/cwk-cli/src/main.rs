@@ -11,6 +11,7 @@ mod commands;
 mod help;
 mod html_export;
 mod image_export;
+mod library_info;
 mod md_args;
 mod md_export;
 mod pdf_export;

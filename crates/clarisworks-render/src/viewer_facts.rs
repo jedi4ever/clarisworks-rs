@@ -8,8 +8,8 @@ use serde_json::{json, Map, Value};
 
 /// The info tab's summary of `doc` as a JSON object: header (`generation`,
 /// `generation_byte`, `kind`), the encoding `auto` picks (`detected_encoding`), how many of
-/// each structure (`counts`), the page setup (`page`) and the stored Document Info fields
-/// (`summary`, empty ones left out).
+/// each structure (`counts`), the page setup (`page`), the stored Document Info fields
+/// (`summary`, empty ones left out) and, for a clip-art library only, `"library": true`.
 #[must_use]
 pub fn viewer_summary_json(doc: &Document) -> String {
     let encoding = EncodingChoice::Auto.resolve(doc);
@@ -45,13 +45,18 @@ pub fn viewer_summary_json(doc: &Document) -> String {
         "page": doc.page,
         "summary": summary,
     });
+    let mut facts = facts;
+    if doc.is_library() {
+        facts["library"] = Value::Bool(true);
+    }
     facts.to_string()
 }
 
 /// The info pane's facts beyond the summary as a JSON object: `pages` (the caller's layout's
 /// page count), `version` (the product that saved the file), `fonts` (names in table order,
 /// once each), `words` and `characters` (of the plain text in `encoding`, line breaks not
-/// counted), `charts`, `movies`, `slides` and `masters` (presentations, else `null`).
+/// counted), `charts`, `movies`, `slides` and `masters` (presentations, else `null`) and
+/// `entries` (a clip-art library's, else `null`).
 #[must_use]
 pub fn viewer_info_json(doc: &Document, encoding: Encoding, pages: usize) -> String {
     let text = doc.plain_text(encoding);
@@ -73,6 +78,7 @@ pub fn viewer_info_json(doc: &Document, encoding: Encoding, pages: usize) -> Str
         "movies": movies,
         "slides": presentation.map(|p| p.slides.len()),
         "masters": presentation.map(|p| p.masters.len()),
+        "entries": doc.library.as_ref().map(|l| l.entries.len()),
     });
     facts.to_string()
 }
