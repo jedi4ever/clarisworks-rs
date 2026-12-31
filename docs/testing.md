@@ -146,12 +146,12 @@ No `coverage(off)` attributes are used.
 
 ### Where it stands
 
-| Crate | Lines before | Lines at 257486d | Lines now | Regions before | Regions at 257486d | Regions now |
-|---|---|---|---|---|---|---|
-| clarisworks | 95.64 % | 98.96 % | 98.96 % | 91.02 % | 94.04 % | 94.04 % |
-| clarisworks-render | 93.42 % | 98.13 % | 98.70 % | 92.58 % | 97.35 % | 97.94 % |
-| clarisworks-wasm (viewer) | 94.22 % | 93.49 % | 100.00 % | 92.93 % | 91.44 % | 96.21 % |
-| cwk-cli | 91.47 % | 92.71 % | 92.68 % | 87.32 % | 88.69 % | 88.62 % |
+| Crate | Lines before | Lines at 257486d | Lines at c1aa313 | Lines now | Regions before | Regions at 257486d | Regions at c1aa313 | Regions now |
+|---|---|---|---|---|---|---|---|---|
+| clarisworks | 95.64 % | 98.96 % | 98.97 % | 98.97 % | 91.02 % | 94.04 % | 94.05 % | 94.05 % |
+| clarisworks-render | 93.42 % | 98.13 % | 98.57 % | 98.79 % | 92.58 % | 97.35 % | 97.81 % | 98.07 % |
+| clarisworks-wasm (viewer) | 94.22 % | 93.49 % | 100.00 % | 100.00 % | 92.93 % | 91.44 % | 96.21 % | 96.21 % |
+| cwk-cli | 91.47 % | 92.71 % | 92.68 % | 92.68 % | 87.32 % | 88.69 % | 88.62 % | 88.62 % |
 
 "Before" is main at 2ab4992, measured the same way. 257486d is main after the viewer grid,
 spreadsheet print and text wrap merges (ADR 0060-0062, 0065), which added untested code and
@@ -163,6 +163,21 @@ new wasm glue out like the old (ADR 0066), which alone moves the wasm lines from
 96.47 %. Still missed there: guards a well-formed file cannot reach (a frame of a spreadsheet
 the file lacks, a print range over 100,000 cells, header and footer taller than the page,
 `serde_json` failing on the model) and the wrap settling rounds in `layout/wrap.rs`.
+
+c1aa313 is the 1.0.0 candidate after the database field fonts and irregular wrap merges
+(ADR 0063, 0064), whose new code failed the gate (render lines 98.57 % against 98.70 %);
+"now" adds behaviour tests for it: a long database value left of the printer's imageable
+area keeps both lines and is cut at the area's side and its box bottom, a database without
+a print record is not cut, without a record list it prints in table order, a field without
+its layout entry prints its frame only (public `notsort.db`, edited after parsing), and a
+line whose tallest word flips the wrap objects it meets keeps the stretches of the taller
+reading, a soft line break beside an object ends the line there (`fit_line`). Recorded as
+not reachable there: the `else` of `frame_backdrop` in `build/db_items.rs` (a rectangle's
+`shape_item` is always a shape) and the in-file unit tests' `panic!` arms of
+`db_page_clip.rs`/`db_value_text.rs`. Reachable but still untested: a field in a part
+without a record or group (`db_field.rs`), an object spanning two parts that cannot be cut
+(`db_items.rs`), the last fill after four unsettled rounds taking no word
+(`layout/wrap.rs`) and an irregular wrap of a polygon without points (`wrap_outline.rs`).
 
 What keeps the libraries from 99 %:
 
