@@ -17,7 +17,8 @@ use crate::style::Paragraph;
 
 /// Lays out `paragraphs` through `frames` (page, rectangle) in order, line by line (a
 /// paragraph taller than its frame continues in the next); leftovers go on the pages after
-/// the last frame's page, in `content`.
+/// the last frame's page, in `content` (no notes, no wrap objects: the unit tests' entry).
+#[cfg(test)]
 #[must_use]
 pub fn flow_through_frames(
     paragraphs: &[Paragraph],

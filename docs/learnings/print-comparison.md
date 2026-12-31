@@ -185,6 +185,26 @@ drawings 95 / 0.055 / 0.983; spreadsheets 49 of 50 / 0.080 / 0.989; databases 44
 statistics identical. Only 2 public files use irregular wrap, on a chart and a database
 layout's objects, and no private file sets wrap at all.
 
+ADR 0067 (text frames wrap only in documents with linked frames; thick lines) against main
+c1aa313, re-scored the same way (public as in the 0064 row but databases 44 / 0.045 / 0.993
+after ADR 0063; private 799 / 0.058 / 0.988). Synthetic documents
+AppleWorks 6 printed (`drawing_wrap_specs.py`): 7 drawings with a wrap object in front of a
+text frame, layout 0.180 → 0.031 (AppleWorks wraps none of them; all 6 with wrap set better);
+32 thick-line documents 0.033 → 0.029, the lines whose right-hand stretch starts elsewhere
+than AppleWorks's 159 → 12. Public: drawings 95 same pages, layout 0.055 → 0.054, words
+0.983 → 0.982; spreadsheets 49 of 50, 0.080 → 0.080, words 0.989 → 0.990; word processing
+and databases unchanged (150 of 151 / 0.083 / 0.981; 44 / 0.045 / 0.993). 4 documents
+changed: f0036 (`Annual Report`, two linked columns now round its chart) 0.095 → 0.072,
+f0189 (`Newsletter 3`, a column now below a rectangle) 0.117 → 0.060, f0226 (`Purchase
+Order`, no links: its notes and shadowed title no longer pushed out of their frames) 0.137 →
+0.072 and words 0.797 → 1.000; f0187 (`Newsletter 1`) layout 0.096 → 0.089 but words 0.673
+→ 0.559: its columns now skip the lines beside two turned text frames as AppleWorks's do
+(region word counts of page 2 match AppleWorks's: 18 against 18 where main had 75), but
+AppleWorks prints the text the shorter columns cannot hold below the page edge, where
+`words.tsv` still counts it (248 words at y 700–1100 on a 792-point page), while our drawing
+drops a chain's overflow (ADR 0041); main ran that text in the columns, so it matched more
+words. Private 800: 799 / 0.058 / 0.988, 0 documents changed (no private object sets wrap).
+
 The ADR 0046 rows were scored on the current golden words (regenerated 09:06, 2026-12-30),
 main 485d84e re-scored the same way: private 799, 0.076, 0.980; public word processing 148,
 0.139, 0.973; drawings 0.083/0.963, spreadsheets 0.211/0.822, databases 0.691/0.259. Per line

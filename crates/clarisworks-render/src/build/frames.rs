@@ -5,7 +5,7 @@
 use super::arrows::arrow_items;
 use super::chart::chart_items;
 use super::frame_items::{frame_backdrop, render_item, ItemContext};
-use super::linked_frames::{flow_through_frames, flow_through_frames_with_notes, pages_with_text};
+use super::linked_frames::{flow_through_frames_with_notes, pages_with_text};
 use super::shapes::bounds_rect;
 use super::sheet_frame::sheet_frame_items;
 use super::{frame_paragraphs_for_layout, notes_items, page_notes, PageNumbers, PlacedItem};
@@ -82,7 +82,9 @@ fn flow_chain(
     let rects: Vec<(usize, Rect)> = chain.iter().map(|&(_, page, rect)| (page, rect)).collect();
     let paragraphs = frame_paragraphs_for_layout(doc, frame, encoding);
     if frame.position != FramePosition::Main {
-        let mut items = flow_through_frames(&paragraphs, &rects, content, measure);
+        let obstacles = super::wrap_objects::chain_obstacles(doc, frame.zone_id);
+        let mut items =
+            flow_through_frames_with_notes(&paragraphs, &rects, content, measure, None, &obstacles);
         // A drawing prints only its canvas: what the chain cannot hold is not printed (ADR
         // 0041), where a word-processing document continues it on new pages.
         if doc.header.kind == DocumentKind::Drawing {

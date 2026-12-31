@@ -3,6 +3,17 @@
 ## Unreleased
 
 - Release: the container image also gets a plain `X.Y.Z` tag (`ghcr.io/jedi4ever/clarisworks-rs:1.0.1`), next to `vX.Y.Z`, `X.Y` and `latest`.
+- Text wrap in drawings as AppleWorks 6 prints it (ADR 0067). A text frame wraps round the
+  wrap objects in front of it only in a document that has linked text frames, and there a
+  linked chain of frames wraps too (it ran under them before); drawings without linked frames
+  and spreadsheets print their frames' lines under such objects, as AppleWorks does
+  (`Purchase Order` prints its shadowed title twice again). Around a line with irregular wrap
+  text keeps half the pen plus a point right and below from pen 2 on, half the pen left and
+  above; a line with regular wrap keeps half its pen sideways. A turned object in a
+  ClarisWorks file wraps by its turned box. Measured in the emulator on synthetic AppleWorks 6
+  documents (`tools/emulator/drawing_wrap_specs.py`) and on public drawings re-saved or given
+  a wrap rectangle through AppleScript (`guest/resave-print-documents.applescript`,
+  `guest/modify-print-documents.applescript`).
 
 ## 1.0.0 (2026-12-31)
 
