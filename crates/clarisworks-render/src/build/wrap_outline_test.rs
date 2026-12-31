@@ -49,20 +49,56 @@ fn an_oval_keeps_text_out_of_its_outline_grown_by_half_its_pen_and_the_gutter_al
 #[test]
 fn a_line_keeps_text_out_of_its_printed_stroke() {
     // `irr_15_line_pen8`: a line from (222, 222) to (492, 472), pen 8: text right of it
-    // starts at 249 on the line of baseline 225 and at 262 on baseline 237. The centred
-    // square pen AppleWorks prints gives 247.2 and 260.0: AppleWorks keeps about 2 points
-    // more at this pen (a disc of the whole pen would give 250.7 and 263.6).
+    // starts at 249 on the line of baseline 225 and at 262 on baseline 237: the centred
+    // square pen AppleWorks prints, a point wider each way from pen 2 on (ADR 0067; the
+    // stroke alone gives 247.2 and 260.0, a disc of the whole pen 250.7 and 263.6).
     let line = ShapeGeometry::Line {
         from: (222.0, 222.0),
         to: (492.0, 472.0),
     };
     let slices = outline_slices(&line, 8.0, 5.0).unwrap();
-    assert_near(span(&slices, 216.0, 228.0).unwrap().1 + 2.0, 249.0);
-    assert_near(span(&slices, 228.0, 240.0).unwrap().1 + 2.0, 262.0);
+    assert_near(span(&slices, 216.0, 228.0).unwrap().1, 249.0);
+    assert_near(span(&slices, 228.0, 240.0).unwrap().1, 262.0);
     // Pen 1 (`irr_14_line`): 240 and 253.
     let thin = outline_slices(&line, 1.0, 5.0).unwrap();
     assert_near(span(&thin, 216.0, 228.0).unwrap().1, 240.0);
     assert_near(span(&thin, 228.0, 240.0).unwrap().1, 253.0);
+}
+
+/// `drawing_wrap_specs.py` `ln_v_*`: a vertical line at x 322 from y 172 to 522 with
+/// irregular wrap; AppleWorks 6 starts the text right of it at these x on every line (the
+/// first word of the right-hand stretch), pens 1, 2, 4, 8 and 12 with gutters 0 and 5.
+#[test]
+fn a_thick_line_keeps_a_point_more_than_its_stroke_from_pen_2_on() {
+    let line = ShapeGeometry::Line {
+        from: (322.0, 172.0),
+        to: (322.0, 522.0),
+    };
+    for (pen, gutter, right) in [
+        (1.0, 0.0, 322.0),
+        (1.0, 5.0, 327.0),
+        (2.0, 0.0, 324.0),
+        (4.0, 0.0, 325.0),
+        (8.0, 0.0, 327.0),
+        (8.0, 5.0, 332.0),
+        (12.0, 0.0, 329.0),
+        (12.0, 5.0, 334.0),
+    ] {
+        let slices = outline_slices(&line, pen, gutter).unwrap();
+        let to = span(&slices, 300.0, 312.0).unwrap().1;
+        assert!(
+            (to - right).abs() <= 0.5,
+            "pen {pen} gutter {gutter}: {to}, AppleWorks {right}"
+        );
+    }
+    // The left edge keeps only half the pen (QuickDraw's pen hangs right of and below its
+    // point): the left stretch's last word ends at 316, 313 and 311 for pens 2, 8 and 12 at
+    // gutter 5, and a word ending there would not fit left of a symmetric keep-out.
+    for (pen, left) in [(2.0, 316.0), (8.0, 313.0), (12.0, 311.0)] {
+        let slices = outline_slices(&line, pen, 5.0).unwrap();
+        let from = span(&slices, 300.0, 312.0).unwrap().0;
+        assert!((from - left).abs() <= 0.5, "pen {pen}: {from}, AppleWorks {left}");
+    }
 }
 
 #[test]

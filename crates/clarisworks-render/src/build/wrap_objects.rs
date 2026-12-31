@@ -1,12 +1,13 @@
 //! The page objects text wraps around (`GraphicStyle.wrap` Regular or Irregular), for the
 //! body flow and for text boxes, as keep-out boxes: the object's bounds grown by its pen and,
 //! sideways, its wrap gutter (ADR 0061); an irregular wrap of a shape keeps text out of its
-//! outline instead (`wrap_outline`, ADR 0064).
+//! outline instead (`wrap_outline`, ADR 0064). A text frame wraps round the wrap objects in
+//! front of it, alone or linked, in documents with linked text frames (ADR 0067).
 
 use super::shapes::{bounds_rect, geometry};
 use super::wrap_outline::outline_slices;
 use crate::model::Rect;
-use clarisworks::{Document, FramePosition, ObjectKind, PlacedObject, Wrap};
+use clarisworks::{Document, DocumentKind, FramePosition, Generation, ObjectKind, PlacedObject, Wrap};
 
 /// Every wrap object the layout places, with its 0-based page, that the body text flows
 /// around: all of them but the body's own frames and header or footer frames.
@@ -19,7 +20,7 @@ pub fn body_obstacles(doc: &Document) -> Vec<(usize, Rect)> {
             page.objects
                 .iter()
                 .filter(|placed| wraps_text(doc, placed))
-                .flat_map(keep_out)
+                .flat_map(|placed| keep_out(placed, turns(doc)))
                 .map(move |rect| (index, rect))
                 .collect::<Vec<_>>()
         })
@@ -29,11 +30,53 @@ pub fn body_obstacles(doc: &Document) -> Vec<(usize, Rect)> {
 /// The wrap objects among `in_front` (the objects drawn after a text box on its page).
 #[must_use]
 pub fn obstacles_in_front(doc: &Document, in_front: &[PlacedObject]) -> Vec<Rect> {
+    if !frames_wrap(doc) {
+        return Vec::new();
+    }
     in_front
         .iter()
         .filter(|placed| wraps_text(doc, placed))
-        .flat_map(keep_out)
+        .flat_map(|placed| keep_out(placed, turns(doc)))
         .collect()
+}
+
+/// The wrap objects in front of the frames of text zone `zone_id` (a linked chain), with
+/// their 0-based page: public ClarisWorks 5 drawings `Annual Report` (two columns round a
+/// chart) and `Newsletter 3` (a column moved below a rectangle) print so in AppleWorks 6.
+#[must_use]
+pub fn chain_obstacles(doc: &Document, zone_id: u16) -> Vec<(usize, Rect)> {
+    let mut obstacles = Vec::new();
+    if !frames_wrap(doc) {
+        return obstacles;
+    }
+    for page in doc.layout() {
+        let index = usize::from(page.number.saturating_sub(1));
+        for (at, placed) in page.objects.iter().enumerate() {
+            if matches!(placed.object.kind, ObjectKind::TextFrame { zone_id: z, .. } if z == zone_id) {
+                let in_front = page.objects[at + 1..]
+                    .iter()
+                    .filter(|other| other.object.linked_zone() != Some(zone_id))
+                    .filter(|other| wraps_text(doc, other));
+                let rects = in_front.flat_map(|other| keep_out(other, turns(doc)));
+                obstacles.extend(rects.map(|rect| (index, rect)));
+            }
+        }
+    }
+    obstacles
+}
+
+/// Whether text frames wrap round the wrap objects in front of them. In a word-processing
+/// document always (ADR 0023); in other kinds only when the document has linked text frames
+/// (ADR 0067, measured in AppleWorks 6: public ClarisWorks 5 drawings with linked frames
+/// wrap their lone frames and their chains, also round rectangles a script added to them,
+/// also saved again as AppleWorks 6 files; drawings without (`Holiday Letter`, `Business
+/// Plan`, `Direct Mail`, the drawings AppleWorks 6 made in `drawing_wrap_specs.py`) and the
+/// spreadsheet `Purchase Order` print the lines full width under the object).
+fn frames_wrap(doc: &Document) -> bool {
+    doc.header.kind == DocumentKind::WordProcessing
+        || doc.layout().iter().flat_map(|page| &page.objects).any(
+            |placed| matches!(placed.object.kind, ObjectKind::TextFrame { link_index, .. } if link_index > 0),
+        )
 }
 
 /// AppleWorks's wrap gutter for objects that store none (before ClarisWorks 5).
@@ -44,10 +87,12 @@ const DEFAULT_GUTTER: f32 = 5.0;
 /// at x 125-441 with a 2-point pen and a 5-point gutter; AppleWorks starts the text right of
 /// it at 448 and stops it left of it before 118; public "Business Card 1": lines 3 points
 /// below a label box are not pushed aside, so the gutter does not count above and below).
-/// An irregular wrap of a shape other than a rectangle: its outline's slices.
-fn keep_out(placed: &PlacedObject) -> Vec<Rect> {
+/// A line keeps half its pen sideways and the whole pen above and below
+/// (`drawing_wrap_specs.py` `ln_*_regular`, ADR 0067). An
+/// irregular wrap of a shape other than a rectangle: its outline's slices.
+fn keep_out(placed: &PlacedObject, turned: bool) -> Vec<Rect> {
     let style = &placed.object.style;
-    let pen = if style.has_line() { style.line_width } else { 0.0 };
+    let mut pen = if style.has_line() { style.line_width } else { 0.0 };
     let gutter = style.wrap_gutter.map_or(DEFAULT_GUTTER, f32::from);
     if matches!(style.wrap, Wrap::Irregular) {
         let outline = geometry(placed, true).and_then(|shape| outline_slices(&shape, pen, gutter));
@@ -55,13 +100,45 @@ fn keep_out(placed: &PlacedObject) -> Vec<Rect> {
             return slices;
         }
     }
-    let bounds = bounds_rect(placed);
+    // A line keeps half its pen sideways, the whole pen above and below; a turned box keeps
+    // the gutter above and below too.
+    let mut above = pen;
+    if matches!(placed.object.kind, ObjectKind::Line { .. }) {
+        pen /= 2.0;
+    }
+    let mut bounds = bounds_rect(placed);
+    if turned && placed.object.rotation % 360 != 0 {
+        bounds = turned_box(bounds, f32::from(placed.object.rotation));
+        above += gutter;
+    }
     vec![Rect {
         x: bounds.x - gutter - pen,
-        y: bounds.y - pen,
+        y: bounds.y - above,
         width: bounds.width + 2.0 * (gutter + pen),
-        height: bounds.height + 2.0 * pen,
+        height: bounds.height + 2.0 * above,
     }]
+}
+
+/// Whether a rotated object's regular wrap keeps text out of its turned box: in files saved
+/// before AppleWorks 6, grown by the pen and the gutter all round (public ClarisWorks 5
+/// `Newsletter 1`: a column skips the lines from 11 points above a text frame turned 16
+/// degrees to 11 points below its lowest corner, pen 6 and gutter 5), while AppleWorks 6
+/// documents whose objects a script turned wrap round the unturned box (ADR 0064).
+fn turns(doc: &Document) -> bool {
+    doc.header.generation != Generation::AppleWorks6
+}
+
+/// The bounding box of `rect` turned by `degrees` about its centre.
+fn turned_box(rect: Rect, degrees: f32) -> Rect {
+    let (sin, cos) = degrees.to_radians().sin_cos();
+    let width = rect.width * cos.abs() + rect.height * sin.abs();
+    let height = rect.width * sin.abs() + rect.height * cos.abs();
+    Rect {
+        x: rect.x + (rect.width - width) / 2.0,
+        y: rect.y + (rect.height - height) / 2.0,
+        width,
+        height,
+    }
 }
 
 /// Whether text flows around `placed`: wrap is set and it is not a frame of the body,
@@ -81,3 +158,7 @@ fn wraps_text(doc: &Document, placed: &PlacedObject) -> bool {
         _ => true,
     }
 }
+
+#[cfg(test)]
+#[path = "wrap_objects_test.rs"]
+mod tests;
