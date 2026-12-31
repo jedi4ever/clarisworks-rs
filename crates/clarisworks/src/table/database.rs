@@ -4,7 +4,7 @@
 use crate::byte_reader::ByteReader;
 use crate::table::cell_table::{CellTable, MAX_CELLS};
 use crate::table::db_layout::DatabaseLayout;
-use crate::table::db_value::parse_db_value;
+use crate::table::db_value::{has_style_runs, parse_db_value};
 use crate::table::field::{parse_field_directory, DatabaseField};
 use crate::table::field_defaults::read_field_defaults;
 use crate::table::formula_text::formula_text;
@@ -15,7 +15,7 @@ use crate::Encoding;
 use serde::Serialize;
 
 /// One database (the document itself, or a database frame).
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
 pub struct Database {
     /// File offset of the cell table.
     pub offset: usize,
@@ -41,6 +41,9 @@ pub struct Database {
     /// `Document::pictures`; `None` for an entry that does not validate. A multimedia field's
     /// value names one ([`Database::record_picture`]).
     pub record_pictures: Vec<Option<usize>>,
+    /// Text values stored with their own style runs, as (record, field) in table order
+    /// (`docs/format/database.md`, "Field fonts").
+    pub styled_values: Vec<(usize, usize)>,
 }
 
 impl Database {
@@ -94,6 +97,13 @@ impl Database {
                 records[index][column as usize] = value;
             }
         }
+        let mut styled_values: Vec<(usize, usize)> = table
+            .slots
+            .iter()
+            .filter(|slot| has_style_runs(reader, slot, generation_byte))
+            .filter_map(|slot| Some((record_rows.binary_search(&slot.row).ok()?, slot.column as usize)))
+            .collect();
+        styled_values.sort_unstable();
         Some(Database {
             offset: table.offset,
             zone_id,
@@ -105,6 +115,7 @@ impl Database {
             record_order: Vec::new(),
             layout_fields: Vec::new(),
             record_pictures: Vec::new(),
+            styled_values,
         })
     }
 

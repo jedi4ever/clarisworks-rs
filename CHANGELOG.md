@@ -2,6 +2,13 @@
 
 ## 1.0.0 (2026-12-31)
 
+- Databases print closer to AppleWorks (ADR 0063): a generation 2–3 database holding styled
+  text values prints its field values in Helvetica 12 with the face carried from the value
+  drawn before (`Medical CW2DBase`, AppleWorks's own print); a value longer than its box
+  prints its further lines clipped at the box's bottom; each page is clipped to the print
+  record's imageable area (a record with 0 dpi in one direction uses the other). Public
+  databases against AppleWorks's prints: layout 0.148 → 0.045, words 0.956 → 0.993.
+
 - History up to the 31 Dec 03:18 merge: timeline rows for the viewer grid, spreadsheets as printed and text wrap; current scores; a "Text wrap" tile (57 capabilities); timelapse and progress chart re-rendered.
 
 - `cwk serve`: the web viewer's page grid, info pane, pager and `?page=N` (ADR 0065). The file

@@ -105,8 +105,9 @@ From the PostScript of the 44 public prints (`docs/learnings/print-comparison.md
   prints in each, cut to the band (`Membership Database`'s gradient backdrop shows in the
   header and behind every record; `Sales Report`'s column rules run through every row).
 - **Field boxes**: the object's fill and border as stored; the value from the box's top-left
-  corner (no inset), in the object's font, format and alignment, wrapped inside the box, lines
-  that do not fit dropped. Dates in a general format print `m/d/yy`, times `h:mm AM`.
+  corner (no inset), in the object's font, format and alignment (but see "Field fonts"),
+  wrapped inside the box; a value longer than the box prints every line, clipped at the
+  box's bottom (the next line's top shows). Dates in a general format print `m/d/yy`, times `h:mm AM`.
   Checkboxes print an 11-point box at the corner (crossed when set) and the field's name 16
   points right; pop-up menus print the field's name, then the choice in a box with a
   one-point shadow; both with the baseline 10 points below the top.
@@ -120,6 +121,21 @@ From the PostScript of the 44 public prints (`docs/learnings/print-comparison.md
 - **Record pictures**: a multimedia field draws its record's picture (below) at its natural
   size, shrunk to fit the box, from the box's top-left corner (ADR 0052; no AppleWorks print
   shows one: both public files print an introduction layout).
+- **Page clip**: each page is clipped to the printer's imageable area (`gS 0 0 552 728 rC`):
+  objects left of it or above it print cut (`notsort.db`'s name column, 21 points left of
+  it). A print record storing 0 dpi in one direction uses the other for this (ADR 0063).
+
+## Field fonts
+
+In a generation 2–3 database whose cell table holds text values stored with their own
+style runs (database values, flag word top nibble 2), AppleWorks 6 prints every field
+value in Helvetica 12, whatever the field object or the runs store (`Medical CW2DBase`:
+Bookman 10/12 stored; `Dark Side`; patched copies with other fonts or 18 points print the
+same). The face is carried: a value prints in the face of the field drawn before it (the
+previous non-empty value, across records and pages); a styled value prints plain and passes
+plain on (8,985 of `Medical`'s 9,047 printed values). Databases without styled values print
+the field object's own font and face (`Ladies.db`, patched copies too). Evidence and the
+rules tried: ADR 0063.
 
 ## Record pictures (`DataPict`, v5–6)
 

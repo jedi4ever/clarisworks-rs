@@ -3,10 +3,13 @@
 //! filled with the record's value in the field object's font and format.
 
 use super::db_clip::{can_cut, cut};
-use super::db_field::field_items;
+use super::db_field::{field_items, FieldPrint};
+use super::db_field_style::FieldFonts;
+use super::db_page_clip::clip_to_area;
 use super::db_pages::{layout_area, layout_bands};
 use super::frame_items::{render_item, ItemContext};
 use super::hooks::PageGeometry;
+use super::page_setup::imageable_area;
 use super::shapes::{bounds_rect, shape_item};
 use super::{PageNumbers, PlacedItem};
 use crate::layout::TextMeasure;
@@ -49,6 +52,7 @@ pub fn database_items(
     let (db, layout) = printed_layout(doc)?;
     let objects = doc.zone_objects(layout.graphics_zone);
     let area = layout_area(doc, page.content);
+    let clip = doc.page.as_ref().and_then(imageable_area);
     let records = printed_records(db);
     let key = |field: u8, record: usize| {
         let value = db.records.get(record).and_then(|r| r.get(usize::from(field)));
@@ -65,6 +69,11 @@ pub fn database_items(
             _ => None,
         })
         .collect();
+    let print = FieldPrint {
+        encoding,
+        measure,
+        fonts: FieldFonts::new(doc, db),
+    };
     let mut items = Vec::new();
     for band in &bands {
         let numbers = PageNumbers {
@@ -95,7 +104,7 @@ pub fn database_items(
             }
             let moved = moved(placed, area.x, band.shift);
             let mut drawn: Vec<RenderItem> = if placed.object.kind == ObjectKind::DatabaseField {
-                field_items(doc, db, &moved, band, &records, encoding, measure)
+                field_items(doc, db, &moved, band, &records, &print)
             } else {
                 let backdrop = frame_backdrop(doc, &moved);
                 backdrop
@@ -111,7 +120,13 @@ pub fn database_items(
             } else if home != band.part {
                 continue;
             }
-            let shown = drawn.into_iter().filter_map(|item| below(item, page.content.y));
+            let shown = drawn
+                .into_iter()
+                .filter_map(|item| below(item, page.content.y))
+                .map(|item| match clip {
+                    Some(clip) => clip_to_area(item, clip),
+                    None => item,
+                });
             items.extend(shown.map(|item| PlacedItem {
                 page: band.page,
                 item,

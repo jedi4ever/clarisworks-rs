@@ -55,9 +55,25 @@ fn unknown(word: u16, value: &[u8]) -> CellValue {
     }
 }
 
+/// Whether the value in `slot` is text stored with its own style runs (flag word's top
+/// nibble 2). AppleWorks prints a generation 2–3 database holding such values in its
+/// default style (`docs/format/database.md`, "Field fonts").
+#[must_use]
+pub fn has_style_runs(reader: &ByteReader, slot: &CellSlot, generation_byte: u8) -> bool {
+    let at = if generation_byte >= 4 {
+        slot.offset + 2
+    } else {
+        slot.offset
+    };
+    at + 2 <= slot.limit
+        && reader
+            .u16_at(at)
+            .is_some_and(|word| word & NUMBER_FLAG == 0 && word >> 12 == STYLED_TEXT)
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{parse_db_value, ByteReader, CellSlot, CellValue};
+    use super::{has_style_runs, parse_db_value, ByteReader, CellSlot, CellValue};
 
     fn value(bytes: &[u8], generation: u8) -> Option<CellValue> {
         let slot = CellSlot {
@@ -90,6 +106,27 @@ mod tests {
             matches!(padded, Some(CellValue::Unknown { kind: 0, .. })),
             "{padded:?}"
         );
+    }
+
+    #[test]
+    fn tells_text_stored_with_its_own_style_runs() {
+        let slot = |bytes: &[u8]| CellSlot {
+            column: 0,
+            row: 0,
+            offset: 0,
+            limit: bytes.len(),
+        };
+        let styled = b"\x20\x03abc\0\0\0\0\0\x0e\0\0\x0a\x01";
+        assert!(has_style_runs(&ByteReader::new(styled), &slot(styled), 2));
+        assert!(!has_style_runs(
+            &ByteReader::new(b"\0\x03abc"),
+            &slot(b"\0\x03abc"),
+            2
+        ));
+        let sized = b"\0\x05\x20\x03abc";
+        assert!(has_style_runs(&ByteReader::new(sized), &slot(sized), 5));
+        let number = b"\x80\0\x40\x00";
+        assert!(!has_style_runs(&ByteReader::new(number), &slot(number), 2));
     }
 
     #[test]

@@ -106,6 +106,7 @@ mod tests {
             record_order: Vec::new(),
             layout_fields: Vec::new(),
             record_pictures: Vec::new(),
+            styled_values: Vec::new(),
         }
     }
 

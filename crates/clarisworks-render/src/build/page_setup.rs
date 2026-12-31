@@ -68,6 +68,29 @@ pub fn geometry_from_setup(setup: &PageSetup) -> Option<PageGeometry> {
 /// page (within [`PAPER_TOLERANCE`]) and its imageable area lies inside the paper.
 fn printable_insets(print: &PrintRecord, width: f32, height: f32) -> Option<Margins> {
     let (h_dpi, v_dpi) = (f32::from(print.horizontal_dpi), f32::from(print.vertical_dpi));
+    insets_at(print, width, height, h_dpi, v_dpi)
+}
+
+/// The printer's imageable area on the page, which AppleWorks clips a printed database page
+/// to (ADR 0063). A record with one resolution 0 (three public databases: 0 vertical, 72
+/// horizontal) uses the other here; their page breaks follow the stored margins as before
+/// (public `notsort.db` prints 27 records a page, as many as fit without the insets).
+#[must_use]
+pub fn imageable_area(setup: &PageSetup) -> Option<Rect> {
+    let print = setup.print.as_ref()?;
+    let (h, v) = (print.horizontal_dpi, print.vertical_dpi);
+    let dpi = |a: i16, b: i16| f32::from(if a > 0 { a } else { b });
+    let (width, height) = (setup.width_pt, setup.height_pt);
+    let inset = insets_at(print, width, height, dpi(h, v), dpi(v, h))?;
+    Some(Rect {
+        x: inset.left,
+        y: inset.top,
+        width: width - inset.left - inset.right,
+        height: height - inset.top - inset.bottom,
+    })
+}
+
+fn insets_at(print: &PrintRecord, width: f32, height: f32, h_dpi: f32, v_dpi: f32) -> Option<Margins> {
     if h_dpi <= 0.0 || v_dpi <= 0.0 {
         return None;
     }
@@ -105,4 +128,56 @@ pub fn running_frames(doc: &Document) -> (Option<&TextFrame>, Option<&TextFrame>
         find(FramePosition::Header, info.map(|p| p.header_zone)),
         find(FramePosition::Footer, info.map(|p| p.footer_zone)),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{imageable_area, printable_insets};
+    use clarisworks::{Frame, Margins, PageSetup, PrintRecord};
+
+    #[test]
+    fn the_imageable_area_of_a_record_without_a_vertical_resolution_uses_the_horizontal_one() {
+        // Public `notsort.db`: 0 and 72 dpi, a LaserWriter page 30 and 31 points in; AppleWorks
+        // clips its pages there (the page breaks keep the stored margins).
+        let print = PrintRecord {
+            vertical_dpi: 0,
+            horizontal_dpi: 72,
+            page: Frame {
+                top: 0,
+                left: 0,
+                bottom: 730,
+                right: 552,
+            },
+            paper: Frame {
+                top: -31,
+                left: -30,
+                bottom: 761,
+                right: 582,
+            },
+            sheet: None,
+        };
+        assert!(printable_insets(&print, 612.0, 792.0).is_none());
+        let setup = PageSetup {
+            width_pt: 612.0,
+            height_pt: 792.0,
+            margins: Margins {
+                top: 0.0,
+                left: 0.0,
+                bottom: 0.0,
+                right: 0.0,
+            },
+            header_zone: None,
+            footer_zone: None,
+            pages_across: None,
+            pages_down: None,
+            print: Some(print),
+            margins_again: None,
+            date_format: None,
+        };
+        let area = imageable_area(&setup).expect("an area");
+        assert_eq!(
+            (area.x, area.y, area.width, area.height),
+            (30.0, 31.0, 552.0, 730.0)
+        );
+    }
 }
