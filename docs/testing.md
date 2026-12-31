@@ -94,6 +94,14 @@ the committed synthetic files (`e2e::paths::fixture`) or documents built with
 `crates/clarisworks/tests/support` (`tests/common/synthetic.rs`); never private files. Use
 `r##"…"##` for scripts, since CSS selectors start with `#`.
 
+Wait for what the next step needs, not for a sign that comes earlier. The viewer shows a
+file's name and enables its tabs as soon as it is chosen, but its grid and info buttons only
+once the worker has opened it; WebDriver clicks a disabled button without effect, so a test
+that clicked the info button in between waited 30 s for a pane that never opened (on CI's
+slower runner only; `slow_open_test` delays the worker to show it). So
+`synthetic::wait_opened` waits for the info button too, and `Browser::click` waits until its
+element is enabled.
+
 ## Code coverage
 
 How much of the Rust code the default test suite runs, per crate, measured with
@@ -146,12 +154,12 @@ No `coverage(off)` attributes are used.
 
 ### Where it stands
 
-| Crate | Lines before | Lines at 257486d | Lines at c1aa313 | Lines now | Regions before | Regions at 257486d | Regions at c1aa313 | Regions now |
-|---|---|---|---|---|---|---|---|---|
-| clarisworks | 95.64 % | 98.96 % | 98.97 % | 98.97 % | 91.02 % | 94.04 % | 94.05 % | 94.05 % |
-| clarisworks-render | 93.42 % | 98.13 % | 98.57 % | 98.79 % | 92.58 % | 97.35 % | 97.81 % | 98.07 % |
-| clarisworks-wasm (viewer) | 94.22 % | 93.49 % | 100.00 % | 100.00 % | 92.93 % | 91.44 % | 96.21 % | 96.21 % |
-| cwk-cli | 91.47 % | 92.71 % | 92.68 % | 92.68 % | 87.32 % | 88.69 % | 88.62 % | 88.62 % |
+| Crate | Lines before | Lines at 257486d | Lines at c1aa313 | Lines at d32d570 | Lines now | Regions before | Regions at 257486d | Regions at c1aa313 | Regions at d32d570 | Regions now |
+|---|---|---|---|---|---|---|---|---|---|---|
+| clarisworks | 95.64 % | 98.96 % | 98.97 % | 98.85 % | 98.99 % | 91.02 % | 94.04 % | 94.05 % | 93.81 % | 94.07 % |
+| clarisworks-render | 93.42 % | 98.13 % | 98.57 % | 98.72 % | 98.82 % | 92.58 % | 97.35 % | 97.81 % | 98.01 % | 98.10 % |
+| clarisworks-wasm (viewer) | 94.22 % | 93.49 % | 100.00 % | 100.00 % | 100.00 % | 92.93 % | 91.44 % | 96.21 % | 96.21 % | 96.21 % |
+| cwk-cli | 91.47 % | 92.71 % | 92.68 % | 92.68 % | 92.68 % | 87.32 % | 88.69 % | 88.62 % | 88.62 % | 88.62 % |
 
 "Before" is main at 2ab4992, measured the same way. 257486d is main after the viewer grid,
 spreadsheet print and text wrap merges (ADR 0060-0062, 0065), which added untested code and
@@ -166,7 +174,7 @@ the file lacks, a print range over 100,000 cells, header and footer taller than 
 
 c1aa313 is the 1.0.0 candidate after the database field fonts and irregular wrap merges
 (ADR 0063, 0064), whose new code failed the gate (render lines 98.57 % against 98.70 %);
-"now" adds behaviour tests for it: a long database value left of the printer's imageable
+the tests that followed it behaviour tests for it: a long database value left of the printer's imageable
 area keeps both lines and is cut at the area's side and its box bottom, a database without
 a print record is not cut, without a record list it prints in table order, a field without
 its layout entry prints its frame only (public `notsort.db`, edited after parsing), and a
@@ -178,6 +186,26 @@ not reachable there: the `else` of `frame_backdrop` in `build/db_items.rs` (a re
 without a record or group (`db_field.rs`), an object spanning two parts that cannot be cut
 (`db_items.rs`), the last fill after four unsettled rounds taking no word
 (`layout/wrap.rs`) and an irregular wrap of a polygon without points (`wrap_outline.rs`).
+
+d32d570 is main after the database leads and drawing wrap merges (ADR 0067, 0068), whose
+picture-text walk and database value runs failed the gate (parser lines 98.85 % against
+98.97 %); "now" adds behaviour tests for them (`pict_text_test.rs`, `pict_walk_text_test.rs`, `db_value_runs_test.rs`,
+`picture_text_fonts_corpus_test.rs`, `db_running_corpus_test.rs`): each text opcode
+(`LongText`, `DHText`, `DVText`, `DHDVText`, continuing or not), `Origin` shifts adding up,
+a string moved out of QuickDraw's coordinates left to the pixels, fonts named, renamed and
+unnamed (classic numbers pick their families), an opcode of every data-length class
+skipped, the picture cut at every length and opcodes claiming more data than it holds
+giving no text, runs of styled values in generations 4–6 with none, one or many runs, counts
+that do not fill the value, runs out of order and values cut short, picture frames with no
+or too much width, and a footer taller than the page. They found one bug: a `FontName`
+whose name was longer than its opcode took the next opcodes' bytes as the name. Recorded as
+not reachable there: in `pict_text.rs` the count and string reads of a text opcode and the
+checks of `make_inert` (the walk sized the opcode from that count), in `pict_walk.rs` the
+overflow checks of an offset plus a 32-bit length on 64-bit targets, and in
+`value_style_runs` the read of the runs after their count was read. Generation 4 and 6
+styled values with runs appear in neither the public corpus nor the private set (only
+generation 5 does), so their run sizes (12 and 18 bytes, as in a text zone) are tested on
+synthetic values only.
 
 What keeps the libraries from 99 %:
 

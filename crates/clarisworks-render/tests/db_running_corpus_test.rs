@@ -68,3 +68,24 @@ fn footers_end_at_the_bottom_margin() {
         assert!((footer - 753.0).abs() <= 1.0, "{name}: footer baseline {footer}");
     }
 }
+
+#[test]
+fn a_footer_taller_than_the_page_leaves_the_records_the_whole_area() {
+    let Some(bytes) = corpus_file("infinite-mac/ClarisWorks Stationery__Names and Addresses") else {
+        return;
+    };
+    let mut doc = parse(&bytes).unwrap();
+    let normal = build_pages(&doc, Encoding::MacRoman).unwrap();
+    let footer = doc
+        .text_frames
+        .iter_mut()
+        .find(|f| f.position == clarisworks::FramePosition::Footer)
+        .expect("a footer");
+    footer.stored_columns.first_mut().expect("a stored box").height = 2000;
+    let pages = build_pages(&doc, Encoding::MacRoman).unwrap();
+    // The records no longer make room for header and footer; the footer falls back to the
+    // page's own footer box (baseline 773 instead of AppleWorks's 753).
+    assert!(!pages.is_empty() && pages.len() <= normal.len());
+    assert_eq!(baseline(&normal[0], "Printed"), Some(753.0));
+    assert_eq!(baseline(&pages[0], "Printed"), Some(773.0));
+}
