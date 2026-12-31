@@ -39,7 +39,7 @@ pub fn render_item(doc: &Document, placed: &PlacedObject, context: &ItemContext)
             }
             let frame = shown_text(doc, zone_id)?;
             let paragraphs = frame_paragraphs_on_page(doc, frame, encoding, Some(numbers));
-            let obstacles = obstacles_in_front(doc, in_front);
+            let obstacles = obstacles_in_front(doc, zone_id, in_front);
             let mut room = text_room(rect);
             if obstacles.is_empty() {
                 room = room_for_stored_lines(&frame.stored_columns, &paragraphs, room, measure);

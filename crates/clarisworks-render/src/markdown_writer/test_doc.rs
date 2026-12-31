@@ -42,6 +42,7 @@ pub fn frame(
         offset: 0,
         zone_id,
         position,
+        linkable: false,
         text: text.to_vec(),
         runs,
         tokens: tokens
