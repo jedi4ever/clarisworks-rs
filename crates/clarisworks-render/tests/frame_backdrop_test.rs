@@ -61,26 +61,42 @@ fn a_frame_without_fill_or_line_draws_no_rectangle() {
         .any(|item| matches!(item, RenderItem::Shape(_))));
 }
 
-#[test]
-fn a_spreadsheet_text_frame_draws_its_border_but_not_its_fill() {
-    // Public `Event Budget` and `Gradebook`: their note boxes print a yellow or blue border
-    // around the text; no fill is painted.
+/// A spreadsheet text box with `fill_color` and a border `line_width` wide: its rectangles.
+fn sheet_box(fill_color: u8, line_width: u8) -> Vec<(bool, bool)> {
     let mut bytes = document_start(&PageSpec::letter(5));
     bytes[kind_offset(5)] = 2;
     let mut frame = RecordSpec::zone_link([10.0, 20.0, 40.0, 220.0], 7, 0);
-    frame.fill_color = 4;
-    frame.line_width = 2;
+    frame.fill_color = fill_color;
+    frame.line_width = line_width;
     bytes.extend_from_slice(&graphics_zone(5, 1, &[record(5, &frame)]));
     bytes.extend_from_slice(&text_zone(5, 7, FRAME, b"label"));
     let pages = build_pages(&parse(&bytes).unwrap(), Encoding::MacRoman).unwrap();
-    let frames: Vec<_> = pages[0]
+    pages[0]
         .items
         .iter()
         .filter_map(|item| match item {
-            RenderItem::Shape(s) if matches!(s.geometry, ShapeGeometry::Rectangle(_)) => Some(s),
+            RenderItem::Shape(s) if matches!(s.geometry, ShapeGeometry::Rectangle(_)) => {
+                Some((s.fill.is_some(), s.stroke.is_some()))
+            }
             _ => None,
         })
-        .collect();
-    assert_eq!(frames.len(), 1);
-    assert!(frames[0].fill.is_none() && frames[0].stroke.is_some());
+        .collect()
+}
+
+#[test]
+fn a_spreadsheet_text_frame_draws_its_border_but_not_a_coloured_fill() {
+    // Public `Event Budget` and `Gradebook`: their note boxes print a yellow or blue border
+    // around the text; no coloured fill is painted (11 public boxes with a solid coloured
+    // fill, none printed).
+    assert_eq!(sheet_box(4, 2), [(false, true)]);
+    assert_eq!(sheet_box(4, 0), Vec::<(bool, bool)>::new());
+}
+
+#[test]
+fn a_bordered_spreadsheet_text_frame_paints_its_white_fill() {
+    // Public `Gradebook`: `1 G 53 130 303 378 rF` before its instructions, so the cell grid
+    // does not show through the box (12 of 12 public boxes with a solid white fill and a
+    // border; 7 of 15 without a border, which stay unpainted).
+    assert_eq!(sheet_box(0, 2), [(true, true)]);
+    assert_eq!(sheet_box(0, 0), Vec::<(bool, bool)>::new());
 }
