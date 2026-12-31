@@ -115,6 +115,8 @@ renders and text), report only counts.
 | `word_misses.py` | why AppleWorks's words are missed on our pages: counts by cause (`docs/learnings/print-comparison.md`) |
 | `print_time.py` | the print moment from the PostScript (`CWK_NOW` for `compare.sh`: date fields print it) |
 | `line_offsets.py`, `line_stats.py` | per printed line, our baseline and line start against AppleWorks's; aggregates and jumps (PyMuPDF, `docs/format/text-measure.md`) |
+| `line_breaks.py`, `line_break_stats.py` | every line AppleWorks breaks at another word than we do: earlier or later, the width difference over the shared words, justified, tab, hyphen; counts by font, size and document (PyMuPDF, ADR 0074) |
+| `ps_clips.py` | which of AppleWorks's words a clip hides inside the page, from the PostScript's `gS`/`rC`/`gR` (used by `compare_pages.py`, ADR 0074) |
 | `run_widths.py` | the widths AppleWorks laid text runs out with, from its PostScript, against width models (fontTools) |
 | `metrics_specs.py`, `guest/metrics-documents.applescript` | synthetic documents made by AppleWorks itself, one per font, size and style, every Mac Roman character on its own line (ADR 0046) |
 | `glyph_advances.py`, `metrics_table.py` | the printed advances and line heights of those documents; packed into the renderer's `fonts/mac_metrics/measured.bin` |
