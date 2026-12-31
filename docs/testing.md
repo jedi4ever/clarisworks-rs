@@ -110,7 +110,8 @@ make corpus           # the baseline counts the corpus-driven tests
 make code-coverage    # about 2 minutes on 24 cores; fails when a crate drops
 ```
 
-`make code-coverage` runs `cargo llvm-cov --workspace --exclude differential --json` (unit
+`make code-coverage` runs `cargo llvm-cov --workspace --exclude differential --exclude e2e
+--json` (unit
 and integration tests, the corpus tests included) into `target/code-coverage.json`, then
 `scripts/code_coverage.py` prints lines and regions per crate and compares them with
 `reports/code-coverage-baseline.txt`. A crate more than 0.1 points below its baseline fails
@@ -137,21 +138,33 @@ pushes or pull requests, and is not part of `make check` (too slow).
 | Left out | Why |
 |---|---|
 | `*_test.rs`, `tests/` (test code and the `tests/support` builders) | Test code, not code under test. |
-| `clarisworks-wasm/src/lib.rs`, `viewer_bindings.rs` | `#[wasm_bindgen]` glue: compiled for `wasm32` only in use, exercised by `make wasm-smoke` under Node, not by `cargo test`. The viewer logic behind it (`viewer/`) is measured. |
+| `clarisworks-wasm/src/lib.rs`, `viewer_bindings.rs`, `viewer_page_bindings.rs` | `#[wasm_bindgen]` glue: compiled for `wasm32` only in use, exercised by `make wasm-smoke` under Node, not by `cargo test`. The viewer logic behind it (`viewer/`) is measured. A new glue file joins the pattern (ADR 0066). |
 | `differential` | A comparison tool run by `make differential` against libmwaw; its own tests cover the pure parts. |
+| `e2e` | The browser tests (ADR 0053) skip without `CWK_E2E=1`, so the default suite runs only their harness; `make e2e` is their measure (ADR 0066). |
 
 No `coverage(off)` attributes are used.
 
 ### Where it stands
 
-| Crate | Lines before | Lines now | Regions before | Regions now |
-|---|---|---|---|---|
-| clarisworks | 95.64 % | 98.93 % | 91.02 % | 93.97 % |
-| clarisworks-render | 93.42 % | 98.34 % | 92.58 % | 97.62 % |
-| clarisworks-wasm (viewer) | 94.22 % | 94.22 % | 92.93 % | 92.93 % |
-| cwk-cli | 91.47 % | 91.47 % | 87.32 % | 87.32 % |
+| Crate | Lines before | Lines at 257486d | Lines now | Regions before | Regions at 257486d | Regions now |
+|---|---|---|---|---|---|---|
+| clarisworks | 95.64 % | 98.96 % | 98.96 % | 91.02 % | 94.04 % | 94.04 % |
+| clarisworks-render | 93.42 % | 98.13 % | 98.70 % | 92.58 % | 97.35 % | 97.94 % |
+| clarisworks-wasm (viewer) | 94.22 % | 93.49 % | 100.00 % | 92.93 % | 91.44 % | 96.21 % |
+| cwk-cli | 91.47 % | 92.71 % | 92.68 % | 87.32 % | 88.69 % | 88.62 % |
 
-"Before" is main at 2ab4992, measured the same way. What keeps the libraries from 99 %:
+"Before" is main at 2ab4992, measured the same way. 257486d is main after the viewer grid,
+spreadsheet print and text wrap merges (ADR 0060-0062, 0065), which added untested code and
+failed the gate; "now" adds behaviour tests for it (viewer facts JSON, saved columns of older
+files, inline objects with several or missing parts and cycles, linked frames beside wrap
+objects and above footnotes, text boxes and pages crowded by wrap objects, sheet heading
+sizes, SVG pictures and cells, the wasm viewer's warnings, notes and limits) and leaves the
+new wasm glue out like the old (ADR 0066), which alone moves the wasm lines from 93.49 % to
+96.47 %. Still missed there: guards a well-formed file cannot reach (a frame of a spreadsheet
+the file lacks, a print range over 100,000 cells, header and footer taller than the page,
+`serde_json` failing on the model) and the wrap settling rounds in `layout/wrap.rs`.
+
+What keeps the libraries from 99 %:
 
 - **Defensive guards that valid structures never reach.** The parser checks every field it
   reads and drops what does not validate; many `?`/`return None` arms behind an earlier
