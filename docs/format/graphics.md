@@ -54,6 +54,20 @@ pictures (whatever they show), frames and rotated objects (the unrotated shape c
 the regular box (ADR 0064, synthetic prints). Corpus: 4 irregular records in 2 public files,
 none in the private set; 5 public records store 3 (both bits).
 
+Which text wraps (ADR 0067, AppleWorks 6 prints): a word-processing body always; a text frame
+(lone or a linked chain) only round wrap objects drawn after it, and outside word-processing
+documents only when the document has linked text frames (a frame record with link index
+above 0): public `Annual Report`, `Newsletter 1` and `Newsletter 3` wrap every frame; drawings
+without linked frames (`Holiday Letter`, `Business Plan`, `Direct Mail`, every drawing
+AppleWorks 6 made) and the spreadsheet `Purchase Order` print their frames' lines under the
+objects. A line's printed stroke reaches half its pen left of and above it, half the pen plus
+1 point right of and below it from pen 2 on (QuickDraw's pen hangs right and below); a line
+with regular wrap keeps half its pen sideways and the whole pen above and below. A turned
+object of a file saved before AppleWorks 6 wraps by its turned box grown by pen and gutter
+all round (`Newsletter 1`). Record byte 3 differs between frames AppleWorks 6 made (0x93,
+0x97, 0x17: bit 4 set) and public ones (0x03, 0x07), but flipping a bit of it makes AppleWorks
+6 refuse to open the file (error -1700), so it is no plain flag; meaning unknown.
+
 Verified with `tools/research/graphics_check.py` against libmwaw's debug dumps: all 10 821
 records libmwaw decodes are found at the same offsets with the same type, zone id and
 box (corpus: 349 files).

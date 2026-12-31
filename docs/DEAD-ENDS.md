@@ -541,3 +541,27 @@ Approaches tried that did not work, with the evidence. Newest first.
 - **Why:** AppleWorks 6 saved the layout it prints itself, so a line count that differs is
   our line break that is off, not the saved column; the rule now skips AppleWorks 6 files
   (`columns_may_be_stale`): public unchanged, private back to main's numbers.
+
+## Drawing text frames: wrap decided by the file version (2026-12-31)
+
+- **Tried:** AppleWorks 6 drawings wrap no text frame round the objects in front of them,
+  ClarisWorks drawings do (every synthetic AppleWorks 6 drawing printed full width, the public
+  ClarisWorks 5 ones wrapped).
+- **Observed:** `Newsletter 3` saved again as an AppleWorks 6 file and reopened still wraps,
+  and rectangles added through AppleScript to the ClarisWorks 5 drawings `Holiday Letter`,
+  `Business Plan` and `Direct Mail` are not wrapped round, while in `Annual Report` and
+  `Newsletter 3` they are. Flipping bits of the frame record's byte 3 (the one difference
+  between the synthetic frames and the public ones) made AppleWorks 6 refuse to open the file;
+  choosing Options > Frame Links changed nothing.
+- **Why:** the version does not decide it; what marks every wrapping document measured is
+  that it has linked text frames (ADR 0067).
+
+## Thick lines: a symmetric extra point all round (2026-12-31)
+
+- **Tried:** a line's keep-out grown by half its pen plus 1 point on every side from pen 2 on
+  (the right edges of `drawing_wrap_specs.py`'s vertical lines fit exactly).
+- **Observed:** the right edges of the diagonal lines matched AppleWorks on every line, but
+  AppleWorks fits more words left of them (pen 12, gutter 5: 7 lines with another left
+  stretch); layout 0.045 → 0.092 there.
+- **Why:** QuickDraw's pen hangs right and below its point: only the right and lower reach
+  gets the extra point (`wrap_outline::Reach::Square`); with that 7 → 0 lines differ.
