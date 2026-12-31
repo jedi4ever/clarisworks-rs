@@ -2,6 +2,17 @@
 
 ## 0.1.0 (unreleased)
 
+- Irregular text wrap follows the shape's outline, as AppleWorks 6 prints it (ADR 0064).
+  Text wrapping irregularly round an oval, rounded rectangle, arc (its pie wedge) or polygon
+  keeps out of the outline grown by half the pen; round a line it keeps out of the printed
+  stroke. The gutter then grows that all round, above and below too. Rectangles, pictures,
+  frames and rotated objects (unrotated) keep the regular box. A line whose stretches beside
+  an outline take no word stays empty and the text goes on on the next grid line. Measured on
+  30 synthetic documents AppleWorks made and printed in the emulator
+  (`tools/emulator/wrap_shapes_specs.py`, `guest/wrap-shapes-documents.applescript`):
+  layout 0.123 → 0.045, 18 better, none worse. Public and private scores are unchanged (2
+  public files use irregular wrap, on a chart and a database layout; none in the private set).
+
 - History up to the 31 Dec 03:18 merge: timeline rows for the viewer grid, spreadsheets as printed and text wrap; current scores; a "Text wrap" tile (57 capabilities); timelapse and progress chart re-rendered.
 
 - `cwk serve`: the web viewer's page grid, info pane, pager and `?page=N` (ADR 0065). The file

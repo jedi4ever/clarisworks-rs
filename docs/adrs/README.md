@@ -62,4 +62,5 @@
 | 0060 | [Page grid, info pane and page in the URL](0060-page-grid-info-pane-and-page-in-the-url.md) | accepted |
 | 0061 | [Word-processing layout as AppleWorks prints it: wrap, inline graphics, stale columns](0061-word-processing-layout-as-appleworks-prints-it.md) | accepted |
 | 0062 | [Spreadsheets printed closer to AppleWorks: spill across pages, headers, hairlines](0062-spreadsheets-printed-closer-to-appleworks.md) | accepted |
+| 0064 | [Irregular text wrap follows the shape's outline](0064-irregular-text-wrap-follows-the-outline.md) | accepted |
 | 0065 | [`cwk serve` gets the page grid and info pane](0065-cwk-serve-gets-the-page-grid-and-info-pane.md) | accepted |

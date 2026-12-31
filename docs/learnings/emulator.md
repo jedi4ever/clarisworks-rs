@@ -232,6 +232,28 @@ landscape. The saved 128 px thumbnails cannot confirm it: none of 800 private (5
 shows a page edge (the light page area touches all four sides). Re-scored numbers:
 `print-comparison.md`.
 
+## Synthetic irregular-wrap documents (ADR 0064)
+
+- `wrap_shapes_specs.py OUT` writes 30 specs; `print_docs.sh OUT PRINTS` with
+  `CWK_EMU_JOB=tools/emulator/guest/wrap-shapes-documents.applescript CWK_EMU_KEEP_SAVED=1`
+  makes and prints them (about 17 minutes for 30 with 2 emulators in batches of 10).
+- A drawing's text frame does not wrap round objects with wrap set, even when they are in
+  front of it and print over it (a first run of 28 drawings and two checks printed every
+  line full width).
+  Objects made `at drawing area of front document` of a word-processing document (`wp-area`)
+  do wrap the body. A plain `make new oval at front document` there fails (-1703).
+- Object references from `make` cannot be kept between `run script` steps; the newest object
+  is `graphic object 1` of its container. Raw property codes go through `«class pWrp»` with
+  `«constant ****IrWr»`, `«class pGtr»`, `«class ppwd»`, `«class prot»`, `«class pchd»`,
+  `«class pang»`, `«class parc»`.
+- A picture is the PICT data written to a file, read back `as picture`, put on the clipboard
+  and pasted. In a word-processing document the pasted picture becomes a floating object of
+  the drawing area, with wrap settable (the job tries `select drawing area` first; that select
+  fails harmlessly).
+- AppleWorks prints QuickDraw ovals as `@j` (fill) / `@f` (frame) with width, height and
+  centre; the drawing area's origin is the body's top-left. A line with pen 8 prints as the
+  hexagon its centred square pen sweeps (`@a`).
+
 ## Making synthetic documents
 
 `make_docs.sh JOB OUT_DIR [DRIVER]` boots once, lets a guest job make and save documents into
