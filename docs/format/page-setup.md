@@ -30,8 +30,13 @@ module: `style/page_setup.rs`, `style/print_info.rs`. Model: `Document.page`
 - Source: libmwaw `ClarisWksDocument::readDocHeader`.
 - libmwaw puts the 12 extra bytes before the DocHeader in v6 only. Corpus: the word 1 sits at
   offset 20 in all 273 v5 files and 55 v6 files, and at offset 8 in all 21 v1–4 files.
-- Validated: word 1, no negative margin, and the margins fit inside the page. Corpus: 349 of
-  349 files have a valid DocHeader.
+- Validated: word 1, the margins fit inside the page, and no margin below minus the paper's
+  size. A margin may be negative: LibreOffice's AppleWorks 6 presentation and
+  libmwaw-regression `presNimp` put their 640 × 480 slide on portrait US Letter with margins
+  156, 30, 156, −58 (the slide runs 58 points past the right edge); before, they had no page
+  setup (`page: unknown`) and printed on the Letter fallback. Corpus: 365 of 365 files have
+  a valid DocHeader; no other public or private file has a negative margin (every one of
+  them validated before).
 - The parser keeps the stored margins. libmwaw cuts 50 pt from the right and bottom margins
   when it writes the page (`getFinalPageSpan`).
 

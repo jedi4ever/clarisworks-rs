@@ -126,8 +126,8 @@ pub fn find_header_area(reader: &ByteReader, generation: Generation) -> HeaderAr
     }
 }
 
-/// Reads the page setup; `None` when the `DocHeader` does not validate
-/// (positive size larger than the margins, margins not negative).
+/// Reads the page setup; `None` when the `DocHeader` does not validate: positive paper larger
+/// than the margins, none below minus the paper size (`docs/format/page-setup.md`).
 pub fn parse_page_setup(reader: &ByteReader, area: &HeaderArea) -> Option<PageSetup> {
     let at = area.doc_header;
     if reader.u16_at(at)? != 1 {
@@ -140,7 +140,9 @@ pub fn parse_page_setup(reader: &ByteReader, area: &HeaderArea) -> Option<PageSe
     };
     let (height, width) = (value(0)?, value(1)?);
     let [top, left, bottom, right] = [value(2)?, value(3)?, value(4)?, value(5)?];
-    let margins_ok = top >= 0 && left >= 0 && bottom >= 0 && right >= 0;
+    let within = |margin: i16, paper: i16| i32::from(margin) > -i32::from(paper);
+    let margins_ok =
+        within(top, height) && within(bottom, height) && within(left, width) && within(right, width);
     if !margins_ok
         || i32::from(height) <= i32::from(top) + i32::from(bottom)
         || i32::from(width) <= i32::from(left) + i32::from(right)

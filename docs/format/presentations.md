@@ -62,6 +62,10 @@ a 32-bit name length and the name, "Untitled Folder" everywhere; not read.
 
 Each is an ordinary graphics zone ([graphics.md](graphics.md)) with a 640 × 480 page record
 (the slide size: AppleWorks's US Letter landscape page, 792 × 612, less 76/66-point margins).
+Not every presentation keeps that page: LibreOffice's test presentation and libmwaw-regression
+`presNimp` store portrait US Letter with margins 156, 30, 156, −58, the same 640 × 480 slide
+running past the right edge; their page setup is read with the negative margin
+([page-setup.md](page-setup.md)).
 
 - A **slide**'s first object is a zone link to the master group (box 0, 0 – 480, 640; libmwaw
   calls it "master"); then the slide's own objects: text boxes, shapes, pictures. So the
