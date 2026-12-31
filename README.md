@@ -177,10 +177,10 @@ it; the last frames put its printed page next to ours ([MP4](docs/media/emulator
 
 | Check | Result |
 |---|---|
-| Same text as libmwaw on the public 346-file corpus | 306 files; 342 counting the 36 spreadsheets and databases where libmwaw is wrong, checked against AppleWorks's prints ([reports/differential.md](reports/differential.md), [table-parity.md](docs/learnings/table-parity.md)) |
-| Pictures found, compared with libmwaw | 143 by both, 0 missed, 26 that only we find ([reports/images.md](reports/images.md)) |
-| Spreadsheet/database CSV equal to libmwaw's | 90 of 92 tables; the other 2 differ where libmwaw is wrong ([reports/tables.md](reports/tables.md)) |
-| Page size and margins equal to libmwaw's | 341 of 345 |
+| Same text as libmwaw on the public 362-file corpus | 320 files; 356 counting the 36 spreadsheets and databases where libmwaw is wrong, checked against AppleWorks's prints ([reports/differential.md](reports/differential.md), [table-parity.md](docs/learnings/table-parity.md)) |
+| Pictures found, compared with libmwaw | 152 by both, 0 missed, 26 that only we find ([reports/images.md](reports/images.md)) |
+| Spreadsheet/database CSV equal to libmwaw's | 98 of 100 tables; the other 2 differ where libmwaw is wrong ([reports/tables.md](reports/tables.md)) |
+| Page size and margins equal to libmwaw's | 352 of 356 |
 | A private set of 1,367 real AppleWorks 6 documents (kept off the repo) | text matches libmwaw in 1,366; page 1 matches AppleWorks' own saved thumbnail in 1,226 of 1,364; page count equals the stored count in 1,355 of 1,360 |
 | Code coverage of the test suite | lines: clarisworks 99.0 %, clarisworks-render 98.8 %, cwk-cli 92.7 % (`make code-coverage`, gated against [a baseline](reports/code-coverage-baseline.txt); [docs/testing.md](docs/testing.md#code-coverage)) |
 | Fuzzing and limits | cargo-fuzz target, mutation tests, every read bounded ([docs/fuzzing.md](docs/fuzzing.md)) |
