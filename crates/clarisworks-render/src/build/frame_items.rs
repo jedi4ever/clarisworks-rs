@@ -2,10 +2,11 @@
 //! around the wrap objects in front of it), a picture, a painting frame or a shape.
 
 use super::frames::{flowing_frame, shown_text, Chain};
+use super::picture_text::{pixels_without_text, placed_picture_text};
 use super::shapes::{bounds_rect, object_rotation, shape_item};
 use super::stored_lines::room_for_stored_lines;
 use super::wrap_objects::obstacles_in_front;
-use super::{frame_paragraphs_on_page, picture_item, PageNumbers};
+use super::{frame_paragraphs_on_page, image_or_placeholder, picture_item, PageNumbers};
 use crate::layout::{lay_out_block_around, TextMeasure};
 use crate::model::{Rect, RenderItem};
 use clarisworks::{Document, DocumentKind, Encoding, ObjectKind, PlacedObject, ZoneKind};
@@ -49,14 +50,18 @@ pub fn render_item(doc: &Document, placed: &PlacedObject, context: &ItemContext)
         }
         ObjectKind::Picture { data_offset } | ObjectKind::QuickTime { data_offset } => {
             let picture = doc.pictures.iter().find(|p| Some(p.offset) == data_offset)?;
-            Some(turned(picture_item(picture, rect), placed))
+            let item = match placed_picture_text(doc, placed) {
+                Some((_, text)) => image_or_placeholder(pixels_without_text(&text), rect),
+                None => picture_item(picture, rect),
+            };
+            Some(turned(item, placed))
         }
         ObjectKind::Zone {
             zone_id,
             kind: ZoneKind::Painting,
             ..
         } if doc.header.kind != DocumentKind::Painting => {
-            super::bitmaps::paint_frame_item(doc, zone_id, rect)
+            super::paint_frame::paint_frame_item(doc, zone_id, rect)
         }
         _ => shape_item(doc, placed),
     }
