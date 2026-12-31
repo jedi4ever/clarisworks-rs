@@ -702,3 +702,37 @@ Tracking `gS` / `rC` / `gR` through f0187's PostScript, page 1 draws 612 words o
 and 894 on clipped ones (page 2: 587 and 256); the new count keeps 738 and 655. Synthetic
 word-processing text boxes (`wb_*`, AppleWorks 6 prints): layout 0.097 → 0.083, 0.045 → 0.029,
 0.045 → 0.028 with a wrap object in front, 0.021 both for the no-wrap control.
+
+## Line breaks, page numbering and clipped words (ADR 0074)
+
+Main fb9c3ad re-scored first (public word processing 150 of 151 / 0.042 / 0.981, drawings 95 /
+0.052 / 0.985, spreadsheets 50 / 0.049 / 0.993, databases 44 / 0.041 / 0.996; private 799 /
+0.055 / 0.988, lines within half a point 93.5 %, jumps one line more / less 253 / 158).
+
+**Measurement first.** `ps_clips.py` follows each page's clips (`gS`/`rC`/`gR`, the saves of
+images and embedded PostScript, image data skipped) and gives every `words.tsv` row the clip
+of the `x y :M` its line was drawn from; a word counts when its middle is inside. Main's
+renders under the new count: public drawings words 0.985 → 0.986, spreadsheets 0.993 →
+0.997, word processing, databases and painting unchanged; 25 public documents move, none down
+by 0.01 (`Newsletter 1` 0.803 → 0.889, its page 1 keeps 610 of 1,504 listed words); private
+f0406 and f0533 0.994 → 0.998, mean unchanged.
+
+**Renderer** (same count both sides):
+
+| Set | fb9c3ad | ADR 0074 |
+|---|---|---|
+| public word processing (151) | 150, 0.042, 0.981 | 151, 0.039, 0.982 |
+| public drawings (95) | 95, 0.052, 0.986 | 95, 0.051, 0.986 |
+| public spreadsheets, databases, painting | 50 / 0.049 / 0.997, 44 / 0.041 / 0.996, 1 / 0 / 1 | unchanged |
+| private (800) | 799, 0.055, 0.988 | 799, 0.053, 0.989 |
+| private lines within half a point; jumps one line more / less | 93.5 %; 253 / 158 | 95.0 %; 116 / 66 |
+| public lines within half a point | 75.8 % | 76.1 % |
+
+Public 13 documents better, none worse (threshold layout 0.02, words 0.01); private 14 better,
+none worse. Causes, ranked by differing breaks (`line_breaks.py`): tabs left of a hanging
+indent (private f0456 and f0532 alone 156 of 378), stale ClarisWorks 5 columns whose line
+count matched but height did not (`About the AppleScripts`, web-page and slide stationery),
+fonts the Mac lacks in ClarisWorks 1–3 files (`DANSE.CWK`: 2 → 3 pages, words 0.740 →
+1.000), the start page number (`Business Plan` `Page 0`), and the Insert Table cell zones
+placed a second time. Not rules: `Rain Forest Project` (landscape, printed portrait by the
+emulator's LaserWriter), the Arial Narrow documents.

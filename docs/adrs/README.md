@@ -72,3 +72,4 @@
 | 0070 | [Face line heights, sheet heading labels, page clip and sheet pictograms as AppleWorks prints them](0070-face-line-heights-sheet-headings-and-page-clip.md) | accepted |
 | 0072 | [`cwk info` names the creator, platform and PRONOM id; small gaps from the survey](0072-info-origin-pronom-and-survey-gaps.md) | accepted |
 | 0073 | [Clip-art libraries: read `CWLi` files, print them as a contact sheet](0073-clip-art-libraries.md) | accepted |
+| 0074 | [Hanging-indent tab stops, re-flowed stale columns, missing fonts, page numbering and table cell text as AppleWorks prints them; words a clip hides not counted](0074-hanging-indent-tabs-stale-columns-missing-fonts-and-page-numbering.md) | accepted |

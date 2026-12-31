@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+- Word-processing line breaks and page flow closer to AppleWorks 6's print (ADR 0074): a tab
+  left of a hanging indent goes to the indent (not the next half inch); ClarisWorks 1–5 bodies
+  whose saved columns hold another height than AppleWorks 6 gives their lines re-flow (inline
+  graphics included); runs in fonts a Mac lacks (ClarisWorks 1–3 files) lay out as Geneva,
+  with Geneva's measured advances; page numbers start at the document's "Start at page"
+  (generations 5–6; `PageSetup::first_page_number`); AppleWorks 6 Insert Table cell text no
+  longer prints a second time at the page's top-left corner. Public word processing: 151 of
+  151 page counts (was 150; `DANSE.CWK` now prints its 3 pages, every word found), layout
+  0.042 → 0.039, words 0.981 → 0.982; 13 public documents closer, none clearly worse.
+  Private (800 AppleWorks 6 documents): layout 0.055 → 0.053, words 0.988 → 0.989, lines
+  within half a point 93.5 % → 95.0 %, "one line more/less" jumps 253/158 → 116/66; 14
+  closer, none worse.
+- The print comparison no longer counts words AppleWorks draws under a clip that hides them
+  inside the page (`tools/emulator/ps_clips.py`; a measurement change, not a renderer one):
+  public drawings words 0.985 → 0.986, spreadsheets 0.993 → 0.997, `Newsletter 1` 0.803 →
+  0.889; word processing unchanged. New `line_breaks.py` / `line_break_stats.py` list every
+  line AppleWorks breaks at another word than we do.
+
 ## 1.1.0 (2026-12-31)
 
 - History up to the 31 Dec 16:00 merge: the third afternoon in the timeline (CI fix, survey of other readers, survey gaps, chain overflow and linkable frames, underline line heights, clip-art libraries), current scores re-measured on merged `main`, 64 capabilities (Creator & PRONOM, Underline line heights; Charts moved to the Pictures column so no column passes 13 tiles); timelapse and progress chart re-rendered.

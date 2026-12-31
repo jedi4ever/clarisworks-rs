@@ -152,6 +152,19 @@ The DocInfo ends where the first `DSET` zone starts (corpus: 349 of 349).
 - Validated: zone ids not negative and both page counts at least 1. Otherwise the four fields
   are `None`.
 
+## First page number
+
+Format > Document, "Start at page": the number the first page prints, a big-endian u16 at
+offset 96 of generation 5 files and 100 of AppleWorks 6 files (`style/page_numbering.rs`,
+ADR 0074). Corpus experiment against AppleWorks's prints: 272 of the 273 public generation 5
+files hold 1; the `Business Plan` stationery holds 0 and prints `Page 0`, `Page 1`, … on its
+six pages; all 55 public AppleWorks 6 files hold 1. Of the private AppleWorks 6 prints whose
+word is not 1, 155 pages print start + page − 1 at the place our page number sits and 61 the
+page index (documents whose sections restart their numbering are the likely rest). Values
+over 9999 are not taken. Other generations: not known (numbering starts at 1). Page number
+fields (headers, footers and the body, `run_field.rs`) count from it; the page count does not
+change.
+
 ## How libmwaw's page differs from the stored one
 
 `reports/pages.md` compares our page setup with libmwaw's first page span (oracle from

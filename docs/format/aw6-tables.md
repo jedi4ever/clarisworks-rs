@@ -37,6 +37,16 @@ A style lookup id resolves through the style sheet: its graphic style gives the 
 alignment and diagonals ([character-styles.md](character-styles.md)). In the samples every
 border and cell style is plain (1-point black lines, no fill).
 
+## Where the cell text lives
+
+The cells' text boxes are the objects of one graphics zone of their own (zone 4 for the first
+table of the LibreOffice `writer__ClarisWorks_6.0.cwk`, 14 text boxes 2 points inside their
+cells), which no object or token links: the zone graph takes it for a root, as libmwaw does.
+Placed as a page object it drew every table's cell text again at the text area's top-left
+corner, so the second table's cells printed over the first table (ADR 0074). Page placement
+leaves such zones out (`layout/table_cells.rs`: a graphics zone whose objects are all text
+boxes of table cells); the text is drawn only inside the cells.
+
 ## How we draw it
 
 At the inline object's place: cell fills, then the border segments in their style's line

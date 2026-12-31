@@ -622,3 +622,35 @@ Approaches tried that did not work, with the evidence. Newest first.
 - **Observed:** both are set in Arial Narrow, which the emulator's Mac OS 9 does not have:
   AppleWorks substituted Helvetica and laid the lines out with Helvetica's heights.
 - **Why:** an artefact of the emulator's fonts, not of the format; nothing to change.
+
+## Geneva's line heights alone for fonts the Mac lacks (2026-12-31)
+
+- **Tried:** laying the runs of `DANSE.CWK` (ClarisWorks 1; MS Sans Serif, Dauphin, Hancock,
+  ShelleyAllegro BT) out with Geneva's line rule but the bundled Sans outline widths.
+- **Observed:** the page count became right (3, as AppleWorks), but words fell from 0.740 to
+  0.532 and layout rose from 0.358 to 0.511: AppleWorks's lines wrap where Geneva's wider
+  advances end (`mother,` alone on a line), ours did not, so every page started at another
+  line.
+- **Why:** both halves of Geneva are needed; the stand-in takes Geneva's advances measured
+  with the ADR 0046 generator too (`MacFont::MissingGeneva`), and then all three pages print
+  every word (ADR 0074).
+
+## The first page number in the DocInfo (2026-12-31)
+
+- **Tried:** finding `Business Plan`'s start page 0 in the `DocInfo` (every byte and word
+  offset of the 30 public generation 5 files with a page-number token, value = the first
+  printed number, and = that number less one).
+- **Observed:** no offset matched all 30; the same search over the header area before the
+  `DocInfo` found offset 96 (the u16 holds 1 in 272 of 273 generation 5 files, 0 in `Business
+  Plan`).
+- **Why:** the setting sits with the document header, not with the page grid (ADR 0074).
+
+## The stale-column height check without inline graphics (2026-12-31)
+
+- **Tried:** re-flowing a pre-AppleWorks 6 body whose saved column height differs from ours
+  (ADR 0074) while keeping ADR 0061's exclusion of bodies with inline graphics.
+- **Observed:** no public PDF changed: `About the AppleScripts`, the file that showed the
+  problem, has four inline graphics, as have the web-page and slide stationery it applies to.
+- **Why:** the exclusion is lifted; with the measured inline heights (ADR 0061) the re-flow
+  made 5 public files closer and two web-page templates a little worse (page 4 starts 10 points
+  higher: layout +0.018 and +0.019).
