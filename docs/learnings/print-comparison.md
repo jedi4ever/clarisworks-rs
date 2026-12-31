@@ -765,3 +765,30 @@ round and ceil scored); landscape prints have txtwrite rows without positions al
 so `line_offsets.py` cannot place their lines: compare such pages by eye with both rotations
 tried. The scorer's floor: an AppleWorks page against itself shifted one pixel scores
 0.022–0.035, so the remaining 0.03–0.05 a page is under half a point.
+
+## Drawn objects on whole points (ADR 0077)
+
+Graphics-only ranking: each public page's darkness on a 2-point grid, AppleWorks's words (grown
+by 6 points) masked, so text flow does not hide shape differences; the worst pages then read
+side by side and in AppleWorks's PostScript (`x y w h rS` frames, `@c` / `@a` line hulls, image
+matrices of patterns). Stroked rectangles matched between the two prints of the public drawings:
+838 of 840 more than 0.2 points apart in 47 documents before, from fractional bounds AppleWorks
+truncates. Synthetic documents (`draw_style_specs.py`: `ds_frac_*`, `ds_lines`, `ds_pat_phase`,
+`ds_box_*`) proved each rule; ADR 0077 lists the PostScript they printed.
+
+Public documents re-rendered (`compare.sh` on the 218 whose PDF changed; 32 × 32 layout map):
+
+| Kind (changed docs) | Layout before → after | Words | Same pages |
+|---|---|---|---|
+| Drawing (91) | 0.0595 → 0.0541 | 0.9797 → 0.9797 | 91 → 91 |
+| Database (31) | 0.0437 → 0.0424 | 0.9966 → 0.9966 | 31 → 31 |
+| Spreadsheet (50) | 0.0773 → 0.0786 | 0.9826 → 0.9826 | 50 → 50 |
+| Word processing (46) | 0.1141 → 0.1126 | 0.8300 → 0.8300 | 45 → 45 |
+| Private word processing (599 of 800) | 0.0569 → 0.0544 | 0.9822 → 0.9822 | 598 → 598 |
+
+Better by the threshold (8): the slide styles `B&WStyle1`–`3` (0.050 → 0.027, 0.034 → 0.014,
+0.037 → 0.014: the master page no longer drawn twice), `Business Card 2` (0.109 → 0.078),
+`Certificate 6` (0.058 → 0.034), `Envelope 2` (0.115 → 0.033), `Notebook` (0.051 → 0.029),
+`Paper and Pencil 2` (0.157 → 0.105); worse: one,
+`Income Statement` (+0.021), whose frames now sit where its PostScript draws them: a half-point
+move across a cell boundary of the coarse map of a scaled landscape page.

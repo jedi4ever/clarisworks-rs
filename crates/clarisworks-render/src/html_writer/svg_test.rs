@@ -54,7 +54,11 @@ fn draws_lines_and_polylines() {
         from: (1.0, 2.0),
         to: (3.5, 4.0),
     };
-    assert!(shape(line, None, Some(RED)).starts_with("<line x1=\"1\" y1=\"2\" x2=\"3.5\" y2=\"4\""));
+    assert!(shape(line.clone(), None, Some(RED)).starts_with("<line x1=\"1\" y1=\"2\" x2=\"3.5\" y2=\"4\""));
+    assert!(
+        shape(line, None, Some(RED)).contains(" stroke-linecap=\"square\""),
+        "QuickDraw's square pen"
+    );
     let points = vec![(0.0, 0.0), (10.0, 0.0), (5.0, 8.0)];
     let open = ShapeGeometry::Polyline {
         points: points.clone(),
@@ -118,7 +122,8 @@ fn patterned_and_rotated_shapes_point_at_their_pattern_and_turn() {
         rotation: Rotation::about(90.0, (60.0, 45.0)),
     })
     .unwrap_or_default();
-    let (id, _) = super::super::svg_pattern::pattern_definition(&pattern);
+    // The tiles start at the shape's corner less half its 2-point pen (ADR 0077).
+    let (id, _) = super::super::svg_pattern::pattern_definition(&pattern, (9.0, 19.0));
     assert!(out.starts_with("<defs><pattern"), "{out}");
     assert!(out.contains(&format!("fill=\"url(#{id})\"")), "{out}");
     assert!(out.contains(&format!("stroke=\"url(#{id})\"")), "{out}");

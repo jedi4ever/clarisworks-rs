@@ -7,7 +7,7 @@ use crate::model::{Rect, ShapeGeometry, ShapeItem, TableItem};
 use crate::style::Rgb;
 use krilla::geom::{Path, PathBuilder};
 use krilla::num::NormalizedF32;
-use krilla::paint::{Fill, Stroke};
+use krilla::paint::{Fill, LineCap, Stroke};
 use krilla::surface::Surface;
 
 /// Control-point distance for a quarter ellipse made of one cubic Bézier curve.
@@ -24,18 +24,28 @@ pub fn draw_shape(surface: &mut Surface, shape: &ShapeItem) {
     let paint = match (&shape.gradient, &shape.fill_pattern) {
         (Some(gradient), _) => Some(gradient_paint(gradient)),
         (None, Some(pattern)) if shape.fill.is_some() => Some(Fill {
-            paint: pattern_paint(surface, pattern),
+            paint: pattern_paint(surface, pattern, shape.pattern_origin()),
             ..fill(Rgb::BLACK)
         }),
         _ => shape.fill.map(fill),
     };
     let line = match (&shape.stroke_pattern, shape.stroke) {
         (Some(pattern), Some(_)) => Some(Stroke {
-            paint: pattern_paint(surface, pattern),
+            paint: pattern_paint(surface, pattern, shape.pattern_origin()),
             ..stroke(Rgb::BLACK, shape.stroke_width)
         }),
         (_, colour) => colour.map(|color| stroke(color, shape.stroke_width)),
     };
+    // QuickDraw's square pen covers half its width past a line's ends (public `Class
+    // Seating Chart`: a 239-point line with pen 6 prints 245 long; ADR 0077).
+    let line = line.map(|line| match shape.geometry {
+        ShapeGeometry::Line { .. } => Stroke {
+            line_cap: LineCap::Square,
+            ..line
+        },
+        _ => line,
+    });
+    pattern_backgrounds(surface, shape, &path);
     surface.set_fill(paint);
     surface.set_stroke(line);
     surface.draw_path(&path);
@@ -43,6 +53,28 @@ pub fn draw_shape(surface: &mut Surface, shape: &ShapeItem) {
     if shape.rotation.is_some() {
         surface.pop();
     }
+}
+
+/// Paints the background colour of a patterned fill or line under it: viewers anti-alias
+/// every tile of a tiling pattern on its own, and the seams between tiles let what lies under
+/// the shape show through as a grid; AppleWorks's patterns are opaque (it prints them as
+/// 72 dpi images, `docs/format/graphics.md`).
+fn pattern_backgrounds(surface: &mut Surface, shape: &ShapeItem, path: &Path) {
+    let fill_background = shape
+        .fill_pattern
+        .filter(|_| shape.gradient.is_none() && shape.fill.is_some())
+        .map(|pattern| fill(pattern.background));
+    let line_background = shape
+        .stroke_pattern
+        .filter(|_| shape.stroke.is_some())
+        .map(|pattern| stroke(pattern.background, shape.stroke_width));
+    if fill_background.is_none() && line_background.is_none() {
+        return;
+    }
+    surface.set_fill(fill_background);
+    surface.set_stroke(line_background);
+    surface.draw_path(path);
+    surface.set_stroke(None);
 }
 
 /// Draws the cell grid (when asked) and the text of every cell.

@@ -74,3 +74,4 @@
 | 0073 | [Clip-art libraries: read `CWLi` files, print them as a contact sheet](0073-clip-art-libraries.md) | accepted |
 | 0074 | [Hanging-indent tab stops, re-flowed stale columns, missing fonts, page numbering and table cell text as AppleWorks prints them; words a clip hides not counted](0074-hanging-indent-tabs-stale-columns-missing-fonts-and-page-numbering.md) | accepted |
 | 0075 | [Sheets, databases and AppleWorks 6 tables: whole-point objects, cell and box details, hanging-indent tabs, table text order](0075-sheets-databases-and-aw6-tables-as-appleworks-prints-them.md) | accepted |
+| 0077 | [Drawn objects on QuickDraw's whole points; patterns, masters and text-box fills](0077-drawn-objects-on-whole-points.md) | accepted |

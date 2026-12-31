@@ -14,6 +14,8 @@
 -- `wrap gutter` pGtr, `pen width` ppwd, `rotation` prot, `fill pattern` flpt; rounded rectangle
 -- `corner radius` pchd; arc `start angle` pang, `arc angle` parc; line `start point` pstp, `end
 -- point` pend. Logs read-backs (class, bounds, properties) to Work:out:print-log.txt.
+-- Extra prop=TERM:VALUE (draw_style_specs.py, ADR 0077) sets any other property by its
+-- dictionary term or raw code, e.g. prop1=fill color:{65535, 0, 0}; each logs ok or its error.
 property psFolder : "Macintosh HD:AppleWorks 6:"
 
 on logLine(lineText)
@@ -178,6 +180,24 @@ on addObject(f, target)
 	if item 7 of f is "irregular" then set notes to notes & "; " & setRaw(objRef, "class pWrp", raw("constant ****IrWr"))
 	set notes to notes & "; " & setRaw(objRef, "class pGtr", item 8 of f)
 	if extra(f, "rot") is not "" then set notes to notes & "; " & setRaw(objRef, "class prot", extra(f, "rot"))
+	-- any further property: prop=TERM:VALUE (several prop extras each set one; errors logged)
+	repeat with i from 11 to count f
+		set kv to item i of f as string
+		if kv starts with "prop" and kv contains "=" and kv contains ":" then
+			set assignment to text ((offset of "=" in kv) + 1) thru -1 of kv
+			set propTerm to text 1 thru ((offset of ":" in assignment) - 1) of assignment
+			set propValue to text ((offset of ":" in assignment) + 1) thru -1 of assignment
+			try
+				aw("set " & propTerm & " of " & objRef & " to " & propValue)
+				set notes to notes & "; " & propTerm & " ok"
+			on error errorText number errorNumber
+				set notes to notes & "; " & propTerm & " error " & errorNumber
+			end try
+		end if
+	end repeat
+	try
+		set notes to notes & " bounds " & aw("set b to bounds of " & objRef & return & "return (item 1 of b as string) & \",\" & (item 2 of b as string) & \",\" & (item 3 of b as string) & \",\" & (item 4 of b as string)")
+	end try
 	try
 		set notes to notes & " [" & aw("return (class of " & objRef & " as string) & \" \" & (text wrap of " & objRef & " as string) & \" \" & (count graphic objects of " & target & ")") & "]"
 	end try

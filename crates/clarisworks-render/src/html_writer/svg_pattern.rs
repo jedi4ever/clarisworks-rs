@@ -1,6 +1,6 @@
-//! Two-colour patterns as SVG `<pattern>` definitions (8×8 user units, aligned to the
-//! page), and shape rotation as a `transform` attribute. Ids derive from the content, so
-//! equal patterns share one.
+//! Two-colour patterns as SVG `<pattern>` definitions (8×8 user units, the first tile at the
+//! shape's corner, `ShapeItem::pattern_origin`), and shape rotation as a `transform`
+//! attribute. Ids derive from the content and origin, so equal patterns share one.
 
 use super::escape::num;
 use super::text::hex_color;
@@ -11,9 +11,10 @@ use std::hash::{Hash, Hasher};
 
 /// `(id, <defs>…</defs>)` for one pattern.
 #[must_use]
-pub fn pattern_definition(pattern: &PatternFill) -> (String, String) {
+pub fn pattern_definition(pattern: &PatternFill, origin: (f32, f32)) -> (String, String) {
     let mut hasher = DefaultHasher::new();
     pattern.hash(&mut hasher);
+    (origin.0.to_bits(), origin.1.to_bits()).hash(&mut hasher);
     let id = format!("p{:016x}", hasher.finish());
     let mut pixels = String::new();
     for (x, y, width) in pattern.foreground_runs() {
@@ -21,9 +22,11 @@ pub fn pattern_definition(pattern: &PatternFill) -> (String, String) {
     }
     let tile = num(PATTERN_TILE);
     let defs = format!(
-        "<defs><pattern id=\"{id}\" patternUnits=\"userSpaceOnUse\" width=\"{tile}\" height=\"{tile}\">\
+        "<defs><pattern id=\"{id}\" patternUnits=\"userSpaceOnUse\" x=\"{}\" y=\"{}\" width=\"{tile}\" height=\"{tile}\">\
          <rect width=\"{tile}\" height=\"{tile}\" fill=\"{}\"/><path d=\"{pixels}\" fill=\"{}\"/>\
          </pattern></defs>",
+        num(origin.0),
+        num(origin.1),
         hex_color(pattern.background),
         hex_color(pattern.foreground)
     );
@@ -56,7 +59,7 @@ mod tests {
             foreground: Rgb::BLACK,
             background: Rgb::WHITE,
         };
-        let (id, defs) = pattern_definition(&pattern);
+        let (id, defs) = pattern_definition(&pattern, (0.0, 0.0));
         assert!(defs.contains(&format!("<pattern id=\"{id}\" patternUnits=\"userSpaceOnUse\"")));
         assert!(defs.contains("width=\"8\" height=\"8\""), "{defs}");
         assert!(defs.contains("fill=\"#ffffff\""), "{defs}");
@@ -64,7 +67,17 @@ mod tests {
             defs.contains("<path d=\"M0 0h2v1h-2z\" fill=\"#000000\"/>"),
             "{defs}"
         );
-        assert_eq!(pattern_definition(&pattern).0, id, "same pattern, same id");
+        assert_eq!(
+            pattern_definition(&pattern, (0.0, 0.0)).0,
+            id,
+            "same pattern, same id"
+        );
+        let (moved, defs) = pattern_definition(&pattern, (13.0, 20.5));
+        assert_ne!(moved, id, "another origin, another tile");
+        assert!(
+            defs.contains(" x=\"13\" y=\"20.5\" "),
+            "the tiles start at the shape: {defs}"
+        );
     }
 
     #[test]

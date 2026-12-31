@@ -183,7 +183,7 @@ fn draw_zone(
             ObjectKind::Zone { .. } => {}
             _ => {
                 drawn.items.extend(shape_item(doc, &placed));
-                drawn.items.extend(arrow_items(&placed));
+                drawn.items.extend(arrow_items(&placed, false));
             }
         }
     }

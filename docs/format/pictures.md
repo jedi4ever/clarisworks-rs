@@ -21,6 +21,10 @@ PICT data:
 | 10 | 6 | version 2: `00 11 02 ff` then the header opcode `0c 00` |
 | … | | opcodes; the picture ends with `ff` (v1) or `00 ff` (v2) |
 
+A picture object prints in its bounds truncated to whole points, as every drawn object
+(`docs/format/graphics.md`, "Whole points"; synthetic `ds_frac_*`: a 64-point picture at 100,
+100.25, 100.5 and 100.75 prints its image at `[64 0 0 66 100 200]` each time, ADR 0077).
+
 ## Saved preview
 
 The `SNAP` entry (listed in the `ETBL` directory at the end of AppleWorks 6 files) holds a zero

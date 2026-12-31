@@ -4,15 +4,17 @@
 //! wide (chosen to look like the application's heads on the private set's charts).
 
 use super::shapes::pdf_rgb;
+use super::shapes::print_grid::{pen_shift, placed_point};
 use crate::model::{RenderItem, ShapeGeometry, ShapeItem};
 use clarisworks::{ObjectKind, PlacedObject, Point};
 
 /// Head length of a hairline, in points.
 const HEAD_LENGTH: f32 = 5.0;
 
-/// The heads of a placed line or open polygon; empty without arrows or a drawn line.
+/// The heads of a placed line or open polygon; empty without arrows or a drawn line. On
+/// whole points with the pen half a point up and left when `printed` (ADR 0077).
 #[must_use]
-pub fn arrow_items(placed: &PlacedObject) -> Vec<RenderItem> {
+pub fn arrow_items(placed: &PlacedObject, printed: bool) -> Vec<RenderItem> {
     let style = &placed.object.style;
     let (at_start, at_end) = style.arrows;
     if !(at_start || at_end) || !style.has_line() {
@@ -21,7 +23,12 @@ pub fn arrow_items(placed: &PlacedObject) -> Vec<RenderItem> {
     let Some(color) = style.line_paint().map(pdf_rgb) else {
         return Vec::new();
     };
-    let moved = |p: Point| (p.x + placed.offset.0, p.y + placed.offset.1);
+    // On the line as printed: whole points, an odd pen half a point up and left (ADR 0077).
+    let shift = if printed { pen_shift(style.line_width) } else { 0.0 };
+    let moved = |p: Point| {
+        let (x, y) = placed_point(placed, p, printed);
+        (x - shift, y - shift)
+    };
     let (first, last) = match &placed.object.kind {
         ObjectKind::Line { start, end } => ((moved(*end), moved(*start)), (moved(*start), moved(*end))),
         ObjectKind::Polygon {

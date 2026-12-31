@@ -85,8 +85,26 @@ fn word_processing_shapes_are_drawn_behind_the_body_text() {
         .expect("body text");
     assert!(band < body, "background shapes come before the body text");
     assert!(page.items.iter().any(
-        |item| matches!(item, RenderItem::Shape(s) if matches!(s.geometry, ShapeGeometry::Line { .. }))
+        // A line prints as the area its pen sweeps (ADR 0077).
+        |item| matches!(item, RenderItem::Shape(s) if matches!(s.geometry, ShapeGeometry::Polyline { closed: true, .. }))
     ));
+}
+
+#[test]
+fn a_word_processing_text_box_prints_its_fill() {
+    // Synthetic `ds_box_wp` (ADR 0077): AppleWorks prints a text box's yellow fill and blue
+    // border over the page's drawing layer in a word-processing document too.
+    let mut bytes = document_start(&PageSpec::letter(5));
+    bytes.extend_from_slice(&text_zone(5, 1, 0, b"body text"));
+    let mut text_box = RecordSpec::zone_link([40.0, 20.0, 80.0, 220.0], 7, 0);
+    text_box.fill_color = 4; // yellow in the default palette
+    bytes.extend_from_slice(&graphics_zone(5, 2, &[record(5, &text_box)]));
+    bytes.extend_from_slice(&text_zone(5, 7, FRAME, b"title box"));
+    let pages = pages(&bytes);
+    let yellow = pages[0].items.iter().any(|item| {
+        matches!(item, RenderItem::Shape(s) if s.fill.is_some_and(|f| (f.red, f.green, f.blue) == (0xff, 0xff, 0x00)))
+    });
+    assert!(yellow, "{:?}", pages[0].items);
 }
 
 #[test]

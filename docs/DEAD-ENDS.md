@@ -686,3 +686,21 @@ Approaches tried that did not work, with the evidence. Newest first.
   points down. Not a layout fact of the file.
 - **Why not changed:** driver rounding of the A4 sheet; moving every A4 page by a point for
   one printer's geometry would be guessing.
+
+## Frame text on whole points (2026-12-31)
+
+- **Tried:** laying a text frame's text out in its bounds truncated to whole points, as every
+  drawn object prints (ADR 0077).
+- **Observed:** public `Newsletter 3`'s linked columns reflowed round its grey picture box
+  (layout 0.060 → 0.085); no document improved.
+- **Why:** frame text is placed by the text layout, which already matches AppleWorks's stored
+  line positions; only the frame's fill and border move to whole points.
+
+## Pattern phase read from 150 dpi prints (2026-12-31)
+
+- **Tried:** reading a checkerboard's phase per point from the 150 dpi page images of ours and
+  AppleWorks's print (`phase.py`).
+- **Observed:** a one-point checkerboard aliases at 150 dpi (2.08 pixels a point): ours, drawn
+  anti-aliased, reads as grey, so the phase cannot be compared that way.
+- **Why:** the phase rule comes from AppleWorks's PostScript (the pattern image's matrix starts
+  at the shape's corner), not from the page images.

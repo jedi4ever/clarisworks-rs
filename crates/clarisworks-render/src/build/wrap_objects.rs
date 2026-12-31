@@ -96,7 +96,7 @@ fn keep_out(placed: &PlacedObject, turned: bool) -> Vec<Rect> {
     let mut pen = if style.has_line() { style.line_width } else { 0.0 };
     let gutter = style.wrap_gutter.map_or(DEFAULT_GUTTER, f32::from);
     if matches!(style.wrap, Wrap::Irregular) {
-        let outline = geometry(placed, true).and_then(|shape| outline_slices(&shape, pen, gutter));
+        let outline = geometry(placed, true, false).and_then(|shape| outline_slices(&shape, pen, gutter));
         if let Some(slices) = outline {
             return slices;
         }
