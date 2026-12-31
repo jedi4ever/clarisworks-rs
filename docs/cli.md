@@ -8,7 +8,7 @@ Exit codes: 0 success (and help), 1 the conversion failed, 2 a usage error.
 ## `cwk --help`
 
 ```text
-cwk 0.1.0: open ClarisWorks and AppleWorks documents as text, JSON, CSV, pictures,
+cwk 1.0.0: open ClarisWorks and AppleWorks documents as text, JSON, CSV, pictures,
 PDF, HTML or Markdown, or browse a folder of them.
 
 Usage: cwk <command> [options] <file>
