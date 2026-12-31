@@ -62,6 +62,7 @@ mod text_runs;
 mod tokens;
 mod trailing_pages;
 mod wrap_objects;
+mod wrap_outline;
 
 pub use hooks::{PageGeometry, PageNumbers};
 pub use page_setup::geometry_from_setup;

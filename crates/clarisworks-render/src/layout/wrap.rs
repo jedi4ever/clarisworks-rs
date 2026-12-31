@@ -4,11 +4,15 @@
 //! paragraph's words fill them left to right on one baseline, as AppleWorks prints it (public
 //! "Press Release": words left of a spreadsheet frame, then more right of it). A stretch takes
 //! whole words only; the paragraph's indents bound the line before the boxes cut it, so the
-//! first-line indent shortens only the stretch it falls in. An irregular wrap is approximated
-//! by the box too (ADR 0023).
+//! first-line indent shortens only the stretch it falls in. An irregular wrap keeps text out
+//! of the object's outline, passed as slices [`OUTLINE_SLICE`] tall (ADR 0064).
 
 use super::line_break::{BrokenLine, LineBreaker};
 use crate::model::Rect;
+
+/// The height of the keep-out slices an irregular wrap's outline comes as
+/// (`build::wrap_outline`); a line beside them that no stretch takes moves down a whole line.
+pub const OUTLINE_SLICE: f32 = 0.5;
 
 /// The free stretches (left and right edge) of `[left, right]` for a line from `top` to
 /// `top + height` around the keep-out boxes `obstacles`; `None` when no box meets the line.
@@ -144,11 +148,16 @@ impl LineBreaker<'_> {
     }
 }
 
-/// The lowest bottom of the boxes that meet the line, at least a point below `top`.
+/// The lowest bottom of the boxes that meet the line, at least a point below `top`; beside
+/// an irregular wrap's outline slices, one line down (AppleWorks keeps its line grid there).
 fn below(obstacles: &[Rect], top: f32, height: f32) -> f32 {
-    obstacles
+    let meeting = obstacles
         .iter()
-        .filter(|o| o.y < top + height && o.bottom() > top)
+        .filter(|o| o.y < top + height && o.bottom() > top);
+    if meeting.clone().any(|o| o.height <= OUTLINE_SLICE + 0.001) {
+        return top + height.max(1.0);
+    }
+    meeting
         .map(Rect::bottom)
         .fold(f32::INFINITY, f32::min)
         .max(top + 1.0)

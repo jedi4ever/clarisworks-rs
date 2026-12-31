@@ -176,6 +176,15 @@ by the 0.02 / 0.01 bar); baselines within half a point 90.0 % → 90.1 %, "1 pt 
 there: 5 documents worse and none better, all from re-flowing AppleWorks 6's own saved
 columns, so the rule is now kept to files saved before AppleWorks 6 (`docs/DEAD-ENDS.md`).
 
+ADR 0064 (irregular wrap follows the outline) against main d109a75 (scores of f7eac44, no
+rendering change since): on the 30 synthetic irregular-wrap documents AppleWorks 6 printed
+(`wrap_shapes_specs.py`), layout 0.123 → 0.045, words 0.999 both, 21 changed, 18 better, none
+worse. Public unchanged: word processing 150 of 151 same pages, layout 0.083, words 0.981;
+drawings 95 / 0.055 / 0.983; spreadsheets 49 of 50 / 0.080 / 0.989; databases 44 / 0.148 /
+0.956; 0 documents changed. Private 800 unchanged at 799 / 0.058 / 0.988, 0 changed, line
+statistics identical. Only 2 public files use irregular wrap, on a chart and a database
+layout's objects, and no private file sets wrap at all.
+
 The ADR 0046 rows were scored on the current golden words (regenerated 09:06, 2026-12-30),
 main 485d84e re-scored the same way: private 799, 0.076, 0.980; public word processing 148,
 0.139, 0.973; drawings 0.083/0.963, spreadsheets 0.211/0.822, databases 0.691/0.259. Per line

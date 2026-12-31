@@ -1,4 +1,4 @@
-use super::{fit_line, free_stretches};
+use super::{fit_line, free_stretches, OUTLINE_SLICE};
 use crate::layout::fake::HalfEm;
 use crate::layout::{BrokenLine, LineBreaker};
 use crate::model::Rect;
@@ -66,6 +66,18 @@ fn a_stretch_too_narrow_for_a_word_stays_empty_and_the_first_indent_bounds_the_l
     let box_ = [rect(40.0, 0.0, 20.0, 30.0)];
     let (line, _) = fit_line(&breaker, &box_, 0.0, 0.0, 85.0).unwrap();
     assert_eq!(texts(&line), [(60.0, "aaaa ".to_string())]);
+}
+
+#[test]
+fn a_line_no_stretch_beside_an_outline_takes_moves_down_one_line() {
+    // Synthetic `irr_30_oval_narrow_both`: AppleWorks skips the lines whose stretches beside
+    // an irregular wrap are too narrow for the next word and goes on on the line grid.
+    let text = paragraph("aaaa");
+    let breaker = LineBreaker::new(&text, &HalfEm);
+    let slices: Vec<Rect> = (0..80u8)
+        .map(|i| rect(-10.0, 5.0 + OUTLINE_SLICE * f32::from(i), 200.0, OUTLINE_SLICE))
+        .collect();
+    assert_eq!(fit_line(&breaker, &slices, 0.0, 0.0, 100.0), Err(10.0));
 }
 
 #[test]

@@ -46,6 +46,14 @@ round rectangle: corner diameters (width, then height after one word), radius = 
 capped at half the box; arc: start angle and sweep in degrees, clockwise from 12 o'clock;
 shapes of generations 4–5 end with a rotation word (gen 6: 6 bytes before the end).
 
+Text wrap (byte 1 bits 0–1) as AppleWorks 6 prints it: regular wrap keeps text out of the
+bounds grown by the pen, and sideways by the gutter (ADR 0061). Irregular wrap keeps text out
+of an oval's, rounded rectangle's, arc's (pie wedge) or polygon's outline grown by half the
+pen, or out of a line's printed stroke, then grown by the gutter all round. Rectangles,
+pictures (whatever they show), frames and rotated objects (the unrotated shape counts) keep
+the regular box (ADR 0064, synthetic prints). Corpus: 4 irregular records in 2 public files,
+none in the private set; 5 public records store 3 (both bits).
+
 Verified with `tools/research/graphics_check.py` against libmwaw's debug dumps: all 10 821
 records libmwaw decodes are found at the same offsets with the same type, zone id and
 box (corpus: 349 files).
