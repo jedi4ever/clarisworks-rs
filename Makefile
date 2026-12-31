@@ -107,10 +107,11 @@ coverage:
 # kind: which features of the format the corpus uses. An instrumented build of the whole
 # test suite takes minutes, so it is not part of `make check`; CI runs it after a merge.
 # Left out: unit-test files and test support, the wasm-bindgen glue (exercised by
-# `make wasm-smoke` under Node) and the differential tool (run by `make differential`).
+# `make wasm-smoke` under Node), the differential tool (run by `make differential`) and the
+# browser tests' crate e2e (run by `make e2e`; skipped here, ADR 0066).
 CODE_COVERAGE_JSON ?= target/code-coverage.json
-CODE_COVERAGE_IGNORE := (_test\.rs|/tests/|/test_support\.rs|clarisworks-wasm/src/(lib|viewer_bindings)\.rs)$$
-CODE_COVERAGE_RUN = mkdir -p $(dir $(CODE_COVERAGE_JSON)) && cargo llvm-cov --workspace --exclude differential \
+CODE_COVERAGE_IGNORE := (_test\.rs|/tests/|/test_support\.rs|clarisworks-wasm/src/(lib|viewer_bindings|viewer_page_bindings)\.rs)$$
+CODE_COVERAGE_RUN = mkdir -p $(dir $(CODE_COVERAGE_JSON)) && cargo llvm-cov --workspace --exclude differential --exclude e2e \
 	--json --output-path $(CODE_COVERAGE_JSON) --ignore-filename-regex '$(CODE_COVERAGE_IGNORE)'
 
 code-coverage:

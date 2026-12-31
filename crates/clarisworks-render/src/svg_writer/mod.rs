@@ -107,3 +107,7 @@ pub fn write_svg_page(page: &RenderPage, scale: f32, images: HtmlImages) -> Stri
 #[cfg(test)]
 #[path = "mod_test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "page_items_test.rs"]
+mod page_item_tests;

@@ -1,7 +1,7 @@
 # Line and region coverage per crate, in percent (make code-coverage, ADR 0054).
 # Measured with the public corpus present; `make code-coverage-bless` rewrites it.
 # crate lines regions
-clarisworks 98.93 93.97
-clarisworks-render 98.34 97.62
-clarisworks-wasm 94.22 92.93
-cwk-cli 91.47 87.32
+clarisworks 98.96 94.04
+clarisworks-render 98.70 97.94
+clarisworks-wasm 100.00 96.21
+cwk-cli 92.68 88.62

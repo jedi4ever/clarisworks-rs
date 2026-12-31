@@ -6,6 +6,9 @@
 mod support;
 
 use clarisworks_wasm::viewer::OpenedDocument;
+use support::layout::text_zone;
+use support::pict::{embedded, pict_v2};
+use support::styles::{document_start, PageSpec};
 use support::{document, text_frame, TextFrameSpec};
 
 /// A word-processing document long enough for several pages.
@@ -96,4 +99,48 @@ fn a_presentation_has_one_page_per_slide() {
     let info: serde_json::Value = serde_json::from_str(&doc.document_info("auto").unwrap()).unwrap();
     assert_eq!(info["slides"], 2);
     assert_eq!(doc.page_count("auto").unwrap(), 2);
+}
+
+#[test]
+fn a_picture_the_pdf_cannot_draw_is_named_in_the_warnings_and_its_note() {
+    // A PICT with nothing but a comment: kept as a file, drawn as an empty frame.
+    let mut file = long_letter();
+    file.extend_from_slice(&embedded(&pict_v2(24, 12)));
+    let doc = OpenedDocument::open(&file, "pic.cwk").unwrap();
+    let pictures = doc.pictures();
+    assert_eq!(pictures.len(), 1);
+    assert_eq!(
+        (pictures[0].name(), pictures[0].mime()),
+        ("pic-picture-1.pct", "image/x-pict")
+    );
+    assert!(
+        pictures[0].note().starts_with("24x12, PICT v2 at 0x"),
+        "{}",
+        pictures[0].note()
+    );
+    let warnings = doc.pdf_warnings("auto").unwrap();
+    assert_eq!(warnings.len(), 1);
+    assert!(warnings[0].starts_with("picture 1 (offset "), "{warnings:?}");
+    assert!(doc.pdf_warnings("ebcdic").is_err());
+    let plain = OpenedDocument::open(&long_letter(), "long.cwk").unwrap();
+    assert_eq!(plain.pdf_warnings("auto").unwrap(), Vec::<String>::new());
+}
+
+#[test]
+fn a_page_with_a_page_setup_draws_as_cwk_svg_draws_it() {
+    // Page setup present (Letter, no Reduce or Enlarge): the thumbnail is the `cwk svg` page.
+    let mut file = document_start(&PageSpec::letter(5));
+    file.extend_from_slice(&text_zone(5, 1, 0, b"Set up"));
+    let doc = OpenedDocument::open(&file, "setup.cwk").unwrap();
+    assert!(clarisworks::parse(&file).unwrap().page.is_some());
+    assert_eq!(doc.page_svg("auto", 1).unwrap(), doc.svg("auto").unwrap()[0]);
+}
+
+#[test]
+fn the_largest_file_is_the_default_limit() {
+    assert_eq!(
+        OpenedDocument::max_file_bytes(),
+        clarisworks::Limits::default().max_file_bytes
+    );
+    assert_eq!(OpenedDocument::max_file_bytes(), 512 << 20);
 }

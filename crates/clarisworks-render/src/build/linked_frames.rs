@@ -76,3 +76,7 @@ mod tests;
 #[cfg(test)]
 #[path = "linked_frames_stored_test.rs"]
 mod stored_tests;
+
+#[cfg(test)]
+#[path = "linked_frames_flow_test.rs"]
+mod flow_tests;

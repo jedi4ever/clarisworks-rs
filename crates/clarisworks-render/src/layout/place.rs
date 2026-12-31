@@ -144,4 +144,39 @@ mod tests {
             [(47.0, "aaaa bbbb "), (0.0, "cccc"), (0.0, "aaaa bbbb cccc")]
         );
     }
+
+    #[test]
+    fn lines_go_below_an_object_as_wide_as_the_box_and_stop_at_its_bottom() {
+        let paragraph = Paragraph {
+            runs: vec![StyledText::plain(
+                "words",
+                TextStyle {
+                    size: 10.0,
+                    ..TextStyle::default()
+                },
+            )],
+            ..Paragraph::default()
+        };
+        let rect = |height| Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 100.0,
+            height,
+        };
+        let banner = |height| Rect {
+            width: 120.0,
+            ..rect(height)
+        };
+        let block = lay_out_block_around(
+            rect(100.0),
+            std::slice::from_ref(&paragraph),
+            &HalfEm,
+            &[banner(30.0)],
+        );
+        let baselines: Vec<f32> = block.lines.iter().map(|l| l.baseline).collect();
+        assert_eq!(baselines, [38.0], "the line starts below the banner (top 30)");
+        // A banner over the whole box leaves no room: nothing is placed.
+        let covered = lay_out_block_around(rect(100.0), &[paragraph], &HalfEm, &[banner(150.0)]);
+        assert_eq!(covered.lines.len(), 0);
+    }
 }

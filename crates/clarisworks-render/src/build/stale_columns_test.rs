@@ -65,3 +65,11 @@ fn only_files_saved_before_appleworks_6_can_hold_stale_columns() {
     assert!(columns_may_be_stale(Generation::ClarisWorks5));
     assert!(columns_may_be_stale(Generation::ClarisWorks4));
 }
+
+#[test]
+fn more_column_starts_than_saved_columns_is_not_checked() {
+    // A paragraph past the last saved column: a layout we cannot compare, so it holds.
+    let paragraphs = [paragraph("aa", 0), paragraph("bb", 1), paragraph("cc", 1)];
+    assert!(columns_hold(&paragraphs, &[column(9), column(9)], &HalfEm));
+    assert!(!columns_hold(&paragraphs[..2], &[column(9), column(9)], &HalfEm));
+}
