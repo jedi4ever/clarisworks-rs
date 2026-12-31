@@ -45,16 +45,19 @@ impl FieldFonts {
     pub fn font(&self, db: &Database, field: &LayoutField, record: usize, drawn: bool) -> Option<CharRun> {
         let own = field.font?;
         let at = (record, usize::from(field.field));
-        if let Ok(index) = db.value_runs.binary_search_by_key(&at, |(at, _)| *at) {
-            if let Some(run) = db.value_runs[index].1.first() {
-                let (font_id, size, style) = (run.font_id, run.size, run.style);
-                return Some(CharRun {
-                    font_id,
-                    size,
-                    style,
-                    ..own
-                });
-            }
+        let first_run = db
+            .value_runs
+            .binary_search_by_key(&at, |(at, _)| *at)
+            .ok()
+            .and_then(|index| db.value_runs[index].1.first());
+        if let Some(run) = first_run {
+            let (font_id, size, style) = (run.font_id, run.size, run.style);
+            return Some(CharRun {
+                font_id,
+                size,
+                style,
+                ..own
+            });
         }
         if !self.default_style {
             return Some(own);
