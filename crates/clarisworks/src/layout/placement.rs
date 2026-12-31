@@ -66,6 +66,9 @@ impl Placer<'_, '_> {
         };
         let header_footer_block = self.graph.is_header_footer(id);
         for object in &zone.objects {
+            if !every_page && object.linked_zone().is_some_and(|z| Some(z) == self.graph.master) {
+                continue; // placed once for every page (layout_pages)
+            }
             let shows_header_footer = object
                 .linked_zone()
                 .is_some_and(|c| self.graph.is_header_footer(c));
@@ -104,7 +107,9 @@ impl Placer<'_, '_> {
         self.placed
             .push((if every_page { 0 } else { page.max(1) }, placed));
         if let ObjectKind::Group { zone_id: inner } = object.kind {
-            self.place_zone(inner, (strip.left, strip.top), every_page, depth + 1);
+            // QuickDraw moves members by the group's corner on whole points (ADR 0077).
+            let corner = (strip.left.floor(), strip.top.floor());
+            self.place_zone(inner, corner, every_page, depth + 1);
         }
     }
 }

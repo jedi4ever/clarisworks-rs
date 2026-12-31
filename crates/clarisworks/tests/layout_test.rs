@@ -43,6 +43,21 @@ fn places_group_members_relative_to_the_group_and_the_margins() {
 }
 
 #[test]
+fn group_members_are_offset_by_the_group_corner_on_whole_points() {
+    // QuickDraw offsets a group by whole points (ADR 0077): a group at 100.75, 200.5 moves
+    // its members by 100, 200; the members keep their own fractions.
+    let main = graphics_zone(5, 1, &[group_link(3, [200.5, 100.75, 300.0, 200.0])]);
+    let inner = graphics_zone(5, 3, &[record(5, &RecordSpec::new(3, [20.25, 10.5, 40.0, 30.0]))]);
+    let pages = parse(&drawing(&[main, inner])).unwrap().layout();
+    let rect = pages[0]
+        .objects
+        .iter()
+        .find(|p| p.object.kind == ObjectKind::Rectangle)
+        .unwrap();
+    assert_eq!((rect.bounds.left, rect.bounds.top), (36.0 + 110.5, 36.0 + 220.25));
+}
+
+#[test]
 fn word_processing_pages_use_the_page_setup_and_place_page_frames() {
     let mut spec = PageSpec::letter(5);
     spec.size = (842, 595);

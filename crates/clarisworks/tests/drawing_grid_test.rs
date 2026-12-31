@@ -68,3 +68,17 @@ fn objects_outside_the_grid_go_to_its_nearest_page() {
     assert_eq!(pages.len(), 1);
     assert_eq!(rectangles(&pages[0]).len(), 2);
 }
+
+#[test]
+fn the_master_page_prints_once_on_every_page() {
+    // Zone 1 holds the master-page placeholder (zone type 0xa) showing zone 2; AppleWorks
+    // prints its objects once per page (public slide templates: one footer per page).
+    let mut master = RecordSpec::zone_link([0.0, 0.0, 684.0, 540.0], 2, 0);
+    master.zone_type = 0xa;
+    let mut bytes = drawing((1, 2), &[record(5, &master)]);
+    bytes.extend_from_slice(&graphics_zone(5, 2, &[rect([10.0, 10.0, 20.0, 20.0])]));
+    let pages = parse(&bytes).unwrap().layout();
+    assert_eq!(pages.len(), 2);
+    assert_eq!(rectangles(&pages[0]).len(), 1, "page 1 draws the master once");
+    assert_eq!(rectangles(&pages[1]).len(), 1);
+}
