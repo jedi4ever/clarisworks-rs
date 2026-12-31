@@ -21,7 +21,9 @@ mod frame_items;
 mod frames;
 mod gradient_fill;
 pub mod hooks;
+mod inline_extent;
 mod inline_objects;
+mod line_flow;
 mod linked_frames;
 mod list_labels;
 mod page_edges;
@@ -40,6 +42,7 @@ mod shapes;
 mod sheet_frame;
 mod sheet_objects;
 mod sheet_print_grid;
+mod stale_columns;
 mod stored_lines;
 mod table_borders;
 mod table_cell_text;
@@ -83,7 +86,9 @@ pub struct PlacedItem {
 /// decoded once however often it is placed.
 #[must_use]
 pub fn build_pages_with(doc: &Document, encoding: Encoding, measure: &dyn TextMeasure) -> Vec<RenderPage> {
-    picture_cache::with_picture_cache(|| lay_out_pages(doc, encoding, measure))
+    picture_cache::with_picture_cache(|| {
+        stale_columns::with_current_columns(doc, encoding, measure, || lay_out_pages(doc, encoding, measure))
+    })
 }
 
 fn lay_out_pages(doc: &Document, encoding: Encoding, measure: &dyn TextMeasure) -> Vec<RenderPage> {

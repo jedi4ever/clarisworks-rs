@@ -65,7 +65,7 @@ fn split_paragraphs(
         deferred,
     };
     let mut pieces = paragraph_ranges(frame, text);
-    let saved_layout = deferred && has_saved_layout(frame);
+    let saved_layout = deferred && has_saved_layout(frame) && !super::stale_columns::saved_columns_ignored();
     if saved_layout {
         pieces = cut_at_starts(pieces, &stored_starts(frame));
     }
