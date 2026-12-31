@@ -8,15 +8,19 @@ use super::file_page::{file_page, step_for, tab_named, tabs_named, FileView};
 use super::html::{esc, page};
 use super::http::{Request, Response};
 use super::index_page::{index_page, matches, IndexView};
+use super::layouts::Layouts;
 use super::listing::Catalogue;
 use super::paths::{percent_encode, query_params};
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-/// Everything a request needs: the documents, the conversions and the default encoding.
+/// Everything a request needs: the documents, the conversions, the layouts and the default
+/// encoding.
 pub struct App {
     pub catalogue: Catalogue,
     pub conversions: Conversions,
+    /// Laid-out documents for the page grid and the info pane (ADR 0065).
+    pub layouts: Layouts,
     pub encoding: &'static str,
 }
 
@@ -36,6 +40,9 @@ impl App {
             "/md" => self.with_document(&params, |path| self.markdown(&params, &path)),
             "/mdzip" => self.with_document(&params, |path| self.markdown_zip(&params, &path)),
             "/asset" => self.with_document(&params, |path| self.asset(&params, &path)),
+            "/page.svg" => self.with_document(&params, |path| self.page_svg(&params, &path)),
+            "/info.json" => self.with_document(&params, |path| self.info_json(&params, &path)),
+            "/media.json" => self.with_document(&params, |path| self.media_json(&params, &path)),
             path if path.starts_with("/assets/") => static_asset(path),
             _ => Response::status(404),
         }
@@ -90,6 +97,7 @@ impl App {
             tab,
             query,
             encoding,
+            page: params.get("page").and_then(|n| n.parse().ok()).filter(|n| *n > 1),
             empty_tabs: if contents.failed {
                 Vec::new()
             } else {
@@ -148,18 +156,6 @@ impl App {
         )
     }
 
-    fn json(&self, path: &std::path::Path) -> Response {
-        let output = self.conversions.get(path, Step::Json);
-        if output.failed {
-            return Response::text(500, &format!("json: failed\n{}", output.problems.join("\n")));
-        }
-        Response::new(
-            200,
-            "application/json; charset=utf-8",
-            output.text.clone().into_bytes(),
-        )
-    }
-
     fn asset(&self, params: &Params, path: &std::path::Path) -> Response {
         let Some(step) = self.asset_step(params) else {
             return Response::status(404);
@@ -196,3 +192,7 @@ mod html_tests;
 #[cfg(test)]
 #[path = "routes_markdown_test.rs"]
 mod markdown_tests;
+
+#[cfg(test)]
+#[path = "routes_pages_test.rs"]
+mod pages_tests;

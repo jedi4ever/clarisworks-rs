@@ -1,7 +1,8 @@
 //! The style sheet of every page (inline: the policies allow `style-src 'unsafe-inline'` only).
 
-/// Page frame, index tree, tabs and tab contents.
-pub const STYLE: &str = "body{font:14px/1.4 system-ui,sans-serif;margin:0;color:#222}\
+/// Page frame, index tree, tabs and tab contents, then the web viewer's page grid, info pane
+/// and pager rules (`web/src/pages.css`, shared, ADR 0065).
+pub const STYLE: &str = concat!("body{font:14px/1.4 system-ui,sans-serif;margin:0;color:#222}\
 a{color:#0645ad;text-decoration:none}a:hover{text-decoration:underline}\
 body.plain,body.index{max-width:1200px;margin:0 auto;padding:0 1em 1em}\
 header{display:flex;gap:1em;align-items:center;flex-wrap:wrap;border-bottom:1px solid #ccc}\
@@ -48,4 +49,9 @@ article.md-preview{max-width:50em}article.md-preview img{max-width:100%;height:a
 article.md-preview table{border-collapse:collapse}\
 article.md-preview td,article.md-preview th{border:1px solid #ddd;padding:2px 6px}\
 @media (max-width:760px){.layout{display:block}nav.sidebar{position:static;height:auto;\
-max-height:30vh;border-right:0;border-bottom:1px solid #ccc}}";
+max-height:30vh;border-right:0;border-bottom:1px solid #ccc}}\
+.page-tools{display:inline-flex;flex-wrap:wrap;gap:.4em;align-items:center}\
+.page-tools button{font:inherit;padding:.15em .6em;border:1px solid #ccc;border-radius:4px;background:#fff;\
+color:inherit;cursor:pointer}.page-tools button:disabled{color:#aaa;cursor:default}\
+.page-tools .pager button{padding:.1em .5em}\
+", include_str!("../../../../web/src/pages.css"));

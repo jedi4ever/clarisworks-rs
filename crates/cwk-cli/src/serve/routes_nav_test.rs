@@ -22,10 +22,14 @@ fn policy(response: &Response) -> String {
 #[test]
 fn only_viewer_pages_may_run_the_own_script() {
     let (_root, app) = fixture("nav-csp");
-    for target in ["/", "/?q=budget", &format!("/file?{LETTER}&tab=info")] {
+    let file = format!("/file?{LETTER}&tab=info");
+    for (target, scripts) in [("/", 1), ("/?q=budget", 1), (file.as_str(), 2)] {
         let (_, body, response) = get(&app, target);
-        assert!(policy(&response).contains("script-src 'self';"), "{target}");
-        assert_eq!(body.matches("<script").count(), 1, "{target}");
+        assert!(
+            policy(&response).contains("script-src 'self'; connect-src 'self';"),
+            "{target}"
+        );
+        assert_eq!(body.matches("<script").count(), scripts, "{target}");
         assert!(body.contains("<script src=\"/assets/app.js\" defer></script>"));
     }
     for target in [
@@ -33,6 +37,9 @@ fn only_viewer_pages_may_run_the_own_script() {
         "/html?p=broken.cwk".into(),
         format!("/json?{LETTER}"),
         format!("/pdf?{LETTER}"),
+        format!("/page.svg?{LETTER}&n=1"),
+        format!("/info.json?{LETTER}"),
+        format!("/media.json?{LETTER}"),
         "/nothing".into(),
     ] {
         let (_, body, response) = get(&app, &target);
@@ -99,10 +106,12 @@ fn empty_tabs_are_disabled() {
     let (_, letter, _) = get(&app, &format!("/file?{LETTER}"));
     assert!(letter.contains("<span class=\"tab disabled\" aria-disabled=\"true\" data-tab=\"4\" title=\"no tables in this document\">tables</span>"), "{letter}");
     assert!(letter.contains(
-        "data-tab=\"5\" href=\"/file?p=Letters%2FHello%20%3Cyou%3E.cwk&amp;tab=pictures\">pictures</a>"
+        "data-tab=\"5\" data-tab-name=\"pictures\" href=\"/file?p=Letters%2FHello%20%3Cyou%3E.cwk&amp;tab=pictures\">pictures</a>"
     ));
     let (_, sheet, _) = get(&app, "/file?p=Sheets%2FBudget");
-    assert!(sheet.contains("data-tab=\"4\" href=\"/file?p=Sheets%2FBudget&amp;tab=tables\">tables</a>"));
+    assert!(sheet.contains(
+        "data-tab=\"4\" data-tab-name=\"tables\" href=\"/file?p=Sheets%2FBudget&amp;tab=tables\">tables</a>"
+    ));
     assert!(sheet.contains("title=\"no pictures in this document\">pictures</span>"));
     let (_, broken, _) = get(&app, "/file?p=broken.cwk");
     assert!(

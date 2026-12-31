@@ -30,6 +30,9 @@ png = "=0.18.1"
 # PDFium's Foxit stand-ins for the standard 14 fonts (BSD-3-Clause, about 300 KB); the Adobe
 # CJK CMaps (`embed-cmaps`, 250 KB) are left out.
 hayro = { version = "=0.10.0", default-features = false, features = ["embed-fonts"] }
+# The viewers' info facts as JSON (`viewer_summary_json`, `viewer_info_json`, ADR 0065); already
+# in the tree (the parser's tests, the wasm crate and the CLI use it).
+serde_json.workspace = true
 
 [dev-dependencies]
 # Pure-Rust PDF reader (MIT) to check that the output parses and holds the text.

@@ -32,8 +32,14 @@ pub fn tab_body(view: &FileView, output: &StepOutput) -> String {
     }
 }
 
+/// `#page-N` (the HTML pages' anchors) or `#page=N` (the PDF viewer's) for `?page=N`.
+fn page_fragment(view: &FileView, prefix: &str) -> String {
+    view.page
+        .map_or(String::new(), |page| format!("#page{prefix}{page}"))
+}
+
 fn document_tab(view: &FileView) -> String {
-    let source = href("/html", &[("p", &view.path), ("enc", view.encoding)]);
+    let source = href("/html", &[("p", &view.path), ("enc", view.encoding)]) + &page_fragment(view, "-");
     let download = href(
         "/html",
         &[("p", &view.path), ("enc", view.encoding), ("download", "1")],
@@ -125,13 +131,14 @@ fn pdf_tab(view: &FileView, output: &StepOutput) -> String {
         return "<p>No PDF was made.</p>".into();
     }
     let inline = href("/pdf", &[("p", &view.path), ("enc", view.encoding)]);
+    let shown = inline.clone() + &page_fragment(view, "=");
     let download = href(
         "/pdf",
         &[("p", &view.path), ("enc", view.encoding), ("download", "1")],
     );
     format!(
         "<p><a href=\"{inline}\">open PDF</a> \u{b7} <a href=\"{download}\">download PDF</a></p>\
-<object class=\"pdf\" type=\"application/pdf\" data=\"{inline}\"><p>This browser does not show PDFs \
+<object class=\"pdf\" type=\"application/pdf\" data=\"{shown}\"><p>This browser does not show PDFs \
 inline; <a href=\"{inline}\">open it</a>.</p></object>"
     )
 }

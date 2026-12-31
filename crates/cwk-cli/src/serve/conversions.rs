@@ -121,19 +121,20 @@ impl Conversions {
 }
 
 fn key_for(path: &Path, step: Step) -> Option<Key> {
-    let metadata = std::fs::metadata(path).ok()?;
-    let modified_ns = metadata
-        .modified()
-        .ok()?
-        .duration_since(UNIX_EPOCH)
-        .ok()?
-        .as_nanos();
+    let (modified_ns, size) = file_version(path)?;
     Some(Key {
         path: path.to_path_buf(),
         modified_ns,
-        size: metadata.len(),
+        size,
         step,
     })
+}
+
+/// The file's modification time (ns since the epoch) and size: a changed file is a new key.
+pub fn file_version(path: &Path) -> Option<(u128, u64)> {
+    let metadata = std::fs::metadata(path).ok()?;
+    let modified = metadata.modified().ok()?.duration_since(UNIX_EPOCH).ok()?;
+    Some((modified.as_nanos(), metadata.len()))
 }
 
 fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {

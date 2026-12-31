@@ -4,6 +4,22 @@
 
 - History up to the 31 Dec 03:18 merge: timeline rows for the viewer grid, spreadsheets as printed and text wrap; current scores; a "Text wrap" tile (57 capabilities); timelapse and progress chart re-rendered.
 
+- `cwk serve`: the web viewer's page grid, info pane, pager and `?page=N` (ADR 0065). The file
+  page gets *pages grid* (`g`: lazy page thumbnails with their numbers, click or `Enter` opens
+  a page, arrows, `Home`, `End`, `PageUp`, `PageDown`, `Esc`), *info pane* (`i`: the web
+  viewer's facts, a Media thumbnail of every picture linking to its `/asset` route, page
+  thumbnails that jump), a pager (`n` / `p`) and the page in the address (`replaceState`,
+  honoured on load, clamped with a notice, kept on the document and PDF tab links; without
+  JavaScript the frame still opens at `#page-N`). Shared code: the web viewer's own modules
+  (`web/src/lib`, compiled into the binary and served at `/assets/lib/`) driven by a small
+  `/assets/pages.js`; the grid and pane CSS moves to `web/src/pages.css` (linked by the web
+  viewer, inlined by serve); the facts move to `clarisworks_render::viewer_summary_json` /
+  `viewer_info_json`, used by the wasm exports and serve alike. New read-only routes
+  `/page.svg`, `/info.json`, `/media.json`; one layout per file version and encoding shared by
+  them (4-document LRU). The viewer pages' CSP adds `connect-src 'self'` and `img-src blob:`.
+  The `?` help lists the new keys. Fixed in both viewers: the info pane showed the text "null"
+  above the page thumbnails.
+
 - Web viewer: page grid, info pane and the page in the address (ADR 0060). Key `g` / *pages
   grid* shows every page (every slide of a presentation) as a thumbnail with its number; click
   or `Enter` opens it, arrows move, `Esc` or `g` goes back. Key `i` / *info pane* opens a side

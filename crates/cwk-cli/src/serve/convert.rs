@@ -89,20 +89,24 @@ pub const PDF_NAME: &str = "document.pdf";
 /// Reads, parses (untrusted: [`Limits::default`]) and converts `path`.
 #[must_use]
 pub fn convert(path: &Path, step: Step) -> StepOutput {
+    open_document(path)
+        .and_then(|doc| run_step(&doc, &file_stem(path), step))
+        .unwrap_or_else(StepOutput::failure)
+}
+
+/// Reads and parses `path` as untrusted input ([`Limits::default`], size checked first).
+///
+/// # Errors
+///
+/// Too large, unreadable or not a document, as the page shows it.
+pub fn open_document(path: &Path) -> Result<Document, String> {
     let limits = Limits::default();
     let too_big = std::fs::metadata(path).map(|m| m.len() > limits.max_file_bytes as u64);
     if too_big.unwrap_or(false) {
-        return StepOutput::failure(format!("larger than {} bytes; not parsed", limits.max_file_bytes));
+        return Err(format!("larger than {} bytes; not parsed", limits.max_file_bytes));
     }
-    let bytes = match std::fs::read(path) {
-        Ok(bytes) => bytes,
-        Err(e) => return StepOutput::failure(format!("cannot read the file: {e}")),
-    };
-    let doc = match parse_with(&bytes, &limits) {
-        Ok(doc) => doc,
-        Err(e) => return StepOutput::failure(format!("cannot parse: {e}")),
-    };
-    run_step(&doc, &file_stem(path), step).unwrap_or_else(StepOutput::failure)
+    let bytes = std::fs::read(path).map_err(|e| format!("cannot read the file: {e}"))?;
+    parse_with(&bytes, &limits).map_err(|e| format!("cannot parse: {e}"))
 }
 
 fn resolve(doc: &Document, name: &str) -> clarisworks::Encoding {
