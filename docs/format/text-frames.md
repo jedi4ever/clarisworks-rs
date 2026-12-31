@@ -15,7 +15,7 @@ Offsets from the `DSET` tag:
 | 8 | 2 | number of child entries (stored at the end of the zone) |
 | 10 | 4 | selection start |
 | 14 | 4 | selection end |
-| 18 | 1 | text type: high nibble = position (0 body if zone 1, 2 header, 4 footer, 6 footnote, 8 frame, e table) |
+| 18 | 1 | text type: high nibble = position (0 body if zone 1, 2 header, 4 footer, 6 footnote, 8 frame, e table); bit 0x04 = linkable frame (made with Options > Frame Links on: 0x86 / 0x8e against plain 0x82; every frame of a linked chain, some lone frames; AppleWorks wraps only these round the objects in front, ADR 0069) |
 | 20 | 1 | zone kind: **1 = text** (0 graphics, 2 spreadsheet, 3 database, 4 bitmap, 5 presentation, 6 table) |
 | 21 | 1 | 0 |
 | 22 | 2 | zone id (1 = body) |

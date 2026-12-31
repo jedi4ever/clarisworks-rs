@@ -2,6 +2,22 @@
 
 Approaches tried that did not work, with the evidence. Newest first.
 
+## Linkable frames made through AppleScript; page ink as the measure of what prints (2026-12-31)
+
+- **Tried:** making a linkable text frame for a synthetic drawing by choosing Options > Frame
+  Links before pasting its text (`drawing_wrap_specs.py links`, `dl_*`), and in a
+  word-processing document before pasting a text box (`wb_03`); and, to leave hidden words out
+  of the word score, dropping every word whose box has no dark pixel on AppleWorks's page image.
+- **Observed:** the pasted frames store text type 0x82 (plain) and print under the rectangle;
+  in word processing the menu command fails (-1700). The ink test flagged 31,896 of 319,137
+  public words, among them every word of the landscape `alice_landscape` (txtwrite gives its
+  turned text no positions) and white text on dark fills.
+- **Why:** a pasted string makes a plain frame; the linkable bit is set by the text tool,
+  which AppleScript cannot drive, so the rule was confirmed on public files that already hold
+  linkable lone frames (`Newsletter 4`, `Newsletter 5`, ADR 0069). Ink is no measure of what
+  prints; the PostScript's clips are (`aw_words.print_area`, and clip tracking for frame
+  overflow inside the page, still open).
+
 ## Database record offsets put down to the replaced print record (2026-12-31)
 
 - **Tried:** explaining `Dark Side`'s records printing 11–12 points lower than ours (and a

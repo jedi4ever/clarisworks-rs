@@ -66,5 +66,6 @@
 | 0064 | [Irregular text wrap follows the shape's outline](0064-irregular-text-wrap-follows-the-outline.md) | accepted |
 | 0065 | [`cwk serve` gets the page grid and info pane](0065-cwk-serve-gets-the-page-grid-and-info-pane.md) | accepted |
 | 0066 | [Code coverage leaves out the browser-test crate and all wasm-bindgen glue](0066-code-coverage-leaves-out-e2e-and-all-wasm-glue.md) | accepted |
-| 0067 | [Text frames wrap only in documents with linked frames; thick lines keep a point more](0067-text-frames-wrap-in-documents-with-linked-frames.md) | accepted |
+| 0067 | [Text frames wrap only in documents with linked frames; thick lines keep a point more](0067-text-frames-wrap-in-documents-with-linked-frames.md) | accepted; rule 1 replaced by 0069 |
 | 0068 | [Database headers, picture text, paint frames and value sizes as AppleWorks prints them](0068-database-headers-picture-text-and-paint-frames.md) | accepted |
+| 0069 | [Chain overflow prints nothing; text frames wrap when their zone is linkable](0069-chain-overflow-and-linkable-frames.md) | accepted |

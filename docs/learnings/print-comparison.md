@@ -637,3 +637,31 @@ AppleWorks 6 tables, against AppleWorks's own prints of the synthetic documents 
 2 × 3, printed with `print_docs.sh`): same position and size, the borders on the cell edges, the
 text in cell A1.
 
+
+## Chain overflow and linkable frames (ADR 0069)
+
+Main ef535dc re-scored first (public word processing 150 of 151 / 0.079 / 0.981, drawings 95
+/ 0.052 / 0.982, spreadsheets 49 of 50 / 0.080 / 0.990, databases 44 / 0.041 / 0.996,
+painting 1 / 0.000 / 1.000; private 799 / 0.058 / 0.988). The branch renders every one of the
+341 public and 800 private documents byte-identically to main, so all changes below are the
+measurement (`aw_words.print_area`), re-scored on main's renders:
+
+| Set | Before (old count) | After (new count) |
+|---|---|---|
+| public word processing (151) | 150, 0.079, 0.981 | unchanged |
+| public drawings (95) | 95, 0.052, 0.982 | 95, 0.052, 0.985 |
+| public spreadsheets (50) | 49, 0.080, 0.990 | unchanged |
+| public databases (44) | 44, 0.041, 0.996 | unchanged |
+| private (800, word processing) | 799, 0.058, 0.988 | unchanged (0.988) |
+
+Documents whose words moved: public f0187 `Newsletter 1` 0.559 → 0.803 (its chain overflow,
+drawn under the frames' clips down to y 2,739, no longer counted below the page) and f0142
+`Investment Tracker` 0.989 → 1.000 (a landscape sheet's words past the paper); private f0406
+and f0533 0.984 → 0.994. Layout unchanged everywhere. The `alice_10%` copies (f0018, f0286)
+are no longer taken as scaled, but their 6120 × 7920 point pages are too large to score.
+
+Still counted though not printed: overflow lines inside the page under their frame's clip.
+Tracking `gS` / `rC` / `gR` through f0187's PostScript, page 1 draws 612 words on visible lines
+and 894 on clipped ones (page 2: 587 and 256); the new count keeps 738 and 655. Synthetic
+word-processing text boxes (`wb_*`, AppleWorks 6 prints): layout 0.097 → 0.083, 0.045 → 0.029,
+0.045 → 0.028 with a wrap object in front, 0.021 both for the no-wrap control.
