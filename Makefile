@@ -41,7 +41,7 @@ test-python:
 	cd tools/coverage && $(PYTHON) -m unittest -q test_ascii_dump
 	cd tools/visual && $(PYTHON) -m unittest -q test_report test_score
 	cd tools/parity && $(PYTHON) -m unittest -q test_metrics test_report
-	cd tools/emulator && $(PYTHON) -m unittest -q test_aw_words test_compare_pages test_metrics_tools test_print_time test_size_resource test_spacing_tools test_underline_tools test_word_misses test_words
+	cd tools/emulator && $(PYTHON) -m unittest -q test_aw_words test_compare_pages test_line_breaks test_metrics_tools test_print_time test_ps_clips test_size_resource test_spacing_tools test_underline_tools test_word_misses test_words
 
 file-size:
 	$(PYTHON) scripts/check_file_size.py

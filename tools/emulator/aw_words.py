@@ -43,6 +43,7 @@ def aw_page_words(
     rows: list[str],
     page: tuple[float, float] | None = None,
     area: tuple[bool, float] | None = None,
+    visible: list[bool] | None = None,
 ) -> list[str]:
     """AppleWorks's printed words of one page (``page-NNN.words.tsv`` rows), each place once.
 
@@ -55,7 +56,8 @@ def aw_page_words(
     words then lie in the unscaled layout, so only left of and above it count as off) and
     where the printable area ends: a word wholly below it does not print (a drawing's chain
     overflow, which AppleWorks draws below the page edge). Without `area`, a page with a word
-    far below its bottom is taken as scaled.
+    far below its bottom is taken as scaled. `visible` (``ps_clips.visible_rows``, one flag per
+    row) leaves out the words a clip hides inside the page (ADR 0074).
     """
     table = [row.split("\t") for row in rows]
     bottom = float("inf")
@@ -66,7 +68,9 @@ def aw_page_words(
     if page and scaled:
         page, bottom = (float("inf"), float("inf")), float("inf")
     seen, words = set(), []
-    for fields in table:
+    for index, fields in enumerate(table):
+        if visible is not None and index < len(visible) and not visible[index]:
+            continue
         key = tuple(fields[:3])
         if len(fields) >= 4 and page and (off_page(fields, page) or below(fields, bottom)):
             continue

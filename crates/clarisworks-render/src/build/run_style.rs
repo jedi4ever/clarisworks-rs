@@ -1,5 +1,8 @@
 //! The text style of a character run and of a byte of a text frame.
 
+#[path = "missing_font.rs"]
+mod missing_font;
+
 use super::hooks;
 use super::run_font::run_font_name;
 use crate::fonts::{width_for_font_name, MacFont};
@@ -36,8 +39,13 @@ pub fn run_style(doc: &Document, run: &CharRun) -> TextStyle {
         f32::from(run.size)
     };
     let (rise, scale) = script_shift(run.face.0);
+    let name = run_font_name(doc, run);
+    let stand_in = name.as_deref().and_then(|n| missing_font::stand_in(doc, n));
     TextStyle {
-        family: hooks::font_family(doc, run),
+        family: stand_in.map_or_else(
+            || hooks::font_family(doc, run),
+            |_| crate::style::FontFamily::Sans,
+        ),
         bold: run.face.bold(),
         italic: run.face.italic(),
         underline: run.underline(),
@@ -50,7 +58,7 @@ pub fn run_style(doc: &Document, run: &CharRun) -> TextStyle {
         size: (size * scale).round().max(1.0),
         color: hooks::run_color(doc, run),
         width: run_width(doc, run),
-        mac_font: run_font_name(doc, run).and_then(|name| MacFont::from_name(&name)),
+        mac_font: name.as_deref().and_then(MacFont::from_name).or(stand_in),
         rise: (size * rise).round(),
         link: None,
         bookmark: None,

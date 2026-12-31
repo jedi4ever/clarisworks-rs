@@ -185,7 +185,7 @@ fn lay_out_pages(doc: &Document, encoding: Encoding, measure: &dyn TextMeasure) 
         }
     }
     library_sheet::finish_library_pages(doc, encoding, &mut pages, measure);
-    crate::run_field::fill_page_fields(&mut pages, measure);
+    crate::run_field::fill_page_fields(&mut pages, tokens::first_page_number(doc), measure);
     crate::inline_object::lift_inline_objects(&mut pages, measure);
     pages
 }

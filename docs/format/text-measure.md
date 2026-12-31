@@ -204,3 +204,25 @@ Covered in `text-tokens.md`: AppleWorks prints the moment of printing, `m/d/yy` 
 - **Inline graphics**: the line holds the zone from its origin to its stored size, grown by
   half the pen (whole points) where an object reaches past it; a 10 pt square with a 1 pt pen
   at (1, 1) in an 11 × 11 zone is 12 pt tall.
+
+## Line breaks against AppleWorks's (ADR 0074)
+
+`tools/emulator/line_breaks.py` lists every line AppleWorks breaks at another word than we do
+(direction, width difference over the shared words, justified/tab/hyphen), counting only
+lines that start where one of ours starts. Private set, main fb9c3ad → ADR 0074: 378
+differing breaks in 60 documents → 107 in 46; public 235 in 39 → 216 in 34. What fixed them:
+
+- **A hanging indent is a tab stop.** In a paragraph whose first line starts left of the left
+  indent, a tab before the indent goes to the indent (private paragraphs indented 23, 37 and
+  111 points; public `Disaster Recovery Plan` with explicit stops at 0, 72, … and an indent of
+  36 goes to 36), unless an explicit stop comes first; default stops come after it.
+- **Missing fonts are Geneva.** In ClarisWorks 1–3 files (fonts by Mac number), a font a Mac
+  OS 9 system lacks lays out in Geneva, the application font: Geneva's line rule and its
+  advances (`DANSE.CWK`: 14 points step 18, lines wrap where Geneva's wider glyphs end;
+  LaserWriter prints Helvetica at 1.04 × the size).
+- **Stale columns by height.** Saved columns of pre-AppleWorks 6 files are re-flowed when
+  their used height is more than 6 points from our lines' (ClarisWorks 5's 42 lines in 620
+  points are about 520 in AppleWorks 6, which fills the page with four more lines).
+
+Lines within half a point of AppleWorks's baseline: private 93.5 % → 95.0 %, "one line
+more/less" jumps 253/158 → 116/66; public 75.8 % → 76.1 %.

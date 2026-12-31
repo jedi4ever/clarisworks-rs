@@ -157,7 +157,8 @@ pub fn layout_pages(doc: &Document) -> Vec<PageLayout> {
         placer.page_height = f32::INFINITY;
         placer.place_zone(master, (0.0, 0.0), true, 0);
     }
-    for &root in &graph.roots {
+    let cell_zones = crate::layout::table_cells::table_cell_zones(doc);
+    for &root in graph.roots.iter().filter(|root| !cell_zones.contains(root)) {
         if let Some(zone) = graph.groups.get(&root) {
             placer.page_height = if sheet_strip(doc) {
                 f32::INFINITY

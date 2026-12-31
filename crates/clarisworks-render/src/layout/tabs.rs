@@ -15,11 +15,24 @@ pub struct TabTarget {
 
 /// The first tab stop strictly right of `position` (both measured from the block's left
 /// edge): an explicit stop if one is left, else the next multiple of the default interval
-/// (a left stop).
+/// (a left stop). Left of a hanging indent the indent is a left stop too, before any default
+/// stop or explicit stop past it (AppleWorks 6 prints: private documents with labels then a
+/// tab in paragraphs indented 23, 37 and 111 points start the text at the indent, not at the
+/// next half inch; ADR 0074).
 #[must_use]
 pub fn next_tab(format: &ParagraphFormat, position: f32) -> TabTarget {
     const EPSILON: f32 = 0.01;
-    if let Some(stop) = format.tabs.iter().find(|t| t.position > position + EPSILON) {
+    let explicit = format.tabs.iter().find(|t| t.position > position + EPSILON);
+    let indent = format.left_indent;
+    if indent > position + EPSILON && explicit.is_none_or(|stop| stop.position > indent + EPSILON) {
+        return TabTarget {
+            position: indent,
+            alignment: TabAlignment::Left,
+            decimal: '.',
+            leader: None,
+        };
+    }
+    if let Some(stop) = explicit {
         return TabTarget {
             position: stop.position,
             alignment: stop.alignment,
@@ -88,6 +101,35 @@ mod tests {
         assert!((next_tab_stop(&format, 0.0) - 36.0).abs() < 0.001);
         assert!((next_tab_stop(&format, 36.0) - 72.0).abs() < 0.001);
         assert!((next_tab_stop(&format, 50.0) - 72.0).abs() < 0.001);
+    }
+
+    #[test]
+    fn a_hanging_indent_is_the_first_stop() {
+        let format = ParagraphFormat {
+            left_indent: 23.0,
+            first_line_indent: -23.0,
+            ..ParagraphFormat::default()
+        };
+        assert!((next_tab_stop(&format, 10.0) - 23.0).abs() < 0.001);
+        assert!((next_tab_stop(&format, 23.0) - 36.0).abs() < 0.001);
+        assert!((next_tab_stop(&format, 30.0) - 36.0).abs() < 0.001);
+    }
+
+    #[test]
+    fn an_explicit_stop_before_the_indent_comes_first() {
+        let format = ParagraphFormat {
+            left_indent: 111.0,
+            first_line_indent: -111.0,
+            tabs: vec![TabStop {
+                position: 50.0,
+                alignment: TabAlignment::Left,
+                decimal: '.',
+                leader: None,
+            }],
+            ..ParagraphFormat::default()
+        };
+        assert!((next_tab_stop(&format, 10.0) - 50.0).abs() < 0.001);
+        assert!((next_tab_stop(&format, 60.0) - 111.0).abs() < 0.001);
     }
 
     #[test]

@@ -36,6 +36,7 @@ fn setup(width: f32, height: f32, margins: [f32; 4]) -> PageSetup {
         print: None,
         margins_again: None,
         date_format: None,
+        first_page_number: None,
     }
 }
 

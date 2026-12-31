@@ -46,3 +46,22 @@ fn rows_and_columns_follow_the_dialog() {
         (1, 4)
     );
 }
+
+#[test]
+fn cell_text_is_placed_by_its_table_not_as_page_objects() {
+    // The graphics zone holding the cells' text boxes has no father in the zone graph; it is
+    // drawn inside the table (clarisworks-render), never again at the page's top-left corner.
+    let doc = fixture("table-2x3-text.cwk");
+    let cells: Vec<u16> = doc.aw6_tables[0]
+        .cells
+        .iter()
+        .filter_map(|c| c.text_zone)
+        .collect();
+    let placed_cells = doc
+        .layout()
+        .iter()
+        .flat_map(|page| &page.objects)
+        .filter(|placed| matches!(placed.object.kind, clarisworks::ObjectKind::TextFrame { zone_id, .. } if cells.contains(&zone_id)))
+        .count();
+    assert_eq!(placed_cells, 0);
+}

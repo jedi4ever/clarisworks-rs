@@ -173,6 +173,7 @@ mod tests {
             print: Some(print),
             margins_again: None,
             date_format: None,
+            first_page_number: None,
         };
         let area = imageable_area(&setup).expect("an area");
         assert_eq!(
