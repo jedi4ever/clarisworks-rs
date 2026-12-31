@@ -27,10 +27,11 @@ fn sheet() -> Vec<u8> {
     spreadsheet_document(5, &[stored(0, 0, sheet_cell_v5(3, &pascal(b"<Total>")))])
 }
 
-fn app(root: &TestRoot) -> App {
+pub(super) fn app(root: &TestRoot) -> App {
     App {
         catalogue: Catalogue::new(root.path().to_path_buf()),
         conversions: Conversions::new(Arc::new(convert), 1 << 24, Duration::from_secs(30), 4),
+        layouts: crate::serve::layouts::Layouts::new(2),
         encoding: "auto",
     }
 }
@@ -80,7 +81,7 @@ fn file_page_defaults_to_the_sandboxed_document_tab() {
     let (status, body, _) = get(&app, &format!("/file?{LETTER}"));
     assert_eq!(status, 200);
     assert!(body.contains(
-        "<a class=\"current\" data-tab=\"1\" href=\"/file?p=Letters%2FHello%20%3Cyou%3E.cwk&amp;tab=document\">document</a>"
+        "<a class=\"current\" data-tab=\"1\" data-tab-name=\"document\" href=\"/file?p=Letters%2FHello%20%3Cyou%3E.cwk&amp;tab=document\">document</a>"
     ));
     assert!(body.contains("<iframe class=\"document\" sandbox src=\"/html?p="));
     assert!(body.contains("<span aria-current=\"page\">Hello &lt;you&gt;.cwk</span>"));

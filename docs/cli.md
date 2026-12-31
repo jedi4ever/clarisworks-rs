@@ -333,7 +333,8 @@ Examples:
 cwk serve: Browse a folder of documents in a web browser
 
 Serves a folder to a browser: a searchable file tree and, per document, the page
-view, info, text, tables, pictures, PDF, JSON and Markdown. Nothing outside --root is
+view, info, text, tables, pictures, PDF, JSON and Markdown, with a pages grid (g), an
+info pane (i) and the page in the address (?page=N). Nothing outside --root is
 reachable. There is no login: keep it on a private address. See docs/viewer.md.
 
 Usage: cwk serve [--root DIR] [--host ADDR] [--port N] [options]

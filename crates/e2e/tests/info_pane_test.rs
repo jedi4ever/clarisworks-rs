@@ -47,6 +47,12 @@ async fn the_info_pane_shows_kind_pages_and_a_thumbnail_of_the_picture() {
     assert_eq!(facts["pages"], "1", "{facts}");
     assert_eq!(facts["saved by"], "AppleWorks 6", "{facts}");
     assert_eq!(facts["pictures"], "1", "{facts}");
+    // Regression: a left-out note once showed as the text "null" above the page thumbnails.
+    let text = h
+        .browser
+        .js(r#"return document.getElementById("info-pane").innerText"#)
+        .await;
+    assert!(!text.as_str().unwrap().contains("null"), "{text}");
     // The bitmap's PNG, from the pictures tab's files, as a thumbnail that opens full size.
     let media = h
         .browser

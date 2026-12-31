@@ -15,10 +15,13 @@ function factsTable(rows) {
     rows.map(([label, value]) => el("tr", null, el("th", null, label), el("td", null, String(value))))));
 }
 
-/** The MEDIA section's figures for the pictures tab's files. */
+/**
+ * The MEDIA section's figures for the pictures tab's files: {name, mime, note} with `bytes`
+ * (shown from a blob: URL) or `url` (cwk serve's picture route, ADR 0065).
+ */
 export function mediaFigures(files, urls) {
   return files.map((file) => {
-    const url = urls.make(file.bytes, file.mime);
+    const url = file.url || urls.make(file.bytes, file.mime);
     const label = file.mime.split("/").pop().replace(/^x-/, "").toUpperCase();
     const preview = SHOWN.has(file.mime)
       ? el("img", { src: url, alt: file.name, loading: "lazy", class: "thumb" })
@@ -97,12 +100,14 @@ export class InfoPane {
       cells.push(el("li", null, el("button", { type: "button", "data-page": page, "aria-label": `${noun} ${page}`, "aria-current": page === current ? "page" : null },
         this.thumbs.image(page, `${noun} ${page}`), el("span", { class: "num" }, String(page)))));
     }
-    this.root.replaceChildren(this.header(),
+    // replaceChildren would print a null as the text "null": leave the optional note out.
+    const parts = [this.header(),
       factsTable(factRows(data.summary, data.info, data.file)),
       el("h3", null, `Media (${media.length})`),
       media.length ? el("div", { class: "media-list" }, mediaFigures(media, urls)) : el("p", { class: "meta" }, "no pictures, bitmaps or EPS"),
       el("h3", null, `${noun === "slide" ? "Slides" : "Pages"} (${pages})`),
       pages > listed ? el("p", { class: "meta" }, `the first ${listed}; the grid (g) shows them all`) : null,
-      el("ol", { class: "pane-pages" }, cells));
+      el("ol", { class: "pane-pages" }, cells)];
+    this.root.replaceChildren(...parts.filter(Boolean));
   }
 }

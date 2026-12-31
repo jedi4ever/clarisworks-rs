@@ -37,7 +37,8 @@ queries, and so file names, are never logged.
 | `/` | search box (`?q=`, every word must occur in the path) and folder tree with file counts and each document's generation and kind; `at=PATH` opens the folders down to a file or folder and marks it (`#current`), `tab=NAME` makes the file links open that tab |
 | `/file?p=PATH&tab=document` | the document in a sandboxed `<iframe>` of `/html?p=PATH` (the default tab): pictures shrunk to screen size (2 px per point) |
 | `/html?p=PATH&download=1` | the same document as a download with full-resolution pictures (what `cwk html` writes) |
-| `/html?p=PATH#page-N` | the document scrolled to page N: every page is `<section id="page-N">` (ADR 0060). The static viewer's page grid, info pane and `?page=` are not ported to `cwk serve` |
+| `/html?p=PATH#page-N` | the document scrolled to page N: every page is `<section id="page-N">` (ADR 0060) |
+| `/file?p=PATH&page=N` | any tab with page N current: the document frame opens at `#page-N`, the PDF at `#page=N`; past the end it clamps to the last page with a notice (ADR 0065) |
 | `/file?p=PATH&tab=info` | `cwk info` |
 | `/file?p=PATH&tab=text&enc=auto` | `cwk text` with an encoding selector |
 | `/file?p=PATH&tab=tables` | every spreadsheet and database as an HTML table (first 1000 rows) plus CSV downloads |
@@ -48,8 +49,11 @@ queries, and so file names, are never logged.
 | `/md?p=PATH&enc=auto[&download=1]` | the Markdown as `text/markdown; charset=utf-8` (`<stem>.md`, picture placeholders; non-HTML policy `default-src 'none'`) |
 | `/mdzip?p=PATH&enc=auto` | `<stem>.zip`: `<stem>.md` linking `pictures/<file>` plus those pictures at full resolution (stored ZIP, our own writer) |
 | `/asset?p=PATH&step=STEP&name=NAME` | one picture (`STEP` = `pictures`, or `markdown` for the Markdown's pictures) or CSV (`tables`) the conversion produced |
-
-| `/assets/app.js` | the one static script of the viewer pages (keyboard shortcuts, filter as you type; ADR 0022) |
+| `/page.svg?p=PATH&n=N&enc=auto` | page N (from 1) as `image/svg+xml`, the page grid's and info pane's thumbnail: the `cwk svg` page with pictures shrunk to their frames, byte for byte the web viewer's `pageSvg` (400 for a missing or bad `n`, 404 past the end) |
+| `/info.json?p=PATH&enc=auto` | `{summary, info, file}`: the web viewer's `summaryJson()` and `documentInfo()` (the same `clarisworks_render::viewer_summary_json` / `viewer_info_json`) plus the file's size and date |
+| `/media.json?p=PATH` | `{files: [{name, mime, note, url}]}`: the pictures tab's files with their `/asset` URLs (the info pane's Media section) |
+| `/assets/app.js` | the static script of the viewer pages (keyboard shortcuts, filter as you type; ADR 0022) |
+| `/assets/pages.js`, `/assets/lib/*.js` | the file page's page grid, info pane and pager (ADR 0065): `pages.js` feeds the web viewer's own modules (`web/src/lib/page-nav.js`, `grid.js`, `info-pane.js`, `thumbs.js`, … compiled in) from the three routes above |
 
 File pages have previous/next links in the order of the index, within the current search.
 Documents are files ending in `.cwk`, `.cws` or `.cwd` (any case) and any other file whose
@@ -71,6 +75,19 @@ as `cwk html` and `cwk pdf`) in a sandboxed frame with a strict Content-Security
   come from the parsed model, nothing is rendered for them.
 - **Back to the index** (`↑ index`, `u`) opens `/?at=PATH#current`: the folders down to the
   file are open, the file is highlighted and scrolled to, and file links keep the tab.
+- **Pages grid, info pane, pager** (ADR 0065, the web viewer's, ADR 0060): *pages grid* (`g`)
+  covers the tab with every page as a thumbnail and its number (slides for a presentation),
+  drawn from `/page.svg` only when its cell scrolls into view, one at a time; click or `Enter`
+  opens the page in the document tab (or the PDF when that is the tab), arrows, `Home`, `End`,
+  `PageUp` and `PageDown` move, `Esc` or `g` goes back. *info pane* (`i`) opens a side pane
+  with the facts (kind, product, pages, page size, margins, encoding, words, characters,
+  fonts, pictures, tables, summary fields, file size and date), a Media thumbnail of every
+  picture (click: full size from `/asset`; PNG and JPEG shown, others as a label; download
+  link) and the page thumbnails (click: that page). The document and PDF tabs get a pager
+  (`◀ page N of M ▶`, `n` / `p`). The current page is `?page=N` in the address, written with
+  `history.replaceState` (paging adds no history entries; page 1 drops it), and the document
+  and PDF tab links carry it. Without JavaScript the buttons stay disabled and `?page=N` still
+  opens the frame at that page.
 - **Index**: folders are collapsible (`<details>`, all open up to 50 documents or during a
   search) with file counts. The search runs on the server (`?q=`, Enter); with JavaScript the
   tree is also filtered as you type (folder counts show `n of N files`).
@@ -81,7 +98,10 @@ as `cwk html` and `cwk pdf`) in a sandboxed frame with a strict Content-Security
 |---|---|---|
 | `←` `k` / `→` `j` | file page | previous / next document, same tab and search |
 | `1` … `8` | file page | document, info, text, tables, pictures, pdf, json, markdown (nothing on a dashed tab) |
-| `u` `Esc` `Backspace` | file page | back to the index at this file |
+| `g` | file page | pages grid: arrows, `Home`, `End`, `PageUp`, `PageDown` move, `Enter` opens, `Esc` or `g` leaves |
+| `i` | file page | info pane (`Esc` closes it) |
+| `n` / `p` | file page | next / previous page (document and PDF tabs; `?page=N` follows) |
+| `u` `Esc` `Backspace` | file page | back to the index at this file (`Esc` closes the grid, then the pane, first) |
 | `↓` `j` / `↑` `k` | index | move the highlighted selection through the visible files |
 | `Enter` | index | open the selected file |
 | `/` | both | focus the search box (`Esc` leaves it, `↓` goes to the first file) |
@@ -110,6 +130,12 @@ says the document is still converting, and the result is cached when it is done.
 `--workers` conversions run at once. A panic inside a conversion is caught and shown in the
 tab; the server keeps running.
 
+The page grid and info pane need the document laid out: `/page.svg` and `/info.json` share
+one layout per (path, modification time, size, encoding), kept for the last 4 documents
+(least recently used goes first; requests arriving while it is laid out wait for that one
+layout instead of starting another). Each thumbnail is then one page written as SVG, on
+demand, so a 300-page document costs the pages looked at.
+
 ## Security
 
 - GET and HEAD only; other methods get 405. The request head is limited to 8 KiB (431) and
@@ -121,11 +147,14 @@ tab; the server keeps running.
 - The markdown preview is pulldown-cmark's HTML of our Markdown, filtered: raw HTML in it
   is shown as text, links survive only as `http`, `https` or `mailto` URLs (written with
   `rel="noopener noreferrer"`), images only when they are pictures of this conversion.
-- Every name and text is HTML-escaped. The index and file pages load one script,
-  `/assets/app.js` (static, ours, no inline code); `/html`, the untrusted document, has no
-  script. Responses carry `Content-Security-Policy`: on the index and file pages `default-src
-  'none'; script-src 'self'; img-src 'self' data:; style-src 'unsafe-inline'; frame-src
-  'self'; object-src 'self'; ...`; on other HTML (`/html`, which adds `sandbox`) the same
+- Every name and text is HTML-escaped. The index page loads one script, `/assets/app.js`,
+  the file page also the module `/assets/pages.js` and the web viewer modules it imports
+  (all static, compiled in, served only at their exact paths, no inline code; they fetch only
+  this server's read-only `/info.json`, `/page.svg` and `/media.json`); `/html`, the untrusted
+  document, has no script. The thumbnails are SVG shown through `<img>` from `blob:` URLs (an
+  image runs no script and loads nothing). Responses carry `Content-Security-Policy`: on the
+  index and file pages `default-src 'none'; script-src 'self'; connect-src 'self'; img-src
+  'self' data: blob:; style-src 'unsafe-inline'; frame-src 'self'; object-src 'self'; ...`; on other HTML (`/html`, which adds `sandbox`) the same
   without `script-src`; `default-src 'none'` on the rest (the script included), `X-Content-Type-Options: nosniff`,
   `Referrer-Policy: no-referrer`, `X-Frame-Options: SAMEORIGIN` and `Cache-Control: no-store`.
 
@@ -160,8 +189,13 @@ When binding a VPN address, keep the `network-online` lines (or use `Restart=alw
 
 `cargo test -p cwk-cli`: unit tests next to each module in `crates/cwk-cli/src/serve/` (path
 confinement, escaping, routes on a temporary root of synthetic documents, headers, methods,
-bind refusal, panic isolation, cache eviction) and `tests/serve_cli_test.rs`, which starts the
-real binary on `127.0.0.1:0` and fetches pages.
+bind refusal, panic isolation, cache eviction; `routes_pages_test.rs`: the grid's routes give
+the web viewer's exact facts and SVG, bad page numbers, paths outside the root) and
+`tests/serve_cli_test.rs`, which starts the real binary on `127.0.0.1:0` and fetches pages.
+Browser tests (`make e2e`, ADR 0053): `crates/e2e/tests/serve_test.rs`, `serve_grid_test.rs`
+and `serve_info_test.rs` drive a real `cwk serve` on a temporary folder of synthetic documents
+(grid cells, clicks and keys, `?page=N` honoured and clamped, info pane facts, media and page
+thumbnails, the help).
 
 The earlier Python viewer (`tools/viewer/`, which ran the `cwk` binary per tab) was removed
 once `cwk serve` replaced it in deployment (ADR 0019); it is in the git history.

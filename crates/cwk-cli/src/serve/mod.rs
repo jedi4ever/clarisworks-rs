@@ -14,12 +14,14 @@ mod file_view;
 mod html;
 mod http;
 mod index_page;
+mod layouts;
 mod listing;
 mod markdown_bundle;
 mod markdown_preview;
 mod paths;
 mod routes;
 mod routes_markdown;
+mod routes_pages;
 mod style;
 mod tab_facts;
 mod tabs;
@@ -37,6 +39,8 @@ use std::time::Duration;
 
 /// How long a request waits for its conversion before the page says "still converting".
 const CONVERSION_BUDGET: Duration = Duration::from_secs(30);
+/// Laid-out documents kept for the page grid and info pane (each holds its decoded pictures).
+const LAYOUTS_KEPT: usize = 4;
 
 /// The options after `serve`, checked.
 ///
@@ -75,6 +79,7 @@ pub fn run(options: &args::ServeOptions) -> Result<String, String> {
             CONVERSION_BUDGET,
             options.workers * 2,
         ),
+        layouts: layouts::Layouts::new(LAYOUTS_KEPT),
         encoding: options.encoding,
     };
     let config = http::ServerConfig {

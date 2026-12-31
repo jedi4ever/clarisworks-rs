@@ -8,7 +8,6 @@ mod named_file;
 mod pages;
 mod pictures;
 mod stem;
-mod summary;
 
 pub use markdown_preview::markdown_preview;
 pub use named_file::NamedFile;
@@ -67,10 +66,11 @@ impl OpenedDocument {
         });
     }
 
-    /// The info tab's facts as JSON (see `summary.rs`).
+    /// The info tab's facts as JSON ([`clarisworks_render::viewer_summary_json`], shared with
+    /// `cwk serve`'s `/info.json`).
     #[must_use]
     pub fn summary_json(&self) -> String {
-        summary::summary_json(&self.doc)
+        clarisworks_render::viewer_summary_json(&self.doc)
     }
 
     /// The whole model as pretty JSON (`cwk json`).

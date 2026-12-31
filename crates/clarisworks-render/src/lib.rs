@@ -75,6 +75,7 @@ mod shape_paint;
 pub mod style;
 mod svg_writer;
 mod text_spread;
+mod viewer_facts;
 
 use internals::{build, fonts, inline_object, layout, links, markdown_writer, metadata, pict, run_field};
 
@@ -103,6 +104,7 @@ pub use picture_files::{has_decoder, picture_files, OutputFile};
 pub use png_export::{bitmap_png, encode_png, picture_png};
 pub use render_options::RenderOptions;
 pub use svg_writer::{render_svg, render_svg_with, write_svg, write_svg_page};
+pub use viewer_facts::{viewer_info_json, viewer_summary_json};
 
 /// The examples of `docs/library.md`, compiled by `cargo test --doc` (ADR 0036).
 #[cfg(doctest)]

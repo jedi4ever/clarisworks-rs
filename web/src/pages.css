@@ -1,0 +1,26 @@
+/* Page grid, info pane and pager (ADR 0060), shared: the web viewer links this file after
+   style.css (whose dark-mode block overrides it) and `cwk serve` inlines it (ADR 0065). */
+.pager{display:inline-flex;align-items:center;gap:.3em;white-space:nowrap}.pager input{width:4.5em;font:inherit;padding:.1em .3em}
+.pager button{padding:.1em .5em}#grid-button kbd,#info-button kbd{border:0;background:none;padding:0;color:inherit;opacity:.6;font-size:.8em}
+#grid-button[aria-pressed=true],body.pane-open #info-button{background:#222;color:#fff;border-color:#222}
+.page-note{margin:0;padding:.3em .6em;background:#fff4c4;border:1px solid #e0c060;border-radius:4px}
+.page-grid{padding:.8em 0}.page-grid ol.cells{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:1.2em .9em}
+.page-grid button,.pane-pages button{display:flex;flex-direction:column;align-items:center;gap:.35em;width:100%;padding:.4em;border:2px solid transparent;border-radius:6px;background:none;color:inherit}
+.page-grid button:hover,.pane-pages button:hover{border-color:#bbb}.page-grid button[aria-current]{border-color:#0645ad}
+.page-grid button:focus{outline:3px solid #f9a825;outline-offset:1px;border-color:#f9a825}
+.page-grid .sheet{display:flex;align-items:center;justify-content:center;width:100%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);overflow:hidden}
+img.thumb{display:block;max-width:100%;max-height:100%;background:#fff}img.thumb:not([src]){width:100%;height:100%;opacity:0}
+.page-grid .num,.pane-pages .num{font-size:.85em;color:#555;font-variant-numeric:tabular-nums}
+.info-pane{position:fixed;top:0;right:0;bottom:0;width:22em;overflow:auto;box-sizing:border-box;padding:.5em 1em 1.5em;background:#fafafa;border-left:1px solid #ccc;z-index:4;font-size:.92em}
+body.pane-open main{margin-right:22em}
+body.pane-open .repo-ribbon{display:none}
+.pane-head{display:flex;align-items:center;justify-content:space-between;gap:.5em;padding-right:0}.pane-head h2{font-size:1.1em;margin:.3em 0}
+.info-pane h3{font-size:.95em;margin:1.1em 0 .4em;text-transform:uppercase;letter-spacing:.04em;color:#555}
+.info-pane table.facts td{overflow-wrap:anywhere}.info-pane table.facts th{white-space:nowrap;vertical-align:top}
+.media-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.5em,1fr));gap:.6em}
+figure.media{margin:0;padding:.3em;border:1px solid #ddd;border-radius:4px;background:#fff;min-width:0}
+figure.media figcaption{display:flex;flex-direction:column;font-size:.8em;margin-top:.2em}figure.media .note{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}figure.media img.thumb{max-height:7em;margin:0 auto;image-rendering:auto}
+.no-preview{display:flex;align-items:center;justify-content:center;height:5em;background:#eee;color:#666;font:600 .85em ui-monospace,monospace}
+.pane-pages{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(5.5em,1fr));gap:.4em}
+.pane-pages img.thumb{box-shadow:0 1px 3px rgba(0,0,0,.3);min-height:3em}.pane-pages button[aria-current]{border-color:#0645ad}
+@media (max-width:900px){body.pane-open main{margin-right:0}.info-pane{width:min(24em,92vw);box-shadow:-4px 0 16px rgba(0,0,0,.3);z-index:8}.pane-head{padding-right:0}}
