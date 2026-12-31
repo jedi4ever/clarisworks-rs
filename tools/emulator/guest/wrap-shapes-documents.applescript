@@ -9,7 +9,8 @@
 -- rectangle, oval, rounded, arc, line, polygon, picture or text; wrap none, regular or
 -- irregular; extras rot=degrees, radius=points, start=degrees, angle=degrees, fill=pattern,
 -- pict=HEX (picture: the PICT data pasted), text=words (text frame)), "P<TAB>text" (one
--- paragraph each). Terms from AppleWorks 6's dictionary (aete): graphic object `text wrap` pWrp,
+-- paragraph each), "L<TAB>links" (Options > Frame Links chosen right after the document is made,
+-- before any frame: the frames made then are linkable, ADR 0069). Terms from AppleWorks 6's dictionary (aete): graphic object `text wrap` pWrp,
 -- `wrap gutter` pGtr, `pen width` ppwd, `rotation` prot, `fill pattern` flpt; rounded rectangle
 -- `corner radius` pchd; arc `start angle` pang, `arc angle` parc; line `start point` pstp, `end
 -- point` pend. Logs read-backs (class, bounds, properties) to Work:out:print-log.txt.
@@ -209,6 +210,7 @@ on makeDocument(docName, specText)
 	set frameSpec to {}
 	set objectSpecs to {}
 	set bodyText to ""
+	set frameLinks to false
 	repeat with specLine in splitText(specText, ASCII character 10)
 		set f to splitText(specLine as string, ASCII character 9)
 		if (count f) > 1 then
@@ -216,6 +218,7 @@ on makeDocument(docName, specText)
 			if item 1 of f is "F" then set frameSpec to f
 			if item 1 of f is "O" then set end of objectSpecs to f
 			if item 1 of f is "P" then set bodyText to bodyText & item 2 of f & return
+			if item 1 of f is "L" then set frameLinks to true
 		end if
 	end repeat
 	set target to "front document"
@@ -229,6 +232,14 @@ on makeDocument(docName, specText)
 			make new document with properties {document kind:drawing document}
 		end if
 	end tell
+	if frameLinks then
+		try
+			tell application "Macintosh HD:AppleWorks 6:AppleWorks 6" to select menu item "Frame Links" of menu "Options"
+			set checks to checks & "; frame links chosen"
+		on error errorText number errorNumber
+			set checks to checks & "; frame links error " & errorNumber
+		end try
+	end if
 	if docKind is "drawing-late" then set checks to checks & "; " & body(bodyText, frameSpec)
 	repeat with f in objectSpecs
 		set checks to checks & "; " & addObject(f, target)

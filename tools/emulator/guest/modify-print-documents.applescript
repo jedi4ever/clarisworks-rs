@@ -8,10 +8,15 @@
 -- its title frames (record byte 3 0x03 and 0x13) and its body frame: no wrap; with Frame
 -- Links chosen first: no wrap; `Newsletter 3` (linked frames), over a linked column: wrap,
 -- with Frame Links chosen first too; `Annual Report` (linked frames), over the left of its
--- lone page-1 frame and of its linked column: both wrap. This run: drawings of several pages
--- without linked frames, `Business Plan` (d001, 6 pages) and `Direct Mail` (d002, 4 pages), a
--- rectangle over the left of each one's largest text frame.
-property newRects : {{"d001", "110, 1600, 220, 1680", ""}, {"d002", "60, 1650, 160, 1720", ""}}
+-- lone page-1 frame and of its linked column: both wrap; `Business Plan` (6 pages) and `Direct
+-- Mail` (4 pages), no linked frames, over the left of their largest frames: no wrap. This run
+-- (ADR 0069): frames whose text zone is not linkable (text-type byte 0x82, not 0x86) in
+-- documents with linked frames: `Annual Report` over the left of its one-line frame at 26, 150
+-- (zone 6), `Newsletter 1` over the left of its 123-character frame at 400, 572 (zone 15): no
+-- wrap. Then linkable frames (0x86) in drawings without linked frames: `Newsletter 5` (d001)
+-- over the left of its linkable frame at 177, 161 (zone 12) and of its plain one at 9, 153
+-- (zone 11), `Newsletter 4` (d002) over the left of its linkable frame at 81, 374 (zone 5).
+property newRects : {{"d001", "170, 300, 260, 380", ""}, {"d001", "5, 300, 80, 380", ""}, {"d002", "75, 450, 160, 520", ""}}
 -- Print job (run by cwk-runner at startup). For every file in Work:in: it opens the document
 -- in AppleWorks 6 and tells the host "ready"; the host (print_loop.py) then drives the print
 -- dialog to Destination "File" (AppleScript `print` fails with -10000 in AppleWorks 6.0.4).

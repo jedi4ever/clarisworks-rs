@@ -8,10 +8,13 @@ Two sets, one thing varied per document:
   regular, irregular or no wrap, a rectangle, an oval, a picture or a text frame in front.
   AppleWorks 6 wraps none of them, printed at once or saved, reopened and printed again (the
   print-documents job): a drawing without linked frames does not wrap its frames.
+- linkable frames (`dl_*`, `wb_*`, ADR 0069): the same drawing with Options > Frame Links
+  chosen before its frame is made (`L` line) or not, and word-processing documents with a text
+  box at the drawing area and an object in front of it, wrap set or not, links chosen or not.
 - thick lines (`ln_*`): a word-processing body with one line at its drawing area, irregular
   wrap, pen 1, 2, 4, 8 or 12, gutter 0 or 5, horizontal, vertical or diagonal (and two regular).
 
-  drawing_wrap_specs.py OUT_DIR [drawings|lines ...]
+  drawing_wrap_specs.py OUT_DIR [drawings|links|lines ...]
 """
 
 import sys
@@ -44,6 +47,26 @@ def drawings() -> dict[str, list[str]]:
     }
 
 
+def links() -> dict[str, list[str]]:
+    """Linkable frames: a drawing's frame made after Frame Links was chosen, and word-processing
+    text boxes with an object in front (the box keeps the body out with regular wrap)."""
+    rect = (200, 150, 320, 260)
+    oval = (180, 140, 400, 330)
+    words = " ".join(["alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu"] * 6)
+    box = obj("text", (150, 150, 450, 400), wrap="regular", text=words)
+    front = (160, 170, 260, 260)
+    return {
+        "dl_01_rect_regular_links": ["K\tdrawing", "L\tlinks", obj("rectangle", rect, wrap="regular")],
+        "dl_02_rect_regular": ["K\tdrawing", obj("rectangle", rect, wrap="regular")],
+        "dl_03_oval_irregular_links": ["K\tdrawing", "L\tlinks", obj("oval", oval)],
+        "dl_04_rect_none_links": ["K\tdrawing", "L\tlinks", obj("rectangle", rect, wrap="none")],
+        "wb_01_box_rect_regular": ["K\twp-area", box, obj("rectangle", front, wrap="regular")],
+        "wb_02_box_rect_none": ["K\twp-area", box, obj("rectangle", front, wrap="none")],
+        "wb_03_box_rect_regular_links": ["K\twp-area", "L\tlinks", box, obj("rectangle", front, wrap="regular")],
+        "wb_04_box_oval_irregular": ["K\twp-area", box, obj("oval", (160, 170, 300, 300))],
+    }
+
+
 def lines() -> dict[str, list[str]]:
     """Word-processing bodies with one thick line wrapped irregularly (and two regular)."""
     plan = {}
@@ -56,7 +79,7 @@ def lines() -> dict[str, list[str]]:
     return plan
 
 
-SETS = {"drawings": drawings, "lines": lines}
+SETS = {"drawings": drawings, "links": links, "lines": lines}
 
 
 def main() -> None:
