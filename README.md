@@ -206,6 +206,7 @@ experiments, never from translating its code. Read more:
 - [docs/format/](docs/format/README.md): the file format as we understand it (plus a Kaitai spec)
 - [docs/adrs/](docs/adrs/README.md): the decisions and their reasons
 - [docs/learnings/](docs/learnings/README.md): research, corpus, visual checks, who needs this
+- [docs/learnings/other-parsers.md](docs/learnings/other-parsers.md): every other ClarisWorks reader we found, what each may be used for under its licence, and where one does something we don't
 
 ## Development
 

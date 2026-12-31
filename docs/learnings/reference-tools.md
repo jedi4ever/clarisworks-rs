@@ -1,5 +1,8 @@
 # Reference tools (checked 2026-12-29)
 
+Other readers and identification tools (OFV, teacurran, AbiWord, Siegfried, file, Tika) and how
+each may be used: [other-parsers.md](other-parsers.md).
+
 ## libmwaw command-line tools
 
 Debian/Ubuntu `libmwaw-tools` (0.3.22): `mwaw2text`, `mwaw2html`, `mwaw2raw`. `mwaw2csv` and
