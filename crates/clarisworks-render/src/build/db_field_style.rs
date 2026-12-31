@@ -7,6 +7,9 @@
 //! objects print the same), and the face is carried over: a value prints in the face of the
 //! field drawn before it (the previous non-empty field, across records and pages), a styled
 //! value prints plain and passes plain on (`Medical CW2DBase`: 8,985 of 9,047 values).
+//! In generations 4–6 a styled value prints in its first run's font and size, in the field
+//! object's face and colour (ADR 0068; public `Making a Presentation`: runs of 30 and 16
+//! points in 24-point fields print at 30 and 16).
 
 use clarisworks::{CharRun, Database, Document, Face, Generation, LayoutField};
 use std::cell::Cell;
@@ -41,6 +44,18 @@ impl FieldFonts {
     #[must_use]
     pub fn font(&self, db: &Database, field: &LayoutField, record: usize, drawn: bool) -> Option<CharRun> {
         let own = field.font?;
+        let at = (record, usize::from(field.field));
+        if let Ok(index) = db.value_runs.binary_search_by_key(&at, |(at, _)| *at) {
+            if let Some(run) = db.value_runs[index].1.first() {
+                let (font_id, size, style) = (run.font_id, run.size, run.style);
+                return Some(CharRun {
+                    font_id,
+                    size,
+                    style,
+                    ..own
+                });
+            }
+        }
         if !self.default_style {
             return Some(own);
         }
@@ -119,5 +134,26 @@ mod tests {
         };
         let run = fonts.font(&db, &field(0, 1), 0, true).unwrap();
         assert_eq!((run.font_id, run.size, run.face.0), (14, 10, 1));
+    }
+
+    #[test]
+    fn a_styled_value_of_generation_4_to_6_prints_at_its_runs_size() {
+        let own = CharRun {
+            font_id: 20,
+            size: 16,
+            ..CharRun::default()
+        };
+        let db = Database {
+            value_runs: vec![((1, 0), vec![own])],
+            ..Database::default()
+        };
+        let fonts = FieldFonts {
+            default_style: false,
+            carried: Cell::new(Face(0)),
+        };
+        let run = fonts.font(&db, &field(0, 1), 1, true).unwrap();
+        assert_eq!((run.font_id, run.size, run.face.0), (20, 16, 1));
+        let other = fonts.font(&db, &field(0, 1), 0, true).unwrap();
+        assert_eq!((other.font_id, other.size), (14, 10));
     }
 }
