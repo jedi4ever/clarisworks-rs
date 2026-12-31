@@ -60,4 +60,5 @@
 | 0058 | [Docker image and Homebrew tap](0058-docker-image-and-homebrew-tap.md) | accepted |
 | 0059 | [Presentations: one page per slide, the master underneath](0059-presentations.md) | accepted |
 | 0060 | [Page grid, info pane and page in the URL](0060-page-grid-info-pane-and-page-in-the-url.md) | accepted |
+| 0061 | [Word-processing layout as AppleWorks prints it: wrap, inline graphics, stale columns](0061-word-processing-layout-as-appleworks-prints-it.md) | accepted |
 | 0062 | [Spreadsheets printed closer to AppleWorks: spill across pages, headers, hairlines](0062-spreadsheets-printed-closer-to-appleworks.md) | accepted |

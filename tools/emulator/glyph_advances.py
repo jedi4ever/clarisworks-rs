@@ -115,7 +115,7 @@ def main() -> None:
         if not (out / doc_id).is_dir():
             continue
         font, size, style = parse_name(name)
-        m = measure(out / doc_id, repeat_count(size))
+        m = measure(out / doc_id, repeat_count(size, font))
         (step, count), key = m["step"], f"{font}\t{size}\t{style}"
         print(f"{key}\tline\t{step:g}\t{count}\t{m['first']:g}\t{m['found']}\t{m['wrong']}")
         for code, above in m["taller"]:

@@ -21,7 +21,7 @@ pub use flow::{flow_paragraphs, flow_paragraphs_with_notes};
 pub use line_break::{break_paragraph, BrokenLine, LineBreaker};
 pub use page_notes::{note_marks, PageNotes};
 pub use place::{lay_out_block, lay_out_block_around, to_text_line};
-pub use wrap::{fit_line, free_span, Span, WRAP_GUTTER};
+pub use wrap::{fit_line, free_stretches};
 
 use crate::style::TextStyle;
 

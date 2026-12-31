@@ -62,6 +62,7 @@ pub fn style(line: u8, fill: u8) -> GraphicStyle {
         fill_pattern: 2,
         fill_kind: FillKind::Pattern,
         wrap: Wrap::None,
+        wrap_gutter: None,
         arrows: (false, false),
     }
 }

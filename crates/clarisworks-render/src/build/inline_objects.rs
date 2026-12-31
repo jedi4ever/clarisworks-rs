@@ -7,13 +7,14 @@
 use super::arrows::arrow_items;
 use super::aw6_table_items::{table_items, table_text_boxes};
 use super::frame_items::text_room;
+use super::inline_extent::extent;
 use super::pictures::picture_item;
 use super::shapes::{bounds_rect, shape_item};
 use super::text_runs::frame_paragraphs;
 use crate::inline_object::{InlineObject, InlineRef, InlineTextBox};
 use crate::model::RenderItem;
 use clarisworks::{
-    Document, Encoding, GraphicObject, ObjectKind, PlacedObject, Rect, TextFrame, TokenKind, ZoneKind,
+    Document, Encoding, GraphicObject, ObjectKind, PlacedObject, TextFrame, TokenKind, ZoneKind,
 };
 use std::cell::Cell;
 use std::collections::HashSet;
@@ -38,7 +39,7 @@ const MAX_DEPTH: usize = 8;
 #[must_use]
 pub fn inline_object(doc: &Document, zone_id: u16, encoding: Encoding) -> Option<InlineRef> {
     let zone = doc.graphics.iter().find(|z| z.zone_id == zone_id)?;
-    let extent = extent(&zone.objects)?;
+    let extent = extent(zone)?;
     let nesting = NESTING.with(Cell::get);
     if nesting >= MAX_DEPTH {
         return None;
@@ -91,7 +92,7 @@ pub fn inline_picture_offsets(doc: &Document) -> HashSet<usize> {
         });
     for zone_id in zones {
         let zone = doc.graphics.iter().find(|z| z.zone_id == zone_id);
-        if zone.and_then(|z| extent(&z.objects)).is_some() {
+        if zone.and_then(extent).is_some() {
             collect_pictures(doc, zone_id, 0, &mut offsets);
         }
     }
@@ -113,16 +114,6 @@ fn collect_pictures(doc: &Document, zone_id: u16, depth: usize, offsets: &mut Ha
             _ => {}
         }
     }
-}
-
-/// The union of the objects' bounds.
-fn extent(objects: &[GraphicObject]) -> Option<Rect> {
-    objects.iter().map(|o| o.bounds).reduce(|a, b| Rect {
-        left: a.left.min(b.left),
-        top: a.top.min(b.top),
-        right: a.right.max(b.right),
-        bottom: a.bottom.max(b.bottom),
-    })
 }
 
 /// Draws zone `zone_id`'s objects moved by `offset`, back to front.

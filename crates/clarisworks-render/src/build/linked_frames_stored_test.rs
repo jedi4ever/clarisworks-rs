@@ -1,5 +1,7 @@
 use super::*;
+use crate::layout::break_paragraph;
 use crate::layout::fake::HalfEm;
+use crate::model::RenderItem;
 use crate::style::{StoredBreak, StyledText, TextStyle};
 
 fn paragraph(text: &str, columns: u16) -> Paragraph {

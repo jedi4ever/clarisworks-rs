@@ -1,5 +1,7 @@
 use super::*;
+use crate::layout::break_paragraph;
 use crate::layout::fake::HalfEm;
+use crate::model::RenderItem;
 use crate::style::{StyledText, TextStyle};
 
 fn paragraph(text: &str) -> Paragraph {
@@ -123,4 +125,52 @@ fn a_column_break_starts_the_next_frame() {
     let frames = [(0, rect(0.0, 500.0)), (0, rect(200.0, 500.0))];
     let items = flow_through_frames(&paragraphs, &frames, rect(0.0, 500.0), &HalfEm);
     assert_eq!(items.len(), 2);
+}
+
+#[test]
+fn a_body_in_frames_wraps_around_the_wrap_objects_of_its_page() {
+    // Public "Press Release": AppleWorks runs the body beside a spreadsheet frame with wrap
+    // set, left and right of it on one baseline; only page 0 holds the object.
+    let paragraphs = [paragraph("aaaa bbbb cccc dddd")];
+    let line = break_paragraph(&paragraphs[0], 100.0, &HalfEm)[0].height();
+    let keep_out = Rect {
+        x: 50.0,
+        y: 0.0,
+        width: 5.0,
+        height: line,
+    };
+    let frames = [(0, rect(0.0, line * 3.0))];
+    let items = flow_through_frames_with_notes(
+        &paragraphs,
+        &frames,
+        rect(0.0, line),
+        &HalfEm,
+        None,
+        &[(0, keep_out)],
+    );
+    let RenderItem::TextBlock(block) = &items[0].item else {
+        unreachable!()
+    };
+    let first: Vec<(f32, &str)> = block.lines[0]
+        .segments
+        .iter()
+        .map(|s| (s.x, s.text.as_str()))
+        .collect();
+    assert_eq!(first, [(0.0, "aaaa bbbb "), (55.0, "cccc dddd")]);
+    let elsewhere = flow_through_frames_with_notes(
+        &paragraphs,
+        &frames,
+        rect(0.0, line),
+        &HalfEm,
+        None,
+        &[(1, keep_out)],
+    );
+    let RenderItem::TextBlock(block) = &elsewhere[0].item else {
+        unreachable!()
+    };
+    assert_eq!(
+        block.lines[0].segments.len(),
+        1,
+        "an object on another page does not matter"
+    );
 }

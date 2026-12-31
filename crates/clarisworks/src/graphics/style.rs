@@ -35,6 +35,9 @@ pub struct GraphicStyle {
     pub fill_kind: FillKind,
     /// How text flows around the object.
     pub wrap: Wrap,
+    /// Points kept free between the object and the text wrapping around it (record byte 39,
+    /// ClarisWorks 5 and AppleWorks 6; AppleWorks's default is 5); `None` when not stored.
+    pub wrap_gutter: Option<u8>,
     /// Arrow heads at the start and end of a line.
     pub arrows: (bool, bool),
 }
@@ -77,6 +80,7 @@ impl GraphicStyle {
                 2 => Wrap::Irregular,
                 other => Wrap::Unknown(other),
             },
+            wrap_gutter: None,
             arrows: (raw.zone_type & 0x40 != 0, raw.zone_type & 0x80 != 0),
         }
     }

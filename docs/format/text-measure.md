@@ -131,9 +131,9 @@ the size, and space before and after; 3,618 printed line steps, every one on the
   with the unit in the low three bits; space before and after are points too (a dialog value
   of 1 line is saved and printed as 16 pt, in 12 and 24 pt text alike).
 
-Single line height `h` / ascent `A` AppleWorks printed (Geneva prints as Helvetica scaled to
-104 %; Geneva and Palatino at 36 and 48 are not in the ADR 0046 table, so ours still differ
-there):
+Single line height `h` / ascent `A` AppleWorks printed (Geneva's lines are about 4/3 of its
+size, its ascent the size; Geneva and Palatino at 36 and 48 are in the table since ADR
+0061, Geneva below 36 is not, ADR 0046):
 
 | Font | 9 | 10 | 11 | 12 | 14 | 18 | 24 | 36 | 48 |
 |---|---|---|---|---|---|---|---|---|---|
@@ -181,3 +181,13 @@ stored count that hold no text (`build/trailing_pages.rs`).
 ## Date fields
 
 Covered in `text-tokens.md`: AppleWorks prints the moment of printing, `m/d/yy` by default.
+
+## Raised, lowered and inline lines (ADR 0061)
+
+- **Superscript and subscript** (face bits 0x100 / 0x200, drawn at full size, shifted
+  `round(0.2 × size)`): the line grows by the shift plus 1 pt, above for superscript, below
+  for subscript; an empty paragraph in that style too. Helvetica 9, 10, 14, 24, 36: 3, 3, 4,
+  6, 8 pt (`tools/emulator/inline_specs.py`, "script" documents).
+- **Inline graphics**: the line holds the zone from its origin to its stored size, grown by
+  half the pen (whole points) where an object reaches past it; a 10 pt square with a 1 pt pen
+  at (1, 1) in an 11 × 11 zone is 12 pt tall.

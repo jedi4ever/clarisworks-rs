@@ -78,6 +78,66 @@ fn an_inline_shape_sits_in_the_line_on_the_baseline() {
     );
 }
 
+/// Sets the stored size (the page record's width and height) of the graphics zone that
+/// starts at `zone` in `bytes`.
+fn set_zone_size(bytes: &mut [u8], zone: usize, width: i32, height: i32) {
+    let page_record = zone + 92 - 42;
+    bytes[page_record + 8..page_record + 12].copy_from_slice(&width.to_be_bytes());
+    bytes[page_record + 12..page_record + 16].copy_from_slice(&height.to_be_bytes());
+}
+
+#[test]
+fn an_inline_graphic_is_as_big_as_its_zone_s_stored_size_from_the_zone_origin() {
+    // Public "Job Application" radio buttons: an oval at (2, 2)–(9, 9) in a zone stored
+    // 10 × 10; AppleWorks's line holds a 10-point box (double spacing steps 3 + 10 + 10).
+    let mut spec = RecordSpec::new(RECTANGLE, [2.0, 2.0, 9.0, 9.0]);
+    spec.fill_color = 4;
+    let mut bytes = body_with_inline(&[record(5, &spec)], &[]);
+    let zone = bytes
+        .windows(4)
+        .rposition(|w| w == b"DSET")
+        .expect("the inline zone");
+    set_zone_size(&mut bytes, zone, 10, 10);
+    let pages = pages(&bytes);
+    let (baseline, _, cd_x) = body_line(&pages[0]);
+    let rect = rectangles(&pages[0])[0];
+    assert!(
+        (rect.height - 7.0).abs() < 0.01,
+        "drawn at its own size: {rect:?}"
+    );
+    assert!(
+        (rect.bottom() - (baseline - 1.0)).abs() < 0.01,
+        "the zone's 10-point box stands on the baseline: {rect:?} {baseline}"
+    );
+    assert!(
+        (cd_x - (rect.x - 2.0 + 10.0)).abs() < 0.01,
+        "10 points wide: {cd_x} {rect:?}"
+    );
+}
+
+#[test]
+fn an_inline_graphic_s_box_holds_its_pen_outside_the_bounds() {
+    // AppleWorks 6, pasted into text (`inline_specs.py`): a rectangle at (1, 1)-(11, 11) with
+    // a 1-point pen in a zone stored 11 x 11 stands 12 points tall and wide; with a 3-point
+    // pen at (2, 2)-(12, 12) in 13 x 13, 14.
+    for (pen, corner, stored, box_) in [(1, 1.0, 11, 12.0), (3, 2.0, 13, 14.0), (0, 0.0, 10, 10.0)] {
+        let mut spec = RecordSpec::new(RECTANGLE, [corner, corner, corner + 10.0, corner + 10.0]);
+        (spec.fill_color, spec.line_width) = (4, pen);
+        let mut bytes = body_with_inline(&[record(5, &spec)], &[]);
+        let zone = bytes
+            .windows(4)
+            .rposition(|w| w == b"DSET")
+            .expect("the inline zone");
+        set_zone_size(&mut bytes, zone, stored, stored);
+        let pages = pages(&bytes);
+        let (baseline, _, cd_x) = body_line(&pages[0]);
+        let rect = rectangles(&pages[0])[0];
+        let (tall, wide) = (baseline - (rect.y - corner), cd_x - (rect.x - corner));
+        let close = (tall - box_).abs() < 0.01 && (wide - box_).abs() < 0.01;
+        assert!(close, "pen {pen}: {rect:?} {baseline} {cd_x}");
+    }
+}
+
 #[test]
 fn an_inline_picture_is_drawn_at_its_frame_size_and_not_flowed_again() {
     let pict = pict_v2(80, 50);

@@ -18,6 +18,10 @@ class SpecTest(unittest.TestCase):
         for size in (6, 12, 36, 72):
             count = metrics_specs.repeat_count(size)
             self.assertTrue(count >= 4 and (count + 2) * size <= 440 or count == 4, size)
+        # Geneva from 24 points on has glyphs up to 1.4 em wide: fewer repeats, the old count below.
+        self.assertEqual(metrics_specs.repeat_count(36, "Geneva"), 6)
+        self.assertEqual(metrics_specs.repeat_count(24, "Geneva"), 11)
+        self.assertEqual(metrics_specs.repeat_count(18, "Geneva"), metrics_specs.repeat_count(18))
 
 
 class AdvanceTest(unittest.TestCase):

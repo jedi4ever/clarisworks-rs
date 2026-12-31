@@ -30,6 +30,17 @@
   frames inline in text print (the stationery databases' toolbar icons). The print comparison
   now counts a word AppleWorks draws again at the same place once and leaves out words wholly
   off the page (`tools/emulator/aw_words.py`). Numbers: `docs/learnings/print-comparison.md`.
+- Word-processing layout as AppleWorks prints it (ADR 0061): text wraps around page objects
+  with wrap set in the body too, on both sides of the object on one baseline, kept out by the
+  object's pen and, sideways, its stored wrap gutter (`GraphicStyle::wrap_gutter`, byte 39 of
+  a ClarisWorks 5 / AppleWorks 6 object record); an inline graphic is as tall as its zone's
+  stored size, pen included; a body's saved column starts are dropped when their line counts
+  no longer match its lines (files saved before AppleWorks 6 only); superscript and
+  subscript lines (an empty one too) are a point
+  taller than their shift; Geneva and Palatino at 36 and 48 pt are measured. New emulator
+  generators `wrap_specs.py`, `inline_specs.py` (and their guest scripts). Public word
+  processing 148 → 150 documents with AppleWorks's page count, layout 0.116 → 0.102, words
+  0.979 → 0.981; baselines within half a point 56.0 % → 59.4 %.
 - History brought up to the 30 Dec 20:51 merge: `docs/HISTORY.md` gains the second afternoon
   and evening in its timeline, an "Act 6: parity, then shipping" and current scores; the
   checklist grows to 56 capabilities (Mac font metrics, line spacing, install & packages,

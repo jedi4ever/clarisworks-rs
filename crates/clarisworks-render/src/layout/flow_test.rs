@@ -89,16 +89,16 @@ fn sections_set_columns_and_column_breaks_move_to_the_next() {
 #[test]
 fn lines_wrap_around_page_objects_and_skip_past_wide_ones() {
     let mut cursor = PageCursor::new(area());
-    // A banner across the first page's top 5 points (plus gutter), on page 0 only.
+    // A banner's keep-out box across the first page's top 8 points, on page 0 only.
     let banner = Rect {
         x: 0.0,
         y: 72.0,
         width: 400.0,
-        height: 5.0,
+        height: 8.0,
     };
     cursor.set_obstacles(vec![(0, banner)]);
     let placed = flow_paragraphs(&[line_paragraph("a"), line_paragraph("b")], &HalfEm, &mut cursor);
-    // Below the banner and its 3-point gutter: top 80, baseline 88.
+    // Below the banner: top 80, baseline 88.
     assert!((placed[0].1.baseline - 88.0).abs() < 0.001);
     assert_eq!(placed[1].0, 1, "the second line no longer fits page 0");
     assert!((placed[1].1.baseline - 80.0).abs() < 0.001);
