@@ -2,6 +2,18 @@
 
 Approaches tried that did not work, with the evidence. Newest first.
 
+## Database record offsets put down to the replaced print record (2026-12-31)
+
+- **Tried:** explaining `Dark Side`'s records printing 11–12 points lower than ours (and a
+  record a page fewer) by the emulator's LaserWriter replacing its print record (ADR 0063's
+  "left"), and earlier a records-start-at-the-imageable-area rule (no change).
+- **Observed:** the PostScript draws the document's own header (`Name  Rarity  Card Type`,
+  Helvetica-Bold 12, baseline 29) at the stored 20-point margin, then the records below it;
+  printing the header and starting the parts under it gives 0.255 → 0.050, words 1.000.
+- **Why:** the header's descenders are all that shows under the replaced record's clip at
+  y 31, so it read as an empty band. Check the `DocInfo` header and footer zones (`cwk
+  info`: `header: zone N`) before blaming the printer for an offset (ADR 0068).
+
 ## Database page breaks from a repaired print record (2026-12-31)
 
 - **Tried:** using the horizontal resolution when a print record stores 0 dpi vertically

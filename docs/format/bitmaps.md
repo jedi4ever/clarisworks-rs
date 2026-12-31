@@ -70,3 +70,14 @@ Report"), which decodes cleanly as 1-bit with the even-row rule.
 
 `Bitmap::to_rgba` expands to 8-bit RGBA (5-bit channels as `c << 3 | c >> 2`, alpha 255).
 Indexes past the end of the map come out transparent.
+
+## Paint frames
+
+A paint frame (a `Zone` object of kind painting in a drawing, word-processing document,
+spreadsheet or database layout, or an inline graphic) shows its bitmap at one pixel a point,
+starting inside the one-pixel border, cut at the frame's right and bottom edges; it is not
+scaled to the frame (ADR 0068). Evidence: the public stationery introductions' tool icons are
+38 × 38 bitmaps (a 22-pixel icon in the top-left corner) in 21 × 21 frames, and AppleWorks
+prints the icons 21 points wide (`Collection`, `Family Medical Records`, …). Corpus: 189 public
+frames are their bitmap less the border (a scale of about 1 % before), 404 smaller; none is
+larger; no private document has a paint frame. Renderer: `build/paint_frame.rs`.

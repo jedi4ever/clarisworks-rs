@@ -84,6 +84,21 @@ LaserWriter 8 replaces by its defaults when printing), then the paper height and
 reduced or enlarged (13 public teacurran `alice_N%` files: `rPaper` 680 × 880 to 6120 × 7920,
 `prStl` Letter, printed on Letter). `PrintRecord.sheet` keeps them for `wDev` 0x0367.
 
+### Records from other drivers
+
+Which records the emulator's LaserWriter 8 keeps (ADR 0068; the 341 public prints, stored
+paper and imageable area against the PostScript's `%%DocumentMedia` and
+`%ADO_ImageableArea`): records LaserWriter 8 wrote (`iPrVersion` 3 at the record's start,
+`wDev` 0x03xx: 0x0345, 0x0347, 0x0365, 0x0367, 0x0302) print with their own paper and
+imageable area (207; 13 more are Reduce/Enlarge records, above). Every record from another
+driver (`iPrVersion` 0, 1, 4, 8, 10, 12, 15, 768, 778, 1024, 1282, 1539, or `wDev` 0x0102,
+0x1f03, 0x2c02, 0x6402, …) prints on LaserWriter 8's defaults instead: US Letter, imageable
+area 30, 31 – 582, 761 (109 whose values differ, among them `差込データ`'s 594 × 840 page at
+72 × 80 dpi, `URGENCE.CWS`'s A4 and `Memo 4`'s 594 × 840; 12 more store those values
+already). The defaults are the page setup of the printer chosen at print time (Letter is the
+emulator's), not something the file holds, so the renderer keeps the file's record: paper,
+margins and the database page clip as stored.
+
 ### Reduce or Enlarge
 
 Page Setup's scale is not stored as a percentage: the record's paper (`rPaper` at 72 dpi)

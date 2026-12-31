@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- Databases, pictures and paint frames print closer to AppleWorks (ADR 0068): a database
+  prints the document's own header and footer at its margins, with the layout's records
+  between them (`Dark Side`: 49 records a page as AppleWorks prints them); text that a
+  QuickDraw picture draws prints as text (`Family and Friends List`'s notes, words 0 → all;
+  such pictures, which the raster decoder rejected, now draw their shapes too); paint frames
+  show their bitmap at one pixel a point, cut at the frame, instead of scaled down (the
+  stationery's tool icons and letterhead logos); a generation 4–6 styled database value
+  prints at its own size. Public prints: databases layout 0.045 → 0.041, words 0.993 →
+  0.996; drawings 0.055 → 0.053; word processing 0.083 → 0.079; 61 documents better, none
+  worse; the private set unchanged. Print records from other drivers, which the emulator's
+  LaserWriter 8 replaces by its Letter defaults, are kept as the file stores them.
+
 ## 1.0.0 (2026-12-31)
 
 - Viewers: Document Info fields keep the file's order (title, category, description, author, …) in every build; serde_json's `preserve_order` is now on in clarisworks-render itself, not only when the browser-test crate happened to be built with it.

@@ -66,3 +66,4 @@
 | 0064 | [Irregular text wrap follows the shape's outline](0064-irregular-text-wrap-follows-the-outline.md) | accepted |
 | 0065 | [`cwk serve` gets the page grid and info pane](0065-cwk-serve-gets-the-page-grid-and-info-pane.md) | accepted |
 | 0066 | [Code coverage leaves out the browser-test crate and all wasm-bindgen glue](0066-code-coverage-leaves-out-e2e-and-all-wasm-glue.md) | accepted |
+| 0068 | [Database headers, picture text, paint frames and value sizes as AppleWorks prints them](0068-database-headers-picture-text-and-paint-frames.md) | accepted |
