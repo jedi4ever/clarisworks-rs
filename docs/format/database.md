@@ -124,6 +124,18 @@ From the PostScript of the 44 public prints (`docs/learnings/print-comparison.md
 - **Page clip**: each page is clipped to the printer's imageable area (`gS 0 0 552 728 rC`):
   objects left of it or above it print cut (`notsort.db`'s name column, 21 points left of
   it). A print record storing 0 dpi in one direction uses the other for this (ADR 0063).
+  The emulator's LaserWriter 8 replaces records written by other drivers with its own
+  defaults (Letter, imageable 30, 31 – 582, 761; `page-setup.md`), so `Dark Side`'s header
+  and `Collection`'s title print cut at y 31 there; we keep the file's record (ADR 0068).
+- **Header and footer**: the document's own header and footer (`DocInfo` zones) print at the
+  top and bottom of the text area, at the stored margins, as tall as the frame's stored box
+  or (generations 1–3, none stored) its text; the layout's parts print between them (ADR
+  0068). `Dark Side`: a one-line Helvetica-Bold 12 header at y 20, baseline 29, the first
+  record's baseline 41, 49 records a page; `Sales Report` and `Names and Addresses`: the
+  footer's baseline 753 above the 36-point bottom margin.
+- **Paint frames and pictures**: a paint frame (the introductions' tool icons) shows its
+  bitmap at one pixel a point, cut at the frame (`bitmaps.md`); a picture that draws text
+  with QuickDraw's text opcodes prints that text (`pictures.md`, `Family and Friends List`).
 
 ## Field fonts
 
@@ -136,6 +148,14 @@ previous non-empty value, across records and pages); a styled value prints plain
 plain on (8,985 of `Medical`'s 9,047 printed values). Databases without styled values print
 the field object's own font and face (`Ladies.db`, patched copies too). Evidence and the
 rules tried: ADR 0063.
+
+In generations 4–6 a styled value stores its runs after its text: a pad byte to an even
+length, a run count, then the runs as in a text zone (12 bytes in generation 5:
+`char_run.rs`); the value's size word covers them exactly (`Database::value_runs`). Such a
+value prints in its first run's font and size, in the field object's face and colour (ADR
+0068): `Making a Presentation`'s 24-point fields print a 30-point run at 30 (page 5) and
+16-point runs at 16 (page 6, where the second run says plain and AppleWorks still prints
+Times-Bold).
 
 ## Record pictures (`DataPict`, v5–6)
 

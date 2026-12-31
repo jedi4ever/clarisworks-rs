@@ -140,6 +140,33 @@ text line, sized by its object bounds ([text-tokens.md](text-tokens.md), "Placem
 PDF and HTML pages"), instead of after the body. Private test set: in the visual check, 33 of
 the 45 pages that lacked one coloured element had such an inline picture.
 
+## Text inside pictures (`picture/pict_text.rs`)
+
+A version 2 picture can draw text with QuickDraw's text opcodes. `picture/pict_walk.rs`
+walks every opcode to the end (Inside Macintosh: Imaging With QuickDraw, table A-2: fixed
+lengths, length-prefixed reserved and `FontName`/`GlyphState` opcodes, regions and polygons
+by their size word, `LongComment`, the long-length `$00D0`–`$00FE` and `$8100`+ opcodes);
+the pixel-map opcodes (`BitsRect`, `PackBitsRect`, `DirectBitsRect`, their region forms) end
+the walk without a result. `clarisworks::pict_text` then reads, per string: its place, font
+(`TxFont`, named by `FontName`), face (`TxFace`), size (`TxSize`) and colour (`RGBFgCol`).
+
+| Opcode | Data | Place of the string |
+|---|---|---|
+| `$0028` LongText | v, h, count, text | (h, v) |
+| `$0029` DHText | dh (unsigned byte), count, text | previous string's place + dh |
+| `$002A` DVText | dv (unsigned byte), count, text | previous string's place + dv |
+| `$002B` DHDVText | dh, dv, count, text | previous string's place + (dh, dv) |
+| `$000C` Origin | dh, dv (words) | what follows is drawn at its coordinates − (dh, dv) |
+
+Places are baselines in the picture's coordinates. Evidence: public `Family and Friends
+List`'s notes picture (frame −1, −1 – 234, 452; `Origin` −25, −26) prints "Notes on this File:"
+at x 75, baseline 85 and "This sample file …" on 107, the picture's corner at (49, 49).
+A `DHText` after a string on the same line stores QuickDraw's width of that string (94 points
+for "Notes on this File: " in bold 9); the LaserWriter draws the next string where the
+previous ended in its own font (81 points), so the renderer does the same in ours
+(`PictTextRun::continues`). Corpus: 7 public pictures in 4 documents and 13 private ones in 7
+draw text; all walk to their end.
+
 ## Not covered
 
 - Bitmap zones are not PICT: see [bitmaps.md](bitmaps.md) (`Document.bitmaps`).
@@ -147,7 +174,10 @@ the 45 pages that lacked one coloured element had such an inline picture.
   (`Document.postscript`).
 - 7 corpus PICTs (one `FontName` opcode each) do not decode with `oxideav-pict 0.0.8` and are
   written as `.pct`: an upstream length bug, see
-  [../learnings/oxideav-pict-bug.md](../learnings/oxideav-pict-bug.md).
+  [../learnings/oxideav-pict-bug.md](../learnings/oxideav-pict-bug.md). They are the 7 public
+  pictures with text: placed as picture objects, they print their text as text and their
+  pixels from a copy with the text and `FontName` opcodes made inert (ADR 0068); inline and
+  record pictures still fall back to the placeholder.
 - `QTIM 'PDF '` images: only page 1 is drawn (vectors in the PDF, pixels elsewhere, ADR 0047);
   CJK text in an unembedded font with a predefined Adobe CMap draws nothing in the pixel
   outputs (hayro's `embed-cmaps` is left out).

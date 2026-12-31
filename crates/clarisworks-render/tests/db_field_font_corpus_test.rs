@@ -54,3 +54,24 @@ fn a_classic_database_with_styled_values_prints_them_in_helvetica_with_the_carri
     assert!(!face("Ben"));
     assert!(!face("Mr"));
 }
+
+#[test]
+fn a_styled_value_of_a_generation_5_database_prints_at_its_own_size() {
+    // AppleWorks: page 5's first point in Times-Bold 30, page 6's points in 16, the
+    // 24-point field objects' size elsewhere (ADR 0068).
+    let Some(bytes) = corpus_file("infinite-mac/ClarisWorks Stationery__Making a Presentation") else {
+        return;
+    };
+    let pages = build_pages(&parse(&bytes).unwrap(), Encoding::MacRoman).unwrap();
+    let size = |page: usize, start: &str| {
+        let all: Vec<&TextSegment> = pages[page].items.iter().flat_map(segments).collect();
+        let segment = all.iter().find(|s| s.text.starts_with(start));
+        segment
+            .unwrap_or_else(|| panic!("{start} on page {}", page + 1))
+            .style
+            .size
+    };
+    assert_eq!(size(4, "To make"), 30.0);
+    assert_eq!(size(5, "To view the"), 16.0);
+    assert_eq!(size(5, "When the"), 16.0);
+}

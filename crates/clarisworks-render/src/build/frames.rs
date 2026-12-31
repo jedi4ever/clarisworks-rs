@@ -6,6 +6,7 @@ use super::arrows::arrow_items;
 use super::chart::chart_items;
 use super::frame_items::{frame_backdrop, render_item, ItemContext};
 use super::linked_frames::{flow_through_frames_with_notes, pages_with_text};
+use super::picture_text::picture_text_item;
 use super::shapes::bounds_rect;
 use super::sheet_frame::sheet_frame_items;
 use super::{frame_paragraphs_for_layout, notes_items, page_notes, PageNumbers, PlacedItem};
@@ -50,7 +51,8 @@ pub fn layout_items(
                 in_front,
             };
             items.extend(frame_backdrop(doc, placed).map(|item| PlacedItem { page: index, item }));
-            if let Some(item) = render_item(doc, placed, &item_context) {
+            let text = picture_text_item(doc, placed, encoding, measure);
+            for item in render_item(doc, placed, &item_context).into_iter().chain(text) {
                 items.push(PlacedItem { page: index, item });
             }
             let cells = sheet_frame_items(doc, placed, encoding, measure).into_iter();

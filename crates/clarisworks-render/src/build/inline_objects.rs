@@ -175,9 +175,11 @@ fn draw_zone(
                 zone_id: paint,
                 kind: ZoneKind::Painting,
                 ..
-            } => drawn
-                .items
-                .extend(super::bitmaps::paint_frame_item(doc, paint, bounds_rect(&placed))),
+            } => drawn.items.extend(super::paint_frame::paint_frame_item(
+                doc,
+                paint,
+                bounds_rect(&placed),
+            )),
             ObjectKind::Zone { .. } => {}
             _ => {
                 drawn.items.extend(shape_item(doc, &placed));

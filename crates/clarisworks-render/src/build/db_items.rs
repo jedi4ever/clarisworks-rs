@@ -1,15 +1,16 @@
-//! A database document printed in its current layout (ADR 0044): the layout's objects
-//! (labels, shapes, pictures, field boxes) placed per part by `db_pages`, each field box
-//! filled with the record's value in the field object's font and format.
+//! A database printed in its current layout (ADR 0044): the layout's objects placed per part
+//! by `db_pages`, each field box filled with the record's value in its font and format.
 
 use super::db_clip::{can_cut, cut};
 use super::db_field::{field_items, FieldPrint};
 use super::db_field_style::FieldFonts;
 use super::db_page_clip::clip_to_area;
 use super::db_pages::{layout_area, layout_bands};
+use super::db_running::{database_running_rects, records_area};
 use super::frame_items::{render_item, ItemContext};
 use super::hooks::PageGeometry;
 use super::page_setup::imageable_area;
+use super::picture_text::picture_text_item;
 use super::shapes::{bounds_rect, shape_item};
 use super::{PageNumbers, PlacedItem};
 use crate::layout::TextMeasure;
@@ -51,7 +52,8 @@ pub fn database_items(
 ) -> Option<Vec<PlacedItem>> {
     let (db, layout) = printed_layout(doc)?;
     let objects = doc.zone_objects(layout.graphics_zone);
-    let area = layout_area(doc, page.content);
+    let running = database_running_rects(doc, encoding, page, measure);
+    let area = records_area(layout_area(doc, page.content), running);
     let clip = doc.page.as_ref().and_then(imageable_area);
     let records = printed_records(db);
     let key = |field: u8, record: usize| {
@@ -110,6 +112,7 @@ pub fn database_items(
                 backdrop
                     .into_iter()
                     .chain(render_item(doc, &moved, &context))
+                    .chain(picture_text_item(doc, &moved, encoding, measure))
                     .collect()
             };
             if spans && drawn.iter().all(can_cut) {

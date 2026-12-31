@@ -7,10 +7,13 @@
 
 mod jpeg_frame;
 mod opcodes;
+mod pict_text;
+mod pict_walk;
 mod quicktime;
 mod record_pictures;
 
 use crate::byte_reader::ByteReader;
+pub use pict_text::{pict_text, PictText, PictTextRun};
 pub use quicktime::QuickTimeImage;
 use quicktime::{parse_qtim_record, pict_quicktime_image};
 pub use record_pictures::{add_record_pictures, record_picture_indexes};

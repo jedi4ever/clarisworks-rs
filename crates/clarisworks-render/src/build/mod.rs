@@ -1,8 +1,7 @@
 //! From a parsed [`Document`] to pages of placed items ([`RenderPage`]).
 //!
 //! Order of work: page geometry; the reading order ([`reading_order`]) flowed over pages
-//! (paragraphs, media, then notes); placed frames, tables and bitmaps from the hooks; header
-//! and footer on every page.
+//! (paragraphs, media, notes); placed frames, tables, bitmaps (hooks); header and footer.
 
 mod arrows;
 mod aw6_table_items;
@@ -14,6 +13,7 @@ mod db_field_style;
 mod db_items;
 mod db_page_clip;
 mod db_pages;
+mod db_running;
 mod db_value_text;
 mod db_widgets;
 mod drawing_running;
@@ -31,9 +31,11 @@ mod linked_frames;
 mod list_labels;
 mod page_edges;
 mod page_setup;
+mod paint_frame;
 mod paragraph_places;
 mod paragraph_ranges;
 mod picture_cache;
+mod picture_text;
 mod pictures;
 mod reading_order;
 mod ruler_format;
@@ -166,7 +168,8 @@ fn lay_out_pages(doc: &Document, encoding: Encoding, measure: &dyn TextMeasure) 
     if let Some(stored) = trailing_pages::stored_page_count(doc) {
         trailing_pages::drop_textless_pages_past(&mut pages, stored);
     }
-    let (header_rect, footer_rect) = hooks::header_footer_rects(doc, &geometry);
+    let (header_rect, footer_rect) = db_running::database_running_rects(doc, encoding, &geometry, measure)
+        .unwrap_or_else(|| hooks::header_footer_rects(doc, &geometry));
     let count = pages.len();
     let running = running_by_page(doc, hooks::header_footer_frames(doc), count);
     for ((index, page), (header, footer)) in pages.iter_mut().enumerate().zip(running) {

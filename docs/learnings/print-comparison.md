@@ -439,6 +439,52 @@ emulator's LaserWriter replaced their print records (stored insets 18–20 point
 printer-dependent, not in the file; `差込データ` (0.741), `Family and Friends List` (0.593,
 a PICT of text), the introduction layouts' tool icons (about 0.05 each).
 
+## Database headers, picture text, paint frames (ADR 0068)
+
+Rescored on tatoine against the same goldens, all 341 public documents (base: main c1aa313,
+re-scored first: the same numbers as above):
+
+| Kind | Before: same pages, layout, words | After |
+|---|---|---|
+| Database (44) | 44, 0.045, 0.993 | 44, **0.041**, **0.996** |
+| Drawing (95) | 95, 0.055, 0.983 | 95, **0.053**, 0.983 |
+| Spreadsheet (50) | 49, 0.080, 0.989 | 49, 0.080, 0.989 |
+| Word processing (151) | 150, 0.083, 0.981 | 150, **0.079**, 0.981 |
+| Painting (1) | 1, 0.000, 1.000 | unchanged |
+
+64 documents changed: 61 better, none worse by the bar (layout +0.02 or words −0.01); three
+drawings rose by at most 0.003 (`Crayons` 0.100 → 0.103, `Paper and Pencil 1`, `Calculator
+Slide`). Private 800 (all word processing): our PDFs are byte for byte the same as before
+(`CWK_NOW` fixed), so their scores cannot move.
+
+| Document | Layout | Words | Cause |
+|---|---|---|---|
+| `Dark Side` | 0.255 → 0.050 | 0.921 → 1.000 | its document header was not printed, so records started 12 points high and pages held 50, not 49 |
+| `Family and Friends List` | 0.593 → 0.199 | 0.000 → 1.000 | its notes layout is a PICT of text: now drawn as text, the picture's shapes decoded |
+| `Making a Presentation` | 0.106 → 0.054 | 0.982 → 0.983 | styled values print at their own runs' size (30 and 16 points in 24-point fields) |
+| 18 stationery introductions | about 0.048 → 0.027 | 1.000 | tool icons (paint frames) at one pixel a point, not scaled down |
+| `Collection` | 0.170 → 0.150 | 1.000 | the icons; its title is still cut at y 31 by the replaced print record |
+| `Sales Report`, `Names and Addresses`, `Asset Management` | −0.005 | – | footers at the bottom margin |
+| 12 word-processing letterheads (`Business`, `Personal`, `School` stationery) | 0.14–0.29 → 0.03–0.28 | – | paint frames |
+| `Lab Report` (WP), `Lease vs Purchase` (sheet) | 0.157 → 0.120, 0.333 → 0.260 | 0.755 → 0.865, 0.938 → 0.979 | pictures of text |
+| 22 drawings | −0.001 to −0.041 | – | paint frames |
+
+What ADR 0063 put down to the printer was mostly the header: AppleWorks starts `Dark Side`'s
+records below its one-line header (12 points), not at the imageable area. What does depend on
+the printer: the emulator's LaserWriter 8 replaces every print record another driver wrote by
+its defaults (Letter, imageable area 30, 31 – 582, 761; 109 of 109 public records whose
+values differ), which cuts `Dark Side`'s header and `Collection`'s title at y 31 and puts
+`差込データ` on Letter. We keep the file's record (`docs/format/page-setup.md`, "Records from
+other drivers"). `差込データ` stays at 0.741: AppleWorks printed its Shift-JIS text as Mac
+Roman in Helvetica (no Japanese fonts in the emulator), and our page lacks the Japanese glyphs
+(no bundled CJK font); the label and value positions match.
+
+Left on databases (page-weighted gap 22.1 → 20.1): `Medical CW2DBase` (0.039 a page over 361
+pages, 70 % of it: small font differences, same positions), `Clients Horizons d'Aventures`
+(0.048 × 20), `差込データ`, `Collection`'s title and justified Times line breaks (word-processing
+metrics, ADR 0040), `Family and Friends List`'s rounded frames (the raster decoder draws
+their straight edges as several lines; AppleWorks fills the shadow blue).
+
 ## Drawings
 
 Public drawings, 95 documents, before this work (main b2ce4e2, same measurement): same page
