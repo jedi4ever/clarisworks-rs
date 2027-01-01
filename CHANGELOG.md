@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.1 (2027-01-01)
 
 - One *download ▾* menu in the top bar of every tab, in the web viewer, the desktop app and
   `cwk serve` alike: PDF, Word (.docx), Excel (.xlsx), HTML, Markdown, plain text and JSON,

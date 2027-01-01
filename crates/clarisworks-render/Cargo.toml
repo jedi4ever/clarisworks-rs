@@ -10,7 +10,7 @@ rust-version.workspace = true
 include = ["src/**", "fonts/**", "Cargo.toml"]
 
 [dependencies]
-clarisworks = { path = "../clarisworks", version = "=1.3.0" }
+clarisworks = { path = "../clarisworks", version = "=1.3.1" }
 # PDF writer (MIT OR Apache-2.0): CID fonts with subsetting, images, paths. Pinned (ADR 0016).
 # No default features: we shape text ourselves (no rustybuzz); `raster-images` gives Image;
 # `pdf` embeds the pages of QuickTime 'PDF ' pictures as vector XObjects (ADR 0030).

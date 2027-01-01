@@ -8,10 +8,10 @@ repository.workspace = true
 rust-version.workspace = true
 
 [dependencies]
-clarisworks = { path = "../clarisworks", version = "=1.3.0" }
+clarisworks = { path = "../clarisworks", version = "=1.3.1" }
 # Paragraphs, page geometry, pictures and laid-out pages come from the renderer's building
 # blocks (its `internals` layer), so both crates release together at one exact version.
-clarisworks-render = { path = "../clarisworks-render", version = "=1.3.0" }
+clarisworks-render = { path = "../clarisworks-render", version = "=1.3.1" }
 # XLSX writer (MIT OR Apache-2.0), no default features (no chrono, no serde): ADR 0078.
 rust_xlsxwriter = { version = "=0.109.0", default-features = false }
 # ZIP container of the DOCX package (MIT): the version and features rust_xlsxwriter already

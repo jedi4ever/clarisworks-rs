@@ -162,7 +162,7 @@ the WebAssembly module: building, loading in a browser, worker or Node, every ex
 | ✅ Line spacing | ✅ Wrap around shapes | ✅ Database layouts | ✅ Static web viewer | ✅ MIT licence |
 | ✅ Presentations | ✅ Clip-art libraries | ✅ Sheets in drawings | ✅ Desktop app | ✅ Browser tests |
 | ✅ Database fonts | ✅ Charts | ✅ Text wrap | ✅ Install & packages | ✅ Code coverage |
-| ✅ Creator & PRONOM |  | ✅ Underlined lines | ✅ Word & Excel export | ✅ Releases to 1.3.0 |
+| ✅ Creator & PRONOM |  | ✅ Underlined lines | ✅ Word & Excel export | ✅ Releases to 1.3.1 |
 <!-- capabilities:end -->
 
 Not yet: pictograms print as plain bars.
