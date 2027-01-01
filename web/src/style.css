@@ -90,4 +90,7 @@ input,select,textarea{background:#23262b;color:#e6e6e6;border:1px solid #555}
 /* Dark overrides of pages.css (loaded after this file, hence the `body` prefix). */
 @media (prefers-color-scheme:dark){body .info-pane{background:#1d2025;border-color:#444}body figure.media{background:#23262b;border-color:#444}
 body .page-note{background:#3a3214;border-color:#8a7420}body .page-grid .num,body .pane-pages .num,body .info-pane h3{color:#aaa}
-body #grid-button[aria-pressed=true],html body.pane-open #info-button{background:#e6e6e6;color:#111}}
+body #grid-button[aria-pressed=true],html body.pane-open #info-button{background:#e6e6e6;color:#111}
+body .downloads>summary{background:#23262b;border-color:#555;color:#8ab4f8}body .downloads[open]>summary{background:#e6e6e6;color:#111}
+body .downloads .menu{background:#23262b;border-color:#555}body .downloads .menu [data-download]{color:#8ab4f8}body .downloads .menu [data-download]:focus,body .downloads .menu [data-download]:hover{background:#2f3540}
+body .downloads .menu [data-download][aria-disabled=true],body .downloads.off>summary{color:#777}}

@@ -48,7 +48,7 @@ export function downloadLink(urls, data, mime, name, label) {
   return el("a", { href: urls.make(data, mime), download: name, class: "button" }, label || `download ${name}`);
 }
 
-/** Saves `data` as `name` now (for the d key and computed downloads). */
+/** Saves `data` as `name` now (the download menu's computed downloads). */
 export function saveNow(urls, data, mime, name) {
   const link = downloadLink(urls, data, mime, name);
   document.body.append(link);

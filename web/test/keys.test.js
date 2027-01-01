@@ -24,7 +24,15 @@ test("help, search, open", () => {
   assert.deepEqual(keyAction("Escape", { ...plain, helpOpen: true }), { type: "close-help" });
   assert.deepEqual(keyAction("/", plain), { type: "search" });
   assert.deepEqual(keyAction("o", plain), { type: "open" });
-  assert.deepEqual(keyAction("d", plain), { type: "download" });
+  assert.deepEqual(keyAction("d", plain), { type: "downloads" });
+});
+
+test("d opens the download menu; Esc closes it before the grid and the pane", () => {
+  const open = { ...plain, menuOpen: true, gridOpen: true, paneOpen: true };
+  assert.deepEqual(keyAction("Escape", open), { type: "downloads" });
+  assert.deepEqual(keyAction("Escape", { ...open, helpOpen: true }), { type: "close-help" });
+  assert.deepEqual(keyAction("Escape", { ...open, menuOpen: false }), { type: "grid" });
+  assert.equal(keyAction("d", { ...plain, typing: true }), null);
 });
 
 test("nothing while typing (except leaving the box) or with a modifier", () => {

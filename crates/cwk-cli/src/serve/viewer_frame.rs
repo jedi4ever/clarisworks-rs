@@ -7,7 +7,7 @@ use super::style::STYLE;
 use std::fmt::Write;
 
 /// The shortcuts, as (keys, what) rows of the help overlay; static text only.
-pub const SHORTCUTS: [(&str, &str); 13] = [
+pub const SHORTCUTS: [(&str, &str); 14] = [
     ("<kbd>\u{2190}</kbd> <kbd>k</kbd>", "previous document, same tab"),
     ("<kbd>\u{2192}</kbd> <kbd>j</kbd>", "next document, same tab"),
     (
@@ -28,6 +28,11 @@ pub const SHORTCUTS: [(&str, &str); 13] = [
         "next or previous page (document and pdf tabs; the address keeps <code>?page=N</code>)",
     ),
     (
+        "<kbd>d</kbd>",
+        "download menu: PDF, Word, Excel, HTML, Markdown, text, JSON; it opens on what the tab \
+shows, <kbd>\u{2191}</kbd> <kbd>\u{2193}</kbd> move, <kbd>Enter</kbd> saves, <kbd>Esc</kbd> closes",
+    ),
+    (
         "<kbd>u</kbd> <kbd>Esc</kbd> <kbd>\u{232b}</kbd>",
         "back to the index, at this file",
     ),
@@ -39,8 +44,8 @@ pub const SHORTCUTS: [(&str, &str); 13] = [
     ("<kbd>/</kbd>", "focus the search (filters as you type)"),
     ("<kbd>Esc</kbd> in the search", "leave the search box"),
     (
-        "<kbd>Esc</kbd> with the grid or pane open",
-        "close the grid, then the pane",
+        "<kbd>Esc</kbd> with the menu, grid or pane open",
+        "close the download menu, then the grid, then the pane",
     ),
     ("<kbd>?</kbd>", "show or hide this help"),
 ];

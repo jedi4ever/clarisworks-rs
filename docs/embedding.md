@@ -16,7 +16,7 @@ https://jedi4ever.github.io/clarisworks-rs/?src=<https URL of the file>&view=pdf
 | `src` | an `https://` URL, at most 2048 characters, URL-encoded | fetched once and opened, as if dropped. Refused: `http:`, `javascript:`, `data:`, `blob:`, `file:` and every other scheme, a user name or password in the URL, spaces and control characters |
 | `view` | `document`, `info`, `text`, `tables`, `pictures`, `pdf`, `json`, `markdown` (the tab names) | the tab shown first; a tab the document leaves empty falls back to `document` |
 | `page` | a whole number from 1 | the page the document view (scrolled to it) and the `pdf` view (`#page=N` for the browser's PDF viewer) open at, and the page the grid focuses; past the end the last page shows, with a notice. The viewer keeps it up to date as the reader pages (`history.replaceState`, ADR 0060), so a copied address opens the same page |
-| `embed` | `1` | the minimal chrome: no sidebar and no landing text; the tabs, *open in full viewer ↗* (the same file in the full page) and *download* (the original file) |
+| `embed` | `1` | the minimal chrome: no sidebar and no landing text; the tabs, the *download ▾* menu (PDF, Word, Excel, HTML, Markdown, text, JSON, as in the full viewer), *open in full viewer ↗* (the same file in the full page) and *download* (the original file) |
 
 A bad value is ignored and the page says which one. The fetch is made with
 `credentials: "omit"` (no cookies, no HTTP authentication), `referrerPolicy: "no-referrer"`,
@@ -63,7 +63,7 @@ The sandbox tokens, each needed:
 |---|---|
 | `allow-scripts` | the viewer is JavaScript, a WebAssembly module and a module worker |
 | `allow-same-origin` | the viewer keeps its own origin (`jedi4ever.github.io`), so it may load its worker and wasm module and fetch `sample.cwk`. It gives the frame no access to the host page, which is another origin. (Never combine these two tokens for a frame of your *own* origin: that frame could remove its sandbox.) |
-| `allow-downloads` | the download links (HTML, PDF, CSV, pictures, the original file) |
+| `allow-downloads` | the download menu and links (PDF, Word, Excel, HTML, Markdown, text, JSON, CSV, pictures, the original file) |
 | `allow-popups`, `allow-popups-to-escape-sandbox` | *open in full viewer ↗* and *open in a new tab* (PDF) open a normal, unsandboxed tab |
 
 Not given: `allow-forms`, `allow-modals`, `allow-top-navigation*`: the viewer needs none.

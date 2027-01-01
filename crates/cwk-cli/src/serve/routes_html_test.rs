@@ -47,3 +47,26 @@ fn the_document_tab_offers_the_full_html_download() {
     assert!(page.contains("download=1"), "a download link");
     assert!(page.contains("download HTML"));
 }
+
+#[test]
+fn every_tab_has_the_download_menu_with_excel_only_for_tables() {
+    let (_root, app) = fixture("routes-download-menu");
+    for tab in crate::serve::file_page::TABS {
+        let (_, page, _) = get(&app, &format!("/file?{LETTER}&tab={tab}"));
+        assert!(
+            page.contains("<details id=\"downloads\" class=\"downloads\">"),
+            "{tab}"
+        );
+        assert!(page.contains("format=docx"), "{tab}");
+        assert!(
+            page.contains("<span data-download=\"xlsx\" aria-disabled=\"true\""),
+            "{tab}"
+        );
+    }
+    let (_, sheet, _) = get(&app, "/file?p=Sheets%2FBudget&tab=info");
+    assert!(sheet.contains("format=xlsx") && !sheet.contains("aria-disabled=\"true\" tabindex"));
+    assert_eq!(
+        crate::serve::assets::static_asset("/assets/lib/download-menu.js").status,
+        200
+    );
+}

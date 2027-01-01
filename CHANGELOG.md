@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- One *download ▾* menu in the top bar of every tab, in the web viewer, the desktop app and
+  `cwk serve` alike: PDF, Word (.docx), Excel (.xlsx), HTML, Markdown, plain text and JSON,
+  same labels and order in both viewers. Word and Excel were only on the PDF tab before.
+  Excel is greyed out, with the reason, for a document without a spreadsheet or database.
+  `d` now opens the menu on what the tab shows (`d` `Enter` saves it, as `d` alone did);
+  arrows move, `Esc` closes. Embed mode shows the menu too. `cwk serve` gains `/text` and
+  `/json?download=1`; the PDF tab's Word/Excel links moved into the menu.
+
 ## 1.3.0 (2027-01-01)
 
 - Word and Excel export (ADR 0078, `docs/office-export.md`): `cwk docx` and `cwk xlsx`, the

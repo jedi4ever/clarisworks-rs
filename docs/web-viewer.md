@@ -128,19 +128,32 @@ gzip (under the 1 MB budget of ADR 0078), so it is compiled in rather than loade
   json, markdown. Tables and pictures are dashed and disabled when the document has none.
   The **encoding** selector (`auto`, Mac Roman, Windows-1252, Shift JIS) applies to the
   document, text, tables, PDF and markdown tabs.
+- **Download menu** (*download ▾* in the top bar, key `d`, on every tab, also in embed mode
+  and in the desktop app): **PDF (.pdf)**, **Word (.docx)**, **Excel (.xlsx)**, **HTML
+  (.html)** (full-resolution pictures), **Markdown (.md)**, **plain text (.txt)**, **JSON
+  (.json)**, in that order and with the same labels as `cwk serve`'s menu
+  (`web/src/lib/download-menu.js`). Each entry saves `<stem>.<ext>` in the chosen encoding;
+  Word and Excel are made when picked (ADR 0078). Excel needs a spreadsheet or database:
+  for a document without tables it stays in the list greyed out, saying why (*no tables*,
+  and the reason as its tooltip). The menu is a `<details>` disclosure: a click, `Enter` or
+  `Space` on *download ▾* opens it; `d` opens it with the focus on what the tab shows (HTML
+  on the document tab, PDF on pdf, text, JSON, Markdown; PDF elsewhere), so `d` `Enter`
+  saves the tab's own format; `↑` `↓` `Home` `End` move, `Enter` saves, `Esc` or `d`
+  closes it, as does a click elsewhere.
 
 | Tab | Shows | Downloads |
 |---|---|---|
 | document | the document HTML (`render_html`, pictures shrunk to their frames: `HtmlImages::FitToFrame`) in a sandboxed frame; layout warnings | `<stem>.html` with full-resolution pictures (`HtmlImages::Original`) |
-| info | header, the encoding `auto` picks, counts of every structure, page size, document summary | `d`: `<stem>-info.json` |
+| info | header, the encoding `auto` picks, counts of every structure, page size, document summary | (desktop *File > Save As…*: `<stem>-info.json`) |
 | text | `cwk text` in the chosen encoding | `<stem>.txt` |
 | tables | every spreadsheet and database as a table (first 1000 rows) | `<stem>-sheet<zone>.csv`, `<stem>-db<zone>.csv` (all rows) |
 | pictures | PNG and JPEG pictures, preview and bitmaps in a grid with size, format and offset | every file as `cwk images --bitmaps` names it: `.png`, `.jpg`, `.eps`, undecodable `.pct` / `.pdf` / `.bin` |
-| pdf | `cwk pdf` in the browser's PDF viewer; layout warnings | `<stem>.pdf`, *open in a new tab*; `<stem>.docx` and, with tables, `<stem>.xlsx` (made when clicked, ADR 0078) |
+| pdf | `cwk pdf` in the browser's PDF viewer; layout warnings | `<stem>.pdf`, *open in a new tab* |
 | json | `cwk json` (the first 2 MiB on screen) | `<stem>.json` |
 | markdown | `cwk md` rendered safely (below), and the source | `<stem>.md` (picture placeholders) |
 
-Downloads are `blob:` URLs made in the page; they are revoked when another file opens.
+Every format of the download menu is there on every tab; the table lists the links each tab
+adds. Downloads are `blob:` URLs made in the page; they are revoked when another file opens.
 
 ### Keyboard shortcuts
 
@@ -151,9 +164,10 @@ Downloads are `blob:` URLs made in the page; they are revoked when another file 
 | `g` | page grid (arrows move, `Enter` opens a page, `Esc` or `g` goes back) |
 | `i` | info pane (`Esc` closes it) |
 | `n` / `p` | next / previous page (document and pdf tabs; the address follows) |
-| `d` | download what the tab shows (full resolution) |
+| `d` | download menu, opened on what the tab shows (`↑` `↓` move, `Enter` saves, `Esc` or `d` closes) |
 | `o` | open files |
 | `/` | focus the filter (`Esc` leaves it) |
+| `Esc` | closes the help, else the download menu, else the grid, else the pane |
 | `?` | show or hide the help (`Esc` closes it; the `? keys` link works without JavaScript) |
 
 Keys do nothing while the focus is in an input or a select, or with Ctrl, Alt or Cmd held.
@@ -215,7 +229,8 @@ The documents are untrusted; the page treats every byte of them as data.
   parameters (`params.js`: `http:`/`javascript:` refused, size caps), the remote fetch
   (`remote.js`: no credentials, caps, the CORS message), the postMessage shapes
   (`messages.js`) and the embed script's URLs and snippets (`embed.js`, `share.js`); the page
-  in the address, clamping, grid keys and the info pane's facts (`page-url.js`, `facts.js`).
+  in the address, clamping, grid keys and the info pane's facts (`page-url.js`, `facts.js`);
+  the download menu's entries, order, Excel rule and keys (`download-menu.js`).
 - `make lint-web` (in `make check`): `node --check` on every script.
 - `cargo test -p clarisworks-wasm`: `ViewerDocument`'s Rust side (`viewer/`), including the
   markdown preview policy and a corpus spreadsheet and drawing when the corpus is present.
@@ -223,7 +238,8 @@ The documents are untrusted; the page treats every byte of them as data.
 - `make e2e` (not in `make check`, it needs Chrome and chromedriver): the page itself in
   headless Chrome, written in Rust (`crates/e2e`, WebDriver; ADR 0053): landing, sample,
   every tab, the help overlay, file input, `?src=`, `embed=1`, the custom element and
-  postMessage, downloads, `cwk serve`, the page grid, the info pane, `?page=` and the narrow
+  postMessage, downloads (every entry of the download menu from the document tab, Excel
+  greyed out without tables, `d` and the menu's keys, in both viewers), `cwk serve`, the page grid, the info pane, `?page=` and the narrow
   layout, no console errors; and the wasm exports in Chrome
   (wasm-bindgen-test). Runs in CI before each Pages deploy. See [testing.md](testing.md).
 - By hand (not in `make check`, it needs a browser): `make web`, serve `web/dist` on

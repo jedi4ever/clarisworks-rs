@@ -43,9 +43,10 @@ queries, and so file names, are never logged.
 | `/file?p=PATH&tab=text&enc=auto` | `cwk text` with an encoding selector |
 | `/file?p=PATH&tab=tables` | every spreadsheet and database as an HTML table (first 1000 rows) plus CSV downloads |
 | `/file?p=PATH&tab=pictures` | pictures, previews and bitmaps as PNG in a grid; EPS and undecodable PICT as downloads |
-| `/file?p=PATH&tab=pdf` | `cwk pdf` in an `<object>`, with open and download links (`/pdf?p=PATH[&download=1]`) and the Word and Excel downloads |
+| `/file?p=PATH&tab=pdf` | `cwk pdf` in an `<object>`, with open and download links (`/pdf?p=PATH[&download=1]`) |
 | `/office?p=PATH&format=docx\|xlsx&enc=auto` | `cwk docx` / `cwk xlsx` as a download, made on request (ADR 0078); 500 with the reason for XLSX of a document without tables |
-| `/file?p=PATH&tab=json` | `cwk json` (raw: `/json?p=PATH`) |
+| `/file?p=PATH&tab=json` | `cwk json` (raw: `/json?p=PATH`; `&download=1`: `<stem>.json` as an attachment) |
+| `/text?p=PATH&enc=auto[&download=1]` | `cwk text` as `text/plain; charset=utf-8` (`<stem>.txt`), the download menu's *plain text* |
 | `/file?p=PATH&tab=markdown&enc=auto` | `cwk md` rendered to HTML on the server with its pictures (served by `/asset?step=markdown`), the downloads, and the source in a `<details>` (ADR 0028) |
 | `/md?p=PATH&enc=auto[&download=1]` | the Markdown as `text/markdown; charset=utf-8` (`<stem>.md`, picture placeholders; non-HTML policy `default-src 'none'`) |
 | `/mdzip?p=PATH&enc=auto` | `<stem>.zip`: `<stem>.md` linking `pictures/<file>` plus those pictures at full resolution (stored ZIP, our own writer) |
@@ -89,6 +90,16 @@ as `cwk html` and `cwk pdf`) in a sandboxed frame with a strict Content-Security
   `history.replaceState` (paging adds no history entries; page 1 drops it), and the document
   and PDF tab links carry it. Without JavaScript the buttons stay disabled and `?page=N` still
   opens the frame at that page.
+- **Download menu** (*download ▾* in the sticky bar, `d`, on every tab): **PDF (.pdf)**,
+  **Word (.docx)**, **Excel (.xlsx)**, **HTML (.html)** (full-resolution pictures),
+  **Markdown (.md)**, **plain text (.txt)**, **JSON (.json)**, the web viewer's entries in
+  the same order (a test reads `web/src/lib/download-menu.js`), each a link to its route
+  (`/pdf`, `/office`, `/html`, `/md`, `/text` with `download=1`, `/json?download=1`) saving
+  `<stem>.<ext>` in the page's encoding. Without tables (the dashed tables tab) Excel is
+  greyed out with *no tables* and the reason as its tooltip. It is a `<details>` of links, so
+  it opens with a click or `Enter` without JavaScript; with it, `d` opens it on what the tab
+  shows (HTML on the document tab, PDF on pdf, text, JSON, Markdown; PDF elsewhere), `↑`
+  `↓` `Home` `End` move, `Enter` saves, `Esc` or `d` closes it (also a click elsewhere).
 - **Index**: folders are collapsible (`<details>`, all open up to 50 documents or during a
   search) with file counts. The search runs on the server (`?q=`, Enter); with JavaScript the
   tree is also filtered as you type (folder counts show `n of N files`).
@@ -102,7 +113,8 @@ as `cwk html` and `cwk pdf`) in a sandboxed frame with a strict Content-Security
 | `g` | file page | pages grid: arrows, `Home`, `End`, `PageUp`, `PageDown` move, `Enter` opens, `Esc` or `g` leaves |
 | `i` | file page | info pane (`Esc` closes it) |
 | `n` / `p` | file page | next / previous page (document and PDF tabs; `?page=N` follows) |
-| `u` `Esc` `Backspace` | file page | back to the index at this file (`Esc` closes the grid, then the pane, first) |
+| `d` | file page | download menu, opened on what the tab shows (`↑` `↓` move, `Enter` saves, `Esc` or `d` closes) |
+| `u` `Esc` `Backspace` | file page | back to the index at this file (`Esc` closes the download menu, the grid, then the pane, first) |
 | `↓` `j` / `↑` `k` | index | move the highlighted selection through the visible files |
 | `Enter` | index | open the selected file |
 | `/` | both | focus the search box (`Esc` leaves it, `↓` goes to the first file) |
@@ -191,10 +203,13 @@ When binding a VPN address, keep the `network-online` lines (or use `Restart=alw
 `cargo test -p cwk-cli`: unit tests next to each module in `crates/cwk-cli/src/serve/` (path
 confinement, escaping, routes on a temporary root of synthetic documents, headers, methods,
 bind refusal, panic isolation, cache eviction; `routes_pages_test.rs`: the grid's routes give
-the web viewer's exact facts and SVG, bad page numbers, paths outside the root) and
+the web viewer's exact facts and SVG, bad page numbers, paths outside the root;
+`download_menu_test.rs`: the menu's entries match the web viewer's, their routes, Excel
+greyed out without tables) and
 `tests/serve_cli_test.rs`, which starts the real binary on `127.0.0.1:0` and fetches pages.
-Browser tests (`make e2e`, ADR 0053): `crates/e2e/tests/serve_test.rs`, `serve_grid_test.rs`
-and `serve_info_test.rs` drive a real `cwk serve` on a temporary folder of synthetic documents
+Browser tests (`make e2e`, ADR 0053): `crates/e2e/tests/serve_test.rs`, `serve_grid_test.rs`,
+`serve_info_test.rs` and `serve_downloads_test.rs` (every menu entry saved with its MIME type,
+Excel greyed out, the `d` key) drive a real `cwk serve` on a temporary folder of synthetic documents
 (grid cells, clicks and keys, `?page=N` honoured and clamped, info pane facts, media and page
 thumbnails, the help).
 

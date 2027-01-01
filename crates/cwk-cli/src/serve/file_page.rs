@@ -2,6 +2,7 @@
 //! and the current tab.
 
 use super::convert::{Step, StepOutput};
+use super::download_menu::download_menu;
 use super::file_nav::{breadcrumbs, sidebar, steps};
 use super::html::{esc, href, problems};
 use super::tabs::tab_body;
@@ -99,12 +100,13 @@ pub fn file_page(view: &FileView, output: &StepOutput) -> String {
 the keyboard. Click outside it to use them again.</p>";
     let note = "<p id=\"page-note\" class=\"page-note\" role=\"status\" hidden></p>";
     let body = format!(
-        "<div class=\"layout\">{}<main><div class=\"topbar\">{}<div class=\"bar\">{}{}{PAGE_TOOLS}</div>\
+        "<div class=\"layout\">{}<main><div class=\"topbar\">{}<div class=\"bar\">{}{}{PAGE_TOOLS}{}</div>\
 {hint}{note}</div><div id=\"content\">{}{}</div>{}</main></div>",
         sidebar(view),
         breadcrumbs(view),
         tabs(view),
         steps(view),
+        download_menu(view),
         problems(view.tab, output),
         tab_body(view, output),
         page_panels(view)

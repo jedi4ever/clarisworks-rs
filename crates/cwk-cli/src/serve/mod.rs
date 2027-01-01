@@ -8,6 +8,7 @@ mod conversions;
 mod convert;
 mod csv_table;
 mod document_html;
+mod download_menu;
 mod file_nav;
 mod file_page;
 mod file_view;
@@ -28,6 +29,7 @@ mod tab_facts;
 mod tabs;
 #[cfg(test)]
 mod test_root;
+mod text_route;
 mod viewer_frame;
 mod zip;
 

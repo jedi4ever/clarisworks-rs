@@ -1,6 +1,6 @@
 // The desktop app (docs/desktop.md, ADR 0043). Inside the Tauri shell (window.__TAURI__) files
 // the OS opens (double-click, File > Open, the command line) come in through two commands,
-// and every download link and the d key save through the native save panel. In a browser
+// and every download link and the download menu save through the native save panel. In a browser
 // nothing here runs: desktopApi() is null and the page downloads as before.
 
 /** The Tauri API when the page runs in the desktop app, else null. */

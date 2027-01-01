@@ -24,3 +24,11 @@ figure.media figcaption{display:flex;flex-direction:column;font-size:.8em;margin
 .pane-pages{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(5.5em,1fr));gap:.4em}
 .pane-pages img.thumb{box-shadow:0 1px 3px rgba(0,0,0,.3);min-height:3em}.pane-pages button[aria-current]{border-color:#0645ad}
 @media (max-width:900px){body.pane-open main{margin-right:0}.info-pane{width:min(24em,92vw);box-shadow:-4px 0 16px rgba(0,0,0,.3);z-index:8}.pane-head{padding-right:0}}
+/* The download menu (download-menu.js), in both viewers' top bar: a <details> disclosure. */
+.downloads{position:relative;display:inline-block}.downloads>summary{list-style:none;display:inline-block;padding:.2em .6em;border:1px solid #ccc;border-radius:4px;background:#fff;color:#0645ad;cursor:pointer;font-weight:normal;user-select:none}
+.downloads>summary::-webkit-details-marker{display:none}.downloads>summary kbd{border:0;background:none;padding:0;color:inherit;opacity:.6;font-size:.8em}
+.downloads[open]>summary{background:#222;color:#fff;border-color:#222}.downloads.off>summary{color:#aaa;cursor:default}
+.downloads .menu{position:absolute;left:0;top:calc(100% + 3px);z-index:9;min-width:15em;margin:0;padding:.3em 0;list-style:none;background:#fff;border:1px solid #bbb;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.downloads .menu a,.downloads .menu button,.downloads .menu span[data-download]{display:flex;justify-content:space-between;align-items:baseline;gap:1em;width:100%;box-sizing:border-box;padding:.3em .9em;border:0;border-radius:0;background:none;color:#0645ad;text-align:left;font:inherit;cursor:pointer;text-decoration:none;white-space:nowrap}
+.downloads .menu a:hover,.downloads .menu button:hover,.downloads .menu [data-download]:focus{background:#e8effb;outline:none;text-decoration:none}
+.downloads .menu [data-download][aria-disabled=true]{color:#999;cursor:not-allowed}.downloads .menu .why{font-size:.8em;color:#888}
