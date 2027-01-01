@@ -224,8 +224,7 @@ steps = [{ at = "2026-12-30 17:36", state = "partial" }, { at = "2026-12-30 20:4
 
 [[group.capability]]
 name = "Word & Excel export"
-# TODO lead: merge time
-steps = [{ at = "2027-01-01 12:00", state = "done" }]
+steps = [{ at = "2027-01-01 12:09", state = "done" }]
 
 [[group]]
 title = "Proof"
