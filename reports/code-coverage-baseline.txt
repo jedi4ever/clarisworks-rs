@@ -2,6 +2,7 @@
 # Measured with the public corpus present; `make code-coverage-bless` rewrites it.
 # crate lines regions
 clarisworks 98.99 94.07
+clarisworks-office 97.97 96.73
 clarisworks-render 98.82 98.10
 clarisworks-wasm 100.00 96.21
 cwk-cli 92.68 88.62

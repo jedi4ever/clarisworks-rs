@@ -1,0 +1,22 @@
+[package]
+name = "clarisworks-office"
+description = "Exports parsed ClarisWorks documents as Word (DOCX) and Excel (XLSX) files, in pure Rust"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+clarisworks = { path = "../clarisworks", version = "=1.2.1" }
+# Paragraphs, page geometry, pictures and laid-out pages come from the renderer's building
+# blocks (its `internals` layer), so both crates release together at one exact version.
+clarisworks-render = { path = "../clarisworks-render", version = "=1.2.1" }
+# XLSX writer (MIT OR Apache-2.0), no default features (no chrono, no serde): ADR 0078.
+rust_xlsxwriter = { version = "=0.109.0", default-features = false }
+# ZIP container of the DOCX package (MIT): the version and features rust_xlsxwriter already
+# uses (deflate), so it adds no crate. No time features: entries get the fixed 1980 date.
+zip = { version = "=9.10.1", default-features = false, features = ["deflate"] }
+
+[lints]
+workspace = true
