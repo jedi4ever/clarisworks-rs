@@ -1,8 +1,8 @@
 // The static ClarisWorks viewer (docs/web-viewer.md, ADR 0032): files come from pickers or
 // drops, the worker parses them with the wasm module, the tabs show what cwk shows.
 // Nothing is uploaded; the page makes no network requests after loading.
-import { BlobUrls, errorBox, saveNow } from "./lib/dom.js";
-import { saveOffice, saveTab } from "./lib/downloads.js";
+import { BlobUrls, errorBox } from "./lib/dom.js";
+import { Exports } from "./lib/exports.js";
 import { entriesFromInput, installDrop } from "./lib/pick.js";
 import { fileStem } from "./lib/files.js";
 import { installEmbedding } from "./lib/embedding.js";
@@ -31,9 +31,16 @@ const VIEWS = { document: documentView, tables: tablesView, pictures: picturesVi
 const bar = new StatusBar($("status"), $("status-text"));
 const status = (text) => bar.show(text);
 
-const renderTabs = () => renderTabBar($("tabs"), { current: state.tab, closed: state.index < 0 || state.failed, empty: state.empty }, showTab);
 const encoding = () => $("enc").value;
 const entry = () => sidebar.entries[state.index];
+// The download menu in the top bar: every export from every tab.
+const exports = new Exports($("downloads"), { engine, urls, bar, status, encoding, result: (tab, p) => result(tab, p),
+  content: () => $("content"),
+  open: () => (state.summary && !state.failed ? { index: state.index, entry: entry(), tab: state.tab, hasTables: !state.empty.includes("tables") } : null) });
+const renderTabs = () => {
+  renderTabBar($("tabs"), { current: state.tab, closed: state.index < 0 || state.failed, empty: state.empty }, showTab);
+  exports.render();
+};
 // The current page, the page grid and the info pane (ADR 0060).
 const pages = new PageNavigator({ initial: params.page, urls, result: (tab) => result(tab),
   current: () => (state.summary && !state.failed ? { summary: state.summary, entry: entry(), tab: state.tab } : null),
@@ -105,7 +112,7 @@ async function showTab(tab) {
   state.tab = tab;
   renderTabs();
   bar.reset();
-  const ctx = { urls, stem: fileStem(entry().path), entry: entry(), downloadFullHtml, downloadOffice, pages, hasTables: !state.empty.includes("tables") };
+  const ctx = { urls, stem: fileStem(entry().path), entry: entry(), downloadFullHtml: () => exports.fullHtml(), pages };
   try {
     const value = await result(tab, (p) => token === state.token && status(p));
     if (token === state.token) {
@@ -121,34 +128,6 @@ async function showTab(tab) {
     }
   }
 }
-
-/** Runs one computed download, its progress in the bar and any error above the content. */
-function saving(job) {
-  bar.reset();
-  return job().catch((error) => $("content").prepend(errorBox(`download: ${error.message}`))).finally(() => status(null));
-}
-
-const downloadFullHtml = () => saving(async () => {
-  const full = await result("document-full", status);
-  saveNow(urls, full.html, "text/html;charset=utf-8", `${fileStem(entry().path)}.html`);
-});
-
-/** The document as DOCX or XLSX (made on request in the worker, not cached). */
-const downloadOffice = (format) => saving(() => saveOffice({ engine, urls, index: state.index, file: entry().file,
-  encoding: encoding(), stem: fileStem(entry().path), status }, format));
-
-async function download() {
-  if (state.index < 0 || state.failed) {
-    return undefined;
-  }
-  if (state.tab === "document") {
-    return downloadFullHtml();
-  }
-  const value = await result(state.tab, status).finally(() => status(null));
-  return saveTab(urls, state.tab, value, fileStem(entry().path));
-}
-
-const saveCurrent = () => download().catch((error) => $("content").prepend(errorBox(`download: ${error.message}`)));
 
 /** Lists `raw`; opens the first new file when nothing is open, or always with `open`. */
 async function addFiles(raw, open = false) {
@@ -181,17 +160,17 @@ installShortcuts({
   tab: (id) => showTab(id),
   search: () => $("q").focus(),
   open: () => $("pick-files").click(),
-  download: saveCurrent,
+  downloads: () => exports.toggle(),
   grid: () => pages.toggleGrid(),
   pane: () => pages.togglePane(),
   page: (step) => pages.step(step),
-  panels: () => ({ gridOpen: pages.grid.isOpen, paneOpen: pages.pane.isOpen }),
+  panels: () => ({ gridOpen: pages.grid.isOpen, paneOpen: pages.pane.isOpen, menuOpen: exports.menu.isOpen }),
 });
 renderTabs();
 engine.ready.catch((error) => $("content").prepend(errorBox(`the WebAssembly module did not load: ${error.message}`)));
 const desktop = desktopApi(window);
 if (desktop) {
-  installDesktop(desktop, { addFiles, download: saveCurrent, urls, ready: engine.ready }, (text) => $("content").prepend(errorBox(text)));
+  installDesktop(desktop, { addFiles, download: () => exports.saveCurrent(), urls, ready: engine.ready }, (text) => $("content").prepend(errorBox(text)));
 }
 const showError = (text) => $("content").prepend(errorBox(text));
 installLanding(document, (entries) => addFiles(entries, true), showError);

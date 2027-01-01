@@ -1,4 +1,5 @@
-// The d key: saves what the current tab shows, at full resolution, under cwk's file names.
+// Saves what a tab shows (the download menu, File > Save As…), at full resolution, under
+// cwk's file names.
 import { saveNow } from "./dom.js";
 
 /** Saves tab `tab`'s result `value` for a document whose file name stem is `stem`. */
@@ -12,6 +13,8 @@ export function saveTab(urls, tab, value, stem) {
     save(value.text, "application/json", `${stem}.json`);
   } else if (tab === "markdown") {
     save(value.source, "text/markdown;charset=utf-8", `${stem}.md`);
+  } else if (tab === "html") {
+    save(value.html, "text/html;charset=utf-8", `${stem}.html`);
   } else if (tab === "pdf") {
     save(value.bytes, "application/pdf", `${stem}.pdf`);
   } else {

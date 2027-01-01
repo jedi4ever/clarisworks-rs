@@ -7,8 +7,8 @@ function isTyping(target) {
 }
 
 /**
- * `actions`: {move(step), tab(id), search(), open(), download(), grid(), pane(), page(step),
- * panels() ({gridOpen, paneOpen})}.
+ * `actions`: {move(step), tab(id), search(), open(), downloads(), grid(), pane(), page(step),
+ * panels() ({gridOpen, paneOpen, menuOpen})}.
  */
 export function installShortcuts(actions) {
   const help = document.getElementById("help");
