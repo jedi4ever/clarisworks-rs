@@ -1,0 +1,5 @@
+// Converts /work/in.office (a DOCX or XLSX) to /work/out.pdf; onlyoffice_render.sh copies
+// each file there in turn. Its first run at image build time only builds the font cache.
+builder.OpenFile("/work/in.office", "");
+builder.SaveFile("pdf", "/work/out.pdf");
+builder.CloseFile();
