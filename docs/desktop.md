@@ -45,8 +45,9 @@ filter, encodings, *open files…* / *open folder…*). In addition:
 - **Drag and drop** files or folders onto the window, as in the browser.
 - **Command line**: `cwk-desktop FILE...` (Linux, Windows; on macOS
   `open -a "ClarisWorks Viewer" FILE`).
-- **Saving**: every *download* button, the `d` key and **File > Save As…**
-  (`Ctrl+Shift+S` / `Cmd+Shift+S`) open the native save panel with cwk's file name. The
+- **Saving**: every entry of the *download ▾* menu (PDF, Word, Excel, HTML, Markdown, text,
+  JSON; `d` opens it), every *download* button and **File > Save As…** (`Ctrl+Shift+S` /
+  `Cmd+Shift+S`, what the tab shows) open the native save panel with cwk's file name. The
   pictures tab asks once per picture.
 - Links in the markdown tab and the PDF's *open in a new tab* do nothing in the app (it shows
   only its own pages, ADR 0043).

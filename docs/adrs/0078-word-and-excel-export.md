@@ -268,3 +268,22 @@ Slide`, by design); a gradient letterhead in the body drawn over the header text
 (`Letterhead 3`: Word draws headers under body objects); a first page whose section names
 another header or footer than the later pages gets the later pages' (`Research Paper
 Presentation`: "Page" over its title page; Word's first-page header is not written yet).
+
+## Addendum (2027-01-01): one download menu in both viewers
+
+Word and Excel shipped as buttons on the PDF tab only (the web viewer, the desktop app) and
+links there in `cwk serve`, so nobody found them. Every export now sits in one *download ▾*
+menu in the top bar of every tab, in both viewers: PDF, Word (.docx), Excel (.xlsx), HTML,
+Markdown, plain text, JSON, in that order. The list lives once in
+`web/src/lib/download-menu.js` (which `cwk serve` also serves); the server's page writes the
+same entries as plain links (`serve/download_menu.rs`, a test compares the two). It is a
+`<details>` disclosure: it works without JavaScript in `cwk serve`, and a keyboard opens it
+with `Enter`/`Space`. Excel stays listed but greyed out, with the reason as a tooltip and a
+*no tables* note, when the document has no spreadsheet or database (the export would fail),
+rather than disappearing, so readers learn it exists. `d`, which saved what the tab showed,
+now opens the menu with that format focused, so `d` `Enter` does what `d` did and every
+other format is one arrow away; the desktop's *File > Save As…* still saves the tab's format.
+The PDF tab's Word/Excel buttons and links were removed (the menu replaces them); the other
+per-tab links (CSV, pictures, PDF, text, Markdown, JSON, full HTML) stay. Embed mode keeps
+the menu, as it keeps the tabs and their downloads.
+
