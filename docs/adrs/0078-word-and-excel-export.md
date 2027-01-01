@@ -177,8 +177,10 @@ first; a screenshot is in the maintainer's `~/images/office-gallery.png`.
 ## Gate (documentation only, no CI job)
 
 A change to `clarisworks-office` keeps: every public file exporting (the corpus test), 0
-re-read failures, formula translations at or above 6,209, and the per-kind numbers above
-no worse by more than 0.01 (layout) or 0.01 (words) on `make office-compare`.
+re-read failures, formula translations at or above 6,209, and the per-kind numbers (the
+addendum's, the latest) no worse by more than 0.01 (layout) or 0.01 (words) on
+`make office-compare`; per document, no DOCX score worse by more than 0.02 layout or 0.01
+words unless the report explains it.
 
 ## Consequences
 
@@ -189,3 +191,80 @@ no worse by more than 0.01 (layout) or 0.01 (words) on `make office-compare`.
 - Not done: RTF/ODT; charts as Word charts (they are pictures); database layouts as Word
   forms; Excel formulas for the AppleWorks-only functions (`DAYNAME`, `MONTHNAME`,
   `NUMTOTEXT`, `DAYOFYEAR`, `WEEKOFYEAR`, `FRAC`, `TEXTTONUM`).
+
+## Addendum (2027-01-01): text the DOCX lost or hid
+
+The maintainer found two defects in the gallery before 1.3.0: `Letter Referral`'s letter-spaced
+"C O M P A N Y / N A M E" letterhead missing (only its rule left), and `Invoice`'s Bill to /
+Ship to addresses cramped and cut, with a stray "Exten / ded" at the far left. A scan of every
+public document (`tools/office/text_loss.py`: words of our PDF missing from the OnlyOffice
+render, words in the render's text but not drawn, words moved more than 12 points on fixed
+pages) found four causes, all in `clarisworks-office`; the renderer is unchanged.
+
+1. **Letterheads inside a chained body frame were dropped** (`Letter Referral` and its five
+   siblings, `Letterhead 2`, `Parent Letter`, `Homework To Do List`, …). The DOCX leaves out
+   the text blocks of a body flowed from the saved page frames (`main_chain::in_frames`: most
+   of the block inside the frame and its text part of the body's). The letterhead boxes lie
+   inside the body frame (72, 36, 468 × 705) and "COMPANY" / "NAME" occur in the body
+   ("[COMPANY]", "[NAME]"), so they went too: the letter spacing was not involved (the export's
+   `document.xml` had no run of the letterhead at all). Now a short text (under 24 letters
+   without spaces) counts as the body's only in a block that fills its frame's height, as the
+   body's own blocks do.
+2. **Sheet cells that spill were put in the wrong, narrow cell** (`Invoice` and most
+   spreadsheets). A cell's text block starts where layout gave it room: a right-aligned
+   "Extended" over "Amount" gets the empty cells to its left, so its block began in column A (a
+   narrow margin column) and Word wrapped it there; a left-aligned "Paul Brandfeldt" running
+   over empty neighbours stayed in its own narrow cell, wrapped, right-aligned by the gap rule
+   and cut by the exact row height. Now each text goes to its own cell (where it starts, or
+   ends when drawn at the right of its room), merged with the empty cells it covers
+   (`w:gridSpan`, margins included), aligned against that span; text wider than its room (a
+   note clipped at the sheet's edge in our PDF) gets a negative indent to run out of the cell
+   instead of wrapping onto a hidden second line.
+3. **Fills painted under a sheet hid its cells** (`Car For Sale Sign`, `Memo 1`): Word draws
+   floating tables in the text layer, under every anchored shape in front of the text. Objects
+   our page paints before a page's last table are now behind the text (`behindDoc`).
+4. **Headers and footers named only by the body's sections were lost** (`Writing an Essay`,
+   `Research Paper Presentation`, `About the AppleScripts`, `Letterhead 2`, …): the DOCX used
+   the `DocInfo`'s header and footer zones only, which many files leave empty while our PDF
+   prints the sections' (`running_by_page`). Word gets the document's own, else the frame most
+   pages print, with `w:titlePg` for a bare first page; a body flowed from the saved layout
+   puts them where our PDF does (a frame with a stored box inside the text area: the header at
+   its top, the footer ending at its bottom).
+
+`make office-compare` before (main `f4ed252`, identical to `run3`) and after, tatoine, public
+corpus, DOCX renders (documents / same page count / layout / words / any order):
+
+| DOCX vs | kind | before | after |
+|---|---|---|---|
+| our PDF | word processing (157) | 143, 0.241, 0.706, 0.794 | 144, 0.232, 0.709, 0.798 |
+| our PDF | drawing (99) | 99, 0.034, 0.966, 0.975 | 99, 0.030, 0.975, 0.975 |
+| our PDF | spreadsheet (55) | 55, 0.061, 0.792, 0.971 | 55, 0.044, 0.998, 0.998 |
+| AppleWorks | word processing (151) | 137, 0.247, 0.708, 0.792 | 138, 0.239, 0.712, 0.796 |
+| AppleWorks | drawing (95) | 95, 0.066, 0.877, 0.888 | 95, 0.063, 0.886, 0.888 |
+| AppleWorks | spreadsheet (50) | 50, 0.096, 0.769, 0.848 | 50, 0.083, 0.977, 0.867 |
+
+Paintings, the presentation, databases and every XLSX number are unchanged (our PDFs and
+XLSX files are byte for byte the same; 86 of 365 DOCX files change). Per document against
+our PDF 80 DOCX renders changed, 67 better (beyond 0.02 layout or 0.01 words), none worse;
+against AppleWorks 67 better, two worse in words only: `Memo 1` (words in order 0.896 →
+0.875, layout 0.065 → 0.043), whose footer is now printed and OnlyOffice writes footer text
+first in its PDF, ahead of the page; `URGENCE.CWS` (0.014 fewer words, layout 0.342 →
+0.328), whose phone numbers now run past their narrow cells into the next one as
+AppleWorks prints them, so the overlapping words are read in another order. The text scan
+(databases left out, 317 documents): documents with missing words 60 → 25 (1,018 → 407
+words; most left are turned text drawn as pictures and words our PDF cuts at a cell edge),
+with words in the text but not drawn 51 → 30 (1,061 → 277), extra words 2,570 → 700. Text
+boxes: 8,650 (40 more: the recovered letterheads), one whose exact lines are taller than
+the box, as before. Structural re-read: 0 failures, DOCX text against `cwk text` 0.920 →
+0.923. The five spike cases export byte for byte as before.
+
+Left (ranked by the scan): a page's objects anchored to a paragraph that Word flows onto
+the previous page (`Lab Report`: page 2's charts drawn over page 1's text, 70 hidden words);
+long notes in spreadsheet cells that wrap over several rows in our PDF (`Financial Statement
+Analysis`, `Personal Finance Statement`, `Sales and Marketing Budget`, `Break-Even
+Analysis`: 20 to 25 words of later lines under the exact row height); the web-page
+stationery (about 10 words each); turned text drawn as pictures (`Two-Fold` cards, `Hip
+Slide`, by design); a gradient letterhead in the body drawn over the header text
+(`Letterhead 3`: Word draws headers under body objects); a first page whose section names
+another header or footer than the later pages gets the later pages' (`Research Paper
+Presentation`: "Page" over its title page; Word's first-page header is not written yet).

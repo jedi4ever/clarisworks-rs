@@ -78,6 +78,20 @@ fn placed(item: &RenderItem) -> Option<Placed> {
     }
 }
 
+/// Puts the objects painted before a page's last table behind the text: Word draws floating
+/// tables in the text, under every anchored object in front of it, so a fill our page paints
+/// under a sheet's cells would hide them (public `Car For Sale Sign`).
+pub fn behind_tables(placed: &mut [Placed]) {
+    let Some(last) = placed.iter().rposition(|p| matches!(p, Placed::Table(_))) else {
+        return;
+    };
+    for item in &mut placed[..last] {
+        if let Placed::Object(object) = item {
+            object.behind = true;
+        }
+    }
+}
+
 /// A shape Word can draw itself: no gradient, pattern or turn.
 fn plain(shape: &ShapeItem) -> bool {
     shape.gradient.is_none()

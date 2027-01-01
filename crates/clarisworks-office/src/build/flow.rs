@@ -5,7 +5,8 @@
 
 use super::flow_anchors::{anchor_pages, merge_pieces, Piece as FlowPiece};
 use super::main_chain::{chained_main, in_frames, squeezed, zone_rects};
-use super::page_items::{placed_objects, Placed};
+use super::page_items::{behind_tables, placed_objects, Placed};
+use super::running::{place_running, running_frames};
 use super::runs::RunConverter;
 use super::{geometry, page_spec};
 use crate::docx::model::{Block, DocxDocument, Para, Piece, Section};
@@ -71,24 +72,15 @@ pub fn flow_document(doc: &Document, encoding: Encoding, measure: &dyn TextMeasu
             }
         }
     }
-    let placed = hooks::placed_items(doc, encoding, &geometry, measure);
-    let mut by_page: HashMap<usize, Vec<Placed>> = HashMap::new();
-    for item in placed
-        .into_iter()
-        .filter(|item| !in_frames(item, &main_rects, &body_text))
-    {
-        by_page
-            .entry(item.page)
-            .or_default()
-            .extend(placed_objects(std::slice::from_ref(&item.item)));
-    }
+    let mut by_page = page_objects(doc, encoding, measure, &main_rects, &body_text);
     anchor_pages(&mut pieces, &mut by_page, measure, geometry.content);
     let mut section = Section {
         page: page_spec(&geometry),
         new_page: true,
         ..Section::default()
     };
-    let (header, footer) = hooks::header_footer_frames(doc);
+    let pages = pieces.iter().map(|p| p.page + 1).max().unwrap_or(1);
+    let frames = running_frames(doc, pages);
     let running = |frame: Option<&clarisworks::TextFrame>| -> Vec<Para> {
         frame.map_or_else(Vec::new, |frame| {
             frame_paragraphs_for_layout(doc, frame, encoding)
@@ -97,8 +89,12 @@ pub fn flow_document(doc: &Document, encoding: Encoding, measure: &dyn TextMeasu
                 .collect()
         })
     };
-    section.header = running(header);
-    section.footer = running(footer);
+    section.header = running(frames.header);
+    section.footer = running(frames.footer);
+    section.title_page = frames.title_page;
+    if chained_main(doc).is_some() {
+        place_running(doc, &frames, &geometry, &mut section.page);
+    }
     let mut sections = Vec::new();
     for (index, (paragraph, mut para, blocks)) in merge_pieces(pieces, &converter).into_iter().enumerate() {
         if let Some(start) = &paragraph.section {
@@ -125,6 +121,32 @@ pub fn flow_document(doc: &Document, encoding: Encoding, measure: &dyn TextMeasu
         footnotes,
         ..DocxDocument::default()
     }
+}
+
+/// The page-placed objects by page, without the body's own text blocks (`main_chain`), the
+/// objects painted before a page's floating table behind the text (`behind_tables`).
+fn page_objects(
+    doc: &Document,
+    encoding: Encoding,
+    measure: &dyn TextMeasure,
+    main_rects: &[(usize, Rect)],
+    body_text: &str,
+) -> HashMap<usize, Vec<Placed>> {
+    let placed = hooks::placed_items(doc, encoding, &geometry(doc), measure);
+    let mut by_page: HashMap<usize, Vec<Placed>> = HashMap::new();
+    for item in placed
+        .into_iter()
+        .filter(|item| !in_frames(item, main_rects, body_text))
+    {
+        by_page
+            .entry(item.page)
+            .or_default()
+            .extend(placed_objects(std::slice::from_ref(&item.item)));
+    }
+    for placed in by_page.values_mut() {
+        behind_tables(placed);
+    }
+    by_page
 }
 
 /// The blocks in reading order, with a chained body (`main_chain`) in front; its frames and

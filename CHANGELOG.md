@@ -14,6 +14,17 @@
   `docx-rs` cannot write text boxes or shapes (`spikes/005-docx-rs`). Checked with
   OnlyOffice renders (headless, no network, a test tool only) scored against our PDF and
   AppleWorks's print: `make office-compare`, with a side-by-side gallery.
+- DOCX export no longer loses or hides text (ADR 0078 addendum): letterheads inside a
+  letter's body frame stay (`Letter Referral`'s spaced "COMPANY NAME" was dropped because the
+  body mentions "[COMPANY]"); sheet cells whose text runs over empty neighbours sit in their
+  own cell merged with them, so `Invoice`'s addresses no longer wrap and clip and its
+  "Extended" heading no longer lands at the far left; fills painted under a sheet go behind
+  it; headers and footers only the body's sections name are kept and placed where our PDF
+  prints them. Public corpus, DOCX against our PDF: spreadsheets 0.061 → 0.044 layout, 0.792
+  → 0.998 words; word processing 0.241 → 0.232; drawings 0.034 → 0.030; no document worse
+  against our PDF.
+  New `tools/office/text_loss.py` lists words missing from or hidden in the OnlyOffice render
+  (documents with missing words 60 → 25, with hidden words 51 → 30).
 - `cwk` now compresses PDF and PNG output with zlib-rs (the `zip` crate `rust_xlsxwriter`
   needs switches `flate2`'s backend for the whole binary): the same pixels and pages, other
   bytes (the golden PNG was re-blessed).

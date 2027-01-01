@@ -47,6 +47,9 @@ pub fn section_properties(section: &Section, header: Option<&str>, footer: Optio
         ],
     );
     columns(&mut xml, &section.columns);
+    if section.title_page {
+        xml.empty("w:titlePg", &[]);
+    }
     xml.finish()
 }
 

@@ -179,7 +179,7 @@ pub fn table_case(fonts: &FontSet) -> Case {
         .iter()
         .map(|line| Row {
             height: Some(ROW),
-            cells: line.iter().map(|t| Cell { paragraphs: vec![para(t, &plain)], fill: None }).collect(),
+            cells: line.iter().map(|t| Cell { paragraphs: vec![para(t, &plain)], fill: None, span: 1 }).collect(),
         })
         .collect();
     let table = Table { columns: widths.to_vec(), rows, grid: true, position: None, header_row: false };

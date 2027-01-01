@@ -28,10 +28,23 @@ pub struct Row {
 }
 
 /// A table cell.
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Cell {
     /// The cell's paragraphs (at least one is written).
     pub paragraphs: Vec<Para>,
     /// Background colour.
     pub fill: Option<Rgb>,
+    /// Grid columns the cell covers, from its own (1: just its own; the row then has one
+    /// cell fewer for each column merged in).
+    pub span: usize,
+}
+
+impl Default for Cell {
+    fn default() -> Self {
+        Cell {
+            paragraphs: Vec::new(),
+            fill: None,
+            span: 1,
+        }
+    }
 }

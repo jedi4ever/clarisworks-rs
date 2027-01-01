@@ -3,6 +3,7 @@
 //! (`pages`), databases a table of their records (`db_table`).
 
 mod block_text;
+mod cell_text;
 mod csv;
 mod db_table;
 mod flow;
@@ -11,6 +12,7 @@ mod main_chain;
 mod page_items;
 mod pages;
 pub mod raster;
+mod running;
 mod runs;
 mod sheet_table;
 mod spread;

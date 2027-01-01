@@ -49,6 +49,13 @@ the PDF prints), so the DOCX shows the same pages as `cwk pdf`.
 - **Fields**: page number and page count as Word fields; date and time fields as their text
   at the conversion time (`CWK_NOW`), empty without a conversion time (library default).
 - **Pictures**: PNG from our picture conversion (JPEG kept as JPEG), full resolution.
+- **Header and footer**: the document's own (`DocInfo`), else the frame most pages of our
+  layout print (the body's sections name them), a bare first page as Word's title page; a
+  body flowed from the saved page layout places them where our PDF prints them.
+- **Sheet cells on a page**: a floating table; text running over empty neighbour cells sits
+  in its own cell merged with them (`w:gridSpan`), and text wider than its room runs out of
+  the cell rather than wrapping; objects painted under the sheet go behind the text, where
+  Word draws tables.
 - **Properties**: title, subject (category), author, keywords, description, version; the
   creation time is the conversion time, omitted without one.
 
@@ -96,6 +103,12 @@ make office-compare OFFICE_GOLDENS=/tank/cwk/cwk-emu/goldens/public   # + AppleW
 4. `tools/office/gallery.sh`: `reports/office/gallery/index.html`, one row per document,
    worst first: AppleWorks print | our PDF | OnlyOffice render of the DOCX | of the XLSX,
    at 100 dpi.
+5. `tools/office/text_loss.sh` (`text_loss.py` in the `cwk-visual` image: poppler, Pillow)
+   writes `loss.txt` and `loss.jsonl`: per document, the words of our PDF missing from the
+   DOCX render, the words in the render's text that it does not draw (under a shape, cut off
+   by a box), and on fixed pages the words moved more than 12 points; worst first, with
+   totals. Run it after a change to text boxes, tables or
+   anchoring: a lost letterhead or a hidden cell shows here before any score moves.
 
 Numbers and the gate: ADR 0078. The gate is documentation only for now (no CI job): a
 change to the office crate keeps every public file exporting, 0 re-read failures, and the
