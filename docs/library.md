@@ -39,6 +39,7 @@ output), pictures keep full resolution. Change any of that with `doc.convert()` 
 | --- | --- | --- |
 | Text, tables as CSV, the document model, JSON (serde) | `clarisworks` | `encoding_rs`, `serde` |
 | All of that plus PDF, HTML, SVG, Markdown, pictures as PNG | `clarisworks-render` (re-exports `clarisworks`) | `krilla`, fonts (about 4 MB), PICT/JPEG decoders, `png` |
+| Word (DOCX) and Excel (XLSX) files | `clarisworks-office` (see [office-export.md](office-export.md)) | `clarisworks-render`, `rust_xlsxwriter`, `zip` |
 | A browser or Node | `clarisworks-wasm` (see [javascript.md](javascript.md)) | `wasm-bindgen` |
 
 `clarisworks` never draws anything and stays small; `clarisworks-render` holds the layout and
@@ -166,6 +167,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 - SVG gives one document per page of `doc.layout()`, in points, as `cwk svg`: drawing objects
   with their line and fill, text boxes with estimated wrapping, pictures as PNG. A quick view
   of the objects; for real fonts use PDF or HTML.
+
+### Word and Excel
+
+The `clarisworks-office` crate: `doc.to_docx()`, `doc.to_xlsx()` (`OfficeExt`), or
+`clarisworks_office::docx` / `xlsx` with `OfficeOptions`; the example and every mapping are in
+[office-export.md](office-export.md) (its Rust block is compiled as a doctest of that crate).
+
+- The DOCX flows word processing as Word paragraphs (rulers, styles, columns, header,
+  footer, footnotes) and places everything else at its page position; `xlsx` fails with
+  `OfficeError::NoTables` for a document without spreadsheets or databases
+  (`clarisworks_office::has_tables` tells beforehand). Mappings: [office-export.md](office-export.md).
+- `OfficeOptions::now` sets the conversion moment (date fields, creation time); without it
+  the output is byte-for-byte reproducible.
 
 ### Clip-art libraries
 

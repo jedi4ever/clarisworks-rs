@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+- Word and Excel export (ADR 0078, `docs/office-export.md`): `cwk docx` and `cwk xlsx`, the
+  new library crate `clarisworks-office`, DOCX/XLSX downloads in the web viewer, the desktop
+  app and `cwk serve`. Word processing becomes a flowing Word document (rulers, styles,
+  columns, header and footer with page fields, footnotes, pictures, frames and shapes at
+  their page positions, lines spread to our layout's widths); drawings, presentations,
+  spreadsheets, paintings and libraries one Word page per page with every object in place;
+  databases a table. XLSX: every spreadsheet and database with typed values, number formats,
+  fonts, borders, fills, sizes, and formulas translated to Excel where they mean the same
+  (public corpus: 6,209 of 6,345). Our own DOCX writer after a five-case spike showed
+  `docx-rs` cannot write text boxes or shapes (`spikes/005-docx-rs`). Checked with
+  OnlyOffice renders (headless, no network, a test tool only) scored against our PDF and
+  AppleWorks's print: `make office-compare`, with a side-by-side gallery.
+- `cwk` now compresses PDF and PNG output with zlib-rs (the `zip` crate `rust_xlsxwriter`
+  needs switches `flate2`'s backend for the whole binary): the same pixels and pages, other
+  bytes (the golden PNG was re-blessed).
+
 ## 1.2.1 (2026-12-31)
 
 - History up to the 23:15 merge (release 1.2.0, drawn objects on whole points), scores re-measured on merged `main` (`879f61b`; drawings layout 0.051 → 0.045, private 0.053 → 0.052), README checks table; timelapse (93 s) and progress chart re-rendered, the chart's time axis every six hours so its labels no longer overlap.

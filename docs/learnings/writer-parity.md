@@ -90,6 +90,28 @@ underlined documents): kept, as it removes a known difference rather than tuning
 Fixes tried and dropped: a one-pixel minimum for every thin line (it made patterned thin lines
 far darker than the PDF's; patterned lines now keep their width).
 
+## Word and Excel (ADR 0078)
+
+The DOCX and XLSX writers are not drawn by us: OnlyOffice renders them (`make
+office-compare`, headless, no network) and the print scorer compares those pages with our
+PDF. Public corpus, per page (ADR 0078 has the per-document numbers and AppleWorks's side):
+
+| DOCX kind | documents | same page count | layout | words in place | words in any order |
+|---|---|---|---|---|---|
+| word processing (135 flowing, 22 fixed pages) | 157 | 143 | 0.241 | 0.706 | 0.794 |
+| drawing | 99 | 99 | 0.034 | 0.966 | 0.975 |
+| spreadsheet | 55 | 55 | 0.061 | 0.792 | 0.971 |
+| database (a table, not the printed layout) | 48 | 30 | 0.748 | 0.190 | 0.255 |
+
+What moved the numbers: naming the metric-compatible Windows faces, spreading every run to
+our layout's whole-point widths (`w:spacing`) and giving "single" lines our Mac line height
+(drawings 0.052 → 0.029 layout, 0.933 → 0.971 words per document; Newsletter 2 and the
+Olympic Project from 4 and 8 OnlyOffice pages back to our 2 and 4 once newsletters keep
+fixed pages); one paragraph per laid-out line in text boxes, allowed to overrun instead of
+wrap. Flowing word processing scores below fixed text boxes (0.896 against 0.987 words per
+document) and is kept for editability. XLSX is checked structurally (cell values against
+`cwk table`), not by print.
+
 ## Lessons
 
 - Measure the measurement first: the first run scored every blank page 1.0 because
@@ -100,3 +122,7 @@ far darker than the PDF's; patterned lines now keep their width).
 - A fix that helps most documents can hurt a few: the one-pixel minimum line made patterned
   thin lines darker than the PDF's (the report's before/after list showed the one document),
   so patterned lines are excluded.
+- An OnlyOffice render is another writer's layout, not ours: compare words in any order as
+  well as in place (a floating table's text comes before the text boxes over it), and weigh
+  documents once as well as pages (one 60-page book that drifts a page outweighs fifty
+  letters).
