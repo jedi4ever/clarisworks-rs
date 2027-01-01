@@ -2,7 +2,7 @@
 
 This is the story of clarisworks-rs from the first commit to today, told through the
 measurements that drove it. The repository's own history begins on 29 December 2026 at
-09:36; everything below happened in the following 62 hours, mostly by AI agents working in
+09:36; everything below happened in the following 79 hours, mostly by AI agents working in
 parallel branches, each change kept only if a number improved and nothing else got worse.
 
 Two sets of documents keep coming back:
@@ -14,7 +14,7 @@ Two sets of documents keep coming back:
 
 ## The timelapse
 
-![A timelapse of the first 62 hours: 64 capability tiles in five columns (read the file, pictures, layout and print, outputs and apps, proof) turn from grey to amber to green at the merge that landed them, next to the libmwaw parity table's 65 rows and four bars for the rulers; it ends with all 64 green, after charts, character styles, presentations, line spacing, text wrap, database fonts, the 1.0.0 release and clip-art libraries landed on the second afternoon, the night and the third day.](media/timelapse.gif)
+![A timelapse of the first 79 hours: 64 capability tiles in five columns (read the file, pictures, layout and print, outputs and apps, proof) turn from grey to amber to green at the merge that landed them, next to the libmwaw parity table's 65 rows and four bars for the rulers; it ends with all 64 green, after charts, character styles, presentations, line spacing, text wrap, database fonts, the 1.0.0 release and clip-art libraries landed on the second afternoon, the night and the third day.](media/timelapse.gif)
 
 The whole project as a 93-second film ([MP4](media/timelapse.mp4), [last frame](media/timelapse.png)):
 each tile turns amber when part of it landed and green when it was done, at the time of the
@@ -114,6 +114,10 @@ Times are UTC.
 | 21:09 | Database objects on whole points; right-aligned cells 2 points in; AppleWorks 6 tables read row by row | databases layout 0.041 → **0.035**; spreadsheets words **99.7 %**; text like libmwaw's 321 of 362 |
 | 22:36 | **Release 1.2.0** | self-update from 1.1.0 checked |
 | 23:15 | Drawn objects on whole points with a square pen; patterns start at the shape's corner; the master page once | drawings layout 0.051 → **0.045** |
+| | ***1 January: Word and Excel*** | |
+| 00:41 | **Release 1.2.1** | self-update from 1.2.0 checked |
+| 12:09 | `cwk docx` and `cwk xlsx`: our own DOCX writer (docx-rs failed two of five hard cases), `rust_xlsxwriter` for Excel; every export rendered by OnlyOffice and scored like the print | 365 of 365 public files export and open; drawings' DOCX 0.034 layout against our PDF; 97.9 % of formulas translated |
+| 16:05 | Export fixes found in the side-by-side gallery: letterheads inside a body frame, spilled sheet cells, fills over tables, footers | documents missing words in the render 60 → 25; spreadsheets' DOCX words 79 → 99.8 % |
 
 ### Two curves
 
@@ -341,13 +345,19 @@ against itself shifted by one pixel. Drawings followed the same pattern an hour 
 edge, line end and group offset down to a whole point and draws with a square pen; 838
 of 840 matched rectangles had been a fraction of a point off.
 
+**The fourth day** ([ADR 0078](adrs/0078-word-and-excel-export.md)). Word and Excel export,
+tested the way the renderer is: each DOCX and XLSX is rendered by OnlyOffice and scored
+against our own PDF and AppleWorks's print, with a gallery that puts the three side by side.
+The gallery found what the numbers hid: a letterhead that vanished because its words also
+appeared in the body, and spreadsheet cells whose text landed in the neighbouring column.
+
 **Shipping.** A `curl | sh` installer with self-update, a Docker image and a Homebrew tap waiting
 for the first tag, browser tests in Rust that gate every deploy of the web viewer, and a
 coverage gate. None of these moved a score; they make the scores usable.
 
 ## Where it stands
 
-Scored page by page against AppleWorks 6's own prints, `main` at `879f61b`, released as 1.2.1 (the "was" column
+Scored page by page against AppleWorks 6's own prints, `main` at release 1.3.0 (the "was" column
 is the first emulator score):
 
 | Set and kind | Documents | Same page count | Layout difference (0 = same) | Words in place |

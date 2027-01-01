@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.0 (2027-01-01)
 
 - Word and Excel export (ADR 0078, `docs/office-export.md`): `cwk docx` and `cwk xlsx`, the
   new library crate `clarisworks-office`, DOCX/XLSX downloads in the web viewer, the desktop

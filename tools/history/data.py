@@ -11,7 +11,9 @@ from capabilities import load, stamp
 
 
 def t(when: str) -> datetime:
-    """'12-29 09:36' -> a datetime in 2026."""
+    """'12-29 09:36' -> a datetime in 2026; '2027-01-01 12:09' keeps its own year."""
+    if len(when) > len("12-29 09:36"):
+        return datetime.strptime(when, "%Y-%m-%d %H:%M")
     return datetime.strptime("2026-" + when, "%Y-%m-%d %H:%M")
 
 

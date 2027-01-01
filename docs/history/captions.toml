@@ -260,3 +260,11 @@ text = "Release 1.2.0"
 [[caption]]
 at = "2026-12-31 23:15"
 text = "Shapes on whole points, patterns from the corner"
+
+[[caption]]
+at = "2027-01-01 12:09"
+text = "Word and Excel export, checked in OnlyOffice"
+
+[[caption]]
+at = "2027-01-01 16:05"
+text = "Export fixes: letterheads, sheet cells, footers"

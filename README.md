@@ -156,13 +156,13 @@ the WebAssembly module: building, loading in a browser, worker or Node, every ex
 | ✅ Fonts & encodings | ✅ Embedded EPS | ✅ Rotation | ✅ PDF | ✅ libmwaw parity |
 | ✅ Rulers & styles | ✅ QuickTime pictures | ✅ Columns & wrap | ✅ HTML | ✅ Privacy audit |
 | ✅ Character styles | ✅ Picture placement | ✅ Page fields | ✅ cwk serve viewer | ✅ CLI help |
-| ✅ Cell formats | ✅ PDF pictures | ✅ Print-record paper | ✅ macOS, Linux, Windows | ✅ Release CI |
+| ✅ Cell formats | ✅ PDF pictures | ✅ Print-record paper | ✅ Mac, Linux, Win | ✅ Release CI |
 | ✅ Links, bookmarks | ✅ Turned & mirrored | ✅ Sheet print setup | ✅ SVG | ✅ SDK docs |
 | ✅ Mac font metrics | ✅ Text in pictures | ✅ Drawing page grid | ✅ Markdown | ✅ AppleWorks oracle |
 | ✅ Line spacing | ✅ Wrap around shapes | ✅ Database layouts | ✅ Static web viewer | ✅ MIT licence |
 | ✅ Presentations | ✅ Clip-art libraries | ✅ Sheets in drawings | ✅ Desktop app | ✅ Browser tests |
 | ✅ Database fonts | ✅ Charts | ✅ Text wrap | ✅ Install & packages | ✅ Code coverage |
-| ✅ Creator & PRONOM |  | ✅ Underlined lines | ✅ Word & Excel export | ✅ Releases to 1.2.1 |
+| ✅ Creator & PRONOM |  | ✅ Underlined lines | ✅ Word & Excel export | ✅ Releases to 1.3.0 |
 <!-- capabilities:end -->
 
 Not yet: pictograms print as plain bars.

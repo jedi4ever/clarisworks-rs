@@ -19,8 +19,8 @@ def load(name: str) -> dict:
 
 
 def stamp(at: str) -> str:
-    """'2026-12-29 09:36' -> '12-29 09:36'."""
-    return at[5:]
+    """'2026-12-29 09:36' -> '12-29 09:36'; later years keep their year ('2027-01-01 12:09')."""
+    return at[5:] if at.startswith("2026-") else at
 
 
 def _columns() -> list[tuple[str, list[tuple[str, list[tuple[str, str]]]]]]:

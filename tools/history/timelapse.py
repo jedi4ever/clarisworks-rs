@@ -36,6 +36,8 @@ LAST = max(t(at) for _, items in COLUMNS for _, steps in items for at, _ in step
 LAST = max(LAST, *(t(at) for at, _ in CAPTIONS))
 START, END = t("12-29 09:30"), LAST + timedelta(minutes=6)
 NIGHT = (t("12-30 02:10"), t("12-30 07:20"))
+# The fourth day's pause (after release 1.2.0's night) is skipped the same way, with its own card.
+PAUSE = (t("12-31 23:20"), t("2027-01-01 12:00"))
 NIGHT_S, HOLD_S, TITLE_S = 2.0, 1.0, 5.0
 FFMPEG = shutil.which("ffmpeg") or "/usr/bin/ffmpeg"
 
@@ -50,6 +52,9 @@ def moments():
     yield NIGHT[0], night, int(NIGHT_S * FPS)
     now = NIGHT[1]
     while now <= END:
+        if PAUSE[0] <= now < PAUSE[1]:
+            yield PAUSE[0], ("card", "New Year: 23:20 → 12:00", "no merges, fast-forwarded"), int(NIGHT_S * FPS)
+            now = PAUSE[1]
         yield now, None, 1
         now += STEP
     yield END, None, int(HOLD_S * FPS)
