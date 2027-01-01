@@ -36,7 +36,7 @@ pub(super) fn app(root: &TestRoot) -> App {
     }
 }
 
-pub(super) fn fixture(name: &str) -> (TestRoot, App) {
+pub(in crate::serve) fn fixture(name: &str) -> (TestRoot, App) {
     let root = TestRoot::new(name);
     root.file("Letters/Hello <you>.cwk", &letter(b"Hello <world> & friends"));
     root.file("Sheets/Budget", &sheet());
@@ -46,7 +46,7 @@ pub(super) fn fixture(name: &str) -> (TestRoot, App) {
     (root, app)
 }
 
-pub(super) fn get(app: &App, target: &str) -> (u16, String, Response) {
+pub(in crate::serve) fn get(app: &App, target: &str) -> (u16, String, Response) {
     let (path, query) = target.split_once('?').unwrap_or((target, ""));
     let request = Request {
         method: Method::Get,
@@ -61,7 +61,7 @@ pub(super) fn get(app: &App, target: &str) -> (u16, String, Response) {
     )
 }
 
-pub(super) const LETTER: &str = "p=Letters%2FHello%20%3Cyou%3E.cwk";
+pub(in crate::serve) const LETTER: &str = "p=Letters%2FHello%20%3Cyou%3E.cwk";
 
 #[test]
 fn index_lists_documents_with_and_without_extension() {

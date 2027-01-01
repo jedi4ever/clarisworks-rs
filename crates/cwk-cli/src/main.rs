@@ -14,6 +14,7 @@ mod image_export;
 mod library_info;
 mod md_args;
 mod md_export;
+mod office_export;
 mod origin_info;
 mod pdf_export;
 mod serve;

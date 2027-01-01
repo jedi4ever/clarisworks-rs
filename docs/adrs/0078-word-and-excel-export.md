@@ -1,0 +1,191 @@
+# 0078. Word and Excel export: our own DOCX writer, rust_xlsxwriter, OnlyOffice as the oracle
+
+Status: accepted (2027-01-01). Builds on [ADR 0038](0038-natural-library-flow.md) (the
+renderer's `internals` layer), [ADR 0049](0049-one-drawing-for-every-page-writer.md) (text
+spread shared by the writers), [ADR 0059](0059-presentations.md) and
+[ADR 0073](0073-clip-art-libraries.md) (slides and contact sheets as pages), and the print
+comparison (`docs/learnings/print-comparison.md`). Guide: [office-export.md](../office-export.md).
+
+## Context
+
+Other tools offer DOCX and XLSX (`docs/learnings/other-parsers.md`, gap 6); archives and
+users want an editable copy, not only a PDF. The maintainer decided (2026-12-31): XLSX with
+`rust_xlsxwriter`; DOCX with `docx-rs` only if a spike shows it writes five hard cases
+without patching, else our own writer; visual checks only with OnlyOffice, headless, in a
+container without network, as a black-box oracle (AGPL-3.0: never vendored or linked); no
+Microsoft cloud, LibreOffice or Google.
+
+## Spike: `docx-rs` on five hard cases
+
+`spikes/005-docx-rs` writes each case with our PDF writer (the reference), our DOCX writer
+and `docx-rs` 0.4.22, renders both DOCX files with OnlyOffice and scores them with the print
+scorer and a word-offset check (`tools/office/word_offsets.py`):
+
+| Case | `docx-rs` | ours | layout diff (docx-rs / ours) |
+|---|---|---|---|
+| 1 hanging indent with a tab stop | written | written | 0.060 / 0.060 |
+| 2 exact line spacing, space before/after | written | written | 0.128 / 0.128 |
+| 3 text box at a page position over a shape | **panics** (`not implemented: TODO: Support textBox writer`); no shape API | written | – / 0.008 |
+| 4 picture anchored at a page position | written, **not deterministic** (random ids) | written | 0.010 / 0.010 |
+| 5 table in body text | written | written | 0.152 / 0.142 |
+
+Words found 1.000 in every render; page counts equal. Where both write a case their renders
+are the same; the remaining differences are OnlyOffice's (case 2: the first line's space
+before at the page top, +10 pt; case 5: Word's heavier single grid lines against our
+hairlines). `docx-rs` builds for `wasm32-unknown-unknown`. Contact sheet of the renders, whole
+pages: `~/images/office-spike-cases.png` (maintainer's machine, not in the repo).
+
+Two faults of the first spike run, found on that contact sheet and fixed in the spike:
+
+- **Case 5's reference had empty cells** (scored 0.242 / 0.239 against it). Not a renderer
+  bug: the spike laid each cell's text out in a 14 pt row, a 12 pt line needs more, and
+  layout drops a line that does not fit its rectangle (`layout/place.rs`, by design: real
+  tables size their rows from their text). The spike now uses 18 pt rows in all three
+  writers (exact row height in both DOCX files); the reference shows every cell and the
+  scores are the ones above.
+- **Case 4's red picture was missing from the contact sheet** in every column: the sheet
+  showed only each page's top half and the picture sits at y = 500 pt. It was in all three
+  PDFs (pdfimages: one 100 × 50 image); the sheet now shows whole pages.
+
+**Decision**: case 3 needs a fork and case 4 a workaround, so `cwk docx` uses **our own
+writer**: WordprocessingML written by hand (`crates/clarisworks-office/src/docx`), packaged
+with the `zip` crate `rust_xlsxwriter` already brings (no extra crate), every part
+deterministic (fixed ZIP dates, sorted parts, ids counted in order).
+
+## Decisions
+
+1. **New crate `clarisworks-office`** (public: `docx`, `xlsx`, `OfficeExt`, `OfficeOptions`,
+   `XlsxReport`, `OfficeError`; the DOCX model is public for the spike). It reads the
+   renderer's `internals` (layout, paragraphs, placed items, pictures), so it releases at the
+   renderer's exact version. Dependencies: `rust_xlsxwriter` 0.109.0 (MIT OR Apache-2.0, no
+   default features) and `zip` 9.10.1 (MIT, `deflate`); eight crates new to the lock file
+   (`rust_xlsxwriter`, `zip`, `zopfli`, `typed-path`, `nix`, `constant_time_eq`,
+   `cfg_aliases`, `zeroize_derive`; all permissive, `make deny` passes).
+2. **Word processing flows.** A word-processing body becomes Word paragraphs in reading
+   order with their rulers and styles, sections and columns, header and footer (page
+   fields), footnotes, inline pictures; page-placed frames, pictures and shapes are anchored
+   at their page positions to a paragraph on their page (`flow_anchors`). Most public letters
+   and reports store their body as a chain of page frames (the saved page layout); when that
+   chain is an ordinary body (one frame per page, the text area's width, near its top) it
+   flows too, and its frames' text blocks are left out of the placed objects
+   (`main_chain.rs`). 135 of 157 public word-processing files flow; the others (newsletters,
+   forms, web-page stationery whose body runs through several frames per page) keep fixed
+   pages, as drawings do.
+3. **Widths as in our PDF.** Each run gets the letter spacing that makes it as wide as our
+   layout's whole-point Mac advances (the spread of ADR 0049, as `w:spacing`, rounded down
+   to 1/20 pt), and "single" or multiple line spacing becomes the exact Mac line height; so
+   Word breaks lines and pages where our PDF does. Fonts: the metric-compatible standard
+   faces (Times New Roman, Arial, Courier New) for the bundled Liberation families.
+4. **Fixed pages** for drawings, presentations (one section per slide), spreadsheets,
+   paintings, clip-art libraries (their contact sheet) and word processing laid out in
+   frames: one Word section per page of our layout, every item at its page position, back
+   to front: text as text boxes (one paragraph per laid-out line, exact height, tabs to
+   each segment, spread to its width, allowed to run past the right edge rather than wrap),
+   pictures as anchored pictures, rectangles, ovals, rounded rectangles, lines and polygons
+   as Word shapes, cell grids as floating tables, and what Word cannot draw (gradients,
+   patterns, turned or mirrored items, inline graphics of several parts) as a PNG of itself.
+5. **Databases** are one table in the DOCX: field names as a repeating header row, one row
+   per record with the values `cwk csv` writes. Their XLSX holds the same data typed. (The
+   DOCX is the data, not the printed layout, so its print scores against our PDF, which
+   prints the layout, are low by design.)
+6. **XLSX**: one worksheet per spreadsheet (the document's own, then frames) and database;
+   numbers, text, logicals, errors, dates and times as Excel serials (1904 → 1900 day count)
+   with formats; number formats (fixed, currency, percent, scientific, decimals, grouping,
+   negatives in parentheses, the five date and four time formats); fonts, bold, italic,
+   underline, colour, alignment, wrap, borders, fills, column widths, row heights. Formulas
+   are translated from the decoded expression tree when every part means the same in Excel
+   (references with `$`, ranges, operators, literals, same-named functions;
+   `CONCAT` → `CONCATENATE`, `COUNT2` → `COUNTA`), written with the saved result; the others
+   keep the saved value and are counted by reason (`XlsxReport`).
+7. **Reproducible**: no conversion time, no creation date in the DOCX and 1980-01-01 in the
+   XLSX; `CWK_NOW` / `OfficeOptions::now` sets both and the date fields.
+8. **Everywhere**: `cwk docx`, `cwk xlsx`; `ViewerDocument.docx()` / `.xlsx()` in the wasm
+   module with buttons on the PDF tab of the web viewer and desktop app (made when clicked;
+   XLSX only with tables); `/office?format=docx|xlsx` in `cwk serve`. The wasm module grows
+   by 0.43 MB gzip (5.87 → 6.30 MB, wasm-web profile without `wasm-opt`; raw 16.2 → 17.9
+   MB), under the 1 MB budget, so it is compiled in, not loaded lazily. `make wasm-smoke`
+   calls both under Node.
+9. **A side effect on bytes**: `rust_xlsxwriter` needs `zip` with `deflate`, which turns on
+   `flate2`'s zlib-rs backend for the whole `cwk` binary; PDF and PNG streams compress to
+   other bytes (same pixels: the golden PNG was re-blessed after a pixel comparison). The
+   renderer used alone is unchanged.
+
+## Verification (`make office-compare`)
+
+OnlyOffice DocumentBuilder 10.0.5 (checksum-pinned tarball on a digest-pinned
+`debian:bookworm-slim`, image 561 MB, `tools/office/Dockerfile`) converts with its `x2t`
+program under `--network none` (docbuilder's own conversion stamps "Unregistered Version"
+on spreadsheets; x2t does not, and may crash on exit after writing the PDF, so success is a
+non-empty PDF). Every public corpus file (365) is exported, rendered and scored by the
+print scorer against our own PDF and against AppleWorks's print where a public golden
+exists; `structural.py` re-reads every file with python-docx and openpyxl.
+
+Print scorer, means over compared pages (layout: 0 same … 1 disjoint; words: share of the
+reference's words found in the same order; "any order": found anywhere on the page, since
+OnlyOffice writes a floating table's text before the text boxes over it). Run `run3`,
+2027-01-01, tatoine:
+
+| DOCX vs | kind | documents | same page count | pages | layout | words | any order |
+|---|---|---|---|---|---|---|---|
+| our PDF | word processing | 157 | 143 | 1,047 | 0.241 | 0.706 | 0.794 |
+| our PDF | drawing | 99 | 99 | 192 | 0.034 | 0.966 | 0.975 |
+| our PDF | spreadsheet | 55 | 55 | 260 | 0.061 | 0.792 | 0.971 |
+| our PDF | painting | 5 | 5 | 5 | 0.004 | 1.000 | – |
+| our PDF | presentation | 1 | 1 | 2 | 0.029 | 1.000 | 1.000 |
+| our PDF | database (a table, not the printed layout) | 48 | 30 | 203 | 0.748 | 0.190 | 0.255 |
+| AppleWorks | word processing | 151 | 137 | 1,035 | 0.247 | 0.708 | 0.792 |
+| AppleWorks | drawing | 95 | 95 | 185 | 0.066 | 0.877 | 0.888 |
+| AppleWorks | spreadsheet | 50 | 50 | 250 | 0.096 | 0.769 | 0.848 |
+| AppleWorks | painting | 1 | 1 | 1 | 0.000 | 1.000 | – |
+| AppleWorks | database | 44 | 26 | 199 | 0.744 | 0.188 | 0.252 |
+
+Per document (each document weighted once) word processing scores 0.150 layout / 0.896
+words against our PDF and 0.166 / 0.908 against AppleWorks: the page means are dominated by
+the 60-page `alice` samples, where Word's re-flow drifts by one page over the book. Of the
+157 word-processing files 135 flow and 22 keep fixed pages. The step from text boxes to
+flowing text cost WP fidelity (all-text-box run: 0.141 layout, 0.987 words per document,
+155 of 155 same page count) and bought editable documents; spreading text to our widths
+took drawings from 0.052 / 0.933 to 0.029 / 0.971 per document.
+
+XLSX renders are not a print format (OnlyOffice prints a sheet with its own page setup, no
+gridlines or headings): against our PDF spreadsheets score 0.699 layout / 0.414 words
+(36 of 55 same page count), databases 0.823 / 0.069; against AppleWorks 0.704 / 0.407 and
+0.823 / 0.064. They are checked structurally instead:
+
+- **Re-read**: 365 of 365 DOCX open with python-docx, 103 of 103 XLSX with openpyxl (with and
+  without cached values): 0 failures.
+- **DOCX text vs `cwk text`** (share of its words found in order): mean 0.920; word
+  processing 0.976, drawings 0.962, databases 0.929, spreadsheets 0.682 (`cwk text` writes a
+  sheet's raw values, the DOCX the formatted ones it prints: `0.2` against `$0.20`).
+- **XLSX cells vs `cwk table`** (the main sheet's CSV; a number matches within its shown
+  decimals, a date on the same day): 27,750 of 28,715 cells match (96.6 %); mismatches: 332
+  numbers the CSV shows as text (`0.2$`, custom forms), 270 dates or times the CSV shows in
+  another form, 226 zeros and empty times the workbook holds where the CSV shows nothing
+  (formula results of empty cells), 131 different texts, 6 different numbers.
+- **Formulas**: 6,209 of 6,345 translated to Excel (97.9 %); kept as values: `DAYNAME` 52,
+  `MONTHNAME` 30, `NUMTOTEXT` 26, `DAYOFYEAR` 21, `WEEKOFYEAR` 3, `FRAC` 3, `TEXTTONUM` 1.
+- **Sizes**: the `cwk` release binary (x86-64 Linux) grows from 18.18 MB to 19.88 MB (gzip
+  8.70 → 9.43 MB); the wasm module as in decision 8.
+- **Fuzzing**: the new `office` target (parse under the limits, then both exports) ran 180 s
+  next to `parse` (467 and 6,527 runs): no crash; one slow unit (a drawing that rasterises
+  unsupported items, 0.6 s in release).
+
+The gallery (`tools/office/gallery.sh` → `reports/office/gallery/index.html`, git-ignored)
+shows each document as AppleWorks print | our PDF | OnlyOffice DOCX | OnlyOffice XLSX, worst
+first; a screenshot is in the maintainer's `~/images/office-gallery.png`.
+
+## Gate (documentation only, no CI job)
+
+A change to `clarisworks-office` keeps: every public file exporting (the corpus test), 0
+re-read failures, formula translations at or above 6,209, and the per-kind numbers above
+no worse by more than 0.01 (layout) or 0.01 (words) on `make office-compare`.
+
+## Consequences
+
+- Word processing opens in Word as editable, re-flowing text with the rulers and styles of
+  the original; layout-heavy documents open as fixed pages of text boxes.
+- OnlyOffice lays text out with its own glyph advances, so a flowing document can drift by
+  a line over tens of pages (the 60-page `alice` samples).
+- Not done: RTF/ODT; charts as Word charts (they are pictures); database layouts as Word
+  forms; Excel formulas for the AppleWorks-only functions (`DAYNAME`, `MONTHNAME`,
+  `NUMTOTEXT`, `DAYOFYEAR`, `WEEKOFYEAR`, `FRAC`, `TEXTTONUM`).

@@ -132,3 +132,6 @@ fields show the conversion time (CWK_NOW).",
         ("cwk svg --out pages drawing.cwk", "Into the folder pages/"),
     ],
 };
+
+/// The "Convert" group of `cwk help`: these and the Word and Excel exports.
+pub const GROUP: &[&CommandHelp] = &[&PDF, &HTML, &MD, &SVG, &super::office::DOCX, &super::office::XLSX];

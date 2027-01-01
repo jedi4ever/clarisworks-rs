@@ -63,6 +63,16 @@ export function picturesView(result, ctx) {
 }
 
 /** The PDF in the browser's viewer at the current page (`#page=N`), with links. */
+/** Word and Excel downloads (ADR 0078), made when clicked; Excel only with tables. */
+function officeButtons(ctx) {
+  const formats = ctx.hasTables ? ["docx", "xlsx"] : ["docx"];
+  return formats.map((format) => {
+    const button = el("button", { type: "button", "data-action": `download-${format}` }, `download ${ctx.stem}.${format}`);
+    button.addEventListener("click", () => ctx.downloadOffice(format));
+    return button;
+  });
+}
+
 export function pdfView(result, ctx) {
   const blob = ctx.urls.make(result.bytes, "application/pdf");
   const at = (page) => (page > 1 ? `${blob}#page=${page}` : blob);
@@ -81,6 +91,7 @@ export function pdfView(result, ctx) {
   } });
   return [el("div", { class: "bar" }, ctx.pages.pager(), tab,
     el("a", { href: blob, download: name, class: "button" }, `download ${name}`),
+    ...officeButtons(ctx),
     el("span", { class: "meta" }, `${result.bytes.length} bytes`)),
   warningsBox(result.warnings), object];
 }

@@ -57,6 +57,10 @@ function tab(id, name, encoding) {
       return { files: files(current.pictures()) };
     case "pdf":
       return { bytes: current.pdf(encoding), warnings: current.pdfWarnings(encoding) };
+    case "docx":
+      return { bytes: current.docx(encoding) };
+    case "xlsx":
+      return { bytes: current.xlsx(encoding) };
     case "json":
       return { text: current.json() };
     case "markdown":

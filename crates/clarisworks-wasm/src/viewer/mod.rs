@@ -5,6 +5,8 @@
 mod facts;
 mod markdown_preview;
 mod named_file;
+#[cfg(feature = "office")]
+mod office;
 mod pages;
 mod pictures;
 mod stem;

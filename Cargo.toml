@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/clarisworks", "crates/clarisworks-render", "crates/cwk-cli", "crates/clarisworks-wasm", "crates/differential", "crates/e2e"]
+members = ["crates/clarisworks", "crates/clarisworks-render", "crates/clarisworks-office", "crates/cwk-cli", "crates/clarisworks-wasm", "crates/differential", "crates/e2e"]
 # fuzz/ is a separate nightly-only workspace (cargo-fuzz); desktop/ is the Tauri app (ADR 0043)
 # with its own Cargo.lock, so the default build needs no webkit2gtk.
 exclude = ["fuzz", "desktop"]

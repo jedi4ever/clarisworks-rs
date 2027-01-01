@@ -1,8 +1,8 @@
 # clarisworks-rs
 
 Open old **ClarisWorks and AppleWorks** documents (`.cwk`, `.cws`, or no extension) without
-AppleWorks, LibreOffice or a Mac: read them as text, JSON, CSV, pictures, PDF, HTML or
-Markdown, from the command line, a browser, or Rust and JavaScript code.
+AppleWorks, LibreOffice or a Mac: read them as text, JSON, CSV, pictures, PDF, HTML,
+Markdown, Word or Excel, from the command line, a browser, or Rust and JavaScript code.
 
 **Try it in your browser:** <https://jedi4ever.github.io/clarisworks-rs/>: drop a file on the
 page; it is read right there and never uploaded. Pages can also link to or embed a file
@@ -24,9 +24,9 @@ pictures. This parser was written from scratch (not a port) and lays the pages o
 
 | You have | You get |
 |---|---|
-| A letter, report or newsletter | PDF or HTML with its fonts, pictures, columns, headers and footers; plain text; Markdown |
-| A drawing or page layout | PDF or one SVG per page |
-| A spreadsheet or database | CSV with real field names and shown values; a PDF table |
+| A letter, report or newsletter | PDF or HTML with its fonts, pictures, columns, headers and footers; an editable Word document; plain text; Markdown |
+| A drawing or page layout | PDF, one SVG per page, or a Word document with every object in place |
+| A spreadsheet or database | CSV with real field names and shown values; an Excel workbook with typed values, formats and formulas; a PDF table |
 | Photos and pictures inside documents | every picture as PNG or JPEG at full resolution, including QuickTime-compressed ones |
 | A folder of old files | a local web viewer to browse them all, or a batch loop |
 
@@ -91,6 +91,8 @@ for f in old-docs/*; do target/release/cwk pdf --out "pdf/$(basename "$f").pdf" 
 | `html` | the pages as one self-contained HTML file, no scripts | `cwk html letter.cwk` |
 | `md` | Markdown (CommonMark + GFM) with its pictures | `cwk md --out export/ letter.cwk` |
 | `svg` | one SVG per page | `cwk svg --out pages drawing.cwk` |
+| `docx` | a Word document ([docs/office-export.md](docs/office-export.md)) | `cwk docx letter.cwk` |
+| `xlsx` | spreadsheets and databases as an Excel workbook | `cwk xlsx budget.cws` |
 | `images` | every picture, painting and EPS at full resolution | `cwk images --out pictures letter.cwk` |
 | `table` | a spreadsheet or database as CSV | `cwk table budget.cws > budget.csv` |
 | `serve` | browse a folder in a browser (binds `127.0.0.1`; no login) | `cwk serve --root old-docs` |
@@ -154,13 +156,13 @@ the WebAssembly module: building, loading in a browser, worker or Node, every ex
 | ✅ Fonts & encodings | ✅ Embedded EPS | ✅ Rotation | ✅ PDF | ✅ libmwaw parity |
 | ✅ Rulers & styles | ✅ QuickTime pictures | ✅ Columns & wrap | ✅ HTML | ✅ Privacy audit |
 | ✅ Character styles | ✅ Picture placement | ✅ Page fields | ✅ cwk serve viewer | ✅ CLI help |
-| ✅ Cell formats | ✅ PDF pictures | ✅ Print-record paper | ✅ macOS + Linux | ✅ Release CI |
+| ✅ Cell formats | ✅ PDF pictures | ✅ Print-record paper | ✅ macOS, Linux, Windows | ✅ Release CI |
 | ✅ Links, bookmarks | ✅ Turned & mirrored | ✅ Sheet print setup | ✅ SVG | ✅ SDK docs |
 | ✅ Mac font metrics | ✅ Text in pictures | ✅ Drawing page grid | ✅ Markdown | ✅ AppleWorks oracle |
 | ✅ Line spacing | ✅ Wrap around shapes | ✅ Database layouts | ✅ Static web viewer | ✅ MIT licence |
 | ✅ Presentations | ✅ Clip-art libraries | ✅ Sheets in drawings | ✅ Desktop app | ✅ Browser tests |
-| ✅ Database fonts | ✅ Charts | ✅ Text wrap | ✅ Windows | ✅ Code coverage |
-| ✅ Creator & PRONOM |  | ✅ Underlined lines | ✅ Install & packages | ✅ Releases to 1.2.1 |
+| ✅ Database fonts | ✅ Charts | ✅ Text wrap | ✅ Install & packages | ✅ Code coverage |
+| ✅ Creator & PRONOM |  | ✅ Underlined lines | ✅ Word & Excel export | ✅ Releases to 1.2.1 |
 <!-- capabilities:end -->
 
 Not yet: pictograms print as plain bars.
@@ -232,6 +234,7 @@ Testing on private documents: `tools/survey/survey.py` and `tools/visual/` print
 |---|---|
 | `crates/clarisworks` | the parser library |
 | `crates/clarisworks-render` | layout and the PDF, HTML, SVG and Markdown writers (bundled Liberation fonts) |
+| `crates/clarisworks-office` | the Word (DOCX) and Excel (XLSX) writers |
 | `crates/cwk-cli` | the `cwk` command and `cwk serve` |
 | `crates/clarisworks-wasm`, `web/` | WebAssembly bindings and the browser-only viewer |
 | `crates/differential` | the comparison with libmwaw over the corpus |

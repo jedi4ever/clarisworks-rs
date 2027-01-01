@@ -6,6 +6,7 @@ mod browse;
 mod convert;
 mod extract;
 mod inspect;
+mod office;
 mod program;
 
 use std::fmt::Write;
@@ -53,10 +54,7 @@ const HELP: (&str, &str) = ("-h, --help", "Print this help");
 /// The overview's groups, in order.
 const GROUPS: [(&str, &[&CommandHelp]); 5] = [
     ("Inspect", &[&inspect::INFO, &inspect::TEXT, &inspect::JSON]),
-    (
-        "Convert",
-        &[&convert::PDF, &convert::HTML, &convert::MD, &convert::SVG],
-    ),
+    ("Convert", convert::GROUP),
     ("Extract", &[&extract::IMAGES, &extract::TABLE]),
     ("Browse", &[&browse::SERVE]),
     ("Program", &[&program::VERSION, &program::SELF_UPDATE]),
@@ -83,7 +81,7 @@ pub fn version() -> String {
 pub fn overview() -> String {
     let mut out = format!(
         "cwk {}: open ClarisWorks and AppleWorks documents as text, JSON, CSV, pictures,\n\
-PDF, HTML or Markdown, or browse a folder of them.\n\n\
+PDF, HTML, Markdown, Word or Excel, or browse a folder of them.\n\n\
 Usage: cwk <command> [options] <file>\n       cwk serve [options]\n       cwk version | self-update\n",
         env!("CARGO_PKG_VERSION")
     );

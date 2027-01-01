@@ -86,6 +86,8 @@ JavaScript heap.
 | `markdown(encoding)` | `string` | as `renderMarkdown` |
 | `markdownPreview(encoding)` | `string` | the Markdown as HTML that is safe to insert: raw HTML shown as text, only `http`/`https`/`mailto` links, no images |
 | `pdf(encoding)` | `Uint8Array` | the PDF, with the clock from `setClock` |
+| `docx(encoding)` | `Uint8Array` | the document as a Word file, as `cwk docx` (ADR 0078), with the clock from `setClock` |
+| `xlsx(encoding)` | `Uint8Array` | the spreadsheets and databases as an Excel workbook, as `cwk xlsx`; throws for a document without tables |
 | `svg(encoding)` | `string[]` | one SVG document per laid-out page, as `cwk svg` |
 | `pageCount(encoding)` | `number` | how many pages the document view, the PDF and `svg` have; lays the document out once and keeps that layout (per encoding) for `pageSvg` and `html(encoding, true)` |
 | `pageSvg(encoding, page)` | `string` | page `page` (from 1) as one SVG document with pictures shrunk to their frames: thumbnails for the screen (the web viewer's page grid, ADR 0060); throws for a page out of range |

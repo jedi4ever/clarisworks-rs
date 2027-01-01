@@ -19,6 +19,10 @@ pub enum Action {
     Html,
     /// Write Markdown (CommonMark + GFM) in reading order.
     Markdown,
+    /// Write a Word document.
+    Docx,
+    /// Write an Excel workbook of the spreadsheets and databases.
+    Xlsx,
 }
 
 /// How `cwk images` writes pictures.
@@ -66,6 +70,8 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
         "pdf" => Action::Pdf,
         "html" => Action::Html,
         "md" | "markdown" => Action::Markdown,
+        "docx" => Action::Docx,
+        "xlsx" => Action::Xlsx,
         other => return Err(format!("unknown command '{other}'")),
     };
     let mut command = Command {

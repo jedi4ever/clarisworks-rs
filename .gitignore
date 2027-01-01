@@ -13,3 +13,5 @@ __pycache__/
 *.7z
 *.ps
 *.pcap
+# make office-compare output (exports, renders, scores, gallery): generated
+/reports/office/

@@ -196,8 +196,10 @@ name = "cwk serve viewer"
 steps = [{ at = "2026-12-29 11:53", state = "done" }]
 
 [[group.capability]]
-name = "macOS + Linux"
-steps = [{ at = "2026-12-29 11:55", state = "done" }]
+# "macOS + Linux" and "Windows" merged into one tile to make room for "Word & Excel export"
+# (a column holds at most 13 tiles).
+name = "macOS, Linux, Windows"
+steps = [{ at = "2026-12-29 11:55", state = "partial" }, { at = "2026-12-30 07:23", state = "done" }]
 
 [[group.capability]]
 name = "SVG"
@@ -215,13 +217,15 @@ steps = [{ at = "2026-12-29 17:16", state = "done" }]
 name = "Desktop app"
 steps = [{ at = "2026-12-30 07:23", state = "done" }]
 
-[[group.capability]]
-name = "Windows"
-steps = [{ at = "2026-12-30 07:23", state = "done" }]
 
 [[group.capability]]
 name = "Install & packages"
 steps = [{ at = "2026-12-30 17:36", state = "partial" }, { at = "2026-12-30 20:48", state = "done" }]
+
+[[group.capability]]
+name = "Word & Excel export"
+# TODO lead: merge time
+steps = [{ at = "2027-01-01 12:00", state = "done" }]
 
 [[group]]
 title = "Proof"

@@ -136,8 +136,16 @@ fn pdf_tab(view: &FileView, output: &StepOutput) -> String {
         "/pdf",
         &[("p", &view.path), ("enc", view.encoding), ("download", "1")],
     );
+    let office = |format: &str| {
+        href(
+            "/office",
+            &[("p", &view.path), ("enc", view.encoding), ("format", format)],
+        )
+    };
+    let (docx, xlsx) = (office("docx"), office("xlsx"));
     format!(
-        "<p><a href=\"{inline}\">open PDF</a> \u{b7} <a href=\"{download}\">download PDF</a></p>\
+        "<p><a href=\"{inline}\">open PDF</a> \u{b7} <a href=\"{download}\">download PDF</a> \u{b7} \
+<a href=\"{docx}\">download DOCX</a> \u{b7} <a href=\"{xlsx}\">download XLSX</a> (spreadsheets and databases)</p>\
 <object class=\"pdf\" type=\"application/pdf\" data=\"{shown}\"><p>This browser does not show PDFs \
 inline; <a href=\"{inline}\">open it</a>.</p></object>"
     )

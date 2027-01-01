@@ -2,7 +2,7 @@
 // drops, the worker parses them with the wasm module, the tabs show what cwk shows.
 // Nothing is uploaded; the page makes no network requests after loading.
 import { BlobUrls, errorBox, saveNow } from "./lib/dom.js";
-import { saveTab } from "./lib/downloads.js";
+import { saveOffice, saveTab } from "./lib/downloads.js";
 import { entriesFromInput, installDrop } from "./lib/pick.js";
 import { fileStem } from "./lib/files.js";
 import { installEmbedding } from "./lib/embedding.js";
@@ -105,7 +105,7 @@ async function showTab(tab) {
   state.tab = tab;
   renderTabs();
   bar.reset();
-  const ctx = { urls, stem: fileStem(entry().path), entry: entry(), downloadFullHtml, pages };
+  const ctx = { urls, stem: fileStem(entry().path), entry: entry(), downloadFullHtml, downloadOffice, pages, hasTables: !state.empty.includes("tables") };
   try {
     const value = await result(tab, (p) => token === state.token && status(p));
     if (token === state.token) {
@@ -122,33 +122,33 @@ async function showTab(tab) {
   }
 }
 
-async function downloadFullHtml() {
+/** Runs one computed download, its progress in the bar and any error above the content. */
+function saving(job) {
   bar.reset();
-  try {
-    const full = await result("document-full", status);
-    saveNow(urls, full.html, "text/html;charset=utf-8", `${fileStem(entry().path)}.html`);
-  } catch (error) {
-    $("content").prepend(errorBox(`download: ${error.message}`));
-  } finally {
-    status(null);
-  }
+  return job().catch((error) => $("content").prepend(errorBox(`download: ${error.message}`))).finally(() => status(null));
 }
+
+const downloadFullHtml = () => saving(async () => {
+  const full = await result("document-full", status);
+  saveNow(urls, full.html, "text/html;charset=utf-8", `${fileStem(entry().path)}.html`);
+});
+
+/** The document as DOCX or XLSX (made on request in the worker, not cached). */
+const downloadOffice = (format) => saving(() => saveOffice({ engine, urls, index: state.index, file: entry().file,
+  encoding: encoding(), stem: fileStem(entry().path), status }, format));
 
 async function download() {
   if (state.index < 0 || state.failed) {
-    return;
+    return undefined;
   }
   if (state.tab === "document") {
-    await downloadFullHtml();
-    return;
+    return downloadFullHtml();
   }
   const value = await result(state.tab, status).finally(() => status(null));
-  saveTab(urls, state.tab, value, fileStem(entry().path));
+  return saveTab(urls, state.tab, value, fileStem(entry().path));
 }
 
-function saveCurrent() {
-  return download().catch((error) => $("content").prepend(errorBox(`download: ${error.message}`)));
-}
+const saveCurrent = () => download().catch((error) => $("content").prepend(errorBox(`download: ${error.message}`)));
 
 /** Lists `raw`; opens the first new file when nothing is open, or always with `open`. */
 async function addFiles(raw, open = false) {

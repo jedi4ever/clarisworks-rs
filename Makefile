@@ -1,7 +1,7 @@
 # One entry point for every gate. `make check` is what the hooks run.
 PYTHON ?= /usr/bin/python3
 
-.PHONY: check fmt lint lint-md lint-python lint-shell lint-web test-web doc web image-oracle oracle test test-python file-size wasm wasm-smoke corpus differential coverage fuzz pdf-smoke page-oracle cli-docs history-chart history-timelapse writer-parity code-coverage code-coverage-bless
+.PHONY: check fmt lint lint-md lint-python lint-shell lint-web test-web doc web image-oracle oracle test test-python file-size wasm wasm-smoke corpus differential coverage fuzz pdf-smoke page-oracle cli-docs history-chart history-timelapse writer-parity office-compare code-coverage code-coverage-bless
 
 check: fmt lint lint-md lint-python lint-shell lint-web file-size doc test test-python test-web
 
@@ -111,7 +111,7 @@ coverage:
 # `make wasm-smoke` under Node), the differential tool (run by `make differential`) and the
 # browser tests' crate e2e (run by `make e2e`; skipped here, ADR 0066).
 CODE_COVERAGE_JSON ?= target/code-coverage.json
-CODE_COVERAGE_IGNORE := (_test\.rs|/tests/|/test_support\.rs|clarisworks-wasm/src/(lib|viewer_bindings|viewer_page_bindings)\.rs)$$
+CODE_COVERAGE_IGNORE := (_test\.rs|/tests/|/test_support\.rs|clarisworks-wasm/src/(lib|viewer_bindings|viewer_page_bindings|viewer_office_bindings)\.rs)$$
 CODE_COVERAGE_RUN = mkdir -p $(dir $(CODE_COVERAGE_JSON)) && cargo llvm-cov --workspace --exclude differential --exclude e2e \
 	--json --output-path $(CODE_COVERAGE_JSON) --ignore-filename-regex '$(CODE_COVERAGE_IGNORE)'
 
@@ -200,6 +200,21 @@ history-timelapse: history-readme
 # README.md's Status table: the same capability list as the timelapse (checked by lint-python).
 history-readme:
 	python3 tools/history/readme_matrix.py README.md
+
+# Word and Excel exports (docs/office-export.md, ADR 0078): every file of OFFICE_CORPUS as
+# DOCX/XLSX, rendered by OnlyOffice (tools/office/Dockerfile, --network none), scored with the
+# print scorer against our PDF and, with OFFICE_GOLDENS, AppleWorks's print; structural
+# re-reads (python-docx, openpyxl via uv) and the side-by-side gallery in OFFICE_WORK/gallery.
+# Needs Docker and uv; not part of `make check`.
+OFFICE_CORPUS ?= corpus/files
+OFFICE_WORK ?= reports/office
+OFFICE_GOLDENS ?=
+office-compare:
+	cargo build --release -p cwk-cli
+	tools/office/export_corpus.sh target/release/cwk $(OFFICE_CORPUS) $(OFFICE_WORK)
+	tools/office/score.sh $(OFFICE_WORK) $(OFFICE_GOLDENS)
+	uv run -q --with python-docx --with openpyxl python tools/office/structural.py $(OFFICE_WORK)
+	tools/office/gallery.sh $(OFFICE_WORK)
 
 # Writer parity (docs/learnings/writer-parity.md): our HTML and SVG pages against our PDF
 # pages, rendered by headless Chromium and poppler in the cwk-parity image (needs Docker;

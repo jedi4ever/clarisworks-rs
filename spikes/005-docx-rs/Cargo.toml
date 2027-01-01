@@ -1,0 +1,21 @@
+[package]
+name = "spike-docx-rs"
+version = "0.0.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+# A throwaway spike outside the workspace (ADR 0078): can docx-rs write the five hard cases?
+[workspace]
+
+[dependencies]
+docx-rs = { version = "=0.4.22", default-features = false }
+clarisworks-render = { path = "../../crates/clarisworks-render" }
+clarisworks-office = { path = "../../crates/clarisworks-office" }
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "spike-docx-rs"
+path = "src/main.rs"
