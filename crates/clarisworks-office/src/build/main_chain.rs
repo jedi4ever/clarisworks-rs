@@ -64,19 +64,20 @@ pub fn squeezed(paragraphs: &[Paragraph]) -> String {
         .collect()
 }
 
+/// Squeezed text (see [`squeezed`]) at least this long is the body's wherever its box is;
+/// a shorter one (a letterhead's "COMPANY", "NAME") counts only in a block as tall as its
+/// frame, as the body's own blocks are.
+const SURE_TEXT: usize = 24;
+
 /// Whether `item` is a text block of the body: most of its area inside one of `rects` on
-/// the same page, and its text part of the body's (`body`, from [`squeezed`]); a text box
-/// drawn over the body frame keeps its place.
+/// the same page, its text part of the body's (`body`, from [`squeezed`]), and either that
+/// text long or the block filling its frame's height; a text box drawn over the body frame
+/// keeps its place, even when the body happens to contain its words.
 #[must_use]
 pub fn in_frames(item: &PlacedItem, rects: &[(usize, Rect)], body: &str) -> bool {
     let RenderItem::TextBlock(block) = &item.item else {
         return false;
     };
-    let area = (block.rect.width * block.rect.height).max(1e-3);
-    let inside = rects
-        .iter()
-        .filter(|(page, _)| *page == item.page)
-        .any(|(_, frame)| overlap(&block.rect, frame) / area > 0.8);
     let text: String = block
         .lines
         .iter()
@@ -84,7 +85,22 @@ pub fn in_frames(item: &PlacedItem, rects: &[(usize, Rect)], body: &str) -> bool
         .flat_map(|s| s.text.chars())
         .filter(|c| !c.is_whitespace())
         .collect();
-    inside && body.contains(&text)
+    if !body.contains(&text) {
+        return false;
+    }
+    let area = (block.rect.width * block.rect.height).max(1e-3);
+    let sure = text.chars().count() >= SURE_TEXT;
+    rects
+        .iter()
+        .filter(|(page, _)| *page == item.page)
+        .any(|(_, frame)| {
+            overlap(&block.rect, frame) / area > 0.8 && (sure || fills_height(&block.rect, frame))
+        })
+}
+
+/// Whether `block` runs from `frame`'s top to its bottom (within a point).
+fn fills_height(block: &Rect, frame: &Rect) -> bool {
+    (block.y - frame.y).abs() <= 1.0 && (block.bottom() - frame.bottom()).abs() <= 1.0
 }
 
 fn overlap(a: &Rect, b: &Rect) -> f32 {
@@ -94,73 +110,5 @@ fn overlap(a: &Rect, b: &Rect) -> f32 {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use clarisworks_render::model::{TextBlock, TextLine, TextSegment};
-    use clarisworks_render::style::{StyledText, TextStyle};
-
-    fn block(page: usize, rect: Rect, text: &str) -> PlacedItem {
-        let segment = TextSegment {
-            x: 0.0,
-            width: 0.0,
-            text: text.into(),
-            style: TextStyle::default(),
-            inline: None,
-            field: None,
-        };
-        let line = TextLine {
-            segments: vec![segment],
-            ..TextLine::default()
-        };
-        let block = TextBlock {
-            rect,
-            lines: vec![line],
-            ..TextBlock::default()
-        };
-        PlacedItem {
-            page,
-            item: RenderItem::TextBlock(block),
-        }
-    }
-
-    #[test]
-    fn blocks_of_the_body_inside_its_frames_are_left_out() {
-        let frame = Rect {
-            x: 72.0,
-            y: 72.0,
-            width: 468.0,
-            height: 648.0,
-        };
-        let rects = [(1, frame)];
-        let run = StyledText::plain("Dear reader, hello", TextStyle::default());
-        let body = squeezed(&[Paragraph {
-            runs: vec![run],
-            ..Paragraph::default()
-        }]);
-        let inside = Rect {
-            x: 74.0,
-            y: 80.0,
-            width: 460.0,
-            height: 600.0,
-        };
-        assert!(in_frames(&block(1, inside, "reader, hello"), &rects, &body));
-        assert!(
-            !in_frames(&block(1, inside, "Company Name"), &rects, &body),
-            "a text box over the body"
-        );
-        assert!(
-            !in_frames(&block(0, inside, "hello"), &rects, &body),
-            "another page"
-        );
-        let elsewhere = Rect {
-            x: 500.0,
-            y: 700.0,
-            width: 100.0,
-            height: 50.0,
-        };
-        assert!(
-            !in_frames(&block(1, elsewhere, "hello"), &rects, &body),
-            "mostly outside"
-        );
-    }
-}
+#[path = "main_chain_test.rs"]
+mod tests;

@@ -48,6 +48,8 @@ pub struct Section {
     pub header: Vec<Para>,
     /// The running footer's paragraphs.
     pub footer: Vec<Para>,
+    /// The first page goes without header and footer (`w:titlePg`).
+    pub title_page: bool,
     /// The body blocks.
     pub blocks: Vec<Block>,
 }

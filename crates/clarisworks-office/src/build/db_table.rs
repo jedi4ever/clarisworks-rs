@@ -88,6 +88,7 @@ fn cell(value: &str, header: bool) -> Cell {
             ..Para::default()
         }],
         fill: None,
+        span: 1,
     }
 }
 

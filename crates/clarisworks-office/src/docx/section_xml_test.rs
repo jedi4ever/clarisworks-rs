@@ -66,3 +66,17 @@ fn inserting_runs_into_a_paragraph_without_properties() {
         "<w:p><w:r/></w:p>"
     );
 }
+
+#[test]
+fn a_title_page_section_says_so_after_its_columns() {
+    let section = Section {
+        title_page: true,
+        ..Section::default()
+    };
+    let xml = section_properties(&section, None, Some("rId8"));
+    assert!(
+        xml.ends_with("<w:cols w:space=\"720\"/><w:titlePg/></w:sectPr>"),
+        "{xml}"
+    );
+    assert!(!section_properties(&Section::default(), None, None).contains("titlePg"));
+}
