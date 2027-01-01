@@ -215,6 +215,7 @@ office-compare:
 	tools/office/score.sh $(OFFICE_WORK) $(OFFICE_GOLDENS)
 	uv run -q --with python-docx --with openpyxl python tools/office/structural.py $(OFFICE_WORK)
 	tools/office/gallery.sh $(OFFICE_WORK)
+	tools/office/text_loss.sh $(OFFICE_WORK)
 
 # Writer parity (docs/learnings/writer-parity.md): our HTML and SVG pages against our PDF
 # pages, rendered by headless Chromium and poppler in the cwk-parity image (needs Docker;
