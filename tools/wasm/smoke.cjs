@@ -37,6 +37,9 @@ assert.strictEqual(viewer.pageSvg("auto", 1), svg[0]);
 assert.throws(() => viewer.pageSvg("auto", 2), /no page 2/);
 assert.strictEqual(JSON.parse(viewer.documentInfo("auto")).pages, 1);
 assert.throws(() => viewer.documentInfo("ebcdic"), /unknown encoding/);
+// Word and Excel (ADR 0078): a ZIP package; no tables, no workbook.
+assert.strictEqual(new TextDecoder().decode(viewer.docx("auto").subarray(0, 2)), "PK");
+assert.throws(() => viewer.xlsx("auto"), /no spreadsheet or database/);
 assert.throws(() => new cwk.ViewerDocument(new Uint8Array([1, 2, 3]), "x"), /truncated/);
 assert.ok(cwk.ViewerDocument.maxFileBytes() >= 100 * 1024 * 1024);
 viewer.free();

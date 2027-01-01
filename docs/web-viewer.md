@@ -71,13 +71,15 @@ Node (18 or later) runs the page's unit tests; no npm packages are used.
 | File | Bytes | gzip -9 |
 |---|---|---|
 | `pkg/clarisworks_wasm_bg.wasm` (wasm-web profile + `wasm-opt -Oz`) | 7,227,773 | 3,564,243 |
+| `clarisworks_wasm.wasm`, wasm-web profile, no `wasm-opt`, without / with the Word and Excel export (`office` feature, ADR 0078) | 16,244,543 / 17,919,921 | 5,874,397 / 6,304,528 |
 | the same without `wasm-opt` | 8,982,688 | |
 | the same with the plain release profile, no `wasm-opt` | 9,410,376 | |
 | `pkg/clarisworks_wasm.js` (wasm-bindgen glue) | 27,184 | 5,027 |
 | page: `index.html`, `style.css`, `app.js`, `worker.js`, `lib/*.js` | 48,303 | 19,949 (file by file) |
 
 4.2 MB of the module are the bundled Liberation fonts the PDF writer embeds (ADR 0016). The
-module is fetched and compiled once per page load.
+module is fetched and compiled once per page load. The Word and Excel export adds 0.43 MB
+gzip (under the 1 MB budget of ADR 0078), so it is compiled in rather than loaded lazily.
 
 ## Using it
 
@@ -134,7 +136,7 @@ module is fetched and compiled once per page load.
 | text | `cwk text` in the chosen encoding | `<stem>.txt` |
 | tables | every spreadsheet and database as a table (first 1000 rows) | `<stem>-sheet<zone>.csv`, `<stem>-db<zone>.csv` (all rows) |
 | pictures | PNG and JPEG pictures, preview and bitmaps in a grid with size, format and offset | every file as `cwk images --bitmaps` names it: `.png`, `.jpg`, `.eps`, undecodable `.pct` / `.pdf` / `.bin` |
-| pdf | `cwk pdf` in the browser's PDF viewer; layout warnings | `<stem>.pdf`, *open in a new tab* |
+| pdf | `cwk pdf` in the browser's PDF viewer; layout warnings | `<stem>.pdf`, *open in a new tab*; `<stem>.docx` and, with tables, `<stem>.xlsx` (made when clicked, ADR 0078) |
 | json | `cwk json` (the first 2 MiB on screen) | `<stem>.json` |
 | markdown | `cwk md` rendered safely (below), and the source | `<stem>.md` (picture placeholders) |
 

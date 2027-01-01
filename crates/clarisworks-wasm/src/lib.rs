@@ -15,8 +15,13 @@ mod convert;
 pub mod viewer;
 #[cfg(feature = "pdf")]
 mod viewer_bindings;
+#[cfg(feature = "office")]
+mod viewer_office_bindings;
 #[cfg(feature = "pdf")]
 mod viewer_page_bindings;
+// Only for its `wasm` feature (the clock through JavaScript, Cargo.toml).
+#[cfg(all(feature = "office", target_arch = "wasm32"))]
+use rust_xlsxwriter as _;
 /// The viewer's JavaScript classes, nameable from Rust too (ADR 0037).
 #[cfg(feature = "pdf")]
 pub use viewer_bindings::{ViewerDocument, ViewerFile};

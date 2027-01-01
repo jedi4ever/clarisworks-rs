@@ -101,6 +101,9 @@ fn a_corpus_spreadsheet_and_drawing_give_tables_and_pictures() {
     let doc = OpenedDocument::open(&sheet, "Balance Sheet").unwrap();
     let tables = doc.tables("auto").unwrap();
     assert_ne!(tables.len(), 0);
+    // Word and Excel (ADR 0078), without a clock: reproducible bytes.
+    assert!(doc.xlsx("auto").unwrap().starts_with(b"PK"));
+    assert_eq!(doc.docx("auto").unwrap(), doc.docx("auto").unwrap());
     assert!(
         tables[0].name().starts_with("Balance Sheet-sheet"),
         "{}",

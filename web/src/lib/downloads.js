@@ -18,3 +18,15 @@ export function saveTab(urls, tab, value, stem) {
     value.files.forEach((file) => save(file.bytes, file.mime, file.name));
   }
 }
+
+const OFFICE_TYPES = {
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+};
+
+/** Makes the open document's DOCX or XLSX in the worker (ADR 0078) and saves it now. */
+export async function saveOffice({ engine, urls, index, file, encoding, stem, status }, format) {
+  await engine.open(index, file, status);
+  const made = await engine.tab(format, encoding, status);
+  saveNow(urls, made.bytes, OFFICE_TYPES[format], `${stem}.${format}`);
+}

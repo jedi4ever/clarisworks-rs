@@ -43,7 +43,8 @@ queries, and so file names, are never logged.
 | `/file?p=PATH&tab=text&enc=auto` | `cwk text` with an encoding selector |
 | `/file?p=PATH&tab=tables` | every spreadsheet and database as an HTML table (first 1000 rows) plus CSV downloads |
 | `/file?p=PATH&tab=pictures` | pictures, previews and bitmaps as PNG in a grid; EPS and undecodable PICT as downloads |
-| `/file?p=PATH&tab=pdf` | `cwk pdf` in an `<object>`, with open and download links (`/pdf?p=PATH[&download=1]`) |
+| `/file?p=PATH&tab=pdf` | `cwk pdf` in an `<object>`, with open and download links (`/pdf?p=PATH[&download=1]`) and the Word and Excel downloads |
+| `/office?p=PATH&format=docx\|xlsx&enc=auto` | `cwk docx` / `cwk xlsx` as a download, made on request (ADR 0078); 500 with the reason for XLSX of a document without tables |
 | `/file?p=PATH&tab=json` | `cwk json` (raw: `/json?p=PATH`) |
 | `/file?p=PATH&tab=markdown&enc=auto` | `cwk md` rendered to HTML on the server with its pictures (served by `/asset?step=markdown`), the downloads, and the source in a `<details>` (ADR 0028) |
 | `/md?p=PATH&enc=auto[&download=1]` | the Markdown as `text/markdown; charset=utf-8` (`<stem>.md`, picture placeholders; non-HTML policy `default-src 'none'`) |

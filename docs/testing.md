@@ -146,7 +146,7 @@ pushes or pull requests, and is not part of `make check` (too slow).
 | Left out | Why |
 |---|---|
 | `*_test.rs`, `tests/` (test code and the `tests/support` builders) | Test code, not code under test. |
-| `clarisworks-wasm/src/lib.rs`, `viewer_bindings.rs`, `viewer_page_bindings.rs` | `#[wasm_bindgen]` glue: compiled for `wasm32` only in use, exercised by `make wasm-smoke` under Node, not by `cargo test`. The viewer logic behind it (`viewer/`) is measured. A new glue file joins the pattern (ADR 0066). |
+| `clarisworks-wasm/src/lib.rs`, `viewer_bindings.rs`, `viewer_page_bindings.rs`, `viewer_office_bindings.rs` | `#[wasm_bindgen]` glue: compiled for `wasm32` only in use, exercised by `make wasm-smoke` under Node, not by `cargo test`. The viewer logic behind it (`viewer/`) is measured. A new glue file joins the pattern (ADR 0066). |
 | `differential` | A comparison tool run by `make differential` against libmwaw; its own tests cover the pure parts. |
 | `e2e` | The browser tests (ADR 0053) skip without `CWK_E2E=1`, so the default suite runs only their harness; `make e2e` is their measure (ADR 0066). |
 
