@@ -13,6 +13,8 @@ cargo-fuzz = true
 
 [dependencies]
 clarisworks = { path = "../crates/clarisworks" }
+# The Word and Excel writers (`office` target, ADR 0078).
+clarisworks-office = { path = "../crates/clarisworks-office" }
 # libFuzzer bindings (MIT OR Apache-2.0); only used by this harness.
 libfuzzer-sys = "=0.4.13"
 
@@ -22,6 +24,13 @@ members = ["."]
 [[bin]]
 name = "parse"
 path = "fuzz_targets/parse.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "office"
+path = "fuzz_targets/office.rs"
 test = false
 doc = false
 bench = false
