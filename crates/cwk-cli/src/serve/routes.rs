@@ -36,6 +36,7 @@ impl App {
             "/file" => self.with_document(&params, |path| self.file(&params, &path)),
             "/html" => self.with_document(&params, |path| self.html(&params, &path)),
             "/pdf" => self.with_document(&params, |path| self.pdf(&params, &path)),
+            "/office" => self.with_document(&params, |path| self.office(&params, &path)),
             "/json" => self.with_document(&params, |path| self.json(&path)),
             "/md" => self.with_document(&params, |path| self.markdown(&params, &path)),
             "/mdzip" => self.with_document(&params, |path| self.markdown_zip(&params, &path)),
@@ -179,7 +180,7 @@ pub(super) fn disposition(name: &str, download: bool) -> String {
 
 #[cfg(test)]
 #[path = "routes_test.rs"]
-mod tests;
+pub(super) mod tests;
 
 #[cfg(test)]
 #[path = "routes_nav_test.rs"]

@@ -23,6 +23,8 @@ path = "src/main.rs"
 [dependencies]
 clarisworks = { path = "../clarisworks" }
 clarisworks-render = { path = "../clarisworks-render" }
+# Word and Excel exports (`cwk docx`, `cwk xlsx`, ADR 0078).
+clarisworks-office = { path = "../clarisworks-office" }
 serde_json.workspace = true
 # Clean-room QuickDraw PICT decoder (MIT); 0.0.x, so pinned exactly.
 oxideav-pict = { version = "=0.0.8", default-features = false }

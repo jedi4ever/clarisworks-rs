@@ -9,7 +9,7 @@ Exit codes: 0 success (and help), 1 the conversion failed, 2 a usage error.
 
 ```text
 cwk 1.2.1: open ClarisWorks and AppleWorks documents as text, JSON, CSV, pictures,
-PDF, HTML or Markdown, or browse a folder of them.
+PDF, HTML, Markdown, Word or Excel, or browse a folder of them.
 
 Usage: cwk <command> [options] <file>
        cwk serve [options]
@@ -25,6 +25,8 @@ Convert:
   html         Render the pages to one self-contained HTML file
   md           Convert to Markdown (CommonMark + GFM) in reading order
   svg          Write one SVG per page
+  docx         Convert to a Word document (.docx)
+  xlsx         Convert spreadsheets and databases to an Excel workbook (.xlsx)
 
 Extract:
   images       Save every picture, painting and EPS at full resolution

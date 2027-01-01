@@ -18,6 +18,7 @@ mod layouts;
 mod listing;
 mod markdown_bundle;
 mod markdown_preview;
+mod office_route;
 mod paths;
 mod routes;
 mod routes_markdown;
