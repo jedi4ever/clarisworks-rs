@@ -275,5 +275,5 @@ name = "Code coverage"
 steps = [{ at = "2026-12-30 18:19", state = "done" }]
 
 [[group.capability]]
-name = "Releases 1.0 to 1.2"
+name = "Releases to 1.2.1"
 steps = [{ at = "2026-12-31 09:04", state = "done" }]

@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.2.1 (2026-12-31)
+
+- History up to the 23:15 merge (release 1.2.0, drawn objects on whole points), scores re-measured on merged `main` (`879f61b`; drawings layout 0.051 → 0.045, private 0.053 → 0.052), README checks table; timelapse (93 s) and progress chart re-rendered, the chart's time axis every six hours so its labels no longer overlap.
 
 - Drawn objects print where AppleWorks prints them (ADR 0077): on QuickDraw's whole points
   (edges, line ends, vertices and group offsets truncated; the pen hung half a point up and

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Installs the latest released `cwk` (ADR 0055, docs/install.md). Read it before running:
 #   curl -fsSL https://raw.githubusercontent.com/jedi4ever/clarisworks-rs/main/scripts/install.sh | sh
-#   curl -fsSL .../install.sh | sh -s -- --version v1.2.0 --dir ~/bin --dry-run
+#   curl -fsSL .../install.sh | sh -s -- --version v1.2.1 --dir ~/bin --dry-run
 # The archive is checked against the release's SHA256SUMS before anything is installed; a
 # missing entry or a mismatch stops the script. HTTPS only. It never runs a download as root.
 # Environment: CWK_VERSION, CWK_INSTALL_DIR, CWK_DRY_RUN=1, CWK_VERIFY_ATTESTATION=1;

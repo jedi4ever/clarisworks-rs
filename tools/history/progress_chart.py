@@ -112,7 +112,7 @@ def main(out: str) -> None:
         ax.set_yticks(range(0, 101, 20))
         ax.grid(axis="y", color="#eeeeee")
     bottom.set_xlim(START, END)
-    bottom.xaxis.set_major_locator(mdates.HourLocator(byhour=range(0, 24, 3)))
+    bottom.xaxis.set_major_locator(mdates.HourLocator(byhour=range(0, 24, 6)))
     bottom.xaxis.set_major_formatter(mdates.DateFormatter("%d %b\n%H:%M"))
     fig.subplots_adjust(left=0.06, right=0.73, top=0.91, bottom=0.08, hspace=0.3)
     fig.savefig(out, metadata={"Date": None})

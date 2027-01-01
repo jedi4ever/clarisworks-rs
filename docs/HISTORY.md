@@ -2,7 +2,7 @@
 
 This is the story of clarisworks-rs from the first commit to today, told through the
 measurements that drove it. The repository's own history begins on 29 December 2026 at
-09:36; everything below happened in the following 60 hours, mostly by AI agents working in
+09:36; everything below happened in the following 62 hours, mostly by AI agents working in
 parallel branches, each change kept only if a number improved and nothing else got worse.
 
 Two sets of documents keep coming back:
@@ -14,9 +14,9 @@ Two sets of documents keep coming back:
 
 ## The timelapse
 
-![A timelapse of the first 60 hours: 64 capability tiles in five columns (read the file, pictures, layout and print, outputs and apps, proof) turn from grey to amber to green at the merge that landed them, next to the libmwaw parity table's 65 rows and four bars for the rulers; it ends with all 64 green, after charts, character styles, presentations, line spacing, text wrap, database fonts, the 1.0.0 release and clip-art libraries landed on the second afternoon, the night and the third day.](media/timelapse.gif)
+![A timelapse of the first 62 hours: 64 capability tiles in five columns (read the file, pictures, layout and print, outputs and apps, proof) turn from grey to amber to green at the merge that landed them, next to the libmwaw parity table's 65 rows and four bars for the rulers; it ends with all 64 green, after charts, character styles, presentations, line spacing, text wrap, database fonts, the 1.0.0 release and clip-art libraries landed on the second afternoon, the night and the third day.](media/timelapse.gif)
 
-The whole project as a 90-second film ([MP4](media/timelapse.mp4), [last frame](media/timelapse.png)):
+The whole project as a 93-second film ([MP4](media/timelapse.mp4), [last frame](media/timelapse.png)):
 each tile turns amber when part of it landed and green when it was done, at the time of the
 merge into `main`; the small squares are the rows of the libmwaw parity table
 ([learnings/libmwaw-parity.md](learnings/libmwaw-parity.md)) at each of its commits. The night
@@ -26,7 +26,7 @@ captions are in [history/capabilities.toml](history/capabilities.toml) and
 
 ## The progress chart
 
-![Four measurements over the 60 hours: text like libmwaw's climbs from 46 % to 86 % in the first four hours; page 1 like AppleWorks's saved preview from 27 % to 90 % by the evening; after the emulator arrives, words in place in AppleWorks's own print jump from 78 % to 98 % overnight, and the share of public files with AppleWorks's page count from 76 % to 99 % the next morning. Dashed lines mark the milestones.](media/progress.svg)
+![Four measurements over the 62 hours: text like libmwaw's climbs from 46 % to 86 % in the first four hours; page 1 like AppleWorks's saved preview from 27 % to 90 % by the evening; after the emulator arrives, words in place in AppleWorks's own print jump from 78 % to 98 % overnight, and the share of public files with AppleWorks's page count from 76 % to 99 % the next morning. Dashed lines mark the milestones.](media/progress.svg)
 
 Each line is one ruler, in the order they were invented; a line starts when its ruler
 existed and steps up at the merge that moved it. Regenerate with `make history-chart`
@@ -112,6 +112,8 @@ Times are UTC.
 | | ***Evening: the last line breaks*** | |
 | 21:03 | A tab before a hanging indent goes to the indent; fonts a Mac lacks lay out as Geneva; page numbers from the document's start page; words a clip hides no longer counted | word processing **151 of 151** pages, layout 0.039; private lines within half a point 93.5 → **95.0 %** |
 | 21:09 | Database objects on whole points; right-aligned cells 2 points in; AppleWorks 6 tables read row by row | databases layout 0.041 → **0.035**; spreadsheets words **99.7 %**; text like libmwaw's 321 of 362 |
+| 22:36 | **Release 1.2.0** | self-update from 1.1.0 checked |
+| 23:15 | Drawn objects on whole points with a square pen; patterns start at the shape's corner; the master page once | drawings layout 0.051 → **0.045** |
 
 ### Two curves
 
@@ -334,7 +336,10 @@ tab before a hanging indent goes to the indent), most of the rest stale saved co
 fonts the Mac lacks, which AppleWorks sets in Geneva. Databases were off by fractions of a
 point everywhere because AppleWorks truncates every object to a whole point. What remains
 in sheets and databases (0.03 to 0.05 a page) is about what an AppleWorks page scores
-against itself shifted by one pixel.
+against itself shifted by one pixel. Drawings followed the same pattern an hour later
+([ADR 0077](adrs/0077-drawn-objects-on-whole-points.md)): AppleWorks rounds every
+edge, line end and group offset down to a whole point and draws with a square pen; 838
+of 840 matched rectangles had been a fraction of a point off.
 
 **Shipping.** A `curl | sh` installer with self-update, a Docker image and a Homebrew tap waiting
 for the first tag, browser tests in Rust that gate every deploy of the web viewer, and a
@@ -342,19 +347,19 @@ coverage gate. None of these moved a score; they make the scores usable.
 
 ## Where it stands
 
-Scored page by page against AppleWorks 6's own prints, `main` at `e7576cb`, released as 1.2.0 (the "was" column
+Scored page by page against AppleWorks 6's own prints, `main` at `879f61b`, released as 1.2.1 (the "was" column
 is the first emulator score):
 
 | Set and kind | Documents | Same page count | Layout difference (0 = same) | Words in place |
 |---|---|---|---|---|
 | Public word processing | 151 | **151** (was 148) | **0.039** (was 0.151) | **98.2 %** (was 97 %) |
-| Public drawings | 95 | **95** (was 68) | **0.051** (was 0.158) | **98.6 %** (was 65 %) |
+| Public drawings | 95 | **95** (was 68) | **0.045** (was 0.158) | **98.6 %** (was 65 %) |
 | Public spreadsheets | 50 | **50** (was 35) | **0.047** (was 0.594) | **99.7 %** (was 22 %) |
 | Public databases | 44 | **44** (was 8) | **0.035** (was 0.690) | **99.6 %** (was 23 %) |
-| Private, all word processing | 800 | **799** (was 797) | **0.053** (was 0.145) | **98.9 %** (was 77.5 %) |
+| Private, all word processing | 800 | **799** (was 797) | **0.052** (was 0.145) | **98.9 %** (was 77.5 %) |
 
-On the private set, 95.0 % of 125,679 printed lines sit within half a point of AppleWorks's
-(public: 84.7 % of 67,282).
+On the private set, 95.0 % of printed lines sit within half a point of AppleWorks's
+(public: 85.2 %).
 Against libmwaw: the same text on 321 of 362 public files (357 counting libmwaw's reviewed
 bugs), 100 of 100 tables, and every row of the parity table done, better, or not output by
 libmwaw either.
@@ -375,7 +380,7 @@ libmwaw either.
   `tools/privacy/audit.py` checks across the whole history.
 
 What's next is in [specs/roadmap.md](specs/roadmap.md): about 100 private line breaks in Times and
-Arial at 8 to 10 points, drawings' graphics (fills, patterns, pictures), a Japanese font for
+Arial at 8 to 10 points, the pen inside ovals and arcs, wrap around groups and freehand shapes, a Japanese font for
 Shift-JIS documents (parked), Word and Excel export (parked), and the last few documents of
 each kind. Words are counted as AppleWorks draws them once (ADR 0062)
 since 31 Dec; the earlier numbers above used the older count.

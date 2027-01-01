@@ -252,3 +252,11 @@ text = "Line breaks: hanging-indent tabs, missing fonts"
 [[caption]]
 at = "2026-12-31 21:09"
 text = "Databases on whole points; tables row by row"
+
+[[caption]]
+at = "2026-12-31 22:36"
+text = "Release 1.2.0"
+
+[[caption]]
+at = "2026-12-31 23:15"
+text = "Shapes on whole points, patterns from the corner"
