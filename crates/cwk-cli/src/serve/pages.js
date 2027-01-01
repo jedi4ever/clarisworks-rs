@@ -4,10 +4,13 @@
 // server's read-only routes: /info.json (facts), /page.svg (one page), /media.json (the
 // pictures tab's files and their /asset URLs). Every request stays on this origin.
 import { BlobUrls } from "./lib/dom.js";
+import { DownloadMenu, startItem } from "./lib/download-menu.js";
 import { PageNavigator } from "./lib/page-nav.js";
 import { pageHref } from "./lib/page-url.js";
 
 const config = document.getElementById("pages");
+const downloads = document.getElementById("downloads");
+const menu = downloads ? new DownloadMenu(downloads) : null;
 if (config) {
   start(config.dataset);
 }
@@ -99,7 +102,8 @@ function start({ path, enc, tab }) {
   });
 }
 
-/** g grid, i pane, n/p page; Esc closes the grid, else the pane (before app.js's Esc). */
+/** d the download menu, g grid, i pane, n/p page; Esc closes the menu, else the grid, else
+ * the pane (before app.js's Esc). */
 function keys(event, nav) {
   const help = document.getElementById("help");
   const helpOpen = help && (help.classList.contains("open") || window.location.hash === "#help");
@@ -107,7 +111,11 @@ function keys(event, nav) {
     return;
   }
   const key = event.key;
-  if (key === "g" || key === "G") {
+  if (menu && key === "d") {
+    menu.toggle(startItem(config && config.dataset.tab));
+  } else if (menu && key === "Escape" && menu.isOpen) {
+    menu.close();
+  } else if (key === "g" || key === "G") {
     nav.toggleGrid();
   } else if (key === "i" || key === "I") {
     nav.togglePane();

@@ -7,7 +7,7 @@
 use super::convert::Step;
 use super::http::Response;
 use super::paths::percent_encode;
-use super::routes::{App, Params};
+use super::routes::{disposition, App, Params};
 use serde_json::{json, Value};
 use std::path::Path;
 use std::time::UNIX_EPOCH;
@@ -85,12 +85,19 @@ impl App {
         json_response(&json!({ "files": files }))
     }
 
-    /// `/json?p=…`: the whole model (`cwk json`).
-    pub(super) fn json(&self, path: &Path) -> Response {
+    /// `/json?p=…[&download=1]`: the whole model (`cwk json`), with `download` an attachment.
+    pub(super) fn json(&self, params: &Params, path: &Path) -> Response {
         let output = self.conversions.get(path, Step::Json);
         if output.failed {
             return Response::text(500, &format!("json: failed\n{}", output.problems.join("\n")));
         }
-        Response::new(200, JSON, output.text.clone().into_bytes())
+        let response = Response::new(200, JSON, output.text.clone().into_bytes());
+        if !params.contains_key("download") {
+            return response;
+        }
+        let stem = path
+            .file_stem()
+            .map_or("document".into(), |s| s.to_string_lossy());
+        response.with_header("Content-Disposition", &disposition(&format!("{stem}.json"), true))
     }
 }

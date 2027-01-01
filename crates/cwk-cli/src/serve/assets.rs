@@ -14,12 +14,16 @@ pub const PAGES_JS_PATH: &str = "/assets/pages.js";
 pub const APP_JS: &str = include_str!("app.js");
 
 /// Every script served under `/assets/`, by path: ours, then the web viewer's modules.
-pub const SCRIPTS: [(&str, &str); 10] = [
+pub const SCRIPTS: [(&str, &str); 11] = [
     (APP_JS_PATH, APP_JS),
     (PAGES_JS_PATH, include_str!("pages.js")),
     (
         "/assets/lib/dom.js",
         include_str!("../../../../web/src/lib/dom.js"),
+    ),
+    (
+        "/assets/lib/download-menu.js",
+        include_str!("../../../../web/src/lib/download-menu.js"),
     ),
     (
         "/assets/lib/facts.js",
